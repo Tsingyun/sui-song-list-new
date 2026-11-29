@@ -11202,10 +11202,10 @@
     "song_name": "さよならミッドナイト",
     "song_translated_name": "再见午夜",
     "artist": "GUMI",
-    "date_list": "2025/10/25，2025/4/19",
+    "date_list": "2025/10/25，2025/4/19，2026/11/28",
     "remarks": null,
     "language": "日语",
-    "song_count": 2,
+    "song_count": 3,
     "BVID": "BV1GQLwznESA"
   },
   {
@@ -13648,6 +13648,17 @@
     "artist": "Tizzy Bac",
     "remarks": null,
     "language": "华语",
+    "BVID": ""
+  },
+  {
+    "song_name": "也许",
+    "date_list": "2026/11/28",
+    "song_translated_name": null,
+    "artist": "林忆莲",
+    "remarks": null,
+    "language": "华语",
+    "song_count": 1,
+    "index": 1244,
     "BVID": ""
   }
 ]
