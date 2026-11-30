@@ -930,3 +930,14 @@ BV 挂在两个键下的冗余记录。
 - 隐私预检通过：6 个待提交文件未发现可疑内容
 
 涉及提交：72910a9（数据+重建）、本提交（README+本日志）
+
+
+## 2026-11-30（原唱署名修正 · 《月》）
+
+- 《月》（Guiano，日语，count=6）的 artist 由 `Guiano` 改为 `Guiano/ヰ世界情緒`，`song_data.json` 与 `sui_song_list_complete.json` 两处同步
+- 联网核实：Guiano 2023 年专辑《花鳥風月》收录「月 feat. ヰ世界情緒」（QQ音乐 / Shazam / 神椿观测站均署名 Guiano/ヰ世界情緒）；原曲 2022-11-23 由星界演唱，专辑另有 Guiano 自演版。按用户要求把 ヰ世界情緒 补进歌手署名
+- 仅改 artist 字段：count / first / last / tier / date_list / song_count / BVID 均不变；README 统计无变化
+- `docs/index.html`：重建（原唱分类 / 搜索 / 歌曲详情随署名同步）
+- 隐私预检通过：3 个待提交文件未发现可疑内容
+
+涉及提交：本提交（数据+重建+本日志）
