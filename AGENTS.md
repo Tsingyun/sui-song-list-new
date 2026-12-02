@@ -364,7 +364,8 @@ build_site.py ──► sitegen.builder.build()
     ④ LOGO 垂直补偿 —— `logo.png` 画布 96×96 而小鸟只占 y=30~96，`contain` 渲染后视觉中心
     偏低 5.3px，`.brand-mark` 用 `transform: translateY(-5px)` 纯视觉回正（不参与布局）。
     **改 LOGO 素材后要重新量 alpha bbox 复核这个偏移值**。
-    回归：`.zcode/workspace/default/_verify_v3711.py`（19 项）。
+    回归：`.zcode/workspace/default/_verify_v3711.py`（22 项；v3.8.0 起「页面过渡」
+    改断言切页两段式：`.view-out` 出现 → 清除 → transition 进场，不再检查 `view-in`）。
 
 21. **输入框「反自动填充」加固（v3.7.13）**：浏览器会自动记住并回填用户此前的输入
     （Edge/Chrome 的表单历史最明显），搜索框聚焦时把历史记录直接摊出来 —— 观感差，
@@ -464,5 +465,12 @@ build_site.py ──► sitegen.builder.build()
     回归：`.zcode/workspace/default/_verify_anim_p01.py` ～ `_verify_anim_p15.py`、
     `_verify_anim_final.py`（切页/弹层/抽屉/加载/主题/反馈/下拉/播放器/揭示/盲盒，
     含 reduced-motion 与 CLS）；既有 `_verify_nav.py` 22 项、`_verify_marquee.py` 24 项、
-    `_verify_overflow.py` 6 项必须保持全过。注意旧脚本里 `view-in`、3 张立绘白名单、
-    `.song-sui` 等断言已被后续版本取代，不要据此回滚实现。
+    `_verify_overflow.py` 6 项必须保持全过。
+    ⑦ **验证脚本自身**：一律用 `_sitelib.py` 自带本地服务（`setup()` 绑 0 号端口由系统
+    分配），禁止再写死 8901/8911/8951 之类端口 —— 端口被占用时报 `WinError 10013`，
+    只会催生 sed 出来的临时副本。跳转优先 `_sitelib.nav()`：先试 networkidle，超时自动
+    降级为「domcontentloaded + 首屏渲染完成」，因为桌宠等异步资源会把 networkidle 拖到
+    30s 超时。等待异步 UI 用 `wait_for_function` 等状态，不要用固定 `sleep` 赌时序
+    （实测同浏览器另一页跑 WebGL 时，2.5s 的盲盒滚动会被拖到 3.5s）。
+    旧脚本里 `view-in`、3 张立绘白名单、`.song-sui` 等断言已被后续版本取代，
+    不要据此回滚实现。
