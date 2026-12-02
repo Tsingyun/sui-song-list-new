@@ -47,6 +47,32 @@
 .masthead-facts .sui-bird { color: var(--ink-3); margin-right: .3em; vertical-align: -.05em; }
 .masthead-facts-link { color: var(--accent); border-bottom: 1px solid var(--accent-soft); }
 .masthead-facts-link:hover { color: var(--accent-deep); border-bottom-color: var(--accent); }
+/* 社交入口：接在角色铭牌末尾的「去哪找她」。默认与铭牌同色（ink-3），
+   图标 currentColor 随主题翻转；hover 转强调色（与「角色档案 →」一致）。
+   一条极淡竖线把「身份设定」与「社交账号」轻轻分开，像名片的分栏。 */
+.masthead-social {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .35rem .85rem;
+  margin-left: .15rem;
+  padding-left: .85rem;
+  border-left: 1px solid var(--line);
+}
+.masthead-social a {
+  display: inline-flex;
+  align-items: center;
+  gap: .32em;
+  color: var(--ink-3);
+  white-space: nowrap;
+  transition: color .2s var(--ease);
+}
+.masthead-social a:hover { color: var(--accent); }
+.masthead-social a:focus-visible { outline: 2px solid var(--gold-soft); outline-offset: 3px; border-radius: 3px; }
+.masthead-social svg { width: 15px; height: 15px; display: block; }
+@media (max-width: 600px) {
+  .masthead-social { margin-left: 0; padding-left: 0; border-left: 0; width: 100%; }
+}
 /* 星屑位置：只落在版心空白处，不压文字、立绘与左侧光环水印
    （水印占 x≈238–668，故 a 落在其左、c 落在其下、b 位于中上部空白） */
 .sui-spark-a { top: 24%; left: 1.5%; font-size: 15px; }

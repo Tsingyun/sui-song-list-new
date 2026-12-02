@@ -318,6 +318,7 @@
       '<span>出道 2022.09.04</span>' +
       '<span>生日 2.05</span>' +
       '<a class="masthead-facts-link" href="' + C.buildHash('about') + '">角色档案 →</a>' +
+      socialLinks() +
       '</div>' +
       '</div>' +
       '<div class="hero-stack">' +
@@ -395,6 +396,34 @@
     if (draw) draw.addEventListener('click', function () {
       if (C.openBlindbox) C.openBlindbox();
     });
+  }
+
+  /* ── 首屏社交入口（v3.7.23）────────────────────────────────────────
+     接在角色铭牌那一行末尾，像名片上「去哪找她」的联系方式。
+     图标全部内联、currentColor 线性描边（随浅 / 深主题翻转），配极短文字标签，
+     不用品牌色块，混在铭牌小字里不突兀；外链统一新标签页打开。 */
+  function socialLinks() {
+    var items = [
+      { href: 'https://live.bilibili.com/blanc/25788785', label: 'B站直播间', text: '直播',
+        icon: '<rect x="3" y="5" width="18" height="14" rx="2.4"/>' +
+              '<path d="M10.3 9.2l4.4 2.8-4.4 2.8z"/>' },
+      { href: 'https://space.bilibili.com/1954091502', label: 'B站主页', text: 'B站',
+        icon: '<rect x="3.2" y="7" width="17.6" height="12.5" rx="3"/>' +
+              '<path d="M7.5 3.6L10 7M16.5 3.6L14 7"/>' +
+              '<path d="M8.6 12.2v1.8M15.4 12.2v1.8"/>' },
+      { href: 'https://weibo.com/u/7785772638', label: '微博', text: '微博',
+        icon: '<path d="M2.6 12S6 6.8 12 6.8 21.4 12 21.4 12 18 17.2 12 17.2 2.6 12 2.6 12z"/>' +
+              '<circle cx="12" cy="12" r="2.6"/>' }
+    ];
+    return '<span class="masthead-social" aria-label="岁己SUI 的社交账号">' +
+      items.map(function (it) {
+        return '<a href="' + it.href + '" target="_blank" rel="noopener noreferrer"' +
+          ' title="' + esc(it.label) + '（新标签页打开）"' +
+          ' aria-label="' + esc(it.label) + '（新标签页打开）">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"' +
+          ' stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + it.icon + '</svg>' +
+          '<span>' + esc(it.text) + '</span></a>';
+      }).join('') + '</span>';
   }
 
   function songHref(s) { return C.buildHash('song', {}, encodeURIComponent(s.name)); }
