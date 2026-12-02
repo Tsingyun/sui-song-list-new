@@ -32,6 +32,9 @@
         C.go('insights', { tab: btn.dataset.tab });
       });
     });
+    /* 只让页签与注脚参与揭示；#insightBody 里的柱状图有自己的生长动画，
+       再套一层隐藏会把它白播掉。年份切换走 instant 渲染，不重放。 */
+    if (!params.year) C.reveal(container, '.insight-tabs, .sui-note', 2);
   }
 
   /* ---------- 演唱日历热力图 ---------- */

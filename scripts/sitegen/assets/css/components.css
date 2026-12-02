@@ -15,12 +15,52 @@
   white-space: nowrap;
 }
 .btn:hover { background: var(--ink); color: var(--paper); }
-.btn:active { transform: translateY(1px); }
+/* 按压：下压 1px + 轻微内收，比单纯换色更像「按到了」 */
+.btn:active { transform: translateY(1px) scale(.98); }
 .btn-primary { background: var(--accent); border-color: var(--accent); color: #fdf9f0; }
 .btn-primary:hover { background: var(--accent-deep); border-color: var(--accent-deep); color: #fdf9f0; }
 .btn-ghost { background: transparent; border-color: var(--line-strong); color: var(--ink-2); }
 .btn-ghost:hover { background: rgba(var(--ink-rgb), .05); color: var(--ink); }
 .btn-sm { padding: .3rem .75rem; font-size: var(--fs-sm); }
+
+/* 异步按钮：禁用 + 旋转环 + aria-busy（v3.8.0）
+   ::before 作为 flex/grid 子项插在文字前，不改按钮内部 HTML，
+   所以「导出 ▾」这类带后缀的文案不会被破坏。 */
+.btn.is-loading, .is-loading {
+  cursor: progress;
+  opacity: .82;
+}
+.btn.is-loading::before, .is-loading:not(.pet-toggle)::before {
+  content: '';
+  width: .9em; height: .9em;
+  flex-shrink: 0;
+  border: 1.5px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  display: inline-block;
+  vertical-align: -.08em;
+  margin-right: .4em;
+  animation: spin .7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+/* 桌宠开关是 grid 圆钮，SVG 与 ::before 会叠在一起：转圈时把 SVG 压淡 */
+.pet-toggle.is-loading svg { opacity: .25; }
+.pet-toggle.is-loading::before {
+  content: '';
+  position: absolute;
+  width: 14px; height: 14px;
+  border: 1.5px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin .7s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .is-loading::before, .btn.is-loading::before, .pet-toggle.is-loading::before {
+    animation: none !important;
+    border-right-color: currentColor;
+    opacity: .55;
+  }
+}
 
 /* 筛选 chips */
 .chipbar {
@@ -30,6 +70,9 @@
   align-items: center;
 }
 .chip {
+  position: relative;
+  isolation: isolate;      /* 让 ::before 的 z-index:-1 只沉到文字后面，不穿到页面底 */
+  overflow: hidden;
   padding: .22rem .7rem;
   border: 1px solid var(--line-strong);
   border-radius: 999px;
@@ -39,14 +82,29 @@
   transition: all var(--dur);
   white-space: nowrap;
 }
+/* 激活底色从左向右展开（v3.8.0）：不再是整颗 chip 瞬间反色。
+   用伪元素而不是 background，才能在激活/取消两个方向都看到滑动。 */
+.chip::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--ink);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform .18s var(--ease);
+  pointer-events: none;
+}
+.chip.active::before { transform: scaleX(1); }
 .chip .num { font-size: var(--fs-xs); color: var(--ink-3); margin-left: .25em; }
 .chip:hover { border-color: var(--ink); color: var(--ink); }
 .chip.active {
-  background: var(--ink);
+  background: transparent;
   border-color: var(--ink);
   color: var(--paper);
 }
 .chip.active .num { color: rgba(var(--paper-rgb), .6); }
+.chip:active { transform: scale(.97); }
 
 /* 标签栏折叠开关（仅移动端由 responsive.css 启用） */
 .tagbar-toggle { display: none; }
@@ -237,9 +295,11 @@
   font-size: var(--fs-sm);
   color: var(--ink-2);
   background: var(--surface);
+  transition: background var(--dur), color var(--dur), border-color var(--dur), transform var(--dur);
 }
 .pager button:hover { border-color: var(--ink); color: var(--ink); }
 .pager button.active { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.pager button:active:not(:disabled) { transform: scale(.96); }
 .pager button:disabled { opacity: .35; cursor: default; }
 .pager .dots { border: 0; background: none; }
 .list-meta {
@@ -286,9 +346,13 @@
   display: grid;
   place-items: center;
   padding: 1rem;
-  animation: fadeIn var(--dur-slow) var(--ease);
+  animation: fadeIn .24s var(--ease);
 }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fadeOut { to { opacity: 0; } }
+/* 退出态：遮罩淡出 + 卡片下沉缩小，180ms 后由 JS 移除节点。
+   pointer-events:none 防止关闭动画期间又点到卡片/遮罩。 */
+.overlay.closing { animation: fadeOut .18s var(--ease) forwards; pointer-events: none; }
 .modal {
   background: var(--surface);
   border: 1px solid var(--ink);
@@ -298,9 +362,16 @@
   max-height: min(86vh, 720px, calc(100vh - 2 * var(--head-h) - 1rem));
   display: flex;
   flex-direction: column;
-  animation: modalIn var(--dur-slow) var(--ease);
+  animation: modalIn .28s var(--ease);
 }
-@keyframes modalIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes modalIn {
+  from { opacity: 0; transform: translateY(12px) scale(.985); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes modalOut {
+  to { opacity: 0; transform: translateY(8px) scale(.985); }
+}
+.modal.closing { animation: modalOut .18s var(--ease) forwards; }
 .modal-head {
   display: flex;
   align-items: center;
@@ -321,9 +392,35 @@
   border-radius: 4px;
   color: var(--ink-3);
   font-size: 1rem;
+  transition: background var(--dur), color var(--dur), transform var(--dur);
 }
 .modal-x:hover { background: rgba(var(--ink-rgb), .06); color: var(--ink); }
+.modal-x:active { transform: scale(.9); }
 .modal-body { padding: 1.25rem; overflow-y: auto; }
+
+/* 盲盒揭晓（v3.8.0）：结果区先到，歌名 → 元信息 → 操作按钮依次浮现 */
+.rnd-result.is-revealing { animation: rndIn .26s var(--ease) both; }
+.rnd-result.is-revealing .rnd-name { animation: rndItem .26s var(--ease) both; }
+.rnd-result.is-revealing .rnd-meta { animation: rndItem .26s var(--ease) .06s both; }
+.rnd-result.is-revealing .rnd-actions { animation: rndItem .26s var(--ease) .12s both; }
+@keyframes rndIn {
+  from { opacity: 0; transform: translateY(8px) scale(.97); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes rndItem {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rnd-result.is-revealing,
+  .rnd-result.is-revealing .rnd-name,
+  .rnd-result.is-revealing .rnd-meta,
+  .rnd-result.is-revealing .rnd-actions {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
 
 /* Toast */
 .toast-root {
@@ -344,9 +441,10 @@
   border-radius: 999px;
   font-size: var(--fs-md);
   box-shadow: var(--shadow-pop);
-  animation: toastIn var(--dur-slow) var(--ease);
+  animation: toastIn .28s var(--ease);
+  transition: opacity .16s var(--ease), transform .16s var(--ease);
 }
-.toast.out { opacity: 0; transition: opacity var(--dur-slow); }
+.toast.out { opacity: 0; transform: translateY(-8px); }
 @keyframes toastIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
 
 /* 悬浮提示（日期/热力图/streak 链） */
@@ -363,7 +461,13 @@
   max-height: 45vh;
   overflow-y: auto;
   pointer-events: auto;
+  /* v3.8.0：出现/消失不再硬切；未显示时不拦截鼠标 */
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity .12s var(--ease), transform .12s var(--ease);
 }
+.tip.show { opacity: 1; transform: none; }
+.tip:not(.show) { pointer-events: none; }
 .tip .tip-title {
   font-family: var(--mono);
   font-size: var(--fs-xs);
@@ -397,7 +501,15 @@
   box-shadow: var(--shadow-pop);
   z-index: 800;
   overflow: hidden;
+  /* v3.8.0：打开从下 16px 淡入；关闭缩回。拖拽改的是 left/top，
+     不在这条 transition 里，所以拖动不会有拖影。 */
+  opacity: 0;
+  transform: translateY(16px) scale(.98);
+  transition: opacity .22s var(--ease), transform .22s var(--ease),
+              width .22s var(--ease);
 }
+.player.open { opacity: 1; transform: none; }
+.player:not(.open) { pointer-events: none; }
 .player.maximized { width: min(720px, calc(100vw - 2rem)); }
 .player-bar {
   display: flex;
@@ -470,6 +582,17 @@
   flex-direction: column;
   min-width: 150px;
   z-index: 600;
+  /* v3.8.0：从右上角展开，关闭时收回；hidden 只负责最终 display:none */
+  opacity: 0;
+  transform: translateY(-4px) scale(.98);
+  transform-origin: top right;
+  pointer-events: none;
+  transition: opacity .12s var(--ease), transform .12s var(--ease);
+}
+.export-pop.open {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
 }
 .export-pop button {
   text-align: left;

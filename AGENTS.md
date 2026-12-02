@@ -351,9 +351,14 @@ build_site.py ──► sitegen.builder.build()
 20. **交互一致性（v3.7.11 / v3.7.12）**：① 详情页「← 返回」——`core.js` 的 `renderCurrent()`
     维护 `C.lastBrowseRoute`（最近一次非 `#/song/` 路由），按钮优先 `history.back()` 回该路由
     （保留其参数），直链打开时回 `#/songs`；按钮 `min-height:36px`，移动端必须可见可点。
-    ② 页面切换淡入 —— `#view` 加/删 `view-in` 类并**强制 reflow**（`void container.offsetWidth`）
-    以支持连续切换重放；弹层遮罩已有 `fadeIn`（components.css），**别再加第二个 overlayIn**；
-    所有新增动画必须在 `prefers-reduced-motion` 媒体块里让位（`animation:none !important`）。
+    ② 页面切换（v3.8.0 重构）—— `core.js` 先给 `#view` 加 `.view-out` 淡出上移 170ms，
+       渲染完成后用 inline 起始态 + CSS transition 淡入 240ms；`renderGen` 代次守卫保证
+       连点只落最新路由，`C.replace` 走 instant 通道（搜索/筛选不闪）。
+       旧 `view-in` 类与 `viewIn` keyframes 已移除，不要再加回来。
+       弹层遮罩仍只有 `fadeIn`（components.css），**别再加第二个 overlayIn**；
+       关闭走 `.overlay.closing` + `.modal.closing` 180ms，路由切换用 `closeAllModals(true)` 瞬时收掉。
+       所有新增动画必须在 `prefers-reduced-motion` 媒体块里让位；切页/弹层在减弱动效下
+       必须同步完成，不能出现「先透明等 170ms」的空白。
     ③ 原唱分类卡片 —— 点击原唱走 `view-catalogs.js` 的 `openArtistCard()`（`C.openModal` 弹层），
     不直接跳转；卡片内点歌名要先关卡片再进详情。
     ④ LOGO 垂直补偿 —— `logo.png` 画布 96×96 而小鸟只占 y=30~96，`contain` 渲染后视觉中心
@@ -439,3 +444,25 @@ build_site.py ──► sitegen.builder.build()
     回归：`.zcode/workspace/default/_verify_aud_sort.py`（75 项：Python 独立重算全序列逐行比对、
     首行日期 == 该观众 max(date)、段内单调性、分段归属、月/季/年/总榜与历史月入口一致、
     幂等、URL 无排序状态、邻近弹层回归、三视口无横向溢出）。
+
+26. **动画体系（v3.8.0 立）**：全站动画按「微交互 120–180ms / 内容 240–320ms / 退场比进场快」
+    分层，只动 `transform / opacity / translate`，不动 `width / height / top / left / margin`
+    （播放器最大化是唯一例外，且已限制在固定层）。六条硬约束：
+    ① **切页**：`renderCurrent` 的 `renderGen` 是唯一并发裁决者；退场期间 `.view-out` 设
+    `pointer-events:none`；`C.replace` 必须走 instant，否则筛选会整页闪。
+    ② **弹层**：`close()` 先从 `modalStack` 摘除再播 180ms 退场，`cleanup()` 才移除节点、
+    解锁 body、还原焦点；路由切换必须 `closeAllModals(true)` 瞬时关闭，否则滚动锁会拖住导航。
+    移动端（≤640）`modalUp/modalDown` 是底部抽屉，`max-height` 必须继续扣 `--head-h`。
+    ③ **加载态**：统一 `C.setBusy(btn, on, text)`（spinner + disabled + `aria-busy`），
+    必须成对调用；桌宠开关带 SVG，只能加 `.is-loading`，不要用它改 `textContent`。
+    ④ **滚动揭示**：`C.reveal(root, selector, limit)` 只触发一次、搜索/翻页重绘不重放、
+    6s 兜底强制显示；reduced-motion 下直接返回，不添加 `.reveal`。
+    ⑤ **主题**：`.theme-shifting` 必须在改 `data-theme` 之前加，420ms 后移除；
+    日月图标叠放靠 opacity/transform，不要退回 `display:none` 硬切。
+    ⑥ **减弱动效**：每个新增 `@keyframes` / transition 都要有局部 `prefers-reduced-motion`
+    让位（`animation:none !important` 或 `transition:none`），且功能等价可达。
+    回归：`.zcode/workspace/default/_verify_anim_p01.py` ～ `_verify_anim_p15.py`、
+    `_verify_anim_final.py`（切页/弹层/抽屉/加载/主题/反馈/下拉/播放器/揭示/盲盒，
+    含 reduced-motion 与 CLS）；既有 `_verify_nav.py` 22 项、`_verify_marquee.py` 24 项、
+    `_verify_overflow.py` 6 项必须保持全过。注意旧脚本里 `view-in`、3 张立绘白名单、
+    `.song-sui` 等断言已被后续版本取代，不要据此回滚实现。

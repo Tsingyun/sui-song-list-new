@@ -389,6 +389,8 @@
       });
     });
     bindHeroCarousel(container, heroArt);
+    /* 首屏以下的内容滚到眼前再浮现；首屏 masthead 不参与，避免打开就闪 */
+    C.reveal(container, '.figures, .home-col > section, .home-side', 6);
 
     /* 抽歌：复用顶栏那个盲盒（同一套滚轮动画与结果面板），
        首页只提供入口，不重复实现一份抽奖逻辑 */

@@ -111,9 +111,27 @@
   .hbar .hlabel { font-size: var(--fs-sm); }
   .hbar .hnum { font-size: var(--fs-xs); }
 
-  .modal { max-height: 92vh; }
-  .modal-root .overlay { padding: .6rem; align-items: end; }
-  .modal { border-radius: 10px 10px 0 0; width: 100%; }
+  /* 移动端弹层 = 底部抽屉（v3.8.0）：
+     遮罩不留边，卡片贴底、顶部圆角，从屏幕下方整块滑入。
+     max-height 仍按 --head-h 扣掉顶栏 —— 低视口（如 740×380）下
+     ✕ 必须落在顶栏下沿之下，不能被 z=910 的顶栏盖住。 */
+  .modal-root .overlay { padding: 0; align-items: end; }
+  .modal {
+    width: 100%;
+    max-height: calc(100vh - var(--head-h) - .5rem);
+    border-radius: 12px 12px 0 0;
+    border-left: 0;
+    border-right: 0;
+    border-bottom: 0;
+    animation: modalUp .3s var(--ease);
+  }
+  .modal-body { padding-bottom: calc(1.25rem + env(safe-area-inset-bottom)); }
+  .modal.closing { animation: modalDown .18s var(--ease) forwards; }
+  @keyframes modalUp { from { opacity: .4; transform: translateY(100%); } to { opacity: 1; transform: none; } }
+  @keyframes modalDown { to { opacity: .5; transform: translateY(100%); } }
+  @media (prefers-reduced-motion: reduce) {
+    .modal, .modal.closing { animation: none !important; transform: none !important; }
+  }
 
   .player {
     left: .6rem; right: .6rem; bottom: .6rem;

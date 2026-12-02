@@ -76,6 +76,9 @@
     }
 
     drawList();
+    /* 首屏 10 行做一次进入揭示；后续搜索/翻页由 drawList 重画的新节点
+       不带 .reveal，所以不会每敲一个字都重放。 */
+    C.reveal(container, '#songRows .rowrow', 10);
 
     /* 控件事件 */
     var searchInput = container.querySelector('#songSearch');

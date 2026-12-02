@@ -127,8 +127,15 @@
     if (loading || pet) return;
     loading = true;
     root.hidden = false;
+    /* 8MB 资源加载期间给开关转圈：不然后台 import 的几秒里按钮毫无反应 */
+    btn.classList.add('is-loading');
+    btn.disabled = true;
+    btn.setAttribute('aria-busy', 'true');
     import('./assets/pet/pet-core.js').then(function (m) {
       loading = false;
+      btn.classList.remove('is-loading');
+      btn.disabled = false;
+      btn.removeAttribute('aria-busy');
       pet = m.mountPet({
         root: root,
         model: 'assets/pet/model/Suifel.pmx',
@@ -139,11 +146,15 @@
       try { localStorage.setItem(KEY, '1'); } catch (e) {}
     }).catch(function (e) {
       loading = false;
+      btn.classList.remove('is-loading');
+      btn.disabled = false;
+      btn.removeAttribute('aria-busy');
       root.hidden = true;
       root.innerHTML = '';
       paint(false);
       try { localStorage.removeItem(KEY); } catch (e2) {}
       btn.title = '桌宠加载失败（可能没联网或资源缺失）';
+      if (window.SUICore && window.SUICore.toast) window.SUICore.toast('桌宠加载失败，请检查网络或资源');
       if (window.console) console.warn('[sui-pet] load failed:', e);
     });
   }

@@ -27,14 +27,44 @@
        且必须在下面 focus() 之前完成 —— Edge 是在聚焦那一刻弹历史下拉的 */
     if (C.hardenAutofill) C.hardenAutofill(body);
 
-    function close() {
+    /* v3.8.0：关闭不再是瞬间 remove。
+       ① 先从 stack 摘掉，避免 closeAllModals 再点一次；
+       ② .closing 播放 180ms 逆行（遮罩淡出 + 卡片下沉缩小）；
+       ③ cleanup 才移除节点、解锁 body、还原焦点、执行 onClose。
+       路由切换调 closeAllModals(true) 时必须跳过动画 —— 否则旧遮罩会拖住
+       body 滚动锁 180ms，用户看到的是「点了导航没反应」。 */
+    var closing = false, done = false;
+    var lastFocus = document.activeElement && document.activeElement !== document.body
+      ? document.activeElement : null;
+
+    function cleanup(restoreFocus) {
+      if (done) return;
+      done = true;
       overlay.remove();
-      modalStack = modalStack.filter(function (m) { return m !== api; });
       document.body.style.overflow = modalStack.length ? 'hidden' : '';
+      if (restoreFocus && lastFocus && lastFocus.isConnected) {
+        try { lastFocus.focus({ preventScroll: true }); } catch (e) { /* 元素已不可聚焦 */ }
+      }
       if (opts.onClose) opts.onClose();
     }
+
+    function close(instant) {
+      if (done) return;
+      if (closing) { if (instant) cleanup(false); return; }
+      closing = true;
+      modalStack = modalStack.filter(function (m) { return m !== api; });
+      overlay.classList.add('closing');
+      /* 遮罩与卡片各自退场：桌面 modalOut（下沉缩小）、移动端 modalDown（回落）。
+         只给 overlay 加类的话，卡片会原地停 180ms 再被 remove，看起来像卡住。 */
+      var card = overlay.querySelector('.modal');
+      if (card) card.classList.add('closing');
+      var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (instant || reduce) { cleanup(!instant); return; }
+      setTimeout(function () { cleanup(true); }, 180);
+    }
     overlay.addEventListener('click', function (e) { if (e.target === overlay) close(); });
-    overlay.querySelector('.modal-x').addEventListener('click', close);
+    /* 不能直接传 close：click 的 Event 会被当成 instant 参数，退出动画就没了 */
+    overlay.querySelector('.modal-x').addEventListener('click', function () { close(); });
     var api = { close: close, overlay: overlay, body: body };
     modalStack.push(api);
     root.appendChild(overlay);
@@ -49,8 +79,8 @@
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && modalStack.length) modalStack[modalStack.length - 1].close();
   });
-  C.closeAllModals = function () {
-    while (modalStack.length) modalStack[modalStack.length - 1].close();
+  C.closeAllModals = function (instant) {
+    while (modalStack.length) modalStack[modalStack.length - 1].close(instant);
   };
 
   /* ═══════ 浮动播放器 ═══════ */
@@ -69,7 +99,15 @@
     player.clipIdx = clipIdx || 0;
     els.panel = els.panel || document.getElementById('playerPanel');
     showClip();
+    var wasOpen = els.panel.classList.contains('open');
     els.panel.hidden = false;
+    if (!wasOpen) {
+      /* 先清 .open 再强制 reflow：如果上一次关闭动画还没走完就重新打开，
+         这一步能让 transition 从「缩回」状态重新起跑，而不是直接跳到终点。 */
+      els.panel.classList.remove('open');
+      void els.panel.offsetWidth;
+      els.panel.classList.add('open');
+    }
     document.getElementById('backTop').classList.remove('visible');
   };
 
@@ -97,8 +135,13 @@
 
   function closePlayer() {
     els.panel = els.panel || document.getElementById('playerPanel');
-    els.panel.hidden = true;
+    els.panel.classList.remove('open');
     var iframe = document.getElementById('playerIframe');
+    /* 220ms 等缩回动画结束再 display:none；期间若用户重新打开，
+       .open 会被加回来，这里的守卫就不会把新开的播放器藏掉。 */
+    setTimeout(function () {
+      if (!els.panel.classList.contains('open')) els.panel.hidden = true;
+    }, 220);
     setTimeout(function () { if (els.panel.hidden) iframe.src = ''; }, 300);
     player.song = null;
     setMaximized(false);
@@ -222,6 +265,11 @@
 
     function showResult(picked) {
       result.style.display = '';
+      /* 结果区整体缩放淡入，歌名/元信息/按钮再错峰 60ms 出现。
+         先移除再强制 reflow 再添加，保证「再抽一次」也会重放。 */
+      result.classList.remove('is-revealing');
+      void result.offsetWidth;
+      result.classList.add('is-revealing');
       result.querySelector('.rnd-name').textContent = picked.name;
       result.querySelector('.rnd-meta').textContent =
         (picked.artist || '—') + ' · ' + picked.lang + ' · ' + D.tierName(picked.count) +
@@ -245,14 +293,13 @@
     btn.addEventListener('click', function () {
       if (rolling) return;
       rolling = true;
-      btn.disabled = true;
-      btn.textContent = '抽取中…';
+      C.setBusy(btn, true, '抽取中…');
       result.style.display = 'none';
       hint.style.opacity = '0';
       var picked = pick();
       roll(24, function () {
         showResult(picked);
-        btn.disabled = false;
+        C.setBusy(btn, false);
         btn.textContent = '再抽一次';
         rolling = false;
       });
@@ -352,11 +399,9 @@
       } else existing.style.display = 'none';
 
       var btn = this;
-      btn.disabled = true;
-      btn.textContent = '匹配中…';
+      C.setBusy(btn, true, '匹配中…');
       var result = await lookupArtist(name);
-      btn.disabled = false;
-      btn.textContent = '联网匹配';
+      C.setBusy(btn, false);
       if (result) {
         artistInput.value = result.artist;
         source.textContent = '· 来源 ' + result.source;
@@ -409,12 +454,35 @@
       '</div>'
     );
     wrap.appendChild(pop);
+    btn.setAttribute('aria-haspopup', 'menu');
+    btn.setAttribute('aria-expanded', 'false');
+    var popTimer = null;
+    function openPop() {
+      if (popTimer) { clearTimeout(popTimer); popTimer = null; }
+      pop.hidden = false;
+      void pop.offsetWidth;          /* 先让 hidden 生效，再展开，transition 才有起点 */
+      pop.classList.add('open');
+      btn.setAttribute('aria-expanded', 'true');
+    }
+    function closePop(immediate) {
+      pop.classList.remove('open');
+      btn.setAttribute('aria-expanded', 'false');
+      if (popTimer) { clearTimeout(popTimer); popTimer = null; }
+      var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (immediate || reduce) { pop.hidden = true; return; }
+      /* 等 120ms 收拢动画走完再 display:none，避免菜单在半途被抽走 */
+      popTimer = setTimeout(function () {
+        popTimer = null;
+        if (!pop.classList.contains('open')) pop.hidden = true;
+      }, 140);
+    }
     btn.addEventListener('click', function (e) {
       e.stopPropagation();
-      pop.hidden = !pop.hidden;
+      if (pop.hidden || !pop.classList.contains('open')) openPop();
+      else closePop();
     });
     document.addEventListener('click', function (e) {
-      if (!pop.hidden && !pop.contains(e.target) && e.target !== btn) pop.hidden = true;
+      if (!pop.hidden && !pop.contains(e.target) && e.target !== btn) closePop();
     });
 
     function exportRows() {
@@ -428,7 +496,7 @@
     pop.addEventListener('click', function (e) {
       var fmt = e.target.closest('button') && e.target.closest('button').dataset.fmt;
       if (!fmt) return;
-      pop.hidden = true;
+      closePop();
       var songs = getFiltered();
       if (!songs.length) { C.toast('当前筛选结果为空'); return; }
 
@@ -448,6 +516,9 @@
         }, null, 2);
         download(new Blob([json], { type: 'application/json;charset=utf-8' }), 'sui_song_list.json');
       } else if (fmt === 'xlsx') {
+        /* Excel 组件是 CDN 按需加载：等待期给导出按钮转圈，成功/失败都收掉。
+           已在内存里时 loadSheetJS 是同步回调，setBusy 不会真的闪一下。 */
+        if (typeof XLSX === 'undefined') C.setBusy(btn, true, '加载组件…');
         loadSheetJS(function () {
           var rows = exportRows().map(function (r) {
             var o = {};
@@ -459,7 +530,8 @@
           var wb = XLSX.utils.book_new();
           XLSX.utils.book_append_sheet(wb, ws, '歌单');
           XLSX.writeFile(wb, 'sui_song_list.xlsx');
-        });
+          C.setBusy(btn, false);
+        }, function () { C.setBusy(btn, false); });
       }
       C.toast('已导出 ' + songs.length + ' 首');
     });
@@ -475,15 +547,19 @@
   }
 
   var sheetjsLoading = false;
-  function loadSheetJS(cb) {
+  function loadSheetJS(cb, fail) {
     if (typeof XLSX !== 'undefined') { cb(); return; }
-    if (sheetjsLoading) { setTimeout(function () { loadSheetJS(cb); }, 300); return; }
+    if (sheetjsLoading) { setTimeout(function () { loadSheetJS(cb, fail); }, 300); return; }
     sheetjsLoading = true;
     C.toast('正在加载 Excel 组件…');
     var s = document.createElement('script');
     s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
     s.onload = function () { sheetjsLoading = false; cb(); };
-    s.onerror = function () { sheetjsLoading = false; C.toast('Excel 组件加载失败，请检查网络'); };
+    s.onerror = function () {
+      sheetjsLoading = false;
+      C.toast('Excel 组件加载失败，请检查网络');
+      if (fail) fail();
+    };
     document.head.appendChild(s);
   }
 
@@ -497,7 +573,7 @@
       '<div class="foot-col"><h4>SUI SONG ARCHIVE</h4>' +
       '<p class="foot-span">' + esc(S.first.slice(0, 7).replace('-', '.')) + ' — ' + esc(S.last.slice(0, 7).replace('-', '.')) + '</p>' +
       '<p>收录歌曲 ' + D.fmtInt(S.total) + ' 首 · 演唱 ' + D.fmtInt(S.performances) + ' 次 · 点歌 ' + D.fmtInt(R.total) + ' 次</p>' +
-      '<span class="foot-ver">界面版本 v3.7.23</span></div>' +
+      '<span class="foot-ver">界面版本 v3.8.0</span></div>' +
       '<div class="foot-col"><h4>数据来源</h4><ul>' +
       '<li><a href="https://www.suijisui.space" target="_blank" rel="noopener">suijisui.space</a>（PQL87/sui-song-list）</li>' +
       '<li><a href="#/requests">点歌统计（已并入本站）</a> · 源自直播间点歌记录</li>' +
@@ -560,12 +636,22 @@
       btn.setAttribute('aria-label', dark ? '切换浅色模式' : '切换深色模式');
     }
     syncBtn();
+    var shiftTimer = null;
     btn.addEventListener('click', function () {
       var next = isDark() ? 'light' : 'dark';
-      if (next === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
-      else document.documentElement.removeAttribute('data-theme');
+      /* 过渡类要在改 data-theme 之前加上，否则浏览器会把「新颜色」当成
+         初始值，第一帧就直接跳过去了。连续快速切换时重新计时。 */
+      var root = document.documentElement;
+      root.classList.add('theme-shifting');
+      if (shiftTimer) clearTimeout(shiftTimer);
+      if (next === 'dark') root.setAttribute('data-theme', 'dark');
+      else root.removeAttribute('data-theme');
       try { localStorage.setItem('sui-theme', next); } catch (e) {}
       syncBtn();
+      shiftTimer = setTimeout(function () {
+        root.classList.remove('theme-shifting');
+        shiftTimer = null;
+      }, 420);
     });
   }
 

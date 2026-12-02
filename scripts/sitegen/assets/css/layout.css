@@ -83,23 +83,31 @@
   white-space: nowrap;
   border-radius: 4px;
   position: relative;
+  transition: color var(--dur), background var(--dur), transform var(--dur);
 }
 .site-nav a:hover { color: var(--ink); background: rgba(var(--ink-rgb), .05); }
 .site-nav a.active {
   color: var(--accent-deep);
   font-weight: 500;
 }
-.site-nav a.active::after {
+/* 激活下划线不再「有/无」硬切：常驻一条从左侧展开的 2px 线 */
+.site-nav a::after {
   content: '';
   position: absolute; left: .7rem; right: .7rem; bottom: .1rem;
   height: 2px; background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform .2s var(--ease);
 }
+.site-nav a.active::after { transform: scaleX(1); }
+.site-nav a:active { transform: translateY(1px); }
 
 .head-actions { display: flex; gap: .5rem; flex-shrink: 0; }
 
 /* 主题切换（浅色/深色）—— 独立于 .head-actions：窄屏 .head-actions 整体隐藏，
    主题开关必须常驻可点。圆钮 + 日/月双图标，按 data-theme 显隐。 */
 .theme-toggle {
+  position: relative;
   width: 34px; height: 34px;
   flex-shrink: 0;
   display: grid; place-items: center;
@@ -111,15 +119,67 @@
 }
 .theme-toggle:hover { color: var(--ink); border-color: var(--ink); transform: translateY(-1px); }
 .theme-toggle:active { transform: none; }
-.theme-toggle svg { width: 16px; height: 16px; display: block; }
-/* 浅色显示月亮（点击入夜），深色显示太阳（点击回白天） */
-.theme-toggle .icon-sun { display: none; }
-html[data-theme="dark"] .theme-toggle .icon-moon { display: none; }
-html[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
+.theme-toggle svg {
+  width: 16px; height: 16px; display: block;
+  position: absolute; inset: 0; margin: auto;
+  transition: opacity .24s var(--ease), transform .24s var(--ease);
+}
+/* 浅色显示月亮（点击入夜），深色显示太阳（点击回白天）。
+   v3.8.0 起不再用 display:none 硬切 —— 两个图标叠放，靠 opacity + 旋转交叉淡入，
+   切换主题时图标不会「啪」地换一个。 */
+.theme-toggle .icon-moon { opacity: 1; transform: none; }
+.theme-toggle .icon-sun { opacity: 0; transform: rotate(-90deg) scale(.6); }
+html[data-theme="dark"] .theme-toggle .icon-moon { opacity: 0; transform: rotate(90deg) scale(.6); }
+html[data-theme="dark"] .theme-toggle .icon-sun { opacity: 1; transform: none; }
+
+/* 主题切换期间的一次性色彩过渡（v3.8.0）
+   变量在 html 上整体翻转，子元素若没有 transition 就会同时硬切。
+   只列主要表面，不做 * 全局过渡（那会触发整页样式重算）。
+   420ms 后 JS 移除 .theme-shifting，把 transition 还给各组件自己的规则。 */
+html.theme-shifting body,
+html.theme-shifting .site-head,
+html.theme-shifting .site-foot,
+html.theme-shifting .modal,
+html.theme-shifting .player,
+html.theme-shifting .overlay,
+html.theme-shifting .toast,
+html.theme-shifting .btn,
+html.theme-shifting .chip,
+html.theme-shifting .search input,
+html.theme-shifting .select,
+html.theme-shifting .theme-toggle,
+html.theme-shifting .pet-toggle,
+html.theme-shifting .foot-ver,
+html.theme-shifting .rowrow,
+html.theme-shifting .tip {
+  transition: background-color .38s var(--ease), color .38s var(--ease),
+              border-color .38s var(--ease), fill .38s var(--ease),
+              stroke .38s var(--ease);
+}
+@media (prefers-reduced-motion: reduce) {
+  .theme-toggle svg { transition: none; }
+  html.theme-shifting body,
+  html.theme-shifting .site-head,
+  html.theme-shifting .site-foot,
+  html.theme-shifting .modal,
+  html.theme-shifting .player,
+  html.theme-shifting .overlay,
+  html.theme-shifting .toast,
+  html.theme-shifting .btn,
+  html.theme-shifting .chip,
+  html.theme-shifting .search input,
+  html.theme-shifting .select,
+  html.theme-shifting .theme-toggle,
+  html.theme-shifting .pet-toggle,
+  html.theme-shifting .foot-ver,
+  html.theme-shifting .rowrow,
+  html.theme-shifting .tip { transition: none; }
+}
 
 /* 桌宠开关 —— 与 .theme-toggle 同构的圆形图标钮，放在它旁边。
    与主题钮的区别：窄屏要隐藏，所以别跟 .head-actions 共用显隐规则。 */
 .pet-toggle {
+  position: relative;   /* spinner ::before 的定位参照（v3.8.0） */
   width: 34px; height: 34px;
   flex-shrink: 0;
   display: grid; place-items: center;

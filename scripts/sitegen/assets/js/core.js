@@ -18,6 +18,43 @@
   C.$ = function (sel, root) { return (root || document).querySelector(sel); };
   C.$$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
 
+  /* ---------- 滚动进入揭示（v3.8.0） ----------
+     给首屏以下的区块/卡片一个「滚到眼前才浮现」的层次。三条硬约束：
+       ① 只触发一次：进入视口即 unobserve，来回滚动不会反复闪；
+       ② 搜索/翻页重绘的新节点不主动加 .reveal（各视图只在首次渲染时调用一次），
+          所以输入关键词不会每敲一个字就重放动画；
+       ③ 减弱动效时不加 .reveal，内容直接可见；另留 6s 兜底，
+          即使 IntersectionObserver 没回调，也不会把内容永久藏住。 */
+  C.reveal = function (root, selector, limit) {
+    if (!root || prefersReduced()) return;
+    var els = C.$$(selector, root);
+    if (limit) els = els.slice(0, limit);
+    els = els.filter(function (el) { return !el.classList.contains('reveal'); });
+    if (!els.length) return;
+    if (!window.IntersectionObserver) {
+      els.forEach(function (el) { el.classList.add('is-in'); });
+      return;
+    }
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        en.target.classList.add('is-in');
+        io.unobserve(en.target);
+      });
+    }, { threshold: .12, rootMargin: '0px 0px -6% 0px' });
+    els.forEach(function (el, i) {
+      el.classList.add('reveal');
+      el.style.setProperty('--reveal-i', i % 6);   /* 每批最多 6 个错峰 */
+      io.observe(el);
+    });
+    setTimeout(function () {
+      els.forEach(function (el) {
+        if (!el.classList.contains('is-in')) el.classList.add('is-in');
+      });
+      io.disconnect();
+    }, 6000);
+  };
+
   C.debounce = function (fn, ms) {
     var t;
     return function () {
@@ -83,13 +120,15 @@
     location.hash = C.buildHash(name, params, sub);
   };
 
-  /* 导航：replace（不写历史，用于搜索输入等高频状态；保持滚动位置） */
+  /* 导航：replace（不写历史，用于搜索输入等高频状态；保持滚动位置）
+     v3.8.0：筛选/排序属于「同一页面的视图内刷新」，走 instant 通道 ——
+     不播退场、不做入场，否则每点一个 chip 都整页闪一下。 */
   var _skipScroll = false;
   C.replace = function (name, params, sub) {
     var url = C.buildHash(name, params, sub);
     history.replaceState(null, '', url);
     _skipScroll = true;
-    renderCurrent();
+    renderCurrent(true);
   };
 
   /* 导航：静默 replace —— 只改地址栏与路由状态，不触发重渲（v3.7.20）
@@ -197,22 +236,54 @@
   var routeHooks = [];
   C.onRoute = function (fn) { routeHooks.push(fn); };
 
-  function renderCurrent() {
-    var parsed = parseHash();
-    var name = routeName(parsed);
-    var container = document.getElementById('view');
-    var view = views[name];
-    if (!view) return;
+  /* ─────────── 切页过渡（v3.8.0）───────────
+     旧做法是 innerHTML 清空后同步重渲，再给 #view 套一个 280ms 淡入：
+     旧内容瞬间消失、新内容从无到有，观感是「啪」一下换页。现在拆成三步：
+       ① 旧视图 .view-out 淡出上移 170ms；
+       ② 渲染新视图（此时 #view 仍是淡出状态，不会露出旧内容）；
+       ③ 清掉 inline 样式，让 CSS transition 从「透明 + 下移 8px」过渡回正常。
+     三个硬约束：
+       · gen 代次守卫：连点导航时只让最后一次渲染落地，旧 timer 一律作废；
+       · instant 通道：C.replace 用于搜索/筛选，走同步渲染，不参与退场 ——
+         否则每敲一个筛选按钮都会闪一次；
+       · 退场期间 #view 设 pointer-events:none，避免点到底下已经要消失的链接。 */
+  var renderGen = 0;
+  var renderTimer = null;
+  var firstRender = true;
+  var PAGE_OUT_MS = 170;
 
+  /* 减弱动效时不能「先淡出 170ms 再渲染」—— 那 170ms 会是一块空白。
+     直接跳过退场，同步换页；CSS 侧的 transition 也由全局媒体查询压到 0.01ms。 */
+  function prefersReduced() {
+    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
+  /* html 上有 scroll-behavior:smooth，直接 scrollTo(0,0) 会变成一段可见滚动，
+     新页先露出中段再滑上去。切页置顶必须是瞬时的，临时把 smooth 关掉。 */
+  function scrollTopInstant() {
+    var root = document.documentElement;
+    var prev = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, 0);
+    root.style.scrollBehavior = prev;
+  }
+
+  function finishRender(gen, parsed, name, view, instant) {
+    if (gen !== renderGen) return;
+    var container = document.getElementById('view');
     var fn = view.render;
+
     document.querySelectorAll('#siteNav a').forEach(function (a) {
       a.classList.toggle('active', a.dataset.nav === name ||
         (name === 'song' && a.dataset.nav === 'songs'));
     });
 
+    container.classList.remove('view-out');
     container.innerHTML = '';
     C.tip.hide();
-    if (C.closeAllModals) C.closeAllModals();
+    /* 路由切换必须瞬时收掉弹层：正在退场的弹层会拖住 body 滚动锁，
+       也会让旧页面的遮罩多留 200ms，看起来像「点了导航没反应」。 */
+    if (C.closeAllModals) C.closeAllModals(true);
     for (var h = 0; h < routeHooks.length; h++) {
       try { routeHooks[h](); } catch (e) { /* 钩子失败不该拦住换页 */ }
     }
@@ -224,10 +295,23 @@
     decoratePage(container, view.page || name);
     C.hardenAutofill(container);   /* v3.7.13：浏览器自动填充/输入历史治理 */
     currentRoute = { name: name, params: parsed.params };
-    /* v3.7.11：页面切换淡入（CSS 侧在 reduced-motion 下自动关闭） */
-    container.classList.remove('view-in');
-    void container.offsetWidth;   /* 强制 reflow，保证连续切换也能重放动画 */
-    container.classList.add('view-in');
+    firstRender = false;
+
+    if (!instant) {
+      /* 先钉住起始态（透明 + 下移 8px），强制 reflow 后再交还给 CSS transition。
+         用 transition 而不是 animation：退场/进场共用一套属性，连点重放不会叠帧。 */
+      container.style.transition = 'none';
+      container.style.opacity = '0';
+      container.style.transform = 'translateY(8px)';
+      void container.offsetWidth;
+      container.style.transition = '';
+      container.style.opacity = '';
+      container.style.transform = '';
+    } else {
+      container.style.transition = '';
+      container.style.opacity = '';
+      container.style.transform = '';
+    }
 
     // 页面标题
     var t = '岁己SUI · 歌单档案';
@@ -239,7 +323,7 @@
 
     var skip = _skipScroll;
     _skipScroll = false;
-    if (!skip) window.scrollTo(0, 0);
+    if (!skip) scrollTopInstant();
 
     // 语言视图锚点（#/languages?_anchor=日语）
     if (parsed.params._anchor) {
@@ -249,10 +333,31 @@
     }
   }
 
+  function renderCurrent(instant) {
+    var gen = ++renderGen;
+    var parsed = parseHash();
+    var name = routeName(parsed);
+    var view = views[name];
+    if (!view) return;
+    if (renderTimer) { clearTimeout(renderTimer); renderTimer = null; }
+
+    var container = document.getElementById('view');
+    if (instant || firstRender || !container.firstChild || prefersReduced()) {
+      finishRender(gen, parsed, name, view, true);
+      return;
+    }
+
+    container.classList.add('view-out');
+    renderTimer = setTimeout(function () {
+      renderTimer = null;
+      finishRender(gen, parsed, name, view, false);
+    }, PAGE_OUT_MS);
+  }
+
   window.addEventListener('hashchange', function () {
     var compat = compatHash(location.hash);
     if (compat) { location.replace(compat); return; }
-    renderCurrent();
+    renderCurrent(false);
   });
 
   C.registerView = function (name, view) { views[name] = view; };
@@ -265,21 +370,48 @@
 
   C.currentRoute = function () { return currentRoute; };
 
+  /* ---------- 异步按钮加载态（v3.8.0） ----------
+     统一「禁用 + spinner + aria-busy + 文案」四件事。纯文字按钮用它最省事；
+     带 SVG 的图标按钮（桌宠开关）不能用它改 textContent，单独加 .is-loading。
+     busy 期间按钮 disabled，天然挡住重复提交；结束必须成对调用，否则会一直转。 */
+  C.setBusy = function (btn, on, busyText) {
+    if (!btn) return;
+    if (on) {
+      if (btn.dataset.busy === '1') return;
+      btn.dataset.busy = '1';
+      btn.dataset.idleText = btn.textContent;
+      btn.classList.add('is-loading');
+      btn.disabled = true;
+      btn.setAttribute('aria-busy', 'true');
+      if (busyText) btn.textContent = busyText;
+    } else {
+      if (btn.dataset.busy !== '1') return;
+      btn.dataset.busy = '';
+      btn.classList.remove('is-loading');
+      btn.disabled = false;
+      btn.removeAttribute('aria-busy');
+      if (btn.dataset.idleText != null) btn.textContent = btn.dataset.idleText;
+      delete btn.dataset.idleText;
+    }
+  };
+
   /* ---------- Toast / Tooltip ---------- */
   C.toast = function (text) {
     var root = document.getElementById('toastRoot');
     var el = C.h('<div class="toast">' + C.esc(text) + '</div>');
     root.appendChild(el);
     setTimeout(function () { el.classList.add('out'); }, 1600);
-    setTimeout(function () { el.remove(); }, 2000);
+    setTimeout(function () { el.remove(); }, 1800);
   };
 
   var tipEl = null, tipHide = null;
   C.tip = {
     show: function (html, x, y) {
       tipEl = tipEl || document.getElementById('globalTip');
+      if (tipHide) { clearTimeout(tipHide); tipHide = null; }
       tipEl.innerHTML = html;
       tipEl.hidden = false;
+      tipEl.classList.remove('show');
       tipEl.style.left = '0px'; tipEl.style.top = '0px';
       var w = tipEl.offsetWidth, h = tipEl.offsetHeight;
       var left = Math.min(Math.max(8, x), window.innerWidth - w - 8);
@@ -287,9 +419,13 @@
       if (top + h > window.innerHeight - 8) top = y - h - 10;
       tipEl.style.left = left + 'px';
       tipEl.style.top = top + 'px';
+      /* 定位完成后再放 .show：避免提示先从左上角淡入再跳到目标位置 */
+      void tipEl.offsetWidth;
+      tipEl.classList.add('show');
     },
     hide: function () {
       if (tipHide) clearTimeout(tipHide);
+      if (tipEl) tipEl.classList.remove('show');
       tipHide = setTimeout(function () { if (tipEl) tipEl.hidden = true; }, 120);
     },
     keep: function () { if (tipHide) clearTimeout(tipHide); }
