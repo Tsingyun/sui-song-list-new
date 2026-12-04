@@ -38,16 +38,18 @@
   }
 
   /* ---------- 演唱日历热力图 ---------- */
-  function heatColor(c) {
-    /* 零值格随主题（墨色通道）；有值格用绯红系，深浅两版都成立 */
-    if (!c) return 'rgba(var(--ink-rgb),.07)';
-    if (c <= 1) return 'rgba(174,49,50,.22)';
-    if (c <= 2) return 'rgba(174,49,50,.38)';
-    if (c <= 3) return 'rgba(174,49,50,.55)';
-    if (c <= 4) return 'rgba(174,49,50,.72)';
-    if (c <= 6) return 'rgba(148,42,42,.85)';
-    if (c <= 9) return 'rgba(122,34,34,.92)';
-    return 'rgba(86,24,24,.96)';
+  /* v4：热力图不再吐硬编码 rgba，改成 0–7 的「档位」交给 CSS。
+     颜色由 tokens 决定，浅色下档位越高越深、深色下档位越高越亮，
+     两套主题都不用各自维护一份色表。 */
+  function heatLevel(c) {
+    if (!c) return 0;
+    if (c <= 1) return 1;
+    if (c <= 2) return 2;
+    if (c <= 3) return 3;
+    if (c <= 4) return 4;
+    if (c <= 6) return 5;
+    if (c <= 9) return 6;
+    return 7;
   }
 
   function renderHeatmap(box, year) {
@@ -90,7 +92,7 @@
       '<div class="heat-wrap"><div>' +
       '<div class="heat-grid" style="grid-template-columns:repeat(' + (totalWeeks) + ',14px);">' +
       cells.map(function (c) {
-        return '<div class="heat-cell" data-date="' + c.date + '" style="background:' + heatColor(c.count) + '"></div>';
+        return '<div class="heat-cell heat-l' + heatLevel(c.count) + '" data-date="' + c.date + '"></div>';
       }).join('') +
       '</div>' +
       '<div class="heat-months" style="grid-template-columns:repeat(' + (totalWeeks) + ',14px);">' +
@@ -114,7 +116,7 @@
       '<div class="heat-scroll-hint">← 横向滚动查看全年 →</div>' +
       '<div class="heat-legend"><span>少</span>' +
       [0, 1, 2, 3, 4, 6, 9, 12].map(function (c) {
-        return '<span class="sw" style="background:' + heatColor(c) + '"></span>';
+        return '<span class="sw heat-l' + heatLevel(c) + '"></span>';
       }).join('') + '<span>多</span>' +
       '<span style="margin-left:.8em;">悬停查看当日歌单 · 点击直达</span></div>';
 

@@ -153,7 +153,7 @@
     panel.querySelector('.mu-rec-count').textContent = recs.length ? recs.length + ' 场' : '';
 
     var link = panel.querySelector('.mu-open-song');
-    link.href = C.buildHash('song', { name: song.name });
+    link.href = C.buildHash('song', {}, encodeURIComponent(song.name));
 
     panel.setAttribute('aria-label', song.name + ' 详情');
     panel.dataset.index = String(index);
@@ -409,7 +409,7 @@
     });
     shell.querySelector('.mu-open-song').addEventListener('click', function (ev) {
       ev.preventDefault();
-      if (currentSong) C.go('song', { name: currentSong.name });
+      if (currentSong) C.go('song', {}, encodeURIComponent(currentSong.name));
     });
 
     function onKey(ev) {

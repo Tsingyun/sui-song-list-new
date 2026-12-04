@@ -38,16 +38,13 @@ HERO_ART = [
     'hero/hero-17.webp', 'hero/hero-18.webp', 'hero/hero-19.webp',
 ]
 
-# 桌宠（可选功能，默认不加载）：整目录发布到 docs/assets/pet/。
-# 资源由 scripts/build_pet_assets.py 整理生成（贴图 PNG→WebP、vendor three.js、PMX 模型），
-# 前端只在用户点顶栏开关时才 import —— 首屏零成本。
-# 若要下线这个功能：删除 scripts/sitegen/assets/pet/ 即可，构建与其余功能不受影响。
-PET_ASSETS = 'pet'
-
-# 3D 音乐档案馆：ES 模块整目录发布到 docs/assets/museum/，同样只在进入 #/museum 时才 import。
-# three.js 运行时从 assets/pet/ 里那份已 vendor 的 r171 复制到 museum/vendor/，
-# 模块内用相对路径 import —— 不依赖 importmap，桌宠下线也不影响音乐馆。
+# 3D 音乐档案馆：ES 模块整目录发布到 docs/assets/museum/，只在进入 #/museum 时才 import。
+# three.js r171 运行时 vendor 在 assets/museum/vendor/ 里，模块内用相对路径 import，
+# 不依赖 importmap。
 MUSEUM_ASSETS = 'museum'
+
+# 界面版本号：唯一来源。页脚与关于页都读它（构建时把 __SITE_VERSION__ 替换掉）。
+SITE_VERSION = 'v4.0.0-dev'
 
 
 def read_asset(*parts):
@@ -86,8 +83,7 @@ def copy_static_assets():
     for fn in ['logo.png', 'sui-avatar.webp', 'sui-chibi.webp', 'sui-portrait.webp',
                'sui-fullbody.webp', 'sui-short.webp', 'sui-bird.png', 'sui-cursor.png',
                'sui-gallery-ribbon.webp', 'sui-gallery-smile.webp',
-               'sui-gallery-summer.webp', 'sui-gallery-heart.webp',
-               'sui-gallery-star.webp'] + HERO_ART:
+               'sui-gallery-heart.webp', 'sui-gallery-star.webp'] + HERO_ART:
         src = os.path.join(ASSETS_DIR, fn)
         if os.path.exists(src):
             dst = os.path.join(out_dir, fn)
@@ -96,38 +92,20 @@ def copy_static_assets():
             shutil.copy(src, dst)
 
 
-def copy_pet_assets():
-    """桌宠资源整目录拷贝。
-
-    刻意用 dirs_exist_ok 而不是先 rmtree：构建脚本跑在 GitHub Actions 里，
-    对 docs/ 下的目录只增不删更安全（残留的旧贴图只是多占几 KB，不会让站点出错）。
-    """
-    src = os.path.join(ASSETS_DIR, PET_ASSETS)
-    if not os.path.isdir(src):
-        return
-    shutil.copytree(src, os.path.join(DOCS_DIR, 'assets', PET_ASSETS), dirs_exist_ok=True)
-
-
 def copy_museum_assets():
-    """3D 音乐档案馆：模块目录 + three.js 运行时。
+    """3D 音乐档案馆：模块目录（含 vendor 的 three.js r171）整目录拷贝。
 
     模块内 `import * as THREE from './vendor/three.module.js'`，走相对路径而不是
-    importmap —— 桌宠是否启用、甚至 pet 目录是否还在，都不影响音乐馆。
-    真找不到 three 时只打印警告：前端会降级成封面网格，整站不受影响。
+    importmap。真找不到 three 时只打印警告：前端会降级成封面网格，整站不受影响。
     """
     src = os.path.join(ASSETS_DIR, MUSEUM_ASSETS)
-    if os.path.isdir(src):
-        shutil.copytree(src, os.path.join(DOCS_DIR, 'assets', MUSEUM_ASSETS),
-                        dirs_exist_ok=True)
-    vendor = os.path.join(DOCS_DIR, 'assets', MUSEUM_ASSETS, 'vendor')
-    os.makedirs(vendor, exist_ok=True)
+    if not os.path.isdir(src):
+        print('WARN: 缺少 assets/museum/，音乐馆不可用')
+        return
+    shutil.copytree(src, os.path.join(DOCS_DIR, 'assets', MUSEUM_ASSETS),
+                    dirs_exist_ok=True)
     for fn in ('three.module.js', 'three.core.js'):
-        for base in (os.path.join(ASSETS_DIR, 'pet'), os.path.join(src, 'vendor')):
-            cand = os.path.join(base, fn)
-            if os.path.exists(cand):
-                shutil.copy(cand, os.path.join(vendor, fn))
-                break
-        else:
+        if not os.path.exists(os.path.join(src, 'vendor', fn)):
             print('WARN: 缺少 three 运行时 %s，音乐馆将降级为封面网格' % fn)
 
 
@@ -165,7 +143,7 @@ def check_js_syntax(code):
 
 
 def build():
-    js = js_bundle()
+    js = js_bundle().replace('__SITE_VERSION__', SITE_VERSION)
     check_js_syntax(js)          # 先验后写：语法坏了宁可不出产物
     payload = {'songs': datalayer.build_song_payload(),
                'requests': reqstats.build_request_payload(),
@@ -186,7 +164,6 @@ def build():
     with open(out, 'w', encoding='utf-8') as f:
         f.write(html)
     copy_static_assets()
-    copy_pet_assets()
     copy_museum_assets()
     print('Written: %s (%.1f KB)' % (out, os.path.getsize(out) / 1024))
     return out

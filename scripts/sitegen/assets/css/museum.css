@@ -20,9 +20,6 @@ html.is-museum body { overflow: hidden; }
 html.is-museum #siteFoot,
 html.is-museum #backTop { display: none !important; }
 
-/* 桌宠固定右下角，会压住详情面板的记录列表；只在本页收起 */
-html.is-museum #suiPet { display: none !important; }
-
 /* 装饰水印在整屏版面上没有意义，隐掉（其它页不受影响） */
 #view > .sui-watermark[data-page="museum"] { display: none; }
 

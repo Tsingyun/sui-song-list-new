@@ -5,32 +5,33 @@
    遮罩铺满全屏（含顶栏区域）时，点在导航上的鼠标事件被遮罩接走 ——
    弹层只是被关掉、页面并不会跳转，用户看到的就是「点了没反应」。
    现行层级梯子（改动任一条都要回来对一遍）：
-     内容 0/60/300 · >>> 桌宠 350 <<< · 返回顶部 400 · 播放器 800 ·
+     内容 0/60/300 · 返回顶部 400 · 播放器 800 ·
     侧栏遮罩 870 · 侧栏 880 · 弹层遮罩 900 · 彩蛋 905 ·
      >>> 顶栏 910 <<< · 悬浮提示 950 · toast 1000 · 彩纸 1001
    即：凡是「页面级」浮层都排在顶栏之下，顶栏永远可点是这套层级的第一原则。 */
 .site-head {
   position: sticky; top: 0; z-index: 910;
-  background: rgba(var(--paper-rgb), .92);
+  background: rgba(var(--paper-rgb), .94);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  border-bottom: 1px solid var(--line);
+  /* v4：顶栏下沿用墨线而不是浅线 —— 它是版口的「天头线」 */
+  border-bottom: 1px solid var(--ink);
 }
 .site-head-inner {
-  max-width: var(--w-page);
+  max-width: calc(var(--w-page) + 2 * var(--pad-x));
   margin: 0 auto;
-  padding: .65rem 1.25rem;
+  padding: .7rem var(--pad-x);
   display: flex;
   align-items: center;
   gap: var(--space-5);
 }
+
 /* 品牌位 = 整块可点（外链 B站空间），悬停给轻微反馈：徽标微抬 + 文字转强调色 */
 .brand {
   display: flex; align-items: center; gap: .6rem; flex-shrink: 0;
   cursor: pointer;
   padding: 2px 6px;
   margin: -2px -6px;
-  border-radius: 6px;
   transition: background-color .22s var(--ease), transform .22s var(--ease);
 }
 .brand:hover { background: rgba(var(--ink-rgb), .05); transform: translateY(-1px); }
@@ -44,7 +45,6 @@
 .brand-mark {
   width: 34px; height: 34px;
   object-fit: contain;
-  border-radius: 8px;
   /* logo.png 画布 96×96，小鸟内容只占 y=30~96（顶部留白 30px、底部贴边），
      contain 后视觉中心比盒子中心低约 5.3px —— 用纯视觉位移补偿，
      不改盒子尺寸、不动 flex 布局，各视口行为一致 */
@@ -54,22 +54,23 @@
 }
 .brand-text {
   font-family: var(--serif);
-  font-weight: 700;
+  font-weight: 900;
   font-size: 1.05rem;
-  letter-spacing: .02em;
+  letter-spacing: .04em;
   display: flex; flex-direction: column; line-height: 1.25;
 }
 .brand-text em {
   font-style: normal;
-  font-family: var(--mono);
+  font-family: var(--display);
   font-size: var(--fs-xs);
+  font-weight: 400;
   color: var(--ink-3);
   letter-spacing: .3em;
 }
 
 .site-nav {
   display: flex;
-  gap: .25rem;
+  gap: .15rem;
   overflow-x: auto;
   scrollbar-width: none;
   flex: 1;
@@ -81,16 +82,15 @@
   font-size: var(--fs-md);
   color: var(--ink-2);
   white-space: nowrap;
-  border-radius: 4px;
   position: relative;
   transition: color var(--dur), background var(--dur), transform var(--dur);
 }
 .site-nav a:hover { color: var(--ink); background: rgba(var(--ink-rgb), .05); }
 .site-nav a.active {
-  color: var(--accent-deep);
-  font-weight: 500;
+  color: var(--ink);
+  font-weight: 700;
 }
-/* 激活下划线不再「有/无」硬切：常驻一条从左侧展开的 2px 线 */
+/* 激活下划线不「有/无」硬切：常驻一条从左侧展开的 2px 线 */
 .site-nav a::after {
   content: '';
   position: absolute; left: .7rem; right: .7rem; bottom: .1rem;
@@ -105,16 +105,15 @@
 .head-actions { display: flex; gap: .5rem; flex-shrink: 0; }
 
 /* 主题切换（浅色/深色）—— 独立于 .head-actions：窄屏 .head-actions 整体隐藏，
-   主题开关必须常驻可点。圆钮 + 日/月双图标，按 data-theme 显隐。 */
+   主题开关必须常驻可点。方钮 + 日/月双图标，按 data-theme 显隐。 */
 .theme-toggle {
   position: relative;
   width: 34px; height: 34px;
   flex-shrink: 0;
   display: grid; place-items: center;
   border: 1px solid var(--line-strong);
-  border-radius: 50%;
   color: var(--ink-2);
-  background: var(--surface);
+  background: var(--paper-2);
   transition: color var(--dur), border-color var(--dur), background var(--dur), transform var(--dur);
 }
 .theme-toggle:hover { color: var(--ink); border-color: var(--ink); transform: translateY(-1px); }
@@ -125,14 +124,13 @@
   transition: opacity .24s var(--ease), transform .24s var(--ease);
 }
 /* 浅色显示月亮（点击入夜），深色显示太阳（点击回白天）。
-   v3.8.0 起不再用 display:none 硬切 —— 两个图标叠放，靠 opacity + 旋转交叉淡入，
-   切换主题时图标不会「啪」地换一个。 */
+   两个图标叠放，靠 opacity + 旋转交叉淡入，切换主题时图标不会「啪」地换一个。 */
 .theme-toggle .icon-moon { opacity: 1; transform: none; }
 .theme-toggle .icon-sun { opacity: 0; transform: rotate(-90deg) scale(.6); }
 html[data-theme="dark"] .theme-toggle .icon-moon { opacity: 0; transform: rotate(90deg) scale(.6); }
 html[data-theme="dark"] .theme-toggle .icon-sun { opacity: 1; transform: none; }
 
-/* 主题切换期间的一次性色彩过渡（v3.8.0）
+/* 主题切换期间的一次性色彩过渡
    变量在 html 上整体翻转，子元素若没有 transition 就会同时硬切。
    只列主要表面，不做 * 全局过渡（那会触发整页样式重算）。
    420ms 后 JS 移除 .theme-shifting，把 transition 还给各组件自己的规则。 */
@@ -148,7 +146,6 @@ html.theme-shifting .chip,
 html.theme-shifting .search input,
 html.theme-shifting .select,
 html.theme-shifting .theme-toggle,
-html.theme-shifting .pet-toggle,
 html.theme-shifting .foot-ver,
 html.theme-shifting .rowrow,
 html.theme-shifting .tip {
@@ -170,133 +167,90 @@ html.theme-shifting .tip {
   html.theme-shifting .search input,
   html.theme-shifting .select,
   html.theme-shifting .theme-toggle,
-  html.theme-shifting .pet-toggle,
   html.theme-shifting .foot-ver,
   html.theme-shifting .rowrow,
   html.theme-shifting .tip { transition: none; }
 }
 
-/* 桌宠开关 —— 与 .theme-toggle 同构的圆形图标钮，放在它旁边。
-   与主题钮的区别：窄屏要隐藏，所以别跟 .head-actions 共用显隐规则。 */
-.pet-toggle {
-  position: relative;   /* spinner ::before 的定位参照（v3.8.0） */
-  width: 34px; height: 34px;
-  flex-shrink: 0;
-  display: grid; place-items: center;
-  border: 1px solid var(--line-strong);
-  border-radius: 50%;
-  color: var(--ink-2);
-  background: var(--surface);
-  transition: color var(--dur), border-color var(--dur), background var(--dur), transform var(--dur);
-}
-.pet-toggle:hover { color: var(--ink); border-color: var(--ink); transform: translateY(-1px); }
-.pet-toggle:active { transform: none; }
-.pet-toggle svg { width: 16px; height: 16px; display: block; }
-/* 已开启：强调色描边，一眼看出状态 */
-.pet-toggle[aria-pressed="true"] { color: var(--accent-deep); border-color: var(--accent-deep); }
-.pet-toggle[aria-pressed="true"]:hover { background: rgba(var(--ink-rgb), .05); }
-
-/* 桌宠容器
-   由 assets/pet/pet-core.js 接管：写入 --px/--py 定位，逐帧做模型命中测试，
-   只有指针真的落在模型轮廓上时才给 canvas 打开 pointer-events（其余时刻整层穿透）。
-   z-index 350 = 内容之上、返回顶部(400)之下 —— 右下角的「返回顶部」永远压得住它、点得到。
-   尺寸用 clamp：与 .back-top 一样是「页面级浮层」，但更靠前一层。 */
-.sui-pet {
-  position: fixed; left: 0; top: 0;
-  /* v4.1：整体等比缩小 50%（原 220/26vw/380 在页面上太大）。
-     模型是按容器填充取景的，容器减半即模型减半，定位与命中测试逻辑不受影响。 */
-  width: clamp(110px, 13vw, 190px);
-  aspect-ratio: 3 / 4;
-  z-index: 350;
-  /* v4：rotate = 落体翻滚，scale = 落地挤压（变量由 pet-core.js 逐帧写入） */
-  transform: translate3d(var(--px, 0px), var(--py, 0px), 0)
-             rotate(var(--rot, 0rad)) scale(var(--sx, 1), var(--sy, 1));
-  will-change: transform;
-  pointer-events: none;
-  touch-action: none;
-}
-.sui-pet[hidden] { display: none; }
-.sui-pet canvas { display: block; width: 100%; height: 100%; background: transparent;
-  pointer-events: none; cursor: grab; }
-.sui-pet.live canvas { pointer-events: auto; }
-.sui-pet.dragging canvas { cursor: grabbing; }
-@media (prefers-reduced-motion: reduce) {
-  /* 桌宠在减弱动效下不再自发播放动作（pet-core.js 内部也同步关掉），这里只管过渡 */
-  .pet-toggle { transition: none; }
-}
-
 /* 主内容
    z-index:0 让它自成层叠上下文：路由注入的 .sui-watermark 用 z-index:-1
-   就能稳稳沉在本页内容之下、又盖在纸纹之上，不会逐页去调 z-index */
+   就能稳稳沉在本页内容之下、又盖在纸纹之上，不会逐页去调 z-index。
+   max-width 把 padding 也算进去：宽屏下内容区正好是 --w-page。 */
 .view {
-  max-width: var(--w-page);
+  max-width: calc(var(--w-page) + 2 * var(--pad-x));
   margin: 0 auto;
-  padding: var(--space-6) 1.25rem var(--space-8);
+  padding: var(--space-6) var(--pad-x) var(--space-8);
   min-height: 60vh;
   outline: none;
   position: relative;
   z-index: 0;
 }
 
-/* 页脚 —— 岁己藏青版面：贝雷藏青底 + 女仆装条纹肌理 + 光环金勾边 */
+/* v4：页面顶部多了「版口」那一行，水印整体下移让出它。
+   各页的尺寸 / 朝向微差仍由 sui.css 的 [data-page="…"] 决定，
+   这里只统一 top（同等特异性、加载顺序在后，所以能盖过 sui.css）。
+   窄屏的 106×49 小水印由 responsive.css 另行处理。 */
+.sui-watermark[data-page] { top: 1.9rem; }
+
+/* 页脚 —— 舞台黑场：整站唯一的「密 → 空 → 密」收尾。
+   v4 起不再用藏青渐变 + 条纹肌理：黑场只靠纸墨对比，不靠装饰。 */
 .site-foot {
-  border-top: 1px solid var(--gold);
-  background: linear-gradient(180deg, #2d3345, var(--navy-deep));
+  background: var(--plate);
+  color: var(--plate-ink);
+  border-top: 1px solid var(--plate-line);
   margin-top: var(--space-8);
   position: relative;
   overflow: hidden;
 }
-.site-foot::before {
-  content: '';
-  position: absolute; inset: 0;
-  background: repeating-linear-gradient(115deg, transparent 0 11px, rgba(246, 242, 234, .028) 11px 12px);
-  pointer-events: none;
-}
 .site-foot-inner {
-  max-width: var(--w-page);
+  max-width: calc(var(--w-page) + 2 * var(--pad-x));
   margin: 0 auto;
-  padding: var(--space-6) 1.25rem var(--space-7);
+  padding: var(--space-7) var(--pad-x) var(--space-6);
   display: grid;
   grid-template-columns: 1.3fr .9fr .9fr .9fr;
   gap: var(--space-6);
   position: relative;
 }
 .foot-col h4 {
-  font-family: var(--mono);
+  font-family: var(--display);
   font-size: var(--fs-xs);
-  letter-spacing: .2em;
+  letter-spacing: .22em;
+  text-transform: uppercase;
   color: var(--gold);
-  margin-bottom: .8rem;
+  margin-bottom: .9rem;
   font-weight: 500;
+  padding-bottom: .5rem;
+  border-bottom: 1px solid var(--plate-line);
 }
-.foot-col p, .foot-col li { font-size: var(--fs-sm); color: rgba(246, 242, 234, .68); line-height: 2; }
+.foot-col p, .foot-col li { font-size: var(--fs-sm); color: var(--plate-ink-2); line-height: 2; }
 .foot-col ul { list-style: none; }
-.foot-col a { color: rgba(246, 242, 234, .85); }
-.foot-col a:hover { color: var(--gold); }
+.foot-col a { color: var(--plate-ink); border-bottom: 1px solid transparent; }
+.foot-col a:hover { color: var(--gold); border-bottom-color: var(--gold-soft); }
 .foot-span {
   font-family: var(--mono);
   font-size: var(--fs-sm);
-  color: #f0ebe0;
+  color: var(--plate-ink);
   letter-spacing: .08em;
 }
 .foot-ver {
   display: inline-block;
-  margin-top: .5rem;
-  font-family: var(--mono);
+  margin-top: .6rem;
+  font-family: var(--display);
   font-size: var(--fs-xs);
+  letter-spacing: .16em;
+  text-transform: uppercase;
   color: var(--gold);
   border: 1px solid var(--gold-soft);
-  padding: .1rem .6rem;
-  border-radius: 999px;
+  padding: .15rem .7rem;
 }
-.foot-base { border-top: 1px solid rgba(246, 242, 234, .1); position: relative; }
+.foot-base { border-top: 1px solid var(--plate-line); position: relative; }
 .foot-base-inner {
-  max-width: var(--w-page);
+  max-width: calc(var(--w-page) + 2 * var(--pad-x));
   margin: 0 auto;
-  padding: .9rem 1.25rem;
+  padding: .9rem var(--pad-x);
   font-family: var(--mono);
   font-size: var(--fs-xs);
-  color: rgba(246, 242, 234, .42);
+  color: var(--plate-ink-3);
   display: flex;
   justify-content: space-between;
   gap: 1rem;
@@ -309,7 +263,7 @@ html.theme-shifting .tip {
   margin-right: .35em;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='%23e3b7c1'%3E%3Cellipse cx='12' cy='5.6' rx='3.4' ry='4.8'/%3E%3Cellipse cx='12' cy='18.4' rx='3.4' ry='4.8'/%3E%3Cellipse cx='5.6' cy='12' rx='4.8' ry='3.4'/%3E%3Cellipse cx='18.4' cy='12' rx='4.8' ry='3.4'/%3E%3Cellipse cx='7.4' cy='7.4' rx='3.4' ry='3.4' transform='rotate(45 7.4 7.4)'/%3E%3Cellipse cx='16.6' cy='16.6' rx='3.4' ry='3.4' transform='rotate(45 16.6 16.6)'/%3E%3C/g%3E%3Ccircle cx='12' cy='12' r='2.4' fill='%23f4e3b0'/%3E%3C/svg%3E") no-repeat center / contain;
 }
-/* 小鸟吉祥物（银喉长尾山雀）：藏青底上的品牌彩蛋 */
+/* 小鸟吉祥物（银喉长尾山雀）：黑场上的品牌彩蛋 */
 .foot-bird {
   width: 24px; height: auto;
   vertical-align: -7px;
@@ -325,9 +279,8 @@ html.theme-shifting .tip {
   right: 1.5rem; bottom: 1.5rem;
   width: 42px; height: 42px;
   display: grid; place-items: center;
-  background: var(--surface);
-  border: 1px solid var(--line-strong);
-  border-radius: 50%;
+  background: var(--paper-2);
+  border: 1px solid var(--ink);
   font-size: 1.1rem;
   color: var(--ink-2);
   box-shadow: var(--shadow-flat);
@@ -353,14 +306,14 @@ html.theme-shifting .tip {
 
 /* 角色署名条 —— 页脚底部的岁己设定行（全站每页都出现） */
 .foot-sign {
-  border-top: 1px solid rgba(201, 167, 108, .28);
-  background: rgba(0, 0, 0, .12);
+  border-top: 1px solid var(--plate-line);
+  background: rgba(0, 0, 0, .2);
   position: relative;
 }
 .foot-sign-inner {
-  max-width: var(--w-page);
+  max-width: calc(var(--w-page) + 2 * var(--pad-x));
   margin: 0 auto;
-  padding: .85rem 1.25rem;
+  padding: .85rem var(--pad-x);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -368,9 +321,8 @@ html.theme-shifting .tip {
   flex-wrap: wrap;
 }
 .foot-sign-quote {
-  font-family: var(--serif);
+  font-family: var(--quote);
   font-size: var(--fs-sm);
   color: var(--gold);
-  letter-spacing: .02em;
-  opacity: .9;
+  letter-spacing: .04em;
 }

@@ -1,4 +1,6 @@
-/* ═══════ 组件 ═══════ */
+/* ═══════ 组件 ═══════
+   v4 组件纪律：硬边（圆角 0）、1px 线、数字等宽、绯红只表示「当前 / 选中」。
+   所有类名与状态类保持 v3 兼容，视图层不用改。 */
 
 /* 按钮 */
 .btn {
@@ -7,30 +9,30 @@
   gap: .4rem;
   padding: .5rem 1.05rem;
   border: 1px solid var(--ink);
-  border-radius: 4px;
   font-size: var(--fs-md);
   line-height: 1.4;
-  background: var(--surface);
+  letter-spacing: .02em;
+  background: var(--paper-2);
   transition: background var(--dur), color var(--dur), border-color var(--dur), transform var(--dur);
   white-space: nowrap;
 }
 .btn:hover { background: var(--ink); color: var(--paper); }
-/* 按压：下压 1px + 轻微内收，比单纯换色更像「按到了」 */
-.btn:active { transform: translateY(1px) scale(.98); }
-.btn-primary { background: var(--accent); border-color: var(--accent); color: #fdf9f0; }
-.btn-primary:hover { background: var(--accent-deep); border-color: var(--accent-deep); color: #fdf9f0; }
+/* 按压：下压 1px，比单纯换色更像「按到了」 */
+.btn:active { transform: translateY(1px); }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.btn-primary:hover { background: var(--accent-deep); border-color: var(--accent-deep); color: var(--on-accent); }
 .btn-ghost { background: transparent; border-color: var(--line-strong); color: var(--ink-2); }
-.btn-ghost:hover { background: rgba(var(--ink-rgb), .05); color: var(--ink); }
+.btn-ghost:hover { background: rgba(var(--ink-rgb), .05); color: var(--ink); border-color: var(--ink); }
 .btn-sm { padding: .3rem .75rem; font-size: var(--fs-sm); }
 
-/* 异步按钮：禁用 + 旋转环 + aria-busy（v3.8.0）
+/* 异步按钮：禁用 + 旋转环 + aria-busy
    ::before 作为 flex/grid 子项插在文字前，不改按钮内部 HTML，
    所以「导出 ▾」这类带后缀的文案不会被破坏。 */
 .btn.is-loading, .is-loading {
   cursor: progress;
   opacity: .82;
 }
-.btn.is-loading::before, .is-loading:not(.pet-toggle)::before {
+.btn.is-loading::before, .is-loading::before {
   content: '';
   width: .9em; height: .9em;
   flex-shrink: 0;
@@ -43,26 +45,15 @@
   animation: spin .7s linear infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
-/* 桌宠开关是 grid 圆钮，SVG 与 ::before 会叠在一起：转圈时把 SVG 压淡 */
-.pet-toggle.is-loading svg { opacity: .25; }
-.pet-toggle.is-loading::before {
-  content: '';
-  position: absolute;
-  width: 14px; height: 14px;
-  border: 1.5px solid currentColor;
-  border-right-color: transparent;
-  border-radius: 50%;
-  animation: spin .7s linear infinite;
-}
 @media (prefers-reduced-motion: reduce) {
-  .is-loading::before, .btn.is-loading::before, .pet-toggle.is-loading::before {
+  .is-loading::before, .btn.is-loading::before {
     animation: none !important;
     border-right-color: currentColor;
     opacity: .55;
   }
 }
 
-/* 筛选 chips */
+/* 筛选 chips —— v4 起是方角页签，不是胶囊 */
 .chipbar {
   display: flex;
   flex-wrap: wrap;
@@ -73,16 +64,15 @@
   position: relative;
   isolation: isolate;      /* 让 ::before 的 z-index:-1 只沉到文字后面，不穿到页面底 */
   overflow: hidden;
-  padding: .22rem .7rem;
+  padding: .25rem .7rem;
   border: 1px solid var(--line-strong);
-  border-radius: 999px;
   font-size: var(--fs-sm);
   color: var(--ink-2);
   background: transparent;
-  transition: all var(--dur);
+  transition: color var(--dur), border-color var(--dur), transform var(--dur);
   white-space: nowrap;
 }
-/* 激活底色从左向右展开（v3.8.0）：不再是整颗 chip 瞬间反色。
+/* 激活底色从左向右展开：不再是整颗 chip 瞬间反色。
    用伪元素而不是 background，才能在激活/取消两个方向都看到滑动。 */
 .chip::before {
   content: '';
@@ -96,7 +86,7 @@
   pointer-events: none;
 }
 .chip.active::before { transform: scaleX(1); }
-.chip .num { font-size: var(--fs-xs); color: var(--ink-3); margin-left: .25em; }
+.chip .num { font-size: var(--fs-xs); color: var(--ink-3); margin-left: .3em; }
 .chip:hover { border-color: var(--ink); color: var(--ink); }
 .chip.active {
   background: transparent;
@@ -122,8 +112,7 @@
   width: 100%;
   padding: .5rem .9rem .5rem 2.1rem;
   border: 1px solid var(--line-strong);
-  border-radius: 4px;
-  background: var(--surface);
+  background: var(--paper-2);
   font-size: 16px; /* 防 iOS 聚焦缩放 */
   transition: border-color var(--dur), box-shadow var(--dur);
 }
@@ -153,8 +142,7 @@
 .select {
   padding: .45rem .7rem;
   border: 1px solid var(--line-strong);
-  border-radius: 4px;
-  background: var(--surface);
+  background: var(--paper-2);
   font-size: var(--fs-md);
   color: var(--ink);
 }
@@ -168,7 +156,6 @@
   color: var(--ink-3);
   border: 1px solid var(--line);
   padding: 0 .45em;
-  border-radius: 3px;
   white-space: nowrap;
 }
 .lang-tag[data-lang="中文"] { color: var(--accent-deep); border-color: rgba(var(--accent-rgb), .4); }
@@ -179,17 +166,16 @@
   display: inline-block;
   font-size: var(--fs-xs);
   color: var(--ink-3);
-  background: rgba(var(--ink-rgb), .045);
+  background: rgba(var(--ink-rgb), .05);
   padding: 0 .45em;
-  border-radius: 3px;
   white-space: nowrap;
 }
 
-/* 歌曲列表 —— 索引式清单 */
+/* 歌曲列表 —— 索引式清单（表格优先于卡片） */
 .rowlist { border-top: 1px solid var(--ink); }
 .rowrow {
   display: grid;
-  grid-template-columns: 3.2rem 1fr minmax(0, 14rem) 5.5rem 4.5rem 6.2rem 2.6rem;
+  grid-template-columns: 3.2rem 1fr minmax(0, 14rem) 5.5rem 4.5rem 6.8rem 2.6rem;
   align-items: center;
   gap: .75rem;
   padding: .55rem .5rem;
@@ -198,8 +184,21 @@
   transition: background var(--dur);
   position: relative;
 }
-.rowrow:hover { background: rgba(var(--ink-rgb), .035); }
-.rowrow.is-top10 { background: linear-gradient(90deg, var(--accent-soft), transparent 55%); }
+.rowrow:hover { background: rgba(var(--ink-rgb), .04); }
+/* 悬停 / Top10 的左侧标记：硬边 2px 竖线，从中间展开。
+   不用渐变底色 —— 渐变是「装饰」，标记是「信息」。 */
+.rowrow::before {
+  content: '';
+  position: absolute; left: 0; top: 0; bottom: 0;
+  width: 2px;
+  background: var(--accent);
+  transform: scaleY(0);
+  transition: transform var(--dur) var(--ease);
+  pointer-events: none;
+}
+.rowrow:hover::before { transform: scaleY(1); }
+.rowrow.is-top10 { background: rgba(var(--accent-rgb), .05); }
+.rowrow.is-top10::before { transform: scaleY(1); }
 .rowrow.is-top10:hover { background: rgba(var(--accent-rgb), .09); }
 .row-idx {
   font-family: var(--mono);
@@ -253,18 +252,18 @@
   font-size: var(--fs-sm);
   color: var(--ink-3);
   text-align: right;
+  white-space: nowrap;   /* 日期绝不允许折行：2026-04-26 断成两行会读错 */
   cursor: help;
 }
 .row-play {
   width: 34px; height: 34px;
   display: grid; place-items: center;
   border: 1px solid var(--line-strong);
-  border-radius: 50%;
   color: var(--ink-2);
   font-size: .7rem;
-  transition: all var(--dur);
+  transition: background var(--dur), color var(--dur), border-color var(--dur);
   flex-shrink: 0;
-  background: var(--surface);
+  background: var(--paper-2);
 }
 .row-play:hover { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 .row-play.is-search { border-style: dashed; }
@@ -290,11 +289,10 @@
   padding: 0 .5rem;
   display: inline-grid; place-items: center;
   border: 1px solid var(--line);
-  border-radius: 4px;
   font-family: var(--mono);
   font-size: var(--fs-sm);
   color: var(--ink-2);
-  background: var(--surface);
+  background: var(--paper-2);
   transition: background var(--dur), color var(--dur), border-color var(--dur), transform var(--dur);
 }
 .pager button:hover { border-color: var(--ink); color: var(--ink); }
@@ -332,8 +330,17 @@
   font-weight: 600;
   letter-spacing: -.02em;
   line-height: 1.15;
+  font-variant-numeric: tabular-nums;
 }
 .fig-label { font-size: var(--fs-sm); color: var(--ink-3); margin-top: .2rem; }
+/* 巨型锚点：一页只许一个（首页总曲目数 / 年度回顾的演唱场次） */
+.fig--anchor .fig-num {
+  font-family: var(--display);
+  font-size: var(--fs-hero);
+  font-weight: 500;
+  letter-spacing: -.01em;
+  line-height: .95;
+}
 
 /* 弹层
    顶栏（z=910）高于本遮罩，所以「遮罩铺满全屏」不再会吞掉导航点击。
@@ -350,13 +357,12 @@
 }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes fadeOut { to { opacity: 0; } }
-/* 退出态：遮罩淡出 + 卡片下沉缩小，180ms 后由 JS 移除节点。
+/* 退出态：遮罩淡出 + 卡片下沉，180ms 后由 JS 移除节点。
    pointer-events:none 防止关闭动画期间又点到卡片/遮罩。 */
 .overlay.closing { animation: fadeOut .18s var(--ease) forwards; pointer-events: none; }
 .modal {
-  background: var(--surface);
+  background: var(--paper-2);
   border: 1px solid var(--ink);
-  border-radius: 8px;
   box-shadow: var(--shadow-pop);
   width: min(520px, 100%);
   max-height: min(86vh, 720px, calc(100vh - 2 * var(--head-h) - 1rem));
@@ -365,11 +371,11 @@
   animation: modalIn .28s var(--ease);
 }
 @keyframes modalIn {
-  from { opacity: 0; transform: translateY(12px) scale(.985); }
+  from { opacity: 0; transform: translateY(12px); }
   to { opacity: 1; transform: none; }
 }
 @keyframes modalOut {
-  to { opacity: 0; transform: translateY(8px) scale(.985); }
+  to { opacity: 0; transform: translateY(8px); }
 }
 .modal.closing { animation: modalOut .18s var(--ease) forwards; }
 .modal-head {
@@ -377,19 +383,19 @@
   align-items: center;
   gap: .75rem;
   padding: .9rem 1.25rem;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--ink);
 }
 .modal-head h3 { font-size: var(--fs-lg); flex: 1; }
 .modal-head .modal-kicker {
-  font-family: var(--mono);
+  font-family: var(--display);
   font-size: var(--fs-xs);
-  letter-spacing: .18em;
+  letter-spacing: .2em;
+  text-transform: uppercase;
   color: var(--accent);
 }
 .modal-x {
   width: 30px; height: 30px;
   display: grid; place-items: center;
-  border-radius: 4px;
   color: var(--ink-3);
   font-size: 1rem;
   transition: background var(--dur), color var(--dur), transform var(--dur);
@@ -398,13 +404,13 @@
 .modal-x:active { transform: scale(.9); }
 .modal-body { padding: 1.25rem; overflow-y: auto; }
 
-/* 盲盒揭晓（v3.8.0）：结果区先到，歌名 → 元信息 → 操作按钮依次浮现 */
+/* 盲盒揭晓：结果区先到，歌名 → 元信息 → 操作按钮依次浮现 */
 .rnd-result.is-revealing { animation: rndIn .26s var(--ease) both; }
 .rnd-result.is-revealing .rnd-name { animation: rndItem .26s var(--ease) both; }
 .rnd-result.is-revealing .rnd-meta { animation: rndItem .26s var(--ease) .06s both; }
 .rnd-result.is-revealing .rnd-actions { animation: rndItem .26s var(--ease) .12s both; }
 @keyframes rndIn {
-  from { opacity: 0; transform: translateY(8px) scale(.97); }
+  from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }
 }
 @keyframes rndItem {
@@ -438,7 +444,6 @@
   background: var(--ink);
   color: var(--paper);
   padding: .45rem 1.2rem;
-  border-radius: 999px;
   font-size: var(--fs-md);
   box-shadow: var(--shadow-pop);
   animation: toastIn .28s var(--ease);
@@ -451,9 +456,8 @@
 .tip {
   position: fixed;
   z-index: 950;
-  background: var(--surface);
+  background: var(--paper-2);
   border: 1px solid var(--ink);
-  border-radius: 6px;
   box-shadow: var(--shadow-pop);
   padding: .6rem .8rem;
   font-size: var(--fs-sm);
@@ -461,12 +465,13 @@
   max-height: 45vh;
   overflow-y: auto;
   pointer-events: auto;
-  /* v3.8.0：出现/消失不再硬切；未显示时不拦截鼠标 */
+  /* 出现/消失不硬切；未显示时不拦截鼠标 */
   opacity: 0;
   transform: translateY(-4px);
-  transition: opacity .12s var(--ease), transform .12s var(--ease);
+  transition: opacity .12s var(--ease), transform .12s var(--ease), visibility .12s;
+  visibility: hidden;
 }
-.tip.show { opacity: 1; transform: none; }
+.tip.show { opacity: 1; transform: none; visibility: visible; }
 .tip:not(.show) { pointer-events: none; }
 .tip .tip-title {
   font-family: var(--mono);
@@ -480,7 +485,6 @@
   font-family: var(--mono);
   font-size: var(--fs-xs);
   border: 1px solid var(--line);
-  border-radius: 3px;
   padding: 0 .4em;
   margin: .1rem;
 }
@@ -490,25 +494,25 @@
 .tip .tip-song:hover { color: var(--accent-deep); }
 .tip .tip-song .num { color: var(--ink-3); margin-left: .4em; }
 
-/* 浮动播放器 */
+/* 浮动播放器 —— 播放器是「舞台」，所以用黑场而不是纸面 */
 .player {
   position: fixed;
   left: 1.25rem; bottom: 1.25rem;
   width: min(380px, calc(100vw - 2rem));
-  background: var(--surface);
-  border: 1px solid var(--ink);
-  border-radius: 8px;
+  background: var(--plate);
+  border: 1px solid var(--plate-line);
   box-shadow: var(--shadow-pop);
   z-index: 800;
   overflow: hidden;
-  /* v3.8.0：打开从下 16px 淡入；关闭缩回。拖拽改的是 left/top，
+  /* 打开从下 16px 淡入；关闭缩回。拖拽改的是 left/top，
      不在这条 transition 里，所以拖动不会有拖影。 */
   opacity: 0;
-  transform: translateY(16px) scale(.98);
+  transform: translateY(16px);
   transition: opacity .22s var(--ease), transform .22s var(--ease),
-              width .22s var(--ease);
+              width .22s var(--ease), visibility .22s;
+  visibility: hidden;
 }
-.player.open { opacity: 1; transform: none; }
+.player.open { opacity: 1; transform: none; visibility: visible; }
 .player:not(.open) { pointer-events: none; }
 .player.maximized { width: min(720px, calc(100vw - 2rem)); }
 .player-bar {
@@ -517,7 +521,8 @@
   gap: .6rem;
   padding: .5rem .75rem;
   cursor: grab;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--plate-line);
+  color: var(--plate-ink);
   touch-action: none;
 }
 .player-bar:active { cursor: grabbing; }
@@ -534,7 +539,7 @@
   display: block;
   font-family: var(--mono);
   font-size: var(--fs-xs);
-  color: var(--ink-3);
+  color: var(--plate-ink-3);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -544,28 +549,26 @@
   max-width: 110px;
   font-family: var(--mono);
   font-size: var(--fs-xs);
-  border: 1px solid var(--line-strong);
-  border-radius: 3px;
+  border: 1px solid var(--plate-line);
   padding: .15rem .25rem;
-  background: var(--surface);
+  background: var(--plate-2);
+  color: var(--plate-ink);
 }
 .player-link {
   font-family: var(--mono);
   font-size: var(--fs-xs);
-  color: var(--ink-2);
-  border: 1px solid var(--line-strong);
-  border-radius: 3px;
+  color: var(--plate-ink-2);
+  border: 1px solid var(--plate-line);
   padding: .1rem .45rem;
 }
-.player-link:hover { color: var(--paper); background: var(--ink); border-color: var(--ink); }
+.player-link:hover { color: var(--plate); background: var(--plate-ink); border-color: var(--plate-ink); }
 .player-btn {
   width: 26px; height: 26px;
   display: grid; place-items: center;
-  color: var(--ink-3);
-  border-radius: 4px;
+  color: var(--plate-ink-2);
   font-size: .85rem;
 }
-.player-btn:hover { background: rgba(var(--ink-rgb), .07); color: var(--ink); }
+.player-btn:hover { background: rgba(var(--plate-ink-rgb), .1); color: var(--plate-ink); }
 .player-body { aspect-ratio: 16 / 9; background: #000; }
 .player-body iframe { width: 100%; height: 100%; border: 0; }
 
@@ -573,31 +576,31 @@
 .export-pop {
   position: absolute;
   right: 0; top: calc(100% + .4rem);
-  background: var(--surface);
+  background: var(--paper-2);
   border: 1px solid var(--ink);
-  border-radius: 6px;
   box-shadow: var(--shadow-pop);
   padding: .4rem;
   display: flex;
   flex-direction: column;
   min-width: 150px;
   z-index: 600;
-  /* v3.8.0：从右上角展开，关闭时收回；hidden 只负责最终 display:none */
+  /* 从右上角展开，关闭时收回；hidden 只负责最终 display:none */
   opacity: 0;
-  transform: translateY(-4px) scale(.98);
+  transform: translateY(-4px);
   transform-origin: top right;
   pointer-events: none;
-  transition: opacity .12s var(--ease), transform .12s var(--ease);
+  transition: opacity .12s var(--ease), transform .12s var(--ease), visibility .12s;
+  visibility: hidden;
 }
 .export-pop.open {
   opacity: 1;
   transform: none;
   pointer-events: auto;
+  visibility: visible;
 }
 .export-pop button {
   text-align: left;
   padding: .45rem .75rem;
-  border-radius: 4px;
   font-size: var(--fs-md);
   display: flex;
   justify-content: space-between;
@@ -613,7 +616,6 @@
   font-size: var(--fs-xs);
   line-height: 1;
   padding: .18em .5em;
-  border-radius: 3px;
   border: 1px solid currentColor;
   vertical-align: 1px;
 }
@@ -621,7 +623,7 @@
 .lvl[data-l="2"] { color: var(--ink-2); }
 .lvl[data-l="3"] { color: var(--ink); font-weight: 600; }
 .lvl[data-l="4"] { color: var(--green); font-weight: 600; }
-.lvl[data-l="5"] { color: #fdf9f0; background: var(--accent); border-color: var(--accent); font-weight: 600; }
+.lvl[data-l="5"] { color: var(--on-accent); background: var(--accent); border-color: var(--accent); font-weight: 600; }
 
 /* 👑 / 🔥 */
 .crown { font-size: .85em; }
@@ -635,10 +637,9 @@
 .bar-track {
   height: 5px;
   background: rgba(var(--ink-rgb), .08);
-  border-radius: 999px;
   overflow: hidden;
 }
-.bar-fill { height: 100%; background: var(--accent); border-radius: 999px; }
+.bar-fill { height: 100%; background: var(--accent); }
 .bar-fill.dim { background: var(--line-strong); }
 
 /* 详情面板（点歌观众） */
@@ -646,7 +647,7 @@
   position: fixed;
   top: 0; right: 0; bottom: 0;
   width: min(420px, 92vw);
-  background: var(--surface);
+  background: var(--paper-2);
   border-left: 1px solid var(--ink);
   box-shadow: var(--shadow-pop);
   z-index: 880;
@@ -658,7 +659,7 @@
 .sidepanel.open { transform: none; }
 .sidepanel-head {
   padding: 1.1rem 1.25rem;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--ink);
   display: flex;
   align-items: flex-start;
   gap: .75rem;

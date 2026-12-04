@@ -1163,7 +1163,11 @@
 
   function confetti(anchorEl, count) {
     if (reducedMotion()) return;
-    var colors = ['#ae3132', '#c9a76c', '#333949', '#e3b7c1', '#9db8dc'];
+    /* 颜色从 token 读，不再硬编码：换主题 / 换强调色时彩纸跟着变 */
+    var cs = getComputedStyle(document.documentElement);
+    var colors = ['--accent', '--gold', '--navy', '--pink', '--ice'].map(function (v) {
+      return cs.getPropertyValue(v).trim() || '#ae3132';
+    });
     var rect = anchorEl.getBoundingClientRect();
     var cx = rect.left + rect.width / 2;
     var cy = rect.top + rect.height / 2;

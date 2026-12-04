@@ -184,13 +184,35 @@
     try { fn(); } finally { restoreCaret(snap); }
   };
 
-  /* ─────────── 页面级岁己装饰 ───────────
-     统一在路由层挂载，视图自己不用管：只要注册了视图，就自动获得
-     标题区那枚大光环水印（data-page 决定每页的位置/朝向变体）。
-     符号本身定义在 css/sui.css 的「岁己符号系统」里。 */
+  /* ─────────── 页面级装饰 ───────────
+     统一在路由层挂载，视图自己不用管：
+       ① 标题区的大光环水印（data-page 决定每页的位置/朝向变体，符号定义在 css/sui.css）
+       ② v4 的「版口」：档案号 + 页面中英名。档案感来自真实的编号体系，不是伪造机密。
+     音乐馆是整屏独立版面，两样都不要。 */
+  var PAGE_META = {
+    home:      { no: '01', en: 'COVER',        cn: '封面' },
+    songs:     { no: '02', en: 'SONG INDEX',   cn: '全部歌曲' },
+    frequent:  { no: '03', en: 'HITS',         cn: '常唱金曲' },
+    languages: { no: '04', en: 'LANGUAGES',    cn: '语言分类' },
+    artists:   { no: '05', en: 'ARTISTS',      cn: '原唱分类' },
+    insights:  { no: '06', en: 'INSIGHTS',     cn: '数据洞察' },
+    requests:  { no: '07', en: 'REQUESTS',     cn: '点歌统计' },
+    about:     { no: '09', en: 'ABOUT',        cn: '关于' },
+    song:      { no: '',   en: 'TRACK RECORD', cn: '歌曲档案' }
+  };
   function decoratePage(container, page) {
+    if (page === 'museum') return;
     container.insertAdjacentHTML('afterbegin',
       '<span class="sui-watermark" data-page="' + C.esc(page) + '" aria-hidden="true"></span>');
+    var m = PAGE_META[page];
+    if (!m) return;
+    container.insertAdjacentHTML('afterbegin',
+      '<div class="page-code" aria-hidden="true">' +
+      '<span class="pc-no">' + (m.no ? 'ARCHIVE ' + m.no + ' <em>/ 09</em>' : m.en) + '</span>' +
+      (m.no ? '<span class="pc-en">' + m.en + '</span>' : '') +
+      '<span class="pc-sep"></span>' +
+      '<span class="pc-cn">' + m.cn + '</span>' +
+      '</div>');
   }
 
   /* ─────────── 输入框「反自动填充」加固（v3.7.13） ───────────
@@ -449,12 +471,6 @@
     },
     keep: function () { if (tipHide) clearTimeout(tipHide); }
   };
-  document.addEventListener('mousemove', function (e) {
-    if (tipEl && !tipEl.hidden) {
-      var overTip = e.target.closest && e.target.closest('#globalTip');
-      if (!overTip) return;
-    }
-  });
 
   /* 复制 */
   C.copy = function (text, okMsg) {

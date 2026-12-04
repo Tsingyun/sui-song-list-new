@@ -14,9 +14,11 @@
 }
 .masthead-kicker::after { content: ''; flex: 1; height: 1px; background: var(--line-strong); }
 .masthead h1 {
-  font-size: var(--fs-hero);
+  /* v4：巨型锚点（--fs-hero）留给数字，标题先用中等展示字号 ——
+     首页在 S2 会整体重做（舞台黑场 + 巨型数字锚点），这里先保证首屏统计不被挤出屏外。 */
+  font-size: clamp(2.6rem, 5.4vw, 4.5rem);
   font-weight: 900;
-  letter-spacing: .02em;
+  letter-spacing: .03em;
   line-height: 1.15;
   margin: .6rem 0 .4rem;
 }
@@ -743,6 +745,18 @@
 }
 .heat-legend .sw { width: 12px; height: 12px; border-radius: 2px; }
 .heat-scroll-hint { font-family: var(--mono); font-size: var(--fs-xs); color: var(--ink-3); margin-top: .3rem; display: none; }
+
+/* 热力图档位（v4）：颜色全部走 token，不再由 JS 吐硬编码 rgba。
+   浅色下档位越高越深；深色下 --accent-deep 比 --accent 更亮，
+   于是「唱得多」在两套主题里都是「更显眼」，不用各维护一份色表。 */
+.heat-l0 { background: rgba(var(--ink-rgb), .07); }
+.heat-l1 { background: rgba(var(--accent-rgb), .22); }
+.heat-l2 { background: rgba(var(--accent-rgb), .38); }
+.heat-l3 { background: rgba(var(--accent-rgb), .55); }
+.heat-l4 { background: rgba(var(--accent-rgb), .72); }
+.heat-l5 { background: rgba(var(--accent-rgb), .88); }
+.heat-l6 { background: var(--accent); }
+.heat-l7 { background: var(--accent-deep); }
 
 /* 图表通用 */
 /* 内联 SVG 的 presentation attribute 不支持 var()，图表配色走类：

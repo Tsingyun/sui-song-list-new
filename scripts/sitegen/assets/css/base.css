@@ -8,17 +8,16 @@ body {
   color: var(--ink);
   font-family: var(--sans);
   font-size: var(--fs-base);
-  line-height: 1.7;
+  line-height: 1.75;
   min-height: 100vh;
-  /* 纸张肌理：极淡的横纹，代替旧站的扫描线 */
+  /* 纸张肌理：极淡的横纹。不是装饰，是让大块留白看起来像纸而不是像空屏 */
   background-image: repeating-linear-gradient(0deg, transparent 0 3px, rgba(var(--ink-rgb), .012) 3px 4px);
 }
 
-/* ─── 小鸟鼠标光标（自旧版移植）─────────────────────────────
-   仅在「有 hover 的精确指针设备」上启用：触屏 / 手写笔完全不受影响，
-   也不会为移动端下载这张 5KB 的图。热区 (4,17) 对齐小鸟翅膀，
-   即旧版 2026-07-21「点击热区从头顶修正到翅膀」后的取值。
-   只在 body 与可交互元素上声明一次，不用 * 选择器，避免整页重算光标。 */
+/* ─── 小鸟鼠标光标 ───────────────────────────────────────────
+   仅在「有 hover 的精确指针设备」上启用：触屏 / 手写笔完全不受影响。
+   热区 (4,17) 对齐小鸟翅膀。只在 body 与可交互元素上声明一次，
+   不用 * 选择器，避免整页重算光标。 */
 @media (hover: hover) and (pointer: fine) {
   body { cursor: url("assets/sui-cursor.png") 4 17, auto; }
   a, button, summary, [role="button"], label,
@@ -37,8 +36,16 @@ body {
 
 ::selection { background: rgba(var(--accent-rgb), .2); }
 
-h1, h2, h3, h4 { font-family: var(--serif); font-weight: 700; line-height: 1.3; text-wrap: balance; }
-/* 段落末行避孤字（v3.7.9）：pretty 只影响末两行断行；不支持该值的环境自动忽略 */
+/* 标题：v4 起统一用黑体，靠字重（700/900）与字距建立层级。
+   中文标题字距放宽到 +.01em（拉丁大字的负字距不适用于中文）。 */
+h1, h2, h3, h4 {
+  font-family: var(--serif);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: .01em;
+  text-wrap: balance;
+}
+/* 段落末行避孤字：pretty 只影响末两行断行；不支持该值的环境自动忽略 */
 p, li { text-wrap: pretty; }
 
 a { color: inherit; text-decoration: none; }
@@ -60,11 +67,18 @@ img, svg, iframe { display: block; max-width: 100%; }
 /* hidden 属性优先于任何 display 声明 */
 [hidden] { display: none !important; }
 
-/* 数字一律等宽 */
+/* 数字一律等宽 —— 数据型站点的底线 */
 .num, .mono {
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
   letter-spacing: -.01em;
+}
+/* 编号 / 全大写标签 / 巨型数字：窄体展示字，永远带字距 */
+.disp {
+  font-family: var(--display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .08em;
+  text-transform: uppercase;
 }
 
 .skip-link {
@@ -73,7 +87,7 @@ img, svg, iframe { display: block; max-width: 100%; }
 }
 .skip-link:focus { left: 0; }
 
-/* 细双线 —— 场刊版式签名 */
+/* 细双线 —— 档案版式签名 */
 .rule-double {
   border: 0;
   border-top: 1px solid var(--ink);
@@ -82,32 +96,121 @@ img, svg, iframe { display: block; max-width: 100%; }
 }
 .rule { border: 0; border-top: 1px solid var(--line); }
 
-/* 区块头 */
-.sec-head { margin-bottom: var(--space-5); }
-.sec-kicker {
-  font-family: var(--mono);
+/* ═══════ 版口（v4 新增）═══════
+   每个页面顶部一行「档案号 + 页面名」，由路由层 decoratePage() 注入。
+   档案感来自真实的编号体系，而不是伪造机密。 */
+.page-code {
+  display: flex;
+  align-items: baseline;
+  gap: .75rem;
+  padding-bottom: .55rem;
+  margin-bottom: var(--space-5);
+  border-bottom: 1px solid var(--line);
+  font-family: var(--display);
   font-size: var(--fs-xs);
-  letter-spacing: .22em;
+  letter-spacing: .2em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.page-code .pc-no { color: var(--ink); font-weight: 500; }
+.page-code .pc-no em { font-style: normal; color: var(--ink-3); font-weight: 400; }
+.page-code .pc-sep { flex: 1; height: 1px; background: var(--line-2); align-self: center; }
+.page-code .pc-cn { font-family: var(--sans); letter-spacing: .08em; color: var(--ink-2); }
+
+/* ═══════ 区块头：自动编号 + 固定长度分隔线 ═══════
+   编号用 CSS counter 自动生成：只要有 .sec-head 就自动递增，
+   视图不用改一行代码。线长固定 320px（不随标题长短变化），
+   线端停一个光环小环 —— 这是 v4 的识别度来源。 */
+.view { counter-reset: sec; }
+.sec-head { margin-bottom: var(--space-5); counter-increment: sec; }
+.sec-kicker {
+  font-family: var(--display);
+  font-size: var(--fs-xs);
+  letter-spacing: .2em;
   text-transform: uppercase;
   color: var(--accent);
   display: flex;
   align-items: center;
   gap: .6em;
 }
-/* 光环符号：抽象自岁己头顶的金色圆环与四芒星 */
+/* 独立使用的 kicker（不在 .sec-head 里）：一枚 6px 绯红方块 */
 .sec-kicker::before {
   content: '';
-  width: 26px;
-  height: 12px;
+  width: 6px; height: 6px;
   flex-shrink: 0;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 24'%3E%3Cellipse cx='16' cy='12' rx='14' ry='8' fill='none' stroke='%23c9a76c' stroke-width='2' transform='rotate(-10 16 12)'/%3E%3Cpath d='M40 2l2.2 5.2L47.5 9.4l-5.3 2.2L40 17l-2.2-5.4L32.5 9.4l5.3-2.2z' fill='%23c9a76c'/%3E%3C/svg%3E") no-repeat center / contain;
+  background: var(--accent);
 }
-.sec-title { font-size: var(--fs-xl); margin-top: .35rem; display: flex; align-items: baseline; gap: .75rem; flex-wrap: wrap; }
-.sec-title .sec-sub { font-family: var(--mono); font-size: var(--fs-sm); color: var(--ink-3); font-weight: 400; }
+/* 区块头里的 kicker：换成自动编号 */
+.sec-head .sec-kicker::before {
+  content: 'SEC.' counter(sec, decimal-leading-zero);
+  width: auto; height: auto;
+  background: none;
+  color: var(--ink-3);
+  letter-spacing: .14em;
+  font-weight: 500;
+}
+.sec-head::after {
+  content: '';
+  display: block;
+  width: 320px; max-width: 100%;
+  height: 10px;
+  margin-top: .8rem;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cellipse cx='10' cy='10' rx='8' ry='5' fill='none' stroke='%23c9a76c' stroke-width='2' transform='rotate(-12 10 10)'/%3E%3C/svg%3E") right center / 10px 10px no-repeat,
+    linear-gradient(var(--ink), var(--ink)) left center / calc(100% - 18px) 1px no-repeat;
+}
+.sec-title {
+  font-size: var(--fs-xl);
+  margin-top: .35rem;
+  display: flex; align-items: baseline; gap: .75rem; flex-wrap: wrap;
+}
+.sec-title .sec-sub {
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+  color: var(--ink-3);
+  font-weight: 400;
+}
 .sec-title .sec-link { margin-left: auto; font-family: var(--sans); font-size: var(--fs-md); color: var(--ink-2); }
 .sec-title .sec-link:hover { color: var(--accent-deep); }
+
+/* ═══════ 通用版面件（v4 新增）═══════ */
+/* 12 栏网格：跨栏元素必须显式声明 grid-column，子元素加 min-width:0，
+   否则长歌名 / 长数字会把栅格撑破、SVG 被等比缩成一条竖线 */
+.g {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--gutter);
+}
+.g > * { min-width: 0; }
+.c-1-7 { grid-column: 1 / 8; }
+.c-8-12 { grid-column: 8 / 13; }
+.c-1-12 { grid-column: 1 / -1; }
+
+/* 舞台黑场：整版深色区块。两种版面交替出现，制造「密 → 空 → 密」的呼吸 */
+.plate {
+  background: var(--plate);
+  color: var(--plate-ink);
+  border: 1px solid var(--plate-line);
+}
+.plate .sec-kicker { color: var(--gold); }
+.plate .sec-kicker::before { background: var(--gold); }
+.plate .sec-head .sec-kicker::before { background: none; color: var(--plate-ink-3); }
+.plate .sec-head::after {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cellipse cx='10' cy='10' rx='8' ry='5' fill='none' stroke='%23c9a76c' stroke-width='2' transform='rotate(-12 10 10)'/%3E%3C/svg%3E") right center / 10px 10px no-repeat,
+    linear-gradient(var(--plate-ink), var(--plate-ink)) left center / calc(100% - 18px) 1px no-repeat;
+}
+
+/* 压印入场：opacity 0→1 + 上移 9px + 去模糊，outCubic 720ms。
+   只用于首屏，列表项不逐个错峰（100 项 × 60ms = 6 秒，是灾难）。 */
+.press-in { animation: pressIn var(--dur-press) var(--ease-out) both; }
+@keyframes pressIn {
+  from { opacity: 0; transform: translateY(9px); filter: blur(1.6px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
   html { scroll-behavior: auto; }
+  .press-in { animation: none !important; opacity: 1 !important; transform: none !important; filter: none !important; }
 }

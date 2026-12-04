@@ -1,65 +1,104 @@
 /* ══════════════════════════════════════════════════════════════
-   岁己SUI 歌单档案 · 设计 tokens
-   方向：场刊 / 档案簿编辑风 —— 暖纸底、墨色文字、衬线标题、
-   等宽数据字、朱红单强调色、细线分隔。无霓虹、无玻璃拟态、无卡片堆砌。
+   岁己SUI 歌单档案 · v4 设计 tokens
+   方向：「纸面档案 × 舞台黑场」双版面
+   ──────────────────────────────────────────────────────────────
+   五条纪律（改任何一条之前先读完）：
+   ① 一页一色 —— 绯红是唯一强调色，面积 ≤3%，语义固定为「当前 / 选中 / 播放中」
+   ② 金色只给「稀有 / 精选 / 之最」；冰蓝、樱粉、藏青只在角色相关处出现
+   ③ 灰阶只有四档：ink / ink-2 / ink-3 / line —— 不要发明第五档
+   ④ 硬边细线：圆角 0–2px，阴影只有「纸张抬起」一种；不用渐变卡片 / 玻璃 / 发光
+   ⑤ 数字一律等宽 + tabular-nums；中文最小 12px（--fs-xs）
+
+   兼容性：v3 的 token 名全部保留（views.css / sui.css / museum.css 都在用），
+   旧名指向新值；新增的 --paper-2 / --plate / --display 等是 v4 的新语义。
    ══════════════════════════════════════════════════════════════ */
+
 :root {
-  /* 纸与墨 */
-  --paper: #f6f2ea;
-  --paper-deep: #ede7da;
-  --surface: #fdfbf7;
-  --ink: #211c15;
-  --ink-2: #5c5344;
-  --ink-3: #8f8571;
-  --line: #ded4c0;
-  --line-strong: #b6a88d;
+  color-scheme: light;
 
-  /* 通道变量：把散落各文件的 rgba(33,28,21,α) / rgba(246,242,234,α)
-     收拢成语义通道，深色主题只需在这里换通道值。
-     --ink-rgb   随「墨」翻转：悬停底色、细纹理等浅色淡染（深色下变亮白淡染）
-     --paper-rgb 随「纸」翻转：纸底上的半透明文字/蒙层（深色下变暗）
-     --shade-rgb 恒深：投影（深色下换纯黑，阴影永远是暗的）
-     --scrim-rgb 恒深：全屏遮罩（弹层/侧栏/彩蛋的压暗层）
-     --mat       恒浅：画廊卡纸底（白底原画 multiply 的衬纸，深色墙上挂浅卡纸装裱画） */
-  --ink-rgb: 33, 28, 21;
-  --paper-rgb: 246, 242, 234;
-  --shade-rgb: 33, 28, 21;
-  --scrim-rgb: 33, 28, 21;
-  --mat: #f6f2ea;
+  /* ── 纸 ─────────────────────────────────────────── */
+  --paper: #f6f3eb;          /* 页面底 */
+  --paper-2: #fbf9f4;        /* 卡面（比纸亮一档） */
+  --paper-3: #ebe7dd;        /* 分区 / 页签底（比纸暗一档） */
+  --surface: var(--paper-2); /* v3 旧名 */
+  --paper-deep: var(--paper-3); /* v3 旧名（当前无人使用，留作语义位） */
+  --mat: #f6f3eb;            /* 恒浅：画廊卡纸（深色主题下也不翻） */
 
-  /* 强调 —— 提取自岁己立绘：瞳色绯红 / 贝雷藏青 / 光环金 / 发丝冰蓝 / 樱花粉 */
-  --accent: #ae3132;          /* 瞳色绯红 —— 仅用于激活态/关键数字/标记 */
+  /* ── 墨 ─────────────────────────────────────────── */
+  --ink: #151513;
+  --ink-2: #55524c;
+  --ink-3: #8b8882;
+
+  /* ── 线 ─────────────────────────────────────────── */
+  --line: rgba(21, 21, 19, .20);
+  --line-2: rgba(21, 21, 19, .10);
+  --line-strong: rgba(21, 21, 19, .42);
+
+  /* ── 通道：把散落各文件的 rgba() 收拢成语义通道 ───────
+     --ink-rgb   随「墨」翻转：悬停底色、细纹理等淡染
+     --paper-rgb 随「纸」翻转：纸底上的半透明文字 / 蒙层
+     --shade-rgb 恒深：投影（阴影永远是暗的）
+     --scrim-rgb 恒深：全屏遮罩 */
+  --ink-rgb: 21, 21, 19;
+  --paper-rgb: 246, 243, 235;
+  --shade-rgb: 21, 21, 19;
+  --scrim-rgb: 21, 21, 19;
+
+  /* ── 强调：绯红（岁己瞳色）—— 语义固定 ─────────────── */
+  --accent: #ae3132;
   --accent-deep: #8c2721;
-  --accent-soft: rgba(174, 49, 50, .07);
-  --accent-rgb: 174, 49, 50;  /* 绯红通道：徽标描边等半透明红 */
-  --green: #33604e;           /* 次级状态（偶尔/成功） */
+  --accent-soft: rgba(174, 49, 50, .08);
+  --accent-rgb: 174, 49, 50;
+  --on-accent: #fdf9f0;      /* 绯红底上的字 */
+  --green: #33604e;          /* 次级状态（偶尔 / 成功） */
   --green-rgb: 51, 96, 78;
 
-  /* 岁己身份色 */
-  --navy: #333949;            /* 贝雷藏青 */
-  --navy-deep: #272c3b;       /* 深色版面底 */
-  --navy-line: #4a5368;       /* 深色版面描边 */
-  --gold: #c9a76c;            /* 光环金 */
-  --gold-soft: rgba(201, 167, 108, .55);
-  --ice: #9db8dc;             /* 发丝冰蓝 */
-  --pink: #e3b7c1;            /* 樱花粉 */
+  /* ── 金：稀有 / 精选 / 之最 ───────────────────────── */
+  --gold: #c9a76c;           /* 光环金（符号、舞台黑场上的字） */
+  --gold-ink: #8a6a2c;       /* 纸面上的金字（--gold 在纸上对比度不足） */
+  --gold-soft: rgba(201, 167, 108, .5);
+  --gold-rgb: 201, 167, 108;
 
-  /* 字体 */
-  --serif: 'Noto Serif SC', 'Songti SC', 'SimSun', serif;
-  --sans: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  /* ── 舞台黑场：整版深色区块（首页主视觉 / 页脚 / 播放器 / 音乐馆）── */
+  --plate: #121211;
+  --plate-2: #1c1b19;
+  --plate-ink: #f1ede4;
+  --plate-ink-2: rgba(241, 237, 228, .68);
+  --plate-ink-3: rgba(241, 237, 228, .42);
+  --plate-line: rgba(241, 237, 228, .16);
+  --plate-ink-rgb: 241, 237, 228;
+
+  /* ── 身份色：只在角色铭牌 / 关于页 / 符号里出现 ─────── */
+  --navy: #333949;           /* 贝雷藏青 */
+  --navy-deep: #272c3b;
+  --navy-line: #4a5368;
+  --ice: #9db8dc;            /* 发丝冰蓝 */
+  --pink: #e3b7c1;           /* 樱花粉 */
+
+  /* ── 字体 ─────────────────────────────────────────
+     v4 起标题不再用衬线：黑体 + 字重 + 字距建立层级，
+     「印刷精度」来自等宽数据与编号体系，不是来自宋体。
+     衬线只留给引言（--quote）。 */
+  --sans: 'Noto Sans SC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  --serif: var(--sans);      /* v3 旧名：标题族 */
+  --display: 'Oswald', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --quote: 'Noto Serif SC', 'Songti SC', 'SimSun', serif;
   --mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Consolas, 'Courier New', monospace;
 
-  /* 字号阶梯（1.25 倍率） */
-  --fs-xs: .6875rem;   /* 11 页码/角标 */
-  --fs-sm: .75rem;     /* 12 辅助 */
-  --fs-md: .875rem;    /* 14 正文辅助 */
-  --fs-base: 1rem;     /* 16 正文 */
-  --fs-lg: 1.1875rem;  /* 19 小标题 */
-  --fs-xl: 1.5rem;     /* 24 区块标题 */
-  --fs-2xl: 2.125rem;  /* 34 页面标题 */
-  --fs-hero: clamp(2.6rem, 6vw, 4.25rem);
+  /* ── 字号阶梯：跨度拉大到 10:1（12 → 112）─────────────
+     中文最小 12px；10–11px 只允许出现在英文编号 / 拉丁标签上。 */
+  --fs-xs: .75rem;      /* 12 页码 / 角标 / 中文下限 */
+  --fs-sm: .8125rem;    /* 13 辅助 */
+  --fs-md: .875rem;     /* 14 正文辅助 */
+  --fs-base: 1rem;      /* 16 正文 */
+  --fs-lg: 1.25rem;     /* 20 小标题 */
+  --fs-xl: 1.5rem;      /* 24 区块标题 */
+  --fs-2xl: 2rem;       /* 32 页面标题 */
+  --fs-3xl: 3rem;       /* 48 次级锚点 */
+  --fs-4xl: 4.5rem;     /* 72 */
+  --fs-hero: clamp(4rem, 9vw, 7rem);  /* 112 巨型锚点（一页只许一个） */
 
-  /* 节奏 */
+  /* ── 节奏（8px 基线）────────────────────────────── */
   --space-1: .25rem;
   --space-2: .5rem;
   --space-3: .75rem;
@@ -69,62 +108,76 @@
   --space-7: 3rem;
   --space-8: 4.5rem;
 
-  --w-page: 1120px;
+  /* ── 网格 ───────────────────────────────────────── */
+  --w-page: 1180px;
+  --pad-x: clamp(1rem, 4vw, 3.5rem);   /* 页边：窄屏 16px → 宽屏 56px */
+  --gutter: 20px;
+  --baseline: 8px;
 
-  /* 顶栏实际高度：弹层要给顶栏让位、语言页锚点条要贴在顶栏下沿，都靠它。
-     这里是兜底值，真实高度由 components.js 的 syncHeadHeight() 量出来写回
-     （字体会异步加载、窄屏导航可能换行，高度不是常数）。 */
-  --head-h: 3.6rem;
-  --shadow-pop: 0 2px 6px rgba(33, 28, 21, .08), 0 18px 48px rgba(33, 28, 21, .16);
-  --shadow-flat: 0 1px 3px rgba(33, 28, 21, .07);
+  /* 顶栏实际高度：弹层要让位、语言页锚点条要贴在顶栏下沿。
+     这里是兜底值，真实高度由 components.js 的 syncHeadHeight() 量出来写回。 */
+  --head-h: 3.75rem;
 
-  --dur: 160ms;
+  /* ── 形 ─────────────────────────────────────────── */
+  --radius: 2px;
+  --shadow-pop: 0 1px 2px rgba(var(--shade-rgb), .06), 0 14px 34px -10px rgba(var(--shade-rgb), .22);
+  --shadow-flat: 0 1px 2px rgba(var(--shade-rgb), .08);
+
+  /* ── 动效：.3s 微交互 / 位移 .4s / 压印 720ms / 数字 outExpo ── */
+  --dur: 180ms;
   --dur-slow: 320ms;
-  --ease: cubic-bezier(.3, .7, .3, 1);
+  --dur-press: 720ms;
+  --ease: cubic-bezier(.22, .58, .12, .98);
+  --ease-out: cubic-bezier(.33, 1, .68, 1);
+  --ease-expo: cubic-bezier(.16, 1, .3, 1);
 }
 
 /* ══════════════════════════════════════════════════════════════
-   深色主题 —— 「深夜刊」：同一套场刊版式，灯调暗了再读
-   原则：
-   · 暖黑纸底（不是纯黑），暖白墨字，保持「纸与墨」的编辑风语言；
-   · 藏青页脚 / 档案照框 / 光环金 / 樱花粉等「深色版面元素」原样保留 ——
-     它们在浅色主题下本来就是深底，深浅两版通用；
-   · 绯红整体提亮一档保证对比度；阴影/遮罩换纯黑通道；
-   · color-scheme 交给浏览器：滚动条、表单控件、输入法面板随之变深。
-   主题属性由 head 内联脚本在 CSS 生效前写好（防闪烁），components.js 负责切换。
+   深色主题 —— 同一套档案版式，灯调暗了再读
+   原则：暖黑纸底（不是纯黑）、暖白墨字；绯红提亮一档保对比度；
+   舞台黑场比纸更黑一档，两种版面的层次在深色下依然分得开。
    ══════════════════════════════════════════════════════════════ */
 html[data-theme="dark"] {
   color-scheme: dark;
 
-  /* 纸与墨（暖黑 × 暖白） */
-  --paper: #211d17;
-  --paper-deep: #1a1611;
-  --surface: #2a251d;
-  --ink: #eae3d5;
-  --ink-2: #b5ab97;
-  --ink-3: #857c6a;
-  --line: #3d372c;
-  --line-strong: #645a42;
+  --paper: #161512;
+  --paper-2: #1e1c18;
+  --paper-3: #24211c;
+  --mat: #f6f3eb;
 
-  /* 通道翻转 */
-  --ink-rgb: 234, 227, 213;
-  --paper-rgb: 33, 29, 23;
+  --ink: #f1ede4;
+  --ink-2: #b9b3a6;
+  --ink-3: #857f72;
+
+  --line: rgba(241, 237, 228, .18);
+  --line-2: rgba(241, 237, 228, .09);
+  --line-strong: rgba(241, 237, 228, .40);
+
+  --ink-rgb: 241, 237, 228;
+  --paper-rgb: 22, 21, 18;
   --shade-rgb: 0, 0, 0;
   --scrim-rgb: 0, 0, 0;
 
-  /* 强调：绯红提亮一档（对比度 ≥ 4.5:1），hover 态比激活态更亮 */
-  --accent: #d4593f;
-  --accent-deep: #e58a70;
-  --accent-soft: rgba(212, 89, 63, .14);
-  --accent-rgb: 212, 89, 63;
+  --accent: #d9544a;
+  --accent-deep: #e88076;
+  --accent-soft: rgba(217, 84, 74, .14);
+  --accent-rgb: 217, 84, 74;
+  --on-accent: #1a1210;
   --green: #7fae94;
   --green-rgb: 127, 174, 148;
 
-  /* 光环金在暖黑上略提亮，保住「金线细框」的存在感 */
   --gold: #d4b47e;
+  --gold-ink: #d4b47e;
   --gold-soft: rgba(212, 180, 126, .5);
+  --gold-rgb: 212, 180, 126;
 
-  /* 阴影：深夜里阴影更深更沉 */
-  --shadow-pop: 0 2px 6px rgba(0, 0, 0, .45), 0 18px 48px rgba(0, 0, 0, .5);
-  --shadow-flat: 0 1px 3px rgba(0, 0, 0, .4);
+  --plate: #0c0c0b;
+  --plate-2: #141312;
+  --plate-ink: #f1ede4;
+  --plate-ink-2: rgba(241, 237, 228, .68);
+  --plate-ink-3: rgba(241, 237, 228, .42);
+  --plate-line: rgba(241, 237, 228, .16);
+
+  --shadow-pop: 0 1px 2px rgba(0, 0, 0, .5), 0 16px 40px -10px rgba(0, 0, 0, .6);
+  --shadow-flat: 0 1px 2px rgba(0, 0, 0, .45);
 }
