@@ -371,7 +371,9 @@
       nums.forEach(function (n) { io.observe(n); });
     }
 
-    C.reveal(container, '.stack-card, .stage-row, .reunion-row, .hit-row, .outro-inner', 8);
+    /* 堆叠卡不进揭示队列：五张卡叠在一起，淡入期间下层的数字会透上来
+       （CSS 侧也做了兜底，这里直接不挂 observer，省掉五个监听）。 */
+    C.reveal(container, '.stage-row, .reunion-row, .hit-row, .outro-inner', 8);
 
     /* 随机一场演出（两处入口） */
     C.$$('#homeRandomLive, #homeRandomLive2', container).forEach(function (b) {

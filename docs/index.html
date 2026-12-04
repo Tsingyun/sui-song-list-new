@@ -2988,6 +2988,9 @@ html.theme-shifting .tip {
    ═══════════════════════════════════════════════════════════════════════════ */
 
 /* 首页是整屏版面：取消 .view 的页宽与内边距，页脚也不要上边距 */
+/* 首页版心比内页宽得多：2560 宽的屏上 1180 的页宽只剩中间一条，
+   两侧全是空白。这里给首页单独的版心（1840），内页仍用 --w-page。 */
+html.is-home { --w-home: 1840px; }
 html.is-home body { overflow-x: clip; }
 html.is-home #view { max-width: none; padding: 0; }
 html.is-home .site-foot { margin-top: 0; }
@@ -3211,24 +3214,20 @@ html.is-home .site-foot { margin-top: 0; }
 /* ═══════ 章节导航轨 ═════════════════════════════════════════════════ */
 .ch-rail {
   position: fixed;
-  right: .9rem; top: 50%;
+  right: 1.1rem; top: 50%;
   transform: translateY(-50%);
   z-index: 300;
   display: flex; flex-direction: column; align-items: flex-end;
   gap: .15rem;
-  padding: .55rem .5rem .55rem .7rem;
   color: var(--ink-3);
-  /* 轨道会压到内容区右缘（1440 宽下页面区到 x=1366）。给它一块实底，
-     让「压着」变成「浮在上面」；不用 backdrop-filter —— 那会让合成器
-     每帧重新混合它背后的 WebGL 画布（音乐馆踩过）。 */
-  background: rgba(var(--paper-rgb), .9);
-  border: 1px solid var(--line);
+  /* 不要底色与边框：轨道本身就是一组刻度，套一个方框会变成压在内容上的「按钮」。
+     可读性改由文字自身的对比度保证（纸面上用 ink-3，黑场上用 plate-ink-3），
+     不用 backdrop-filter —— 那会让合成器每帧重新混合它背后的 WebGL 画布。 */
+  background: none;
+  border: 0;
+  padding: 0;
 }
-.ch-rail.on-plate {
-  color: var(--plate-ink-3);
-  background: rgba(10, 9, 8, .72);
-  border-color: var(--plate-line);
-}
+.ch-rail.on-plate { color: var(--plate-ink-3); }
 .rail-item {
   display: flex; align-items: center; gap: .55rem;
   padding: .3rem 0 .3rem .6rem;
@@ -3260,7 +3259,7 @@ html.is-home .site-foot { margin-top: 0; }
 .sec-flag {
   display: flex; align-items: baseline; gap: 1rem;
   padding: var(--space-6) var(--pad-x) var(--space-4);
-  max-width: calc(var(--w-page) + 2 * var(--pad-x));
+  max-width: calc(var(--w-home) + 2 * var(--pad-x));
   margin: 0 auto;
   border-bottom: 1px solid var(--ink);
 }
@@ -3281,7 +3280,7 @@ html.is-home .site-foot { margin-top: 0; }
 .flag-link { margin-left: auto; font-size: var(--fs-md); color: var(--ink-2); }
 .flag-link:hover { color: var(--accent-deep); }
 .sec-note {
-  max-width: calc(var(--w-page) + 2 * var(--pad-x));
+  max-width: calc(var(--w-home) + 2 * var(--pad-x));
   margin: 0 auto;
   padding: var(--space-4) var(--pad-x) var(--space-7);
   font-size: var(--fs-sm);
@@ -3290,7 +3289,14 @@ html.is-home .site-foot { margin-top: 0; }
 
 /* ═══════ 01 数字：sticky 堆叠 ═════════════════════════════════════════
    每张卡钉在「顶栏 + 序号 × 1.6rem」的位置，后一张压在前一张上露出 1.6rem，
-   滚完五张正好是一摞。z-index 跟着序号走，否则后面的卡会被前面的盖住。 */
+   滚完五张正好是一摞。z-index 跟着序号走，否则后面的卡会被前面的盖住。
+
+   两条实测得来的硬约束（改之前先读）：
+     ① 卡片必须**满幅出血**，不能套 --w-page。2560 宽的屏上套 1180 的页宽，
+        卡片只剩中间一半、四周全是空白，看起来像「一个正方形小框」（用户实测反馈）。
+     ② 标注（.stack-foot）不能贴着卡片底边 —— 钉住时它正好落在视口最下沿，
+        下一张卡一上来就被盖住，等于「标注出现得太晚」。底部留出 16vh 的空场，
+        标注抬到视口下部三分之一处，能完整读完再被下一张接走。 */
 .stack { position: relative; }
 .stack-card {
   position: sticky;
@@ -3302,11 +3308,11 @@ html.is-home .site-foot { margin-top: 0; }
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   gap: var(--space-4);
-  padding: var(--space-5) var(--pad-x) var(--space-6);
-  max-width: calc(var(--w-page) + 2 * var(--pad-x));
-  margin: 0 auto var(--space-6);
+  padding: var(--space-5) var(--pad-x) max(var(--space-6), 16vh);
+  /* 满幅：不设 max-width，左右由 padding 收边 */
+  margin: 0 0 var(--space-6);
   background: var(--paper-2);
-  border: 1px solid var(--ink);
+  border-top: 1px solid var(--ink);
   box-shadow: 0 -18px 40px -24px rgba(var(--shade-rgb), .5);
   transition: background-color .3s var(--ease), color .3s var(--ease);
 }
@@ -3328,8 +3334,9 @@ html.is-home .site-foot { margin-top: 0; }
   align-self: center;
   font-family: var(--display);
   font-weight: 600;
-  /* 同时受宽高约束：矮视口（笔记本 768 高）下 20vw 会把数字顶出卡片 */
-  font-size: clamp(4rem, min(20vw, 34vh), 16rem);
+  /* 同时受宽高约束：矮视口（笔记本 768 高）下 22vw 会把数字顶出卡片。
+     上限放宽到 22rem —— 卡片已经满幅出血，数字没理由还停在 16rem。 */
+  font-size: clamp(4rem, min(22vw, 38vh), 22rem);
   line-height: .8;
   letter-spacing: -.03em;
   font-variant-numeric: tabular-nums;
@@ -3337,12 +3344,15 @@ html.is-home .site-foot { margin-top: 0; }
 .stack-foot {
   display: flex; align-items: flex-end; justify-content: space-between;
   gap: var(--space-5); flex-wrap: wrap;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
 }
+.stack-card:nth-child(even) .stack-foot { border-top-color: var(--plate-line); }
 .stack-meta { display: flex; flex-direction: column; gap: .3rem; }
-.stack-label { font-size: var(--fs-xl); font-weight: 700; }
+.stack-label { font-size: clamp(1.5rem, 2.4vw, 2.6rem); font-weight: 900; line-height: 1.1; }
 .stack-en {
   font-family: var(--display); font-style: normal;
-  font-size: var(--fs-xs); letter-spacing: .22em; color: var(--ink-3);
+  font-size: var(--fs-sm); letter-spacing: .24em; color: var(--ink-3);
 }
 .stack-card:nth-child(even) .stack-en { color: var(--plate-ink-3); }
 .stack-note { font-size: var(--fs-md); color: var(--ink-2); }
@@ -3354,10 +3364,14 @@ html.is-home .site-foot { margin-top: 0; }
 .stack-card:nth-child(even) .stack-go { color: var(--gold); }
 .stack-card:hover { background: var(--paper-3); }
 .stack-card:nth-child(even):hover { background: var(--plate-2); }
+/* 堆叠卡**不参与滚动揭示**：五张卡是叠在一起的，任何 opacity < 1 的瞬间
+   都会让下面那张的数字透上来（2560 宽实测：第 5 张卡淡入时第 4 张的「412」浮在
+   它上面）。卡片自己的入场由「从下方滑上来」完成，不需要再叠一层淡入。 */
+.stack-card.reveal { opacity: 1 !important; animation: none !important; translate: none !important; }
 
 /* ═══════ 02 最近演出 ═════════════════════════════════════════════════ */
 .stage-list {
-  max-width: calc(var(--w-page) + 2 * var(--pad-x));
+  max-width: calc(var(--w-home) + 2 * var(--pad-x));
   margin: 0 auto;
   padding: 0 var(--pad-x) var(--space-7);
 }
@@ -3394,7 +3408,7 @@ html.is-home .site-foot { margin-top: 0; }
 
 /* ═══════ 03 久别重逢 ═════════════════════════════════════════════════ */
 .reunion-best {
-  max-width: calc(var(--w-page) + 2 * var(--pad-x));
+  max-width: calc(var(--w-home) + 2 * var(--pad-x));
   margin: var(--space-6) auto 0;
   padding: var(--space-6) var(--pad-x);
   background: var(--plate);
@@ -3438,7 +3452,7 @@ html.is-home .site-foot { margin-top: 0; }
 }
 
 .reunion-list {
-  max-width: calc(var(--w-page) + 2 * var(--pad-x));
+  max-width: calc(var(--w-home) + 2 * var(--pad-x));
   margin: 0 auto;
   padding: var(--space-5) var(--pad-x) 0;
 }
@@ -3464,7 +3478,7 @@ html.is-home .site-foot { margin-top: 0; }
 
 /* ═══════ 04 常唱金曲 ═════════════════════════════════════════════════ */
 .hit-list {
-  max-width: calc(var(--w-page) + 2 * var(--pad-x));
+  max-width: calc(var(--w-home) + 2 * var(--pad-x));
   margin: 0 auto;
   padding: 0 var(--pad-x) var(--space-7);
 }
@@ -3517,7 +3531,7 @@ html.is-home .site-foot { margin-top: 0; }
 /* ═══════ 05 收尾 ═════════════════════════════════════════════════════ */
 .sec-outro { background: var(--plate); color: var(--plate-ink); }
 .outro-inner {
-  max-width: calc(var(--w-page) + 2 * var(--pad-x));
+  max-width: calc(var(--w-home) + 2 * var(--pad-x));
   margin: 0 auto;
   padding: var(--space-8) var(--pad-x);
   text-align: center;
@@ -3577,11 +3591,12 @@ html.is-home .site-foot { margin-top: 0; }
   .stage-cue { display: none; }
   .sec-flag { padding: var(--space-5) 1rem var(--space-3); gap: .7rem; }
   .stack-card {
-    padding: var(--space-5) 1rem;
+    padding: var(--space-5) 1rem max(var(--space-5), 12vh);
     top: calc(var(--head-h) + var(--i) * 1rem);
     min-height: calc(100vh - var(--head-h) - var(--i) * 1rem);
   }
   .stack-num { font-size: clamp(3.6rem, min(26vw, 22vh), 7rem); }
+  .stack-label { font-size: var(--fs-xl); }
   .stack-foot { flex-direction: column; align-items: flex-start; gap: .8rem; }
   .stage-list, .reunion-list, .hit-list { padding-left: 1rem; padding-right: 1rem; }
   .reunion-best { padding: var(--space-5) 1rem; }
@@ -6103,7 +6118,9 @@ html.is-museum #backTop { display: none !important; }
       nums.forEach(function (n) { io.observe(n); });
     }
 
-    C.reveal(container, '.stack-card, .stage-row, .reunion-row, .hit-row, .outro-inner', 8);
+    /* 堆叠卡不进揭示队列：五张卡叠在一起，淡入期间下层的数字会透上来
+       （CSS 侧也做了兜底，这里直接不挂 observer，省掉五个监听）。 */
+    C.reveal(container, '.stage-row, .reunion-row, .hit-row, .outro-inner', 8);
 
     /* 随机一场演出（两处入口） */
     C.$$('#homeRandomLive, #homeRandomLive2', container).forEach(function (b) {
