@@ -77,7 +77,7 @@ def css_bundle():
 def js_bundle():
     # fx.js 紧跟 core.js：全站动效引擎依赖 C.$$/C.onRoute，
     # 且各视图在加载时就要能调用 window.SUIFx。
-    files = ['domain.js', 'core.js', 'fx.js', 'components.js', 'view-home.js',
+    files = ['domain.js', 'core.js', 'fx.js', 'page.js', 'components.js', 'view-home.js',
              'view-songs.js', 'view-song.js', 'view-live.js', 'view-catalogs.js',
              'view-insights.js', 'view-requests.js', 'view-about.js',
              'view-museum.js', 'app.js']

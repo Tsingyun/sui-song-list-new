@@ -1,4 +1,4 @@
-/* ═══════ 视图：演出日详情（v4 新增）═══════
+/* ═══════ 视图：演出日详情（v5 舞台版面）═══════
    补齐「场次」这个维度：以前只能从歌看日期，现在能从日期看歌。
    URL：#/live/<YYYY-MM-DD>，可直接分享 / 刷新。
 
@@ -9,7 +9,7 @@
    口径与热力图一致：日期表只来自 complete 文件。 */
 (function () {
   'use strict';
-  var C = window.SUICore, D = window.SUIDomain;
+  var C = window.SUICore, D = window.SUIDomain, P = window.SUIStage, FX = window.SUIFx;
   var esc = C.esc;
 
   var WEEK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
@@ -19,7 +19,7 @@
     return isNaN(d.getTime()) ? '' : WEEK[d.getDay()];
   }
 
-  /* 该日期是这一年的第几天 / 第几周 —— 档案编号感，純装饰但真实可算 */
+  /* 该日期是这一年的第几天 —— 档案编号感，纯装饰但真实可算 */
   function dayOfYear(dateStr) {
     var d = new Date(dateStr + 'T00:00:00');
     if (isNaN(d.getTime())) return '';
@@ -75,48 +75,54 @@
     var totalCount = songs.reduce(function (a, s) { return a + (s.count || 0); }, 0);
     var newSongs = songs.filter(function (s) { return (s.first || '') === date; });
 
+    var parts = date.split('-');
+
     container.innerHTML =
-      '<div class="live-hero">' +
-      '<div class="crumbs">' +
-      '<button type="button" class="back-btn" id="liveBack" aria-label="返回上一页">← 返回</button>' +
+      P.head({
+        no: 'STAGE LOG',
+        kicker: '第 ' + (nav.index + 1) + ' 场 / 共 ' + nav.total + ' 场',
+        cn: parts[1] + '.' + parts[2],
+        en: 'STAGE ' + parts[0],
+        sub: esc(weekday(date)) + ' · DAY ' + dayOfYear(date),
+        stats: [
+          { v: String(songs.length), k: '首歌' },
+          { v: String(reqs.length), k: '次点歌' }
+        ],
+        anchor: { v: String(songs.length), count: songs.length, unit: '首登台', sub: newSongs.length ? '首唱 ' + newSongs.length + ' 首' : '累计演唱 ' + totalCount + ' 次' },
+        lede: '这一场共 <b class="mono">' + songs.length + '</b> 首，累计演唱 <b class="mono">' + totalCount + '</b> 次。' +
+          (newSongs.length ? '<br>其中 <b class="mono">' + newSongs.length + '</b> 首是这一天首次登台。' : ''),
+        actions: [
+          { label: '↻ 换一场', id: 'liveRandom', primary: true },
+          clips.length ? { label: '▶ 播放当天第一段录播', id: 'livePlayAll' } : null,
+          { label: '← 返回', id: 'liveBack' }
+        ].filter(Boolean)
+      }) +
+
+      '<div class="pg-main">' +
+      '<div class="crumbs"><button type="button" class="back-btn" id="liveBack2" aria-label="返回上一页">← 返回</button>' +
       '<a href="' + C.buildHash('home') + '">COVER</a> / 第 ' + (nav.index + 1) + ' 场 / 共 ' + nav.total + ' 场</div>' +
-      '<div class="live-date">' + esc(date) + '</div>' +
-      '<div class="live-meta">' +
-      '<span class="mono">' + weekday(date) + '</span>' +
-      '<span class="mono">DAY ' + dayOfYear(date) + '</span>' +
-      '<span class="mono">' + songs.length + ' 首</span>' +
-      (reqs.length ? '<span class="mono">' + reqs.length + ' 次点歌</span>' : '') +
-      (newSongs.length ? '<span class="mono is-new">首唱 ' + newSongs.length + ' 首</span>' : '') +
-      '</div>' +
-      '<div class="actions">' +
-      '<button type="button" class="btn btn-primary" id="liveRandom">↻ 换一场</button>' +
-      (clips.length ? '<button type="button" class="btn" id="livePlayAll">▶ 播放当天第一段录播</button>' : '') +
-      '</div></div>' +
+
+      P.kpi([
+        { k: '当天歌单', v: String(songs.length), count: songs.length, note: 'TRACKS' },
+        { k: '累计演唱', v: String(totalCount), count: totalCount, note: '这些歌的总次数' },
+        { k: '点歌记录', v: String(reqs.length), count: reqs.length, note: reqs.length ? '来自观众' : '这场没有点歌记录' },
+        { k: '首唱', v: String(newSongs.length), count: newSongs.length, note: newSongs.length ? '这一天首次登台' : '无' }
+      ]) +
 
       '<div class="live-grid">' +
       '<section>' +
-      '<div class="sec-head"><div class="sec-kicker">SETLIST</div>' +
-      '<h2 class="sec-title">当天歌单 <span class="sec-sub">' + songs.length + ' TRACKS</span></h2></div>' +
-      '<div class="rowlist">' + songs.map(function (s, i) {
-        var who = reqBySong[s.name] || [];
-        return '<div class="rowrow live-row">' +
-          '<span class="row-idx">' + (i + 1 < 10 ? '0' : '') + (i + 1) + '</span>' +
-          '<a class="row-name" href="' + C.buildHash('song', {}, encodeURIComponent(s.name)) + '">' +
-          '<span class="nm">' + esc(s.name) + '</span>' +
-          (s.artist ? '<span class="tr">' + esc(s.artist) + '</span>' : '') +
-          '</a>' +
-          '<span class="row-count" data-tier="' + D.tierOf(s.count) + '">' + s.count + '</span>' +
-          '<span class="row-last num">' + esc(s.last || '—') + '</span>' +
-          (who.length
-            ? '<span class="live-who" title="点歌：' + esc(who.join('、')) + '">' +
-              esc(who.join('、')) + '</span>'
-            : '<span class="live-who is-self">自选</span>') +
-          '</div>';
-      }).join('') + '</div>' +
-      '<div class="sui-note"><i class="sui-bird" aria-hidden="true"></i><span>' +
-      '这一场共 <b class="num">' + songs.length + '</b> 首，累计演唱 <b class="num">' + totalCount + '</b> 次。' +
-      (newSongs.length ? '其中 <b class="num">' + newSongs.length + '</b> 首是这一天首次登台。' : '') +
-      '</span></div>' +
+      P.sec('01', 'SETLIST', '当天歌单', '<span class="flag-link">' + songs.length + ' TRACKS</span>') +
+      '<div class="tbl-wrap"><table class="tbl" id="liveTable">' +
+      '<thead><tr>' +
+      '<th class="col-idx" aria-label="序号">#</th>' +
+      '<th class="col-name">歌名</th>' +
+      '<th class="col-artist">原唱</th>' +
+      '<th class="col-count" aria-label="累计演唱次数">累计</th>' +
+      '<th class="col-tag">点歌</th>' +
+      '<th class="col-act" aria-label="播放"></th>' +
+      '</tr></thead><tbody></tbody></table></div>' +
+      P.note('这一场共 <b class="num">' + songs.length + '</b> 首，累计演唱 <b class="num">' + totalCount + '</b> 次。' +
+        (newSongs.length ? '其中 <b class="num">' + newSongs.length + '</b> 首是这一天首次登台。' : '')) +
       '</section>' +
 
       '<aside class="detail-side">' +
@@ -155,13 +161,58 @@
       (nav.prev ? '<a class="btn btn-ghost btn-sm" href="' + C.buildHash('live', {}, nav.prev) + '">← ' + esc(nav.prev) + '</a>' : '') +
       (nav.next ? '<a class="btn btn-ghost btn-sm" href="' + C.buildHash('live', {}, nav.next) + '">' + esc(nav.next) + ' →</a>' : '') +
       '</div>' +
-      '</aside></div>';
+      '</aside></div></div>';
 
-    container.querySelector('#liveBack').addEventListener('click', function () {
-      var prev = C.lastBrowseRoute;
-      if (prev && prev.name && prev.name !== 'live') C.go(prev.name, prev.params, prev.sub);
-      else C.go('home');
+    /* 当天歌单表：行节点缓存，播放按钮与点歌人都在行里 */
+    var table = container.querySelector('#liveTable');
+    var tbody = table.tBodies[0];
+    FX.fill(tbody, songs, function (s) { return s.name; }, function (s) {
+      var tr = document.createElement('tr');
+      tr.dataset.song = s.name;
+      if (!table.classList.contains('fx-in')) tr.classList.add('fx-rv');
+      var who = reqBySong[s.name] || [];
+      var bili = s.bili && s.bili.length;
+      tr.innerHTML =
+        '<td class="c-idx col-idx"></td>' +
+        '<td class="c-name col-name"><a href="' + C.buildHash('song', {}, encodeURIComponent(s.name)) + '">' +
+        '<span class="nm">' + esc(s.name) + '</span></a>' +
+        (s.t ? '<span class="sub"><span class="tr">' + esc(s.t) + '</span></span>' : '') + '</td>' +
+        '<td class="col-artist">' + esc(s.artist || '—') + '</td>' +
+        '<td class="c-count col-count" data-v="' + s.count + '"><b class="num">' + s.count + '</b></td>' +
+        '<td class="col-tag">' + (who.length
+          ? '<span class="live-who" title="点歌：' + esc(who.join('、')) + '">' + esc(who.join('、')) + '</span>'
+          : '<span class="live-who is-self">自选</span>') + '</td>' +
+        '<td class="c-act col-act"><button type="button" class="row-play' + (bili ? '' : ' is-search') +
+        '" data-play="' + esc(s.name) + '" aria-label="' + (bili ? '播放 ' : 'B站搜索 ') + esc(s.name) + '">' +
+        (bili ? '▶' : '↗') + '</button></td>';
+      return tr;
     });
+    Array.prototype.forEach.call(tbody.rows, function (tr, i) {
+      if (tr.cells[0]) tr.cells[0].textContent = P.pad2(i + 1);
+      tr.style.setProperty('--fx-i', Math.min(i, 24));
+    });
+    tbody.addEventListener('click', function (e) {
+      var play = e.target.closest('[data-play]');
+      if (!play) return;
+      var song = D.findSong(play.dataset.play);
+      if (!song) return;
+      if (song.bili && song.bili.length) C.openPlayer(song, 0);
+      else C.openExternal('https://search.bilibili.com/all?keyword=' +
+        encodeURIComponent('岁己SUI ' + song.name + ' 歌切'));
+    });
+
+    function goBack() {
+      /* 优先回「刚才那一条路由」（可能是从某首歌点进来的），
+         其次才是最近一次浏览页；直链打开时退回首页。 */
+      var pv = C.prevRoute;
+      if (pv && pv.name && pv.name !== 'live') { C.go(pv.name, pv.params, pv.sub); return; }
+      var lb = C.lastBrowseRoute;
+      if (lb && lb.name && lb.name !== 'live') { C.go(lb.name, lb.params, lb.sub); return; }
+      C.go('home');
+    }
+    container.querySelector('#liveBack').addEventListener('click', goBack);
+    var back2 = container.querySelector('#liveBack2');
+    if (back2) back2.addEventListener('click', goBack);
 
     container.querySelector('#liveRandom').addEventListener('click', function () {
       C.go('live', {}, D.randomDay(date));
@@ -178,9 +229,12 @@
         if (c) C.openPlayer(c.song, c.idx);
       });
     });
+
+    P.mount(container);
   }
 
   C.registerView('live', {
+    stage: true,
     render: render,
     title: function (p, parsed) { return decodeURIComponent(parsed.parts[1] || '') + ' 演出'; }
   });

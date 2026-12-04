@@ -3,6 +3,7 @@
 
 首页部分已由 qa/check_home_v5.py 覆盖，这里只测 live 页的导航链路与数据正确性。
 全部走真实事件：鼠标点击、键盘、CDP 触摸。
+v5：页面换成「黑场页头 + 指标条 + 当天歌单表」，所以选择器跟着换。
 """
 import os
 import sys
@@ -20,21 +21,21 @@ def dbg(pg):
       const q = s => document.querySelector(s);
       return {
         hash: location.hash,
-        anchor: q('.anchor-num') ? q('.anchor-num').textContent.trim() : null,
-        anchorLabel: q('.anchor-label') ? q('.anchor-label').textContent.trim() : null,
-        plate: q('.masthead') ? getComputedStyle(q('.masthead')).backgroundColor : null,
-        hero: !!q('.hero-figure img'),
-        heroReady: q('.hero-figure img') ? q('.hero-figure img').classList.contains('is-ready') : false,
-        figs: [...document.querySelectorAll('.figures .fig')].map(e => ({
-          n: e.querySelector('.fig-num').textContent.trim(),
-          label: e.querySelector('.fig-label').textContent.trim(),
-          tag: e.tagName, href: e.getAttribute('href')
+        isStage: document.documentElement.classList.contains('is-stage'),
+        title: q('.pgh-title') ? q('.pgh-title').getAttribute('aria-label') : null,
+        sub: q('.pgh-title .t-sub') ? q('.pgh-title .t-sub').textContent.trim() : null,
+        anchor: q('.pgh-num') ? q('.pgh-num').textContent.trim() : null,
+        anchorUnit: q('.pgh-unit') ? q('.pgh-unit').textContent.trim() : null,
+        kpi: [...document.querySelectorAll('.kpi > div')].map(e => ({
+          k: e.querySelector('span').textContent.trim(),
+          v: e.querySelector('b').textContent.trim()
         })),
-        recentDates: [...document.querySelectorAll('.recent-date')].map(e => e.getAttribute('href')),
-        liveDate: q('.live-date') ? q('.live-date').textContent.trim() : null,
-        liveRows: document.querySelectorAll('.live-row').length,
+        rows: document.querySelectorAll('#liveTable tbody tr').length,
+        names: [...document.querySelectorAll('#liveTable tbody tr .c-name .nm')].slice(0, 4).map(e => e.textContent),
+        who: [...document.querySelectorAll('#liveTable tbody tr .live-who')].slice(0, 4).map(e => e.textContent),
         liveReqs: document.querySelectorAll('.live-req').length,
-        liveClips: document.querySelectorAll('[data-live-clip]').length
+        liveClips: document.querySelectorAll('[data-live-clip]').length,
+        overflow: document.documentElement.scrollWidth - window.innerWidth
       };
     }""")
 
@@ -54,10 +55,16 @@ with sync_playwright() as p:
 
     # ══════════ C. 直接访问 live 页 ══════════
     d = dbg(pg)
-    rep.ok(d['hash'].startswith('#/live/'), '直接访问 #/live/<日期> 可用', d['hash'])
     first_day = d['hash'].split('/live/')[-1]
-    rep.ok(d['liveDate'] == first_day, 'live 页显示的日期与 URL 一致', '%s vs %s' % (d['liveDate'], first_day))
-    rep.ok(d['liveRows'] > 0, 'live 页有歌单行', str(d['liveRows']))
+    rep.ok(d['hash'].startswith('#/live/'), '直接访问 #/live/<日期> 可用', d['hash'])
+    rep.ok(d['isStage'], 'live 页是 v5 舞台版面')
+    rep.ok(d['title'] and d['title'].startswith(first_day[5:].replace('-', '.')),
+           '巨型标题是该日期（月.日）', str(d['title']))
+    rep.ok(d['sub'] and 'DAY' in d['sub'], '副标题带档案编号（星期 + DAY nnn）', str(d['sub']))
+    rep.ok(d['rows'] > 0, 'live 页有歌单行', str(d['rows']))
+    rep.ok(d['anchor'] == str(d['rows']), '巨型锚点 = 当天歌单数', '%s vs %d' % (d['anchor'], d['rows']))
+    rep.ok(len(d['kpi']) == 4, '指标条四格', str([k['k'] for k in d['kpi']]))
+    rep.ok(d['overflow'] <= 1, '桌面无横向溢出', 'overflow=%d' % d['overflow'])
 
     # ══════════ D. 换一场 / 上下场 ══════════
     pg.click('#liveRandom')
@@ -74,21 +81,33 @@ with sync_playwright() as p:
         rep.ok(after != before and after.startswith('#/live/'), '「下一场」可导航', '%s → %s' % (before, after))
 
     # ══════════ E. live → 歌曲详情 → 返回（日期不能丢）══════════
-    day_before = dbg(pg)['liveDate']
-    pg.click('.live-row .row-name')
+    day_before = dbg(pg)['hash']
+    pg.click('#liveTable tbody tr:first-child .c-name a')
     pg.wait_for_timeout(1300)
-    rep.ok(dbg(pg)['hash'].startswith('#/song/'), '从歌单行进歌曲详情')
+    rep.ok(dbg(pg)['hash'].startswith('#/song/'), '从歌单行进歌曲详情', dbg(pg)['hash'])
     pg.click('#songBack')
     pg.wait_for_timeout(1300)
     d3 = dbg(pg)
     rep.ok(d3['hash'].startswith('#/live/'), '返回回到 live 页', d3['hash'])
-    rep.ok(d3['liveDate'] == day_before, '返回后日期没丢', '%s vs %s' % (d3['liveDate'], day_before))
+    rep.ok(d3['hash'] == day_before, '返回后日期没丢', '%s vs %s' % (d3['hash'], day_before))
 
-    # ══════════ F. 直接访问不存在的日期 ══════════
+    # ══════════ F. 播放按钮 ══════════
+    has_play = pg.evaluate("() => !!document.querySelector('#liveTable .row-play')")
+    rep.ok(has_play, '歌单行有播放/搜索按钮')
+    if pg.evaluate("() => !!document.querySelector('[data-live-clip]')"):
+        pg.click('[data-live-clip]')
+        pg.wait_for_timeout(700)
+        rep.ok(pg.evaluate("() => !!document.querySelector('.player')"),
+               '点录播条目弹出播放器')
+
+    # ══════════ G. 直接访问不存在的日期 ══════════
     pg.goto(URL + '#/live/1999-01-01', wait_until='domcontentloaded')
     pg.wait_for_timeout(800)
     empty = pg.evaluate("() => !!document.querySelector('.empty')")
     rep.ok(empty, '不存在的日期显示空状态而不是报错')
+
+    rep.ok(not errs, '桌面全程控制台零报错', '; '.join(errs[:3]))
+    ctx.close()
 
     # ══════════ H. 移动端 ══════════
     mctx = b.new_context(viewport=sitelib.VIEWPORTS['mobile'], device_scale_factor=2,
@@ -100,9 +119,8 @@ with sync_playwright() as p:
     mpg.wait_for_timeout(1800)
     md = dbg(mpg)
     rep.ok(md['hash'].startswith('#/live/'), '移动端可访问 live 页', md['hash'])
-    movf = mpg.evaluate("() => document.documentElement.scrollWidth - window.innerWidth")
-    rep.ok(movf <= 1, '移动端 live 页无横向溢出', 'overflow=%d' % movf)
-    rep.ok(md['liveRows'] > 0, '移动端 live 页有歌单', str(md['liveRows']))
+    rep.ok(md['overflow'] <= 1, '移动端 live 页无横向溢出', 'overflow=%d' % md['overflow'])
+    rep.ok(md['rows'] > 0, '移动端 live 页有歌单', str(md['rows']))
     rep.ok(not merrs, '移动端控制台零报错', '; '.join(merrs[:2]))
     mctx.close()
 

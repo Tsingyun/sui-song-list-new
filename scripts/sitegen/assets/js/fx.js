@@ -293,8 +293,69 @@
     }, 640);
   }
 
-  function cellValue(row, idx) {
-    var cell = row.cells[idx];
+  /* 按 key 缓存复用行节点地重填表体。
+     · 同一批 key、只是顺序变了 → 复用节点 + FLIP，行滑到新位置；
+     · key 集合变了（搜索 / 翻页）→ 新节点直接插入，不做补间。
+     缓存存在 tbody 上（tbody.__fxCache），调用方负责在「内容语义变了」
+     （例如搜索词变了要高亮重算）时把它置空。 */
+  FX.fill = function (tbody, items, keyOf, build) {
+    if (!tbody) return;
+    var cache = tbody.__fxCache;
+    if (!cache) cache = tbody.__fxCache = new Map();
+
+    var order = [];
+    var seen = new Set();
+    var fresh = 0;                      /* 本次新建了多少行 —— >0 说明 key 集合变了 */
+    for (var i = 0; i < items.length; i++) {
+      var k = keyOf(items[i]);
+      var node = cache.get(k);
+      if (!node) {
+        node = build(items[i]);
+        node.__fxKey = k;
+        cache.set(k, node);          /* 关键：缓存起来，下次同 key 才可能复用 */
+        fresh++;
+      }
+      seen.add(k);
+      order.push(node);
+    }
+    cache.forEach(function (v, kk) { if (!seen.has(kk)) cache.delete(kk); });
+
+    /* 顺序与现状完全一致就别动 DOM */
+    var same = order.length === tbody.rows.length;
+    if (same) {
+      for (var j = 0; j < order.length; j++) {
+        if (tbody.rows[j] !== order[j]) { same = false; break; }
+      }
+    }
+    if (same) return;
+
+    if (fresh === 0 && order.length === tbody.rows.length) {
+      /* 同一批行、只是顺序变了 → FLIP，行滑到新位置 */
+      flipRows(tbody, function () {
+        order.forEach(function (n) { tbody.appendChild(n); });
+      });
+      return;
+    }
+
+    /* key 集合变了（搜索 / 换页 / 换排序后翻到另一批歌）→ 整批换掉。
+       旧行必须清干净：只 append 新行会把上一批留在表里（实测 50 → 97 行）。
+       换掉时给新行一个很短的错峰入场，让「结果刷新」看得见但不拖沓。 */
+    var revealed = !!(tbody.closest && tbody.closest('table') &&
+      tbody.closest('table').classList.contains('fx-in'));
+    tbody.textContent = '';
+    var frag = document.createDocumentFragment();
+    order.forEach(function (n, idx) {
+      if (revealed) {
+        n.classList.remove('fx-in');
+        n.classList.add('fx-row-new');
+        n.style.setProperty('--fx-i', Math.min(idx, 12));
+      }
+      frag.appendChild(n);
+    });
+    tbody.appendChild(frag);
+  };
+
+  function cellValue(row, idx) {    var cell = row.cells[idx];
     if (!cell) return '';
     if (cell.dataset.v !== undefined) return cell.dataset.v;
     return (cell.textContent || '').trim();
@@ -371,8 +432,38 @@
     C.$$('table.tbl', root).forEach(function (t) {
       FX.table(t);
       FX.stagger(t.tBodies[0] || t, 'tr', 24);
-      FX.reveal(root, 'table.tbl');
     });
+    FX.revealTables(root);
+  };
+
+  /* 表格揭示：表进入视口那一刻，表体里还没亮过的行一起亮起、条形一起长出来。
+     只触发一次；行节点被 FX.fill 复用时不会重放（class 一直在）。 */
+  FX.revealTables = function (root) {
+    if (!root) return;
+    var tables = C.$$('table.tbl', root);
+    if (!tables.length) return;
+
+    var show = function (t) {
+      if (t.classList.contains('fx-in')) return;
+      t.classList.add('fx-in');
+      var rows = t.tBodies[0] ? t.tBodies[0].rows : [];
+      for (var i = 0; i < rows.length; i++) {
+        if (!rows[i].classList.contains('fx-in')) rows[i].classList.add('fx-in');
+      }
+    };
+
+    if (reduced() || !window.IntersectionObserver) { tables.forEach(show); return; }
+
+    var o = new IntersectionObserver(function (entries) {
+      for (var i = 0; i < entries.length; i++) {
+        if (!entries[i].isIntersecting) continue;
+        o.unobserve(entries[i].target);
+        show(entries[i].target);
+      }
+    }, { threshold: .05, rootMargin: '0px 0px -6% 0px' });
+    tables.forEach(function (t) { o.observe(t); });
+    /* 兜底：observer 没回调也不能把整张表永久藏住 */
+    setTimeout(function () { tables.forEach(show); }, 6000);
   };
 
   /* ═══════ 5. SVG 描线：折线/路径从无到有画出来 ═══════════════════════ */

@@ -1,10 +1,16 @@
-/* ═══════ 视图：歌曲详情 ═══════
+/* ═══════ 视图：歌曲详情（v5 舞台版面）═══════
    歌曲是本站核心实体。详情页给每首歌一个可分享的 URL：
-   #/song/<encodeURIComponent(歌名)> */
+   #/song/<encodeURIComponent(歌名)>
+
+   v5：整页换成「黑场页头（歌名做成巨型描边标题 + 巨型次数锚点 + 封面）」
+   + 纸面档案（指标条 / 时间轴 / 逐日记录 / 录播 / 同原唱）。
+   功能一个不少：返回、播放、复制、标签、外链、按热度相邻导航。 */
 (function () {
   'use strict';
-  var C = window.SUICore, D = window.SUIDomain;
+  var C = window.SUICore, D = window.SUIDomain, P = window.SUIStage, FX = window.SUIFx;
   var esc = C.esc;
+
+  function songUrl(s) { return C.buildHash('song', {}, encodeURIComponent(s.name)); }
 
   function render(params, container, parsed) {
     var name = decodeURIComponent(parsed.parts[1] || '');
@@ -49,7 +55,7 @@
           var cls = 'num';
           if (i === 0) cls += ' first';
           if (i === dates.length - 1) cls += ' last';
-          return '<span class="' + cls + '">' + esc(d) + '</span>';
+          return '<a class="' + cls + '" href="' + C.buildHash('live', {}, d) + '">' + esc(d) + '</a>';
         }).join('') + '</div>'
       : '<p style="font-size:var(--fs-md);color:var(--ink-3);">暂无逐日演唱记录（仅有次数统计）</p>';
 
@@ -61,12 +67,12 @@
         '<span class="go">▶ 播放</span></button>';
     }).join('');
 
-    /* 相关：同原唱（前6，排除自身） */
+    /* 相关：同原唱（前 8，排除自身） */
     var related = D.songs().filter(function (s) {
       return s.artist && s.artist === song.artist && s.name !== song.name;
-    }).sort(function (a, b) { return b.count - a.count; }).slice(0, 6);
+    }).sort(function (a, b) { return b.count - a.count; }).slice(0, 8);
 
-    /* 岁己注脚用：首末场与跨度（dates 升序，缺逐日记录时退回统计值） */
+    /* 首末场与跨度（dates 升序，缺逐日记录时退回统计值） */
     var firstDate = dates[0] || song.first || '';
     var lastDate = dates[dates.length - 1] || song.last || '';
     var spanDays = (firstDate && lastDate && firstDate !== lastDate)
@@ -81,120 +87,168 @@
     var prev = myIdx > 0 ? byRank[myIdx - 1] : null;
     var next = myIdx > -1 && myIdx < byRank.length - 1 ? byRank[myIdx + 1] : null;
 
+    var lede = '<span class="pgh-artist">' + esc(song.artist || '未知原唱') + '</span>' +
+      (song.t ? ' <span class="pgh-tr">' + esc(song.t) + '</span>' : '') +
+      '<br><span class="pgh-tags">' + esc(song.lang) + ' · ' + D.tierName(song.count) +
+      ' · 热度 #' + (rank || '—') + '</span>';
+
     container.innerHTML =
-      '<div class="song-hero">' +
-      '<div class="crumbs"><button type="button" class="back-btn" id="songBack" aria-label="返回上一页">← 返回</button>' +
+      P.head({
+        no: 'TRACK RECORD',
+        kicker: 'ARCHIVE · #' + (rank || '—'),
+        cn: song.name,
+        en: 'TRACK RECORD',
+        sub: firstDate ? esc(firstDate.slice(0, 7).replace('-', '.')) + ' — ' + esc(lastDate.slice(0, 7).replace('-', '.')) : '',
+        stats: [
+          { v: String(dates.length || song.count), k: '场有记录' },
+          { v: String(years.length), k: '个年份' }
+        ],
+        anchor: { v: String(song.count), count: song.count, unit: '次演唱', sub: D.tierName(song.count) + ' · #' + (rank || '—') },
+        lede: lede,
+        actions: [
+          clips
+            ? { label: '▶ 播放最新录播', id: 'heroPlay', primary: true }
+            : { label: '↗ 在B站搜索歌切', id: 'heroSearch', primary: true },
+          { label: '复制歌曲信息', id: 'heroCopy' },
+          { label: '← 返回', id: 'songBack' }
+        ]
+      }) +
+      (song.art ? '<div class="pg-art-band"><img src="' + esc(song.art) + '" alt="" loading="lazy" decoding="async"></div>' : '') +
+
+      '<div class="pg-main">' +
+      '<div class="crumbs"><button type="button" class="back-btn" id="songBack2" aria-label="返回上一页">← 返回</button>' +
       '<a href="' + C.buildHash('songs') + '">SONGS</a> / #' + (rank || '—') + '</div>' +
-      '<h1>' + esc(song.name) + '</h1>' +
-      (song.t ? '<div class="tr-name">' + esc(song.t) + '</div>' : '') +
-      '<div class="meta-line">' +
-      /* 演唱者署名徽标（v3.7.9）：头像印鉴从右上角（与装饰立绘重叠、语义不明）
-         移入信息行，与原唱并列 —— 立绘负责氛围装饰，印鉴负责「谁在唱」的身份署名 */
-      '<span class="who-sing" title="演唱：岁己SUI">' +
-      '<img class="sui-seal" src="assets/sui-avatar.webp" alt="岁己SUI" loading="lazy">' +
-      '<b>岁己SUI</b><i>演唱</i></span>' +
-      '<span class="artist"><small>原唱</small>' + esc(song.artist || '未知原唱') + '</span>' +
-      '<span class="lang-tag" data-lang="' + esc(song.lang) + '">' + esc(song.lang) + '</span>' +
-      '<span class="mono" style="font-size:var(--fs-sm);color:var(--ink-3);">' + D.tierName(song.count) + ' · 演唱热度 #' + (rank || '—') + '</span>' +
-      '</div>' +
-      '<div class="actions">' +
-      (clips ? '<button type="button" class="btn btn-primary" id="heroPlay">▶ 播放最新录播</button>' :
-        '<button type="button" class="btn" id="heroSearch">↗ 在B站搜索歌切</button>') +
-      '<button type="button" class="btn btn-ghost" id="heroCopy">复制歌曲信息</button>' +
-      '</div></div>' +
+
+      P.kpi([
+        { k: '演唱次数', v: String(song.count), count: song.count, note: D.tierName(song.count) },
+        { k: '有记录场次', v: String(dates.length || song.count), count: dates.length || song.count, note: dates.length ? '逐日可查' : '仅次数统计' },
+        { k: '跨越年数', v: String(years.length), count: years.length, note: years.length ? years[0] + ' — ' + years[years.length - 1] : '' },
+        { k: '热度排名', v: '#' + (rank || '—'), note: '按演唱次数' }
+      ]) +
 
       '<div class="song-detail-grid">' +
       '<section>' +
-      '<div class="song-figures">' +
-      fig(song.count, '演唱次数', tier === 'frequent' ? 'var(--accent)' : null) +
-      fig(dates.length || song.count, '有记录场次') +
-      fig(years.length, '跨越年数') +
-      '</div>' +
-
-      '<div class="sec-head" style="margin-bottom:var(--space-3);"><div class="sec-kicker">TIMELINE</div>' +
-      '<h2 class="sec-title" style="font-size:1.2rem;">演出时间轴</h2></div>' +
+      P.sec('01', 'TIMELINE', '演出时间轴') +
       '<div class="timeline">' + (timeline || '<p style="color:var(--ink-3);font-size:var(--fs-md);">暂无数据</p>') + '</div>' +
-      /* 岁己注脚：把时间轴读成"一个跨度"，而不是一堆日期 */
-      '<div class="sui-note"><i class="sui-bird" aria-hidden="true"></i><span>' +
-      (dates.length
+      /* 岁己注脚：把时间轴读成「一个跨度」，而不是一堆日期 */
+      P.note(dates.length
         ? '最早唱于 <b class="num">' + esc(firstDate) + '</b>，最近一次 <b class="num">' + esc(lastDate) + '</b>' +
           (spanDays > 0 ? ' —— 前后隔了 <b class="num">' + spanDays + '</b> 天。' : '。')
         : '这首还没有逐日演唱记录，只有次数统计。') +
-      '</span></div>' +
 
-      '<div class="sec-head" style="margin-bottom:var(--space-3);"><div class="sec-kicker">HISTORY</div>' +
-      '<h2 class="sec-title" style="font-size:1.2rem;">历史演出 <span class="sec-sub">' + dates.length + ' 场</span></h2></div>' +
+      P.sec('02', 'HISTORY', '历史演出', '<span class="flag-link">' + dates.length + ' 场</span>') +
       dateList +
 
-      (related.length ? '<div class="sec-head" style="margin:var(--space-6) 0 var(--space-3);"><div class="sec-kicker">RELATED</div>' +
-        '<h2 class="sec-title" style="font-size:1.2rem;">同原唱歌曲</h2></div>' +
-        '<div class="rowlist">' + related.map(function (s) {
-          return '<a class="rowrow" style="grid-template-columns:1fr 4rem 5.5rem;" href="' +
-            C.buildHash('song', {}, encodeURIComponent(s.name)) + '">' +
-            '<span class="row-name"><span class="nm">' + esc(s.name) + '</span></span>' +
-            '<span class="row-count" data-tier="' + D.tierOf(s.count) + '">' + s.count + '</span>' +
-            '<span class="row-last num">' + esc(s.last || '—') + '</span></a>';
-        }).join('') + '</div>' : '') +
+      (related.length
+        ? P.sec('03', 'RELATED', '同原唱歌曲') +
+          P.songTable({ id: 'relTable', rank: true, lang: false, sort: 'count-desc',
+            caption: 'SAME ORIGINAL ARTIST' })
+        : '') +
       '</section>' +
 
       '<aside class="detail-side">' +
       (song.tags && song.tags.length
-        ? '<div><h3 style="font-size:var(--fs-base);margin-bottom:.5rem;">分类标签</h3><div class="tags-wrap">' +
+        ? '<div><h3 class="side-h">分类标签</h3><div class="tags-wrap">' +
           song.tags.map(function (t) {
-            return '<a class="tag-tag" style="cursor:pointer" href="' + C.buildHash('songs', { tag: t }) + '">' + esc(t) + '</a>';
+            return '<a class="tag-tag" href="' + C.buildHash('songs', { tag: t }) + '">' + esc(t) + '</a>';
           }).join('') + '</div></div>' : '') +
 
       (clips
-        ? '<div><h3 style="font-size:var(--fs-base);margin-bottom:.5rem;">录播片段 <span class="mono" style="color:var(--ink-3);font-size:var(--fs-sm);">' + (song.bili || []).length + '</span></h3>' +
+        ? '<div><h3 class="side-h">录播片段 <span class="mono">' + (song.bili || []).length + '</span></h3>' +
           '<div class="clip-list">' + clips + '</div></div>'
         : '') +
 
-      '<div><h3 style="font-size:var(--fs-base);margin-bottom:.5rem;">外部链接</h3><div class="link-list">' +
+      '<div><h3 class="side-h">外部链接</h3><div class="link-list">' +
       '<a target="_blank" rel="noopener" href="https://music.163.com/#/search/m/?s=' + encodeURIComponent(song.name + ' ' + (song.artist || '')) + '">♪ 网易云搜索<span class="mono">NETEASE</span></a>' +
       '<a target="_blank" rel="noopener" href="https://search.bilibili.com/all?keyword=' + encodeURIComponent('岁己SUI ' + song.name + ' 歌切') + '">▶ B站搜索歌切<span class="mono">BILIBILI</span></a>' +
       '</div></div>' +
 
-      '<div style="display:flex;gap:.5rem;">' +
-      (prev ? '<a class="btn btn-ghost btn-sm" style="flex:1;justify-content:center;" href="' + songUrl(prev) + '">← ' + esc(prev.name) + '</a>' : '') +
-      (next ? '<a class="btn btn-ghost btn-sm" style="flex:1;justify-content:center;" href="' + songUrl(next) + '">' + esc(next.name) + ' →</a>' : '') +
+      '<div class="live-nav">' +
+      (prev ? '<a class="btn btn-ghost btn-sm" href="' + songUrl(prev) + '">← ' + esc(prev.name) + '</a>' : '') +
+      (next ? '<a class="btn btn-ghost btn-sm" href="' + songUrl(next) + '">' + esc(next.name) + ' →</a>' : '') +
       '</div>' +
-      '</aside></div>';
+      '</aside></div></div>';
 
-    function heroClip() {
-      return 0;  // 录播列表按时间倒序，index 0 即最新片段
+    /* 同原唱表：走与歌曲列表同一套填充（可排序 + FLIP） */
+    var relTable = container.querySelector('#relTable');
+    if (relTable) {
+      var relState = { sort: 'count-desc' };
+      var relDraw = function () {
+        var list = related.slice();
+        var m = /^(count|last|artist|name)-(asc|desc)$/.exec(relState.sort);
+        var col = m ? m[1] : 'count';
+        var sign = (m && m[2] === 'asc') ? 1 : -1;
+        list.sort(function (a, b) {
+          if (col === 'last') {
+            if (!a.last !== !b.last) return a.last ? -1 : 1;
+          }
+          var x = a[col], y = b[col];
+          var c = (typeof x === 'number' && typeof y === 'number') ? (x - y)
+            : String(x || '').localeCompare(String(y || ''), 'zh');
+          return c * sign || a.name.localeCompare(b.name, 'zh');
+        });
+        P.fillSongs(relTable, list, { lang: false });
+        Array.prototype.forEach.call(relTable.tBodies[0].rows, function (tr, i) {
+          tr.style.setProperty('--fx-i', Math.min(i, 24));
+        });
+      };
+      relDraw();
+      relTable.querySelectorAll('th[data-sort]').forEach(function (th) {
+        th.setAttribute('tabindex', '0');
+        var ind = document.createElement('span');
+        ind.className = 'tbl-sort-ind';
+        ind.setAttribute('aria-hidden', 'true');
+        th.appendChild(ind);
+        var go = function () {
+          var k = P.sortKeyOf(th);
+          if (!k) return;
+          relState.sort = k.value;
+          relTable.querySelectorAll('th[data-sort]').forEach(function (h) { h.removeAttribute('aria-sort'); });
+          th.setAttribute('aria-sort', k.dir === 'asc' ? 'ascending' : 'descending');
+          relDraw();
+        };
+        th.addEventListener('click', go);
+        th.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); }
+        });
+      });
     }
+
+    /* 页头的动作按钮 */
     var heroPlay = container.querySelector('#heroPlay');
-    if (heroPlay) heroPlay.addEventListener('click', function () { C.openPlayer(song, heroClip()); });
+    if (heroPlay) heroPlay.addEventListener('click', function () { C.openPlayer(song, 0); });
     var heroSearch = container.querySelector('#heroSearch');
     if (heroSearch) heroSearch.addEventListener('click', function () {
       C.openExternal('https://search.bilibili.com/all?keyword=' +
         encodeURIComponent('岁己SUI ' + song.name + ' 歌切'));
     });
-    /* v3.7.11：返回上一页 —— 优先回到进入详情前的浏览页（保留其参数），
-       直链打开时退回歌曲列表 */
-    container.querySelector('#songBack').addEventListener('click', function () {
-      var prev = C.lastBrowseRoute;
-      if (prev && prev.name && prev.name !== 'song') C.go(prev.name, prev.params, prev.sub);
-      else C.go('songs');
-    });
     container.querySelector('#heroCopy').addEventListener('click', function () {
       C.copy(C.songCopyText(song), '已复制歌曲信息');
     });
+    /* v3.7.11：返回上一页 —— 优先回到进入详情前的浏览页（保留其参数），
+       直链打开时退回歌曲列表 */
+    function goBack() {
+      var pv = C.lastBrowseRoute;
+      if (pv && pv.name && pv.name !== 'song') C.go(pv.name, pv.params, pv.sub);
+      else C.go('songs');
+    }
+    container.querySelector('#songBack').addEventListener('click', goBack);
+    var back2 = container.querySelector('#songBack2');
+    if (back2) back2.addEventListener('click', goBack);
+
     container.querySelectorAll('.clip-item').forEach(function (btn) {
       btn.addEventListener('click', function () {
         C.openPlayer(song, parseInt(btn.dataset.clip, 10));
       });
     });
-  }
 
-  function fig(n, label, color) {
-    return '<div class="fig"><div class="fig-num"' + (color ? ' style="color:' + color + '"' : '') + '>' +
-      (n || 0) + '</div><div class="fig-label">' + label + '</div></div>';
+    /* 时间轴：滚动进视口时柱子一根根长出来 */
+    FX.reveal(container, '.timeline-year', { cap: 8 });
+    FX.reveal(container, '.date-list .num', { cap: 12 });
   }
-
-  function songUrl(s) { return C.buildHash('song', {}, encodeURIComponent(s.name)); }
 
   C.registerView('song', {
+    stage: true,
     render: render,
     title: function (p, parsed) { return decodeURIComponent(parsed.parts[1] || ''); }
   });

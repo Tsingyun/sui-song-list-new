@@ -1,0 +1,264 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   内页骨架 page.js（v5）
+   ───────────────────────────────────────────────────────────────────────────
+   每张内页都由同一套件拼出来，所以整站的语气是一致的：
+
+     P.head()       舞台黑场页头：档案号 + 巨型描边标题 + 巨型锚点 + 导语 + 动作
+     P.kpi()        指标条：一行几个巨型数字，线框分栏
+     P.band()       巨型滚动带（纯装饰，aria-hidden）
+     P.sec()        章节旗：编号 + 英文 + 中文 + 右侧链接
+     P.note()       岁己注脚（小鸟 + 一句话）
+     P.songTable()  歌曲数据表（v5 .tbl），配合 P.fillSongs() 就地重排
+
+   为什么歌曲列表改成真 <table>：v4 的 .rowrow 是 div 网格，排序、悬停、
+   条形、键盘操作全要各写一遍；表格天然带列语义、表头粘顶、排序指示，
+   而且 fx.js 的 FLIP 补间只对「同一批行节点重排」有效 —— 行节点能被复用，
+   排序才会滑过去而不是闪一下。
+   ═══════════════════════════════════════════════════════════════════════════ */
+(function () {
+  'use strict';
+
+  var C = window.SUICore, D = window.SUIDomain, FX = window.SUIFx;
+  var esc = C.esc;
+  var P = {};
+
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  P.pad2 = pad2;
+
+  /* 巨型字号的「自适应」：字数越多字越小，保证一行放得下。
+     写成 clamp(下限, min(基准 vw, 100/n vw), 上限) —— 纯 CSS 计算，
+     窗口缩放时不需要 JS 再算一遍。 */
+  function fitSize(text, baseVw, maxRem, minRem) {
+    var n = Math.max(3, Array.from(text).length);
+    var per = (100 / n).toFixed(2);
+    return 'clamp(' + minRem + ', min(' + baseVw + 'vw, ' + per + 'vw), ' + maxRem + ')';
+  }
+
+  function splitLine(text, cls, size) {
+    return '<span class="t-line' + (cls ? ' ' + cls : '') + '"' +
+      (size ? ' style="font-size:' + size + '"' : '') + '>' +
+      Array.prototype.map.call(text, function (ch, i) {
+        return '<i style="--n:' + i + '">' + esc(ch) + '</i>';
+      }).join('') + '</span>';
+  }
+
+  /* ── 页头 ────────────────────────────────────────────────────────────
+     o: { no, kicker, cn, en, sub, stats:[{v,k}], anchor:{v,unit,sub,count},
+          lede(HTML), actions:[{label,href|id,primary}] } */
+  P.head = function (o) {
+    var stats = (o.stats || []).map(function (s) {
+      return '<span class="pgh-stat"><b>' + esc(s.v) + '</b>' + esc(s.k) + '</span>';
+    }).join('');
+
+    var actions = (o.actions || []).map(function (a) {
+      var cls = 'btn btn-lg ' + (a.primary ? 'btn-primary' : 'btn-plate');
+      return a.href
+        ? '<a class="' + cls + '" href="' + a.href + '">' + esc(a.label) + '</a>'
+        : '<button type="button" class="' + cls + '" id="' + esc(a.id) + '">' + esc(a.label) + '</button>';
+    }).join('');
+
+    var cnSize = fitSize(o.cn || '', 9.6, '7.6rem', '1.6rem');
+    var enSize = fitSize(o.en || '', 5.6, '5rem', '1.1rem');
+
+    return '<header class="pg-head">' +
+      '<div class="pg-head-in">' +
+      '<div class="pgh-top">' +
+      '<span class="pgh-no">' + esc(o.no || '') + '</span>' +
+      '<span class="pgh-sep"></span>' +
+      '<span class="pgh-kicker">' + esc(o.kicker || '') + '</span>' +
+      '<span class="pgh-gap"></span>' + stats +
+      '</div>' +
+      '<h1 class="pgh-title" aria-label="' + esc((o.cn || '') + ' ' + (o.en || '')) + '">' +
+      splitLine(o.cn || '', '', cnSize) +
+      splitLine(o.en || '', 't-stroke', enSize) +
+      (o.sub ? '<span class="t-sub">' + esc(o.sub) + '</span>' : '') +
+      '</h1>' +
+      '<div class="pgh-bottom">' +
+      (o.anchor
+        ? '<div class="pgh-anchor"><span class="pgh-num"' +
+          (o.anchor.count != null ? ' data-count="' + o.anchor.count + '"' : '') + '>' +
+          esc(o.anchor.v) + '</span><span class="pgh-unit">' + esc(o.anchor.unit || '') +
+          (o.anchor.sub ? '<i>' + esc(o.anchor.sub) + '</i>' : '') + '</span></div>'
+        : '') +
+      (o.lede ? '<p class="pgh-lede">' + o.lede + '</p>' : '') +
+      (actions ? '<div class="pgh-actions">' + actions + '</div>' : '') +
+      '</div></div></header>';
+  };
+
+  /* ── 指标条 ────────────────────────────────────────────────────────── */
+  P.kpi = function (items) {
+    return '<div class="kpi">' + items.map(function (it) {
+      return '<div><span>' + esc(it.k) + '</span>' +
+        '<b' + (it.count != null ? ' data-count="' + it.count + '"' : '') + '>' + esc(it.v) + '</b>' +
+        (it.note ? '<i>' + esc(it.note) + '</i>' : '') + '</div>';
+    }).join('') + '</div>';
+  };
+
+  /* ── 巨型滚动带 ────────────────────────────────────────────────────── */
+  P.band = function (items) {
+    var row = items.map(function (t) {
+      return '<span>' + esc(t) + '</span><i>✦</i>';
+    }).join('');
+    return '<div class="band" aria-hidden="true"><div class="band-track">' +
+      '<div class="band-group">' + row + '</div>' +
+      '<div class="band-group">' + row + '</div>' +
+      '</div></div>';
+  };
+
+  /* ── 章节旗 ────────────────────────────────────────────────────────── */
+  P.sec = function (no, en, cn, linkHtml) {
+    return '<div class="sec-flag"><span class="flag-no">' + esc(no) + '</span>' +
+      '<span class="flag-en">' + esc(en) + '</span>' +
+      '<span class="flag-cn">' + esc(cn) + '</span>' +
+      (linkHtml || '') + '</div>';
+  };
+
+  /* ── 岁己注脚 ──────────────────────────────────────────────────────── */
+  P.note = function (html) {
+    return '<div class="sui-note"><i class="sui-bird" aria-hidden="true"></i><span>' + html + '</span></div>';
+  };
+
+  /* ── 歌曲数据表 ──────────────────────────────────────────────────────
+     o: { id, caption, rank(默认 true), lang(默认 true), maxCount, sort }
+     sort: 当前排序，落在某个 th 上时给它 aria-sort（表头指示线才是「当前」）。 */
+  P.songTable = function (o) {
+    o = o || {};
+    var showRank = o.rank !== false;
+    var showLang = o.lang !== false;
+    var s = o.sort || '';
+
+    function th(key, label, type, extra) {
+      var cur = s === key + '-asc' ? 'ascending' : (s === key + '-desc' ? 'descending' : '');
+      return '<th data-sort="' + key + '" data-type="' + type + '"' +
+        (cur ? ' aria-sort="' + cur + '"' : '') +
+        (extra || '') + '>' + label + '</th>';
+    }
+
+    return '<div class="tbl-wrap"><table class="tbl" id="' + esc(o.id || 'songTable') + '">' +
+      (o.caption ? '<caption>' + esc(o.caption) + '</caption>' : '') +
+      '<thead><tr>' +
+      (showRank ? '<th class="col-idx" aria-label="热度排名">#</th>' : '') +
+      th('name', '歌名', 'text', ' class="col-name"') +
+      th('artist', '原唱', 'text', ' class="col-artist"') +
+      (showLang ? th('lang', '语言', 'text', ' class="col-lang"') : '') +
+      th('count', '演唱次数', 'num', ' class="col-count"') +
+      th('last', '最近演唱', 'date', ' class="col-date"') +
+      '<th class="col-act" aria-label="播放"></th>' +
+      '</tr></thead><tbody></tbody></table></div>';
+  };
+
+  /* 往表里填歌。**行节点按歌名缓存复用**：同一批歌只是顺序变了（排序 /
+     翻页边界）时走 FLIP 补间，行会滑到新位置；搜索词变了就整批重建
+     （高亮标记必须重算）。 */
+  P.fillSongs = function (table, songs, o) {
+    if (!table) return;
+    o = o || {};
+    var tbody = table.tBodies[0];
+    if (!tbody) return;
+    var query = o.query || '';
+    var max = o.maxCount || (songs.length ? Math.max.apply(null, songs.map(function (s) { return s.count; })) : 1);
+
+    if (tbody.__fxQuery !== query) {
+      tbody.__fxCache = null;
+      tbody.__fxQuery = query;
+    }
+
+    var ranks = o.rank === false ? null : D.rankMap();
+
+    function build(s) {
+      var tr = document.createElement('tr');
+      tr.dataset.song = s.name;
+      /* 表还没揭示过 → 行先藏住，等整表进入视口再一起亮；
+         表已经揭示过（搜索/翻页重画）→ 新行直接可见，不重放动画。 */
+      if (!table.classList.contains('fx-in')) tr.classList.add('fx-rv');
+      var rank = ranks ? ranks[s.name] : null;
+      var bili = s.bili && s.bili.length;
+      var tags = s.tags && s.tags.length
+        ? s.tags.map(function (t) { return '<span class="tag-tag">' + esc(t) + '</span>'; }).join('')
+        : '';
+      var sub = [s.t ? '<span class="tr">' + D.highlight(s.t, query) + '</span>' : '', tags]
+        .filter(Boolean).join('');
+      var w = max > 0 ? (s.count / max).toFixed(3) : 0;
+
+      var html = '';
+      if (ranks) html += '<td class="c-idx col-idx">' + (rank <= 10 ? '<b>★</b>' : '') + rank + '</td>';
+      html += '<td class="c-name col-name">' +
+        '<a href="' + C.buildHash('song', {}, encodeURIComponent(s.name)) + '">' +
+        '<span class="nm">' + D.highlight(s.name, query) + '</span></a>' +
+        (sub ? '<span class="sub">' + sub + '</span>' : '') + '</td>';
+      html += '<td class="col-artist">' + D.highlight(s.artist || '—', query) + '</td>';
+      if (o.lang !== false) html += '<td class="col-lang"><span class="lang-tag" data-lang="' + esc(s.lang) + '">' + esc(s.lang) + '</span></td>';
+      html += '<td class="c-count col-count" data-v="' + s.count + '">' +
+        '<b class="num">' + s.count + '</b>' +
+        '<span class="tbar"><i style="--w:' + w + '"></i></span></td>';
+      html += '<td class="c-date col-date" data-v="' + esc(s.last || '') + '" data-song-dates="' + esc(s.name) + '">' +
+        esc(s.last || '—') + '</td>';
+      html += '<td class="c-act col-act">' +
+        '<button type="button" class="row-play' + (bili ? '' : ' is-search') + '" data-play="' + esc(s.name) + '" aria-label="' +
+        (bili ? '播放 ' : 'B站搜索 ') + esc(s.name) + '">' + (bili ? '▶' : '↗') + '</button></td>';
+      tr.innerHTML = html;
+      return tr;
+    }
+
+    FX.fill(tbody, songs, function (s) { return s.name; }, build);
+
+    /* 错峰序号：按当前页内顺序给，缓存复用的行也要刷新（翻页后位置变了） */
+    var rows = tbody.rows;
+    for (var i = 0; i < rows.length; i++) {
+      rows[i].style.setProperty('--fx-i', Math.min(i, 24));
+    }
+
+    /* 事件只绑一次：表体节点会被反复复用，不设防会叠加监听器（点一次播两次） */
+    if (!tbody.__suiBound) {
+      tbody.__suiBound = true;
+      tbody.addEventListener('click', function (e) {
+        var play = e.target.closest('[data-play]');
+        if (!play) return;
+        e.preventDefault();
+        var song = D.findSong(play.dataset.play);
+        if (!song) return;
+        if (song.bili && song.bili.length) C.openPlayer(song, 0);
+        else C.openExternal('https://search.bilibili.com/all?keyword=' +
+          encodeURIComponent('岁己SUI ' + song.name + ' 歌切'));
+      });
+      tbody.addEventListener('mouseover', function (e) {
+        var el = e.target.closest('[data-song-dates]');
+        if (!el) return;
+        var dates = D.dates()[el.dataset.songDates] || [];
+        if (!dates.length) return;
+        C.tip.show('<div class="tip-title">📅 ' + dates.length + ' 次演唱记录</div>' +
+          dates.map(function (d, i) {
+            var cls = 'tip-date';
+            if (i === 0) cls += ' first';
+            if (i === dates.length - 1) cls += ' last';
+            return '<span class="' + cls + '">' + esc(d) + '</span>';
+          }).join(''), e.clientX, e.clientY);
+      });
+      tbody.addEventListener('mouseout', function (e) {
+        if (e.target.closest('[data-song-dates]')) C.tip.hide();
+      });
+    }
+  };
+
+  /* 表头点击 → 排序键。返回 { key, dir } 或 null（该列不参与排序）。 */
+  P.sortKeyOf = function (th) {
+    var k = th && th.dataset ? th.dataset.sort : '';
+    if (!k) return null;
+    var cur = th.getAttribute('aria-sort');
+    var dir;
+    if (cur === 'ascending') dir = 'desc';
+    else if (cur === 'descending') dir = 'asc';
+    else dir = (th.dataset.type === 'num' || th.dataset.type === 'date') ? 'desc' : 'asc';
+    return { key: k, dir: dir, value: k + '-' + dir };
+  };
+
+  /* 渲染完页面后的统一收尾：数字滚动 + 表格揭示。
+     注意**不**调 FX.tables —— 那是「纯客户端排序」版本（洞察页用）；
+     歌曲表的排序必须与 URL / 导出 / 分页同源，由各视图自己接管表头。 */
+  P.mount = function (container) {
+    FX.countAll(container);
+    FX.revealTables(container);
+  };
+
+  window.SUIStage = P;
+})();

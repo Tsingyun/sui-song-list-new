@@ -341,9 +341,15 @@
     if (currentRoute && currentRoute.name !== 'song') {
       /* v3.7.11：记住最近一次非详情路由，歌曲详情「返回」按钮用它回上级。
          v4：必须连 sub 一起记 —— #/live/<日期> 的日期在子路径里，
-         只存 name/params 的话「返回」会退回一个没有日期的空 live 页。 */
+         只存 name/params 的话「返回」会退回一个没有日期的空 live 页。
+         歌曲详情**故意不更新**它：按热度「上一首 / 下一首」在详情之间跳，
+         「返回」不该退回另一首歌，而该回到浏览页。 */
       C.lastBrowseRoute = currentRoute;
     }
+    /* 「上一条路由」不做任何过滤：演出日页的「返回」要能回到你刚才看的那首歌。
+       lastBrowseRoute 会被 song → live 这类跳转跳过（song 不更新它），
+       所以 live 的返回必须另有一份。 */
+    C.prevRoute = currentRoute;
     fn(parsed.params, container, parsed);
     decoratePage(container, view.page || name, view);
     C.hardenAutofill(container);   /* v3.7.13：浏览器自动填充/输入历史治理 */
