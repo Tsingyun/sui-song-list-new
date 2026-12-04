@@ -569,7 +569,9 @@
     });
 
     if (!window.IntersectionObserver) return;
-    var io2 = new IntersectionObserver(function (entries) {
+    /* own()：登记进换页回收表。原来这里直接 new 了一个从不 disconnect 的
+       observer，回调闭包握着已离开 DOM 的章节节点，换十次页就攒十份。 */
+    var io2 = own(new IntersectionObserver(function (entries) {
       entries.forEach(function (en) {
         if (!en.isIntersecting) return;
         var id = en.target.id;
@@ -580,7 +582,7 @@
         });
         rail.classList.toggle('on-plate', !!en.target.closest('.plate, .pg-head, .pg-plate'));
       });
-    }, { rootMargin: '-45% 0px -50% 0px', threshold: 0 });
+    }, { rootMargin: '-45% 0px -50% 0px', threshold: 0 }));
     chapters.forEach(function (c) {
       var el = document.getElementById(c.id);
       if (el) io2.observe(el);

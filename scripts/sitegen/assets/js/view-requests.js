@@ -1,8 +1,17 @@
-/* ═══════ 视图：点歌统计 ═══════
+/* ═══════ 视图：点歌统计（v5 舞台版面）═══════
    2026-09 整合：原独立站点「点歌统计」(sui-song-stats) 的全部内容已并入本页，
-   包括 最近15天 / 月·季·年·总榜 / 热门歌曲 / 观众喜好 / 跨月冠军 / 成就殿堂 /
+   包括 月·季·年·总榜 / 最近 15 天 / 热门歌曲 / 观众喜好 / 跨月冠军 / 成就殿堂 /
    时间区间筛选 / 观众详情 / 歌曲详情 / 导出（CSV·JSON·XLSX·PNG）/ 搜索与彩蛋。
-   界面沿用主站设计体系（纸墨色板、衬线标题、等宽数据、细线分隔），不套用外站样式。
+
+   v5 的改动：
+     ① 整页换成「黑场页头 + 纸面档案表」，与首页 / 歌曲 / 洞察同一种语气；
+     ② 四个榜单改成真 <table class="tbl">：表头粘顶、可点可键盘排序、
+        次数列带内联条形、排序时行节点复用 + FLIP（行是**滑**到新位置的）；
+     ③ 搜索 / 换周期 / 展开全部一律只重画表体（drawBoards），不整页重渲 ——
+        输入框节点常驻，光标与 IME 都不会被打断；
+     ④ 可点的东西全部换成真 <button>：观众名 / 歌名 / 🔥 / 成就卡，
+        以前是 div + click，键盘用户根本够不到；
+     ⑤ document 级监听改成模块级只绑一次（原来每次重渲都再绑一个且从不卸载）。
 
    业务规则（构建期已定，勿改）：
    - 占比：完整榜单向下取整、末项补齐余数，总和严格 100%。
@@ -15,7 +24,7 @@
      判定统一在后端 month_champions()，前端（含最近 15 天）只读 R.champs，不再自行重算。 */
 (function () {
   'use strict';
-  var C = window.SUICore, D = window.SUIDomain;
+  var C = window.SUICore, D = window.SUIDomain, P = window.SUIStage, FX = window.SUIFx;
   var esc = C.esc;
 
   /* 导出用的两个库与原子站一致：只在用户真正点击导出时才请求 CDN，
@@ -39,190 +48,508 @@
   }
 
   var _celebrated = false;      // 成就彩蛋每会话只放一次
-  var _confettiTimer = null;
 
   function reducedMotion() {
     return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   }
 
-  /* ────────────────────────── 主渲染 ────────────────────────── */
-  function render(params, container) {
-    var R = D.requests();
-    var kind = params.kind || 'month';       // month | quarter | year | total
-    var period = params.m || '';             // 2025-03 / 2025-Q1 / 2025
-    var q = (params.q || '').trim();
+  /* ─────────────── 派生数据：模块级惰性缓存 ───────────────
+     这一页每次交互（搜索 / 换周期 / 展开）都要重画表体，
+     派生量若跟着重算，913 条 raw 每敲一个字就全量扫一遍。
+     数据是构建期定死的，缓存一次即可。 */
+  var __c = {};
+  function cached(key, fn) {
+    if (!__c[key]) __c[key] = fn();
+    return __c[key];
+  }
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
 
-    var boardMap = { month: R.boards.monthly, quarter: R.boards.quarterly, year: R.boards.yearly };
-    var periods = kind === 'total' ? null : Object.keys(boardMap[kind]).sort();
-    var defaultPeriod = periods ? periods[periods.length - 1] : '';
-    period = period && periods && periods.indexOf(period) !== -1 ? period : defaultPeriod;
-    var boardAll = kind === 'total' ? R.boards.total : (boardMap[kind][period] || []);
-    var board = q ? boardAll.filter(function (r) {
-      return r.n.toLowerCase().indexOf(q.toLowerCase()) !== -1;
-    }) : boardAll;
-
-    var champs = kind === 'month' ? (R.champs[period] || []) : [];
-    var streaks = kind === 'month' ? (R.streaks[period] || []) : [];
-    var streakByAud = {};
-    streaks.forEach(function (s) { streakByAud[s.n] = s; });
-
-    var songAll = R.boards.song;
-    var songBoard = q ? songAll.filter(function (r) {
-      return r.n.toLowerCase().indexOf(q.toLowerCase()) !== -1;
-    }) : songAll;
-
-    var periodTitle = kind === 'total' ? '总点歌榜' :
-      kind === 'month' ? '月度点歌榜 · ' + D.fmtMonth(period) :
-      kind === 'quarter' ? '季度点歌榜 · ' + period :
-      kind === 'year' ? '年度点歌榜 · ' + period : '';
-
-    var ctx = { kind: kind, period: period, title: periodTitle, board: boardAll, song: songAll, q: q };
-
-    container.innerHTML =
-      '<div class="sec-head"><div class="sec-kicker">REQUESTS</div>' +
-      '<h2 class="sec-title">点歌统计 <span class="sec-sub">点歌数据 · ' +
-      esc(R.meta.start) + ' — ' + esc(R.meta.end) + '</span></h2></div>' +
-
-      '<div class="req-head-figs">' +
-      fig(R.meta.total, '点歌总次数') +
-      fig(R.meta.audiences, '点歌观众') +
-      fig(R.meta.songs, '被点歌曲') +
-      fig(R.meta.liveDays, '直播天数') +
-      '</div>' +
-
-      /* 岁己注脚：用「饼干岁」（官方粉丝名）符号给这页一个身份落点 */
-      '<div class="sui-note" style="margin-top:0;">' +
-      '<i class="sui-cookie" aria-hidden="true"></i>' +
-      '<span>这 <b class="num">' + D.fmtInt(R.meta.total) + '</b> 次点歌来自 <b class="num">' +
-      R.meta.audiences + '</b> 位 <b>饼干岁</b> —— 每一次被点到，小岁都记着。</span></div>' +
-
-      /* 点歌速览：自首页迁入，改为横向自然滚动展示 */
-      briefBand(R) +
-
-      /* 工具行：搜索 / 榜单切换 / 周期 / 时间区间 / 导出 */
-      '<div class="toolbar">' +
-      '<div class="search req-search-wrap">' +
-      '<input id="reqSearch" type="search" placeholder="搜索观众 / 歌曲 / 日期…" value="' + esc(params.q || '') + '">' +
-      '<div class="req-search-pop" id="reqSearchPop" hidden></div>' +
-      '</div>' +
-      '<div class="seg" id="reqSeg">' +
-      [['month', '月榜'], ['quarter', '季榜'], ['year', '年榜'], ['total', '总榜']].map(function (s) {
-        return '<button type="button" data-kind="' + s[0] + '"' + (kind === s[0] ? ' class="active"' : '') + '>' + s[1] + '</button>';
-      }).join('') + '</div>' +
-      (periods ? '<select class="select" id="reqPeriod">' +
-        periods.slice().reverse().map(function (p) {
-          var label = kind === 'month' ? D.fmtMonth(p) : p;
-          return '<option value="' + p + '"' + (p === period ? ' selected' : '') + '>' + label + '</option>';
-        }).join('') + '</select>' : '') +
-      '<div class="toolbar-spacer"></div>' +
-      '<button type="button" class="btn btn-ghost btn-sm" id="reqRange">时间区间</button>' +
-      '<div class="req-export-wrap"><button type="button" class="btn btn-ghost btn-sm" id="reqExport">导出 ▾</button>' +
-      '<div class="req-menu" id="reqExportMenu" hidden></div></div>' +
-      '</div>' +
-
-      /* ① 本期榜单 */
-      '<section style="margin-top:1.2rem;">' +
-      '<div class="req-board-head"><h3>' + periodTitle + '</h3>' +
-      (champs.length ? '<span style="font-size:var(--fs-sm);color:var(--ink-3);">👑 ' +
-        champs.map(esc).join('、') + '</span>' : '') + '</div>' +
-      '<div id="boardRows">' +
-      (board.length ? board.slice(0, 10).map(function (r, i) {
-        return boardRow(r, i, champs, streakByAud[r.n], R);
-      }).join('') : '<div class="empty" style="padding:1.5rem;"><p class="mono">没有找到匹配的观众</p></div>') +
-      '</div>' +
-      (board.length > 10 ? '<div id="boardRest" hidden>' +
-        board.slice(10).map(function (r, i) { return boardRow(r, i + 10, champs, streakByAud[r.n], R); }).join('') +
-        '</div><button type="button" class="req-expand" id="boardExpand">展开全部（共 ' + board.length + ' 位）▼</button>' : '') +
-      '</section>' +
-
-      /* ② 最近 15 天 */
-      '<section style="margin-top:2.5rem;"><div class="sec-head"><div class="sec-kicker">RECENT 15 DAYS</div>' +
-      '<h2 class="sec-title" style="font-size:1.2rem;">最近演出点歌 <span class="sec-sub" id="recentNote"></span></h2></div>' +
-      recentBlock(R) + '</section>' +
-
-      /* ③ 热门歌曲 + ④ 连续点歌 */
-      '<div class="req-cols" style="margin-top:2.5rem;">' +
-      '<section><div class="sec-head"><div class="sec-kicker">TOP SONGS</div>' +
-      '<h2 class="sec-title" style="font-size:1.2rem;">热门歌曲榜</h2></div>' +
-      '<div id="songBoard">' + songBoard.slice(0, 10).map(songRow).join('') + '</div>' +
-      (songBoard.length > 10 ? '<div id="songRest" hidden>' + songBoard.slice(10).map(songRow).join('') + '</div>' +
-        '<button type="button" class="req-expand" id="songExpand">展开全部（共 ' + songBoard.length + ' 首）▼</button>' : '') +
-      (q && !songBoard.length ? '<div class="empty" style="padding:1.5rem;"><p class="mono">没有找到匹配的歌曲</p></div>' : '') +
-      coocBlock(R) + '</section>' +
-
-      '<section><div class="sec-head"><div class="sec-kicker">🔥 STREAKS</div>' +
-      '<h2 class="sec-title" style="font-size:1.2rem;">本月连续点歌</h2></div>' +
-      (streaks.length
-        ? '<div class="fire-list">' + streaks.map(function (s) {
-            return '<div class="fire-item"><span class="fire" role="button" tabindex="0" data-streak="' +
-              esc(JSON.stringify(s)) + '" title="连续 ' + s.len + ' 场点歌（点击查看链）">' +
-              '🔥'.repeat(s.fires) + '</span><b>' + esc(s.n) + '</b>' +
-              '<span class="chain-dates">' + s.chain.join(' → ') + '</span></div>';
-          }).join('') + '</div>'
-        : '<div class="empty" style="padding:1.5rem;"><p class="mono">本月暂无连续点歌记录</p></div>') +
-      '<div class="king-card"><span class="crown" style="font-size:1.3rem;">👑</span>' +
-      '<b style="font-family:var(--serif);font-size:1.2rem;">' + esc(R.king.n) + '</b>' +
-      '<span class="king-num mono">' + R.king.c + '</span>' +
-      '<span style="font-size:var(--fs-sm);color:var(--ink-3);">次点歌 · 点歌之王</span>' +
-      '<img class="king-chibi" src="assets/sui-chibi.webp" alt="" loading="lazy"></div>' +
-      '</section></div>' +
-
-      /* ⑤ 观众喜好 + 观众动态 */
-      '<section style="margin-top:2.5rem;"><div class="sec-head"><div class="sec-kicker">PREFERENCES</div>' +
-      '<h2 class="sec-title" style="font-size:1.2rem;">观众喜好 <span class="sec-sub">TOP 12 观众常点歌曲</span></h2></div>' +
-      prefBlock(R) + '</section>' +
-      movementBlock(R) +
-
-      /* ⑥ 跨月冠军 */
-      '<section style="margin-top:2.5rem;"><div class="sec-head"><div class="sec-kicker">👑 CHAMPION STREAKS</div>' +
-      '<h2 class="sec-title" style="font-size:1.2rem;">跨月冠军 <span class="sec-sub">连续数月蝉联月度榜首</span></h2></div>' +
-      champBlock(R) + '</section>' +
-
-      /* ⑦ 趋势 */
-      '<section style="margin-top:2.5rem;"><div class="sec-head"><div class="sec-kicker">TREND</div>' +
-      '<h2 class="sec-title" style="font-size:1.2rem;">点歌趋势 <span class="sec-sub">每月点歌次数</span></h2></div>' +
-      trendBlock(R) + '</section>' +
-
-      /* ⑧ 成就殿堂 */
-      '<section style="margin-top:2.5rem;" id="achSection"><div class="sec-head"><div class="sec-kicker">🏆 ACHIEVEMENTS</div>' +
-      '<h2 class="sec-title" style="font-size:1.2rem;">成就殿堂</h2></div>' +
-      achBlock(R) + '</section>';
-
-    bindEvents(container, ctx, R);
+  function ymd(d) {
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
   }
 
-  function fig(n, label) {
-    return '<div class="fig"><div class="fig-num">' + D.fmtInt(n) + '</div><div class="fig-label">' + label + '</div></div>';
-  }
-
-  /* ────────────────────────── 点歌速览（自首页迁入） ──────────────────────────
-     原本挂在首页右栏，是「圆点手动切换」的轮播（配套一段锁高 JS，为的是
-     切换时不改变页面总高）。迁到本页后改为横向自然滚动：四张卡片循环经过，
-     不再需要手动切换，也就没有「切换时高度变化」这个问题 —— 锁高逻辑随之下线。
-     滚动本身是纯 CSS 的（见 components.css 的 marquee 一节），
-     卡片宽度写死（.req-brief-card），横向位移精度依赖它。 */
   function agoLabel(d) {
     var days = Math.floor((D.today - new Date(d + 'T00:00:00')) / 86400000);
     return days <= 0 ? '今天' : days === 1 ? '昨天' : days + ' 天前';
   }
 
+  /* 章节导航轨：与首页 / 内页同一套件 */
+  var CHAPTERS = [
+    { id: 'req-board', no: '01', cn: '本期榜单' },
+    { id: 'req-recent', no: '02', cn: '最近 15 天' },
+    { id: 'req-songs', no: '03', cn: '热门歌曲' },
+    { id: 'req-streaks', no: '04', cn: '连续点歌' },
+    { id: 'req-prefs', no: '05', cn: '观众喜好' },
+    { id: 'req-move', no: '06', cn: '观众动态' },
+    { id: 'req-champs', no: '07', cn: '跨月冠军' },
+    { id: 'req-trend', no: '08', cn: '点歌趋势' },
+    { id: 'req-ach', no: '09', cn: '成就殿堂' }
+  ];
+
+  var KINDS = [['month', '月榜'], ['quarter', '季榜'], ['year', '年榜'], ['total', '总榜']];
+  var LIMIT = 20;
+
+  /* ═════════════════════════ 主渲染 ═════════════════════════ */
+  function render(params, container) {
+    var R = D.requests();
+    var boardMap = { month: R.boards.monthly, quarter: R.boards.quarterly, year: R.boards.yearly };
+
+    var state = {
+      kind: params.kind || 'month',            // month | quarter | year | total
+      period: params.m || '',                  // 2025-03 / 2025-Q1 / 2025
+      q: (params.q || '').trim(),
+      boardLimit: LIMIT,
+      songLimit: LIMIT
+    };
+    var periods = state.kind === 'total' ? null : Object.keys(boardMap[state.kind]).sort();
+    var defaultPeriod = periods ? periods[periods.length - 1] : '';
+    state.period = state.period && periods && periods.indexOf(state.period) !== -1
+      ? state.period : defaultPeriod;
+
+    /* ctx 与 state 是同一个对象：弹层 / 导出在事件里现读，
+       就地重画（换周期）后读到的才是新值。 */
+    var ctx = state;
+
+    function boardAll() {
+      return state.kind === 'total' ? R.boards.total : (boardMap[state.kind][state.period] || []);
+    }
+    function title() {
+      return state.kind === 'total' ? '总点歌榜' :
+        state.kind === 'month' ? '月度点歌榜 · ' + D.fmtMonth(state.period) :
+        state.kind === 'quarter' ? '季度点歌榜 · ' + state.period :
+        state.kind === 'year' ? '年度点歌榜 · ' + state.period : '';
+    }
+
+    container.innerHTML =
+      P.head({
+        no: 'ARCHIVE 07 / 09',
+        kicker: 'REQUESTS',
+        cn: '点歌统计',
+        en: 'REQUESTS',
+        sub: '每一次被点到，小岁都记着',
+        stats: [
+          { v: D.fmtInt(R.meta.audiences), k: '位观众' },
+          { v: D.fmtInt(R.meta.songs), k: '首被点' },
+          { v: D.fmtInt(R.meta.liveDays), k: '天直播' }
+        ],
+        anchor: {
+          v: D.fmtInt(R.meta.total), count: R.meta.total, unit: '次点歌',
+          sub: R.meta.start.slice(0, 7).replace('-', '.') + ' — ' + R.meta.end.slice(0, 7).replace('-', '.')
+        },
+        lede: '榜单按「谁点得最多」排开。<br>点表头可以换一种排法，行会自己滑到新位置；点名字看这位观众的全部点歌。',
+        actions: [{ label: '按时间区间统计', id: 'reqRange' }]
+      }) +
+
+      FX.railHtml(CHAPTERS) +
+
+      '<div class="pg-main">' +
+      P.note('这 <b class="num">' + D.fmtInt(R.meta.total) + '</b> 次点歌来自 <b class="num">' +
+        R.meta.audiences + '</b> 位 <b>饼干岁</b> —— 每一次被点到，小岁都记着。') +
+      briefBand(R) +
+
+      /* 工具行常驻：搜索 / 榜单切换 / 周期 / 导出。搜索只重画表体，不动这一行。 */
+      '<div class="tbl-tools req-tools">' +
+      '<div class="search req-search-wrap">' +
+      '<input id="reqSearch" type="search" placeholder="搜索观众 / 歌曲 / 日期…" value="' + esc(state.q) +
+      '" aria-label="搜索观众、歌曲或日期">' +
+      '<div class="req-search-pop" id="reqSearchPop" hidden></div>' +
+      '</div>' +
+      '<div class="seg" id="reqSeg" role="group" aria-label="榜单类型">' +
+      KINDS.map(function (s) {
+        return '<button type="button" data-kind="' + s[0] + '"' +
+          (state.kind === s[0] ? ' class="active" aria-pressed="true"' : ' aria-pressed="false"') + '>' + s[1] + '</button>';
+      }).join('') + '</div>' +
+      (periods ? '<select class="select" id="reqPeriod" aria-label="周期">' +
+        periods.slice().reverse().map(function (p) {
+          var label = state.kind === 'month' ? D.fmtMonth(p) : p;
+          return '<option value="' + p + '"' + (p === state.period ? ' selected' : '') + '>' + label + '</option>';
+        }).join('') + '</select>' : '') +
+      '<span class="tbl-meta" id="reqMeta"></span>' +
+      '<div class="req-export-wrap"><button type="button" class="btn btn-ghost btn-sm" id="reqExport" aria-haspopup="true">导出 ▾</button>' +
+      '<div class="req-menu" id="reqExportMenu" hidden></div></div>' +
+      '</div>' +
+
+      /* ① 本期榜单 */
+      '<section class="pg-sec" id="req-board">' +
+      P.sec('01', 'BOARD', '本期榜单') +
+      '<div class="req-board-head"><h3>' + esc(title()) + '</h3>' +
+      '<span class="req-board-champs" id="boardChamps"></span></div>' +
+      boardTableHtml() +
+      '</section>' +
+
+      /* ② 最近 15 天 */
+      '<section class="pg-sec" id="req-recent">' +
+      P.sec('02', 'RECENT 15 DAYS', '最近演出点歌') +
+      '<p class="sec-note" id="recentNote"></p>' +
+      recentTableHtml() +
+      '</section>' +
+
+      /* ③ 热门歌曲 + 共现 */
+      '<section class="pg-sec" id="req-songs">' +
+      P.sec('03', 'TOP SONGS', '热门歌曲榜') +
+      songTableHtml() +
+      coocBlock(R) +
+      '</section>' +
+
+      /* ④ 连续点歌 + 点歌之王 */
+      '<section class="pg-sec" id="req-streaks">' +
+      P.sec('04', 'STREAKS', '本月连续点歌') +
+      '<div class="req-cols">' +
+      '<div>' + streakBlockHtml(R, state) + '</div>' +
+      '<div>' + kingCardHtml(R) + '</div>' +
+      '</div>' +
+      '</section>' +
+
+      /* ⑤ 观众喜好 */
+      '<section class="pg-sec" id="req-prefs">' +
+      P.sec('05', 'PREFERENCES', '观众喜好') +
+      '<p class="sec-note">TOP 12 观众常点的歌</p>' +
+      prefBlock(R) +
+      '</section>' +
+
+      /* ⑥ 观众动态 */
+      '<section class="pg-sec" id="req-move">' +
+      P.sec('06', 'MOVEMENT', '观众动态') +
+      movementBlock(R) +
+      '</section>' +
+
+      /* ⑦ 跨月冠军 */
+      '<section class="pg-sec" id="req-champs">' +
+      P.sec('07', 'CHAMPIONS', '跨月冠军') +
+      '<p class="sec-note">连续数月蝉联月度榜首</p>' +
+      champTableHtml(R) +
+      '</section>' +
+
+      /* ⑧ 趋势 */
+      '<section class="pg-sec" id="req-trend">' +
+      P.sec('08', 'TREND', '点歌趋势') +
+      '<p class="sec-note">每月点歌次数</p>' +
+      trendBlock(R) +
+      '</section>' +
+
+      /* ⑨ 成就殿堂 */
+      '<section class="pg-sec" id="req-ach">' +
+      P.sec('09', 'ACHIEVEMENTS', '成就殿堂') +
+      achBlock(R) +
+      '</section>' +
+      '</div>';
+
+    FX.rail(container, CHAPTERS);
+    bind(container, state, R, ctx, boardAll, title);
+    drawBoards(container, state, R, boardAll, title);
+    paintChamps(container, state, R);
+
+    FX.countAll(container);
+    FX.revealTables(container);
+    FX.reveal(container, '.req-pref-card, .req-ach, .req-king, .req-cooc-item, .hbar');
+    celebrateOnView(container);
+  }
+
+  /* ═════════════════════════ 表格骨架 ═════════════════════════ */
+  function th(key, label, type, cls) {
+    return '<th' + (key ? ' data-sort="' + key + '" data-type="' + type + '"' : '') +
+      (cls ? ' class="' + cls + '"' : '') + '>' + label + '</th>';
+  }
+
+  function boardTableHtml() {
+    return '<div class="tbl-wrap"><table class="tbl" id="boardTable">' +
+      '<caption>BOARD · 观众点歌排行</caption>' +
+      '<thead><tr>' +
+      '<th class="col-idx" aria-label="名次">#</th>' +
+      th('name', '观众', 'text', 'col-name') +
+      th('count', '点歌次数', 'num', 'col-count') +
+      th('pct', '占比', 'num', 'col-opt') +
+      th('last', '最近点歌', 'date', 'col-date') +
+      '</tr></thead><tbody id="boardBody"></tbody></table></div>' +
+      '<button type="button" class="req-expand" id="boardExpand"></button>';
+  }
+
+  function songTableHtml() {
+    return '<div class="tbl-wrap"><table class="tbl" id="songTable">' +
+      '<caption>TOP SONGS · 被点次数排行</caption>' +
+      '<thead><tr>' +
+      '<th class="col-idx" aria-label="名次">#</th>' +
+      th('name', '歌曲', 'text', 'col-name') +
+      th('count', '被点次数', 'num', 'col-count') +
+      th('pct', '占比', 'num', 'col-opt') +
+      '</tr></thead><tbody id="songBody"></tbody></table></div>' +
+      '<button type="button" class="req-expand" id="songExpand"></button>';
+  }
+
+  function recentTableHtml() {
+    return '<div class="tbl-wrap"><table class="tbl" id="recentTable">' +
+      '<caption>RECENT · 最近 15 天点过歌的观众</caption>' +
+      '<thead><tr>' +
+      '<th class="col-idx" aria-label="名次">#</th>' +
+      th('name', '观众', 'text', 'col-name') +
+      th('count', '点歌次数', 'num', 'col-count') +
+      th('last', '最后点歌', 'date', 'col-date') +
+      '</tr></thead><tbody id="recentBody"></tbody></table></div>';
+  }
+
+  function champTableHtml(R) {
+    var rows = R.champStreaks || [];
+    if (!rows.length) return '<div class="empty"><p class="mono">暂无连续夺冠记录</p></div>';
+    return '<div class="tbl-wrap"><table class="tbl" id="champTable">' +
+      '<caption>CHAMPIONS · 连续数月登顶</caption>' +
+      '<thead><tr>' +
+      '<th class="col-idx" aria-label="名次">#</th>' +
+      th('name', '观众', 'text', 'col-name') +
+      th('len', '连续月数', 'num', 'col-count') +
+      '<th class="col-date">起止</th>' +
+      '</tr></thead><tbody>' +
+      rows.map(function (s) {
+        return '<tr class="fx-rv" data-aud="' + esc(s.n) + '">' +
+          '<td class="c-idx col-idx"></td>' +
+          '<td class="c-name col-name"><button type="button" class="nm-btn" data-aud="' + esc(s.n) + '">' +
+          esc(s.n) + '</button></td>' +
+          '<td class="c-count col-count" data-v="' + s.len + '"><b class="num">' + s.len + '</b>' +
+          '<span class="tbar"><i style="--w:' + (s.len / rows[0].len).toFixed(3) + '"></i></span></td>' +
+          '<td class="c-date col-date">' + cdateHtml(s.months[0]) + ' — ' + cdateHtml(s.months[s.months.length - 1]) + '</td>' +
+          '</tr>';
+      }).join('') +
+      '</tbody></table></div>';
+  }
+
+  /* ═════════════════════════ 表格填充（只重画表体） ═════════════════════════ */
+  function sortBy(list, key, dir) {
+    var m = /^(name|count|pct|last|len)-(asc|desc)$/.exec(key || '');
+    var col = m ? m[1] : 'count';
+    var sign = (m && m[2] === 'asc') ? 1 : -1;
+    var get = {
+      name: function (r) { return r.n; },
+      count: function (r) { return r.c; },
+      pct: function (r) { return r.pct; },
+      last: function (r) { return r.d || r.last || ''; },
+      len: function (r) { return r.len; }
+    }[col];
+    list.sort(function (a, b) {
+      var x = get(a), y = get(b);
+      var c = (typeof x === 'number' && typeof y === 'number')
+        ? (x - y)
+        : String(x).localeCompare(String(y), 'zh-Hans-CN');
+      /* 次级键永远是名字，保证同值不随机跳 */
+      return c * sign || String(a.n).localeCompare(String(b.n), 'zh-Hans-CN');
+    });
+    return list;
+  }
+
+  /* 名次列跟着当前顺序走：行节点被复用时序号不能停在旧位置 */
+  function renumber(tbody) {
+    var rows = tbody.rows;
+    for (var i = 0; i < rows.length; i++) {
+      var cell = rows[i].cells[0];
+      if (cell) cell.innerHTML = (i < 10 ? '<b>★</b>' : '') + pad2(i + 1);
+      rows[i].style.setProperty('--fx-i', Math.min(i, 24));
+    }
+  }
+
+  /* 日期单元格：窄屏放不下 10 位的 YYYY-MM-DD（390px 下超出容器 15px，被裁成
+     「2026-11」），所以拆成两份 —— 宽屏显示完整日期，窄屏只显示 MM.DD，
+     与页头 / 洞察页的日期写法一致。排序读的是 data-v，不受影响。 */
+  function cdateHtml(v) {
+    if (!v) return '—';
+    var short = v.length === 10 ? v.slice(5).replace('-', '.') : v;
+    return '<span class="d-full">' + esc(v) + '</span><span class="d-short">' + esc(short) + '</span>';
+  }
+
+  function lvlHtml(R, name) {
+    var n = (R.levels && R.levels[name]) || 0;
+    return n ? '<span class="lvl" data-l="' + n + '">Lv.' + n + '</span>' : '';
+  }
+
+  function fireHtml(s) {
+    if (!s) return '';
+    return '<button type="button" class="fire-btn" data-streak="' + esc(JSON.stringify(s)) +
+      '" aria-label="连续 ' + s.len + ' 场点歌，点击查看链条">' + '🔥'.repeat(s.fires) + '</button>';
+  }
+
+  function drawBoards(container, state, R, boardAll, title) {
+    var stat = { board: 0, boardAll: 0, song: 0, songAll: 0 };
+
+    /* —— 本期榜单 —— */
+    var boardTbody = container.querySelector('#boardBody');
+    var boardTable = container.querySelector('#boardTable');
+    if (boardTbody) {
+      var champs = state.kind === 'month' ? (R.champs[state.period] || []) : [];
+      var streaks = state.kind === 'month' ? (R.streaks[state.period] || []) : [];
+      var streakByAud = {};
+      streaks.forEach(function (s) { streakByAud[s.n] = s; });
+      var all = boardAll();
+      var maxC = all.reduce(function (m, r) { return Math.max(m, r.c); }, 1);
+      var kw = state.q.toLowerCase();
+      var list = kw ? all.filter(function (r) { return r.n.toLowerCase().indexOf(kw) !== -1; }) : all.slice();
+      sortBy(list, boardTable.__suiSort || 'count-desc', '');
+      var shown = list.slice(0, state.boardLimit);
+
+      FX.fill(boardTbody, shown, function (r) { return r.n; }, function (r) {
+        var tr = document.createElement('tr');
+        tr.dataset.aud = r.n;
+        if (!boardTable.classList.contains('fx-in')) tr.classList.add('fx-rv');
+        var isChamp = champs.indexOf(r.n) !== -1;
+        tr.innerHTML =
+          '<td class="c-idx col-idx"></td>' +
+          '<td class="c-name col-name">' +
+          '<button type="button" class="nm-btn" data-aud="' + esc(r.n) + '">' + esc(r.n) + '</button>' +
+          /* 徽章跟名字同一行。原来放在 .sub 里（display:block），Lv 徽章会被挤到
+             第二行，一行字撑成两行高，整张表跟着松垮。 */
+          '<span class="nm-meta">' + lvlHtml(R, r.n) +
+          (isChamp ? '<span class="crown" title="本期点歌冠军">👑</span>' : '') +
+          fireHtml(streakByAud[r.n]) + '</span></td>' +
+          '<td class="c-count col-count" data-v="' + r.c + '"><b class="num">' + r.c + '</b>' +
+          '<span class="tbar"><i style="--w:' + (r.c / maxC).toFixed(3) + '"></i></span></td>' +
+          '<td class="col-opt" data-v="' + r.pct + '">' + D.fmtPct(r.pct) + '</td>' +
+          '<td class="c-date col-date" data-v="' + esc(R.lastDates[r.n] || '') + '">' +
+          cdateHtml(R.lastDates[r.n]) + '</td>';
+        return tr;
+      });
+      renumber(boardTbody);
+
+      var exp = container.querySelector('#boardExpand');
+      if (exp) {
+        if (list.length <= LIMIT) { exp.hidden = true; }
+        else {
+          exp.hidden = false;
+          exp.textContent = state.boardLimit >= list.length
+            ? '收起 ▲' : '展开全部（共 ' + list.length + ' 位）▼';
+        }
+      }
+      stat.board = shown.length;
+      stat.boardAll = list.length;
+    }
+
+    /* —— 热门歌曲 —— */
+    var songTbody = container.querySelector('#songBody');
+    var songTable = container.querySelector('#songTable');
+    if (songTbody) {
+      var songAll = R.boards.song;
+      var maxS = songAll.reduce(function (m, r) { return Math.max(m, r.c); }, 1);
+      var kw2 = state.q.toLowerCase();
+      var slist = kw2 ? songAll.filter(function (r) { return r.n.toLowerCase().indexOf(kw2) !== -1; }) : songAll.slice();
+      sortBy(slist, songTable.__suiSort || 'count-desc', '');
+      var sshown = slist.slice(0, state.songLimit);
+
+      FX.fill(songTbody, sshown, function (r) { return r.n; }, function (r) {
+        var tr = document.createElement('tr');
+        tr.dataset.song = r.n;
+        if (!songTable.classList.contains('fx-in')) tr.classList.add('fx-rv');
+        tr.innerHTML =
+          '<td class="c-idx col-idx"></td>' +
+          '<td class="c-name col-name"><button type="button" class="nm-btn" data-song="' + esc(r.n) + '">' +
+          esc(r.n) + '</button></td>' +
+          '<td class="c-count col-count" data-v="' + r.c + '"><b class="num">' + r.c + '</b>' +
+          '<span class="tbar"><i style="--w:' + (r.c / maxS).toFixed(3) + '"></i></span></td>' +
+          '<td class="col-opt" data-v="' + r.pct + '">' + D.fmtPct(r.pct) + '</td>';
+        return tr;
+      });
+      renumber(songTbody);
+
+      var sexp = container.querySelector('#songExpand');
+      if (sexp) {
+        if (slist.length <= LIMIT) { sexp.hidden = true; }
+        else {
+          sexp.hidden = false;
+          sexp.textContent = state.songLimit >= slist.length
+            ? '收起 ▲' : '展开全部（共 ' + slist.length + ' 首）▼';
+        }
+      }
+      stat.song = sshown.length;
+      stat.songAll = slist.length;
+    }
+
+    /* 统计行必须等两张表都填完再算 —— 原来写在榜单分支里，读到的歌曲榜永远是 0 首 */
+    var meta = container.querySelector('#reqMeta');
+    if (meta) {
+      meta.textContent = '榜单 ' + stat.board + ' / ' + stat.boardAll + ' 位 · 歌曲榜 ' +
+        stat.song + ' / ' + stat.songAll + ' 首';
+    }
+
+    /* —— 最近 15 天（静态数据，只在首次渲染填一次） —— */
+    var recentTbody = container.querySelector('#recentBody');
+    if (recentTbody && !recentTbody.__suiFilled) {
+      recentTbody.__suiFilled = true;
+      var recent = recentList(R);
+      var maxR = recent.reduce(function (m, r) { return Math.max(m, r.count); }, 1);
+      var thisMonth = D.thisMonth();
+      var champSet = {};
+      (R.champs[thisMonth] || []).forEach(function (n) { champSet[n] = true; });
+      var streakByAud2 = {};
+      (R.streaks[thisMonth] || []).forEach(function (s) { streakByAud2[s.n] = s; });
+
+      FX.fill(recentTbody, recent, function (r) { return r.n; }, function (r) {
+        var tr = document.createElement('tr');
+        tr.dataset.aud = r.n;
+        tr.classList.add('fx-rv');
+        tr.innerHTML =
+          '<td class="c-idx col-idx"></td>' +
+          '<td class="c-name col-name">' +
+          '<button type="button" class="nm-btn" data-aud="' + esc(r.n) + '">' + esc(r.n) + '</button>' +
+          '<span class="nm-meta">' + lvlHtml(R, r.n) +
+          (champSet[r.n] ? '<span class="crown" title="' + thisMonth + ' 当月点歌冠军">👑</span>' : '') +
+          fireHtml(streakByAud2[r.n]) + '</span></td>' +
+          '<td class="c-count col-count" data-v="' + r.count + '"><b class="num">' + r.count + '</b>' +
+          '<span class="tbar"><i style="--w:' + (r.count / maxR).toFixed(3) + '"></i></span></td>' +
+          '<td class="c-date col-date" data-v="' + esc(r.last) + '">' + cdateHtml(r.last) + '</td>';
+        return tr;
+      });
+      renumber(recentTbody);
+      var note = container.querySelector('#recentNote');
+      if (note) note.textContent = '最近 15 天 · 共 ' + recent.length + ' 位观众点过歌';
+    }
+  }
+
+  function paintChamps(container, state, R) {
+    var box = container.querySelector('#boardChamps');
+    if (!box) return;
+    var champs = state.kind === 'month' ? (R.champs[state.period] || []) : [];
+    box.innerHTML = champs.length
+      ? '<span class="crown">👑</span> ' + champs.map(function (n) {
+        return '<button type="button" class="nm-btn" data-aud="' + esc(n) + '">' + esc(n) + '</button>';
+      }).join('、')
+      : '';
+  }
+
+  /* ② 最近 15 天（窗口终点 = 今天，与「X 天前」同一基准）。结果缓存。 */
+  function recentList(R) {
+    return cached('recent15', function () {
+      var raw = R.raw || [];
+      if (!raw.length) return [];
+      var today = new Date();
+      today.setHours(0, 0, 0, 0);
+      var start = new Date(today.getTime());
+      start.setDate(start.getDate() - 14);            // 含今天共 15 天
+      var startStr = ymd(start), endStr = ymd(today);
+      var win = {};
+      raw.forEach(function (r) {
+        if (r.d >= startStr && r.d <= endStr) {
+          if (!win[r.a]) win[r.a] = { count: 0, last: r.d };
+          win[r.a].count++;
+          if (r.d > win[r.a].last) win[r.a].last = r.d;
+        }
+      });
+      return Object.keys(win).map(function (n) {
+        return { n: n, count: win[n].count, last: win[n].last };
+      }).sort(function (a, b) { return a.last < b.last ? 1 : (a.last > b.last ? -1 : 0); });
+    });
+  }
+
+  /* ═════════════════════════ 各静态区块 ═════════════════════════ */
+
+  /* 点歌速览：自首页迁入，横向自然滚动。滚动本身是纯 CSS（components.css 的 marquee）。 */
   function briefCards(R) {
     var cards = [];
     /* 点歌之王 = 总榜前三。直接取「总榜」（boards.total）的头部，与页内「总榜」
-       切换用的是同一份数据、同一套排序（次数降序 → 昵称），所以不存在两套口径；
-       原来只渲染 R.king（后端 most_common(1) 取到的第一名），改于 v3.7.2 */
+       切换用的是同一份数据、同一套排序（次数降序 → 昵称），所以不存在两套口径。 */
     var top3 = (R.boards.total || []).slice(0, 3);
     if (!top3.length && R.king && R.king.n) top3 = [{ n: R.king.n, c: R.king.c }];
     if (top3.length) {
       cards.push({
         label: '👑 点歌之王',
         body: top3.map(function (r, i) {
-          /* 名次写法与榜单一致（mono 两位补零）。皇冠挂行尾（v3.7.9）：旧版把金冠槽
-             放在名字前且三行都占位，二、三名行首因此多出一截空位；行尾挂法只有
-             冠军行有皇冠、其余行零占位，三行左边缘天然对齐 */
+          /* 名次写法与榜单一致（mono 两位补零）。皇冠挂行尾：只有冠军行有皇冠、
+             其余行零占位，三行左边缘天然对齐。 */
           return '<span class="rb-item' + (i === 0 ? ' is-1' : '') + '">' +
-            '<span class="rb-rk" title="累计点歌第 ' + (i + 1) + ' 名">' +
-            String(i + 1).padStart(2, '0') + '</span>' +
+            '<span class="rb-rk" title="累计点歌第 ' + (i + 1) + ' 名">' + pad2(i + 1) + '</span>' +
             '<b>' + esc(r.n) + '</b>' +
             '<span class="rb-num">' + r.c + '</span>' +
             '<span class="rb-sub">次</span>' +
@@ -260,8 +587,7 @@
         label: '🔥 本月连续',
         body: streaks.slice(0, 3).map(function (s) {
           return '<span class="rb-item"><b>' + esc(s.n) + '</b>' +
-            '<span class="rb-fire" title="连续 ' + s.len + ' 场点歌">' +
-            '🔥'.repeat(s.fires) + '</span></span>';
+            '<span class="rb-fire" title="连续 ' + s.len + ' 场点歌">' + '🔥'.repeat(s.fires) + '</span></span>';
         }).join('')
       });
     }
@@ -285,66 +611,37 @@
       '</div></div>';
   }
 
-  /* ────────────────────────── 各区块 ────────────────────────── */
-
-  /* ② 最近 15 天（窗口终点 = 今天，与「X 天前」同一基准） */
-  function recentBlock(R) {
-    var raw = R.raw || [];
-    if (!raw.length) return '<div class="empty" style="padding:1.5rem;"><p class="mono">暂无数据</p></div>';
-    var today = new Date();
-    today.setHours(0, 0, 0, 0);
-    var start = new Date(today.getTime());
-    start.setDate(start.getDate() - 14);            // 含今天共 15 天
-    var startStr = ymd(start), endStr = ymd(today);
-    var win = {};
-    raw.forEach(function (r) {
-      if (r.d >= startStr && r.d <= endStr) {
-        if (!win[r.a]) win[r.a] = { count: 0, last: r.d };
-        win[r.a].count++;
-        if (r.d > win[r.a].last) win[r.a].last = r.d;
-      }
-    });
-    var list = Object.keys(win).map(function (n) { return { n: n, count: win[n].count, last: win[n].last }; });
-    var note = document.getElementById('recentNote');
-    if (note) note.textContent = '最近 15 天 · 共 ' + list.length + ' 位观众点过歌';
-    if (!list.length) {
-      return '<div class="empty" style="padding:1.5rem;"><p class="mono">最近 15 天内没有点歌记录</p></div>';
-    }
-    list.sort(function (a, b) { return a.last < b.last ? 1 : (a.last > b.last ? -1 : 0); });
-    // 当月冠军 + 本月连续点歌 🔥（与月度榜同一判定：只有显著领先者才戴 👑）
-    // 冠军直接沿用构建期算好的 R.champs，不在此处重算——重复实现会与月榜漂移
-    var thisMonth = D.thisMonth();
-    var champSet = {};
-    (R.champs[thisMonth] || []).forEach(function (n) { champSet[n] = true; });
-    var streakByAud = {};
-    (R.streaks[thisMonth] || []).forEach(function (s) { streakByAud[s.n] = s; });
-
-    return '<div class="req-recent">' + list.map(function (item, i) {
-      var extra = lvlBadge(R, item.n);
-      if (champSet[item.n]) extra += ' <span class="crown" title="' + thisMonth + ' 当月点歌冠军">👑</span>';
-      var s = streakByAud[item.n];
-      if (s) {
-        extra += ' <span class="fire" role="button" tabindex="0" data-streak="' + esc(JSON.stringify(s)) +
-          '" title="连续 ' + s.len + ' 场点歌">🔥'.repeat(s.fires) + '</span>';
-      }
-      return '<div class="req-row" data-aud="' + esc(item.n) + '">' +
-        '<span class="rk">' + String(i + 1).padStart(2, '0') + '</span>' +
-        '<span class="who"><span class="nm">' + esc(item.n) + '</span>' + extra + '</span>' +
-        '<span class="cnt">' + item.count + '<small>次</small></span>' +
-        '<span class="pctcol">' + esc(item.last) + '</span></div>';
-    }).join('') + '</div>';
-  }
-
   /* 歌曲共现：常被同一批观众一起点的歌 */
   function coocBlock(R) {
     var edges = (R.network && R.network.edges || []).slice(0, 8);
     if (!edges.length) return '';
-    return '<div style="margin-top:1.6rem;"><div class="sec-kicker" style="margin-bottom:.5rem;">常被一起点</div>' +
+    return '<div class="req-sub"><div class="req-sub-kicker">常被一起点</div>' +
       '<div class="req-cooc">' + edges.map(function (e) {
         return '<span class="req-cooc-item"><b>' + esc(e.a) + '</b><i>×</i><b>' + esc(e.b) + '</b>' +
           '<em>' + e.w + '</em></span>';
       }).join('') + '</div>' +
-      '<p style="margin-top:.4rem;font-size:var(--fs-sm);color:var(--ink-3);">同一批观众共同点过的歌曲组合（数字 = 共同点过这两首歌的观众数）</p></div>';
+      '<p class="sec-note">同一批观众共同点过的歌曲组合（数字 = 共同点过这两首歌的观众数）</p></div>';
+  }
+
+  /* ④ 本月连续点歌 */
+  function streakBlockHtml(R, state) {
+    var streaks = state.kind === 'month' ? (R.streaks[state.period] || []) : (R.streaks[D.thisMonth()] || []);
+    if (!streaks.length) return '<div class="empty"><p class="mono">本月暂无连续点歌记录</p></div>';
+    return '<div class="fire-list">' + streaks.map(function (s) {
+      return '<div class="fire-item">' + fireHtml(s) +
+        '<button type="button" class="nm-btn" data-aud="' + esc(s.n) + '">' + esc(s.n) + '</button>' +
+        '<span class="chain-dates">' + s.chain.join(' → ') + '</span></div>';
+    }).join('') + '</div>';
+  }
+
+  function kingCardHtml(R) {
+    var k = R.king || { n: '', c: 0 };
+    return '<div class="req-king">' +
+      '<div class="req-king-kicker"><span class="crown">👑</span> 点歌之王</div>' +
+      '<div class="req-king-name">' + esc(k.n) + '</div>' +
+      '<div class="req-king-num"><b class="num">' + k.c + '</b><span>次点歌</span></div>' +
+      '<img class="req-king-chibi" src="assets/sui-chibi.webp" alt="" loading="lazy">' +
+      '</div>';
   }
 
   /* ⑤ 观众喜好：Top12 观众 × 常点歌曲 */
@@ -355,151 +652,99 @@
       var songs = prefs[a.n] || [];
       if (!songs.length) return '';
       return '<div class="req-pref-card">' +
-        '<div class="req-pref-name" data-aud="' + esc(a.n) + '">' + esc(a.n) +
-        '<span class="req-pref-count mono">' + a.c + ' 次</span></div>' +
+        '<div class="req-pref-name"><button type="button" class="nm-btn" data-aud="' + esc(a.n) + '">' +
+        esc(a.n) + '</button><span class="req-pref-count mono">' + a.c + ' 次</span></div>' +
         '<div class="req-pref-songs">' + songs.slice(0, 5).map(function (s) {
-          return '<span class="req-pref-song" data-song="' + esc(s.n) + '">' + esc(s.n) +
-            '<em>' + s.c + '</em></span>';
+          return '<button type="button" class="req-pref-song" data-song="' + esc(s.n) + '">' + esc(s.n) +
+            '<em>' + s.c + '</em></button>';
         }).join('') + '</div></div>';
     }).filter(Boolean).join('');
     return '<div class="req-pref-grid">' + html + '</div>';
   }
 
-  /* 观众动态：新朋友 / 老朋友回归（子站数据中原有但未展示的部分） */
+  /* ⑥ 观众动态：新朋友 / 老朋友回归 */
   function movementBlock(R) {
     var news = R.newcomers || [], backs = R.returners || [];
-    if (!news.length && !backs.length) return '';
-    var row = function (n, meta, cls) {
-      return '<div class="req-move-row"><span class="req-move-name' + (cls ? ' ' + cls : '') + '"' +
-        (n.aud || n.n ? ' data-aud="' + esc(n.n || n.aud) + '"' : '') + '>' + esc(n.n || n.aud) + '</span>' +
+    if (!news.length && !backs.length) return '<div class="empty"><p class="mono">暂无动态</p></div>';
+    var row = function (n, meta) {
+      var name = n.n || n.aud;
+      return '<div class="req-move-row">' +
+        '<button type="button" class="nm-btn" data-aud="' + esc(name) + '">' + esc(name) + '</button>' +
         '<span class="req-move-meta mono">' + meta + '</span></div>';
     };
-    return '<div class="req-cols" style="margin-top:1.6rem;">' +
-      '<div><div class="sec-kicker" style="margin-bottom:.5rem;">新朋友 · 近 90 天首次点歌</div>' +
+    return '<div class="req-cols">' +
+      '<div><div class="req-sub-kicker">新朋友 · 近 90 天首次点歌</div>' +
       (news.length ? news.slice(0, 6).map(function (n) {
         return row(n, esc(n.first) + ' · ' + n.count + ' 次');
-      }).join('') : '<p style="font-size:var(--fs-sm);color:var(--ink-3);">暂无</p>') + '</div>' +
-      '<div><div class="sec-kicker" style="margin-bottom:.5rem;">老朋友回归 · 间隔 180 天以上</div>' +
+      }).join('') : '<p class="sec-note">暂无</p>') + '</div>' +
+      '<div><div class="req-sub-kicker">老朋友回归 · 间隔 180 天以上</div>' +
       (backs.length ? backs.slice(0, 6).map(function (n) {
         return row(n, esc(n.from) + ' → ' + esc(n.to) + ' · ' + n.gap + ' 天');
-      }).join('') : '<p style="font-size:var(--fs-sm);color:var(--ink-3);">暂无</p>') + '</div>' +
+      }).join('') : '<p class="sec-note">暂无</p>') + '</div>' +
       '</div>';
   }
 
-  /* ⑥ 跨月冠军 */
-  function champBlock(R) {
-    var rows = R.champStreaks || [];
-    if (!rows.length) return '<div class="empty" style="padding:1.5rem;"><p class="mono">暂无连续夺冠记录</p></div>';
-    return '<div class="req-champ-list">' + rows.map(function (s, i) {
-      return '<div class="req-champ-row" data-aud="' + esc(s.n) + '">' +
-        '<span class="req-champ-idx mono">' + String(i + 1).padStart(2, '0') + '</span>' +
-        '<span class="req-champ-name">' + esc(s.n) + '</span>' +
-        '<span class="req-champ-meta mono">连续 <b>' + s.len + '</b> 个月登顶 · ' +
-        esc(s.months[0]) + ' — ' + esc(s.months[s.months.length - 1]) + '</span></div>';
-    }).join('') + '</div>';
-  }
-
-  /* ⑦ 趋势 */
+  /* ⑧ 趋势 */
   function trendBlock(R) {
     var months = Object.keys(R.trends).sort();
-    var max = Math.max.apply(null, months.map(function (m) { return R.trends[m]; }));
-    return '<div class="hbar-list" style="gap:.3rem;">' + months.map(function (m) {
-      return '<div class="hbar" style="grid-template-columns:6rem 1fr auto;">' +
-        '<span class="hlabel mono" style="font-size:var(--fs-xs);">' + m + '</span>' +
-        '<div class="htrack" style="height:10px;"><div class="hfill" style="width:' +
-        (R.trends[m] / max * 100).toFixed(1) + '%"></div></div>' +
+    var max = Math.max.apply(null, months.map(function (m) { return R.trends[m]; })) || 1;
+    return '<div class="hbar-list">' + months.map(function (m, i) {
+      return '<div class="hbar" style="--fx-i:' + Math.min(i, 30) + '">' +
+        '<span class="hlabel mono">' + m + '</span>' +
+        '<div class="htrack"><div class="hfill" style="--w:' + (R.trends[m] / max).toFixed(4) + '"></div></div>' +
         '<span class="hnum">' + R.trends[m] + '</span></div>';
     }).join('') + '</div>';
   }
 
-  /* ⑧ 成就殿堂 */
+  /* ⑨ 成就殿堂 */
   function achBlock(R) {
     var ach = R.achievements || [];
-    if (!ach.length) return '<div class="empty" style="padding:1.5rem;"><p class="mono">暂无成就</p></div>';
+    if (!ach.length) return '<div class="empty"><p class="mono">暂无成就</p></div>';
     return '<div class="req-ach-grid">' + ach.map(function (a) {
-      return '<div class="req-ach"' + (a.audience ? ' data-aud="' + esc(a.audience) + '"' : '') + '>' +
+      return '<div class="req-ach"' + (a.audience
+        ? ' data-aud="' + esc(a.audience) + '" role="button" tabindex="0"' : '') + '>' +
         '<div class="req-ach-emoji">' + a.emoji + '</div>' +
         '<div class="req-ach-name">' + esc(a.name) + '</div>' +
         '<div class="req-ach-desc">' + esc(a.desc) + '</div></div>';
     }).join('') + '</div>';
   }
 
-  /* 等级徽章：与原子站一致，任何观众榜都按「总点歌次数」显示 Lv，
-     而不是按当前榜单的次数（月榜里点 1 次的人也可能是 Lv.5 老观众）。 */
-  function lvlBadge(R, name, fallback) {
-    var n = (R.levels && R.levels[name]) || fallback || 0;
-    if (!n) return '';
-    return '<span class="lvl" data-l="' + n + '">Lv.' + n + '</span>';
-  }
-
-  function boardRow(r, i, champs, streak, R) {
-    var isChamp = champs.indexOf(r.n) !== -1;
-    var lvl = lvlBadge(R, r.n, r.level);
-    var fire = streak
-      ? '<span class="fire" role="button" tabindex="0" data-streak="' + esc(JSON.stringify(streak)) +
-        '" title="连续 ' + streak.len + ' 场点歌（点击查看链）">' + '🔥'.repeat(streak.fires) + '</span>'
-      : '';
-    return '<div class="req-row" data-aud="' + esc(r.n) + '">' +
-      '<span class="rk">' + String(i + 1).padStart(2, '0') + '</span>' +
-      '<span class="who"><span class="nm">' + esc(r.n) + '</span>' + lvl +
-      (isChamp ? '<span class="crown" title="本期点歌冠军">👑</span>' : '') + fire + '</span>' +
-      '<span class="cnt">' + r.c + '<small>次</small></span>' +
-      '<span class="pctcol">点歌占比 ' + D.fmtPct(r.pct) + '</span>' +
-      '</div>';
-  }
-
-  function songRow(r, i) {
-    return '<div class="req-row" data-song="' + esc(r.n) + '">' +
-      '<span class="rk">' + String(i + 1).padStart(2, '0') + '</span>' +
-      '<span class="who"><span class="nm">' + esc(r.n) + '</span></span>' +
-      '<span class="cnt">' + r.c + '<small>次</small></span>' +
-      '<span class="pctcol">点歌占比 ' + D.fmtPct(r.pct) + '</span>' +
-      '</div>';
-  }
-
-  function ymd(d) {
-    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') +
-      '-' + String(d.getDate()).padStart(2, '0');
-  }
-
-  /* ────────────────────────── 事件绑定 ────────────────────────── */
-  function bindEvents(container, ctx, R) {
-    /* 榜单类型 / 周期 */
-    container.querySelectorAll('#reqSeg button').forEach(function (btn) {
-      btn.addEventListener('click', function () { C.go('requests', { kind: btn.dataset.kind }); });
-    });
-    var periodSel = container.querySelector('#reqPeriod');
-    if (periodSel) periodSel.addEventListener('change', function () {
-      C.go('requests', { kind: ctx.kind, m: periodSel.value });
-    });
-
-    /* 搜索：过滤当前榜单 + 跨类型结果下拉（歌曲 / 观众 / 日期） */
+  /* ═════════════════════════ 事件 ═════════════════════════ */
+  function bind(container, state, R, ctx, boardAll, title) {
     var input = container.querySelector('#reqSearch');
     var pop = container.querySelector('#reqSearchPop');
-    var commitSearch = C.debounce(function () {
-      var live = container.querySelector('#reqSearch') || input;
-      var v = live.value.trim();
-      /* 无实义变化（例如只多了首尾空格）：不重渲，光标原地不动 */
-      if (v === (ctx.q || '')) return;
-      history.replaceState(null, '', C.buildHash('requests', { kind: ctx.kind, m: ctx.period, q: v }));
-      var scroll = window.scrollY;
-      /* 本页结果区与输入框同属一个容器，刷新只能整块重渲 —— 重渲会重建输入框，
-         新节点默认把光标放到末尾（中间退格会被弹到末尾）。用光标保全包一层，
-         重渲后按原位还原选区，随后再跑一次搜索下拉。 */
-      C.withFocusPreserved(function () {
-        render({ kind: ctx.kind, m: ctx.period, q: v }, container);   // 渲染会重绑本输入框
-        window.scrollTo(0, scroll);
+    var expBtn = container.querySelector('#reqExport');
+    var expMenu = container.querySelector('#reqExportMenu');
+
+    /* 榜单类型：走路由（有转场 + 历史记录，URL 语义变化大） */
+    container.querySelectorAll('#reqSeg button').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        C.go('requests', { kind: btn.dataset.kind, q: state.q });
       });
-      var again = container.querySelector('#reqSearch');
-      if (again) {
-        /* 只在这里跑一次搜索下拉：渲染后的 pop 是新节点，
-           且不再回派 input 事件，避免「渲染 → 触发 → 再渲染」的循环。 */
-        runSearch(R, v, container.querySelector('#reqSearchPop'), again);
-      }
+    });
+
+    /* 周期：就地重画，不走路由 —— 换月份是最高频操作，不该付 170ms 退场 */
+    var periodSel = container.querySelector('#reqPeriod');
+    if (periodSel) {
+      periodSel.addEventListener('change', function () {
+        state.period = periodSel.value;
+        C.replaceQuiet('requests', { kind: state.kind, m: state.period, q: state.q });
+        container.querySelector('.req-board-head h3').textContent = title();
+        drawBoards(container, state, R, boardAll, title);
+        paintChamps(container, state, R);
+        FX.revealTables(container);
+      });
+    }
+
+    /* 搜索：只重画表体，输入框节点不动（光标 / IME 都不会被打断） */
+    var commitSearch = C.debounce(function () {
+      var v = input.value.trim();
+      if (v === state.q) return;
+      state.q = v;
+      C.replaceQuiet('requests', { kind: state.kind, m: state.period, q: v });
+      drawBoards(container, state, R, boardAll, title);
+      runSearch(R, v, pop, input);
     }, 220);
-    /* IME 安全（v3.7.9）：组合输入（拼音候选）期间整页重渲会销毁输入框节点、
-       掐断输入法组合 —— 表现为「打两个字就被清空/截断」。组合期间跳过，
-       组合结束（选字上屏）再提交搜索 */
     input.addEventListener('input', function (e) {
       if (e.isComposing || e.keyCode === 229) return;
       commitSearch();
@@ -508,88 +753,138 @@
     input.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') { pop.hidden = true; input.blur(); }
     });
-    document.addEventListener('click', function closePop(e) {
-      if (!container.contains(e.target)) pop.hidden = true;
+
+    /* 表头排序：自己接管（排序必须作用在完整数据上，不是当前显示的 20 行） */
+    bindSort(container, '#boardTable', function (th, key) {
+      container.querySelector('#boardTable').__suiSort = key;
+      drawBoards(container, state, R, boardAll, title);
+    });
+    bindSort(container, '#songTable', function (th, key) {
+      container.querySelector('#songTable').__suiSort = key;
+      drawBoards(container, state, R, boardAll, title);
     });
 
     /* 展开 / 收起 */
-    bindExpand(container, '#boardExpand', '#boardRest');
-    bindExpand(container, '#songExpand', '#songRest');
-
-    /* 行点击：观众 / 歌曲详情 */
-    container.querySelectorAll('.req-row[data-aud]').forEach(function (row) {
-      row.addEventListener('click', function () { openAudience(row.dataset.aud, ctx); });
+    var bExp = container.querySelector('#boardExpand');
+    if (bExp) bExp.addEventListener('click', function () {
+      state.boardLimit = state.boardLimit >= boardAll().length ? LIMIT : Infinity;
+      drawBoards(container, state, R, boardAll, title);
     });
-    container.querySelectorAll('.req-row[data-song], [data-song]').forEach(function (el) {
-      if (el.classList.contains('req-pref-song')) return;
-      el.addEventListener('click', function (e) {
+    var sExp = container.querySelector('#songExpand');
+    if (sExp) sExp.addEventListener('click', function () {
+      state.songLimit = state.songLimit >= R.boards.song.length ? LIMIT : Infinity;
+      drawBoards(container, state, R, boardAll, title);
+    });
+
+    /* 全页统一委托：观众 / 歌曲 / 🔥 / 成就卡。
+       挂在 container 上并用 __suiReqClick 记住 —— #view 是常驻节点，
+       换页重渲后必须先摘掉旧的再绑新的，否则监听器会叠加（点一次开两次）。 */
+    container.removeEventListener('click', container.__suiReqClick);
+    container.__suiReqClick = function (e) {
+      var t = e.target;
+
+      /* 导出菜单 */
+      if (t.closest('#reqExport')) {
         e.stopPropagation();
-        openSong(el.dataset.song);
-      });
-    });
-    /* 喜好卡片里的观众名 / 歌曲名 */
-    container.querySelectorAll('.req-pref-name').forEach(function (el) {
-      el.addEventListener('click', function (e) {
-        e.stopPropagation();
-        openAudience(el.dataset.aud, ctx);
-      });
-    });
-    container.querySelectorAll('.req-pref-song').forEach(function (el) {
-      el.addEventListener('click', function (e) {
-        e.stopPropagation();
-        openSong(el.dataset.song);
-      });
-    });
-    container.querySelectorAll('.req-champ-row[data-aud]').forEach(function (el) {
-      el.addEventListener('click', function () { openAudience(el.dataset.aud, ctx); });
-    });
-    container.querySelectorAll('.req-move-row [data-aud]').forEach(function (el) {
-      el.addEventListener('click', function () { openAudience(el.dataset.aud, ctx); });
-    });
-    container.querySelectorAll('.req-ach[data-aud]').forEach(function (el) {
-      el.addEventListener('click', function () { openAudience(el.dataset.aud, ctx); });
-    });
+        expMenu.hidden = !expMenu.hidden;
+        if (!expMenu.hidden) {
+          buildExportMenu(R, {
+            kind: state.kind, period: state.period, q: state.q,
+            title: title(), board: boardAll(), song: R.boards.song
+          }, expMenu);
+        }
+        return;
+      }
 
-    bindStreakTips(container);
+      var fire = t.closest('[data-streak]');
+      if (fire) { e.stopPropagation(); showStreakTip(fire); return; }
 
-    /* 时间区间 / 导出 */
-    container.querySelector('#reqRange').addEventListener('click', function () { openRange(R); });
-    var expBtn = container.querySelector('#reqExport');
-    var expMenu = container.querySelector('#reqExportMenu');
-    expBtn.addEventListener('click', function (e) {
-      e.stopPropagation();
-      expMenu.hidden = !expMenu.hidden;
-      if (!expMenu.hidden) buildExportMenu(R, ctx, expMenu);
-    });
-    document.addEventListener('click', function () { expMenu.hidden = true; });
+      var aud = t.closest('[data-aud]');
+      if (aud) { e.stopPropagation(); openAudience(aud.dataset.aud, ctx); return; }
 
-    /* 成就彩蛋：首次滚动到成就区时撒一次彩纸 */
-    celebrateOnView(container);
+      var song = t.closest('[data-song]');
+      if (song) { e.stopPropagation(); openSong(song.dataset.song); return; }
+
+      if (t.closest('#reqRange')) { openRange(R); }
+    };
+    container.addEventListener('click', container.__suiReqClick);
+
+    /* 键盘：成就卡是 role=button 的 div，要自己处理 Enter / 空格 */
+    container.removeEventListener('keydown', container.__suiReqKey);
+    container.__suiReqKey = function (e) {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      var ach = e.target.closest('.req-ach[data-aud]');
+      if (!ach) return;
+      e.preventDefault();
+      openAudience(ach.dataset.aud, ctx);
+    };
+    container.addEventListener('keydown', container.__suiReqKey);
   }
 
-  function bindExpand(container, btnSel, restSel) {
-    var btn = container.querySelector(btnSel);
-    var rest = container.querySelector(restSel);
-    if (!btn || !rest) return;
-    var label = btn.textContent;
-    btn.addEventListener('click', function () {
-      var open = rest.hidden;
-      rest.hidden = !open;
-      btn.textContent = open ? '收起 ▲' : label;
+  function bindSort(container, sel, onSort) {
+    container.querySelectorAll(sel + ' th[data-sort]').forEach(function (th) {
+      th.setAttribute('tabindex', '0');
+      th.setAttribute('role', 'columnheader');
+      if (!th.querySelector('.tbl-sort-ind')) {
+        var ind = document.createElement('span');
+        ind.className = 'tbl-sort-ind';
+        ind.setAttribute('aria-hidden', 'true');
+        th.appendChild(ind);
+      }
+      function go() {
+        var k = P.sortKeyOf(th);
+        if (!k) return;
+        container.querySelectorAll(sel + ' th[data-sort]').forEach(function (h) {
+          if (h !== th) h.removeAttribute('aria-sort');
+        });
+        th.setAttribute('aria-sort', k.dir === 'asc' ? 'ascending' : 'descending');
+        onSort(th, k.value);
+      }
+      th.addEventListener('click', go);
+      th.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); }
+      });
     });
   }
 
-  /* 搜索下拉：歌曲 / 观众 / 日期（含彩蛋） */
-  var _sidx = null;
+  /* 点页面别处收起搜索下拉 / 导出菜单。
+     这是 document 级监听 —— 写在 render 里每次重渲都会再绑一个且从不卸载，
+     换十次页就攒十个闭包。模块级只绑一次，事件里现找当前页面的节点（无状态、零泄漏）。 */
+  document.addEventListener('click', function (e) {
+    var view = document.getElementById('view');
+    if (!view) return;
+    if (e.target && e.target.closest && e.target.closest('#reqSearchPop, #reqExportMenu, #reqExport, #reqSearch')) return;
+    view.querySelectorAll('#reqSearchPop, #reqExportMenu').forEach(function (el) { el.hidden = true; });
+  });
+
+  /* 🔥 徽章链提示 */
+  function showStreakTip(el) {
+    var s;
+    try { s = JSON.parse(el.dataset.streak); } catch (err) { return; }
+    var html = '<div class="tip-title">🔥 连续 ' + s.len + ' 场点歌</div>' +
+      s.chain.map(function (d, i) {
+        return '<div style="margin:.1rem 0;"><span class="mono">' + esc(d) + '</span>' +
+          ' <span style="color:var(--accent-deep);">' + esc((s.songs[i] || []).join('、')) + '</span></div>';
+      }).join('');
+    var rect = el.getBoundingClientRect();
+    C.tip.show(html, rect.left, rect.bottom + 4);
+  }
+
+  /* 搜索下拉：歌曲 / 观众 / 日期（含彩蛋）。索引缓存。 */
   function searchIndex(R) {
-    if (_sidx) return _sidx;
-    var songs = {}, auds = {}, dates = {};
-    (R.raw || []).forEach(function (r) { songs[r.s] = 1; auds[r.a] = 1; dates[r.d] = 1; });
-    _sidx = { songs: Object.keys(songs).sort(), audiences: Object.keys(auds).sort(),
-              dates: Object.keys(dates).sort() };
-    return _sidx;
+    return cached('searchIdx', function () {
+      var songs = {}, auds = {}, dates = {};
+      (R.raw || []).forEach(function (r) { songs[r.s] = 1; auds[r.a] = 1; dates[r.d] = 1; });
+      return {
+        songs: Object.keys(songs).sort(),
+        audiences: Object.keys(auds).sort(),
+        dates: Object.keys(dates).sort()
+      };
+    });
   }
+
   function runSearch(R, raw, pop, input) {
+    if (!pop) return;
     var v = (raw || '').trim();
     if (/^谁是点歌大王[？?]?$/.test(v)) {
       pop.hidden = true;
@@ -621,10 +916,10 @@
       return;
     }
     pop.innerHTML = hits.map(function (r) {
-      return '<div class="req-search-item" data-type="' + r.t + '" data-name="' + esc(r.n) + '">' +
+      return '<button type="button" class="req-search-item" data-type="' + r.t + '" data-name="' + esc(r.n) + '">' +
         '<span class="req-search-type mono">' + r.t + '</span>' +
         '<span class="req-search-name">' + esc(r.n) + '</span>' +
-        (r.meta ? '<span class="req-search-meta mono">' + esc(r.meta) + '</span>' : '') + '</div>';
+        (r.meta ? '<span class="req-search-meta mono">' + esc(r.meta) + '</span>' : '') + '</button>';
     }).join('');
     pop.hidden = false;
     pop.onclick = function (e) {
@@ -740,6 +1035,22 @@
         openAudience(a.dataset.aud, ctx);
       });
     });
+    /* 「本月连续点歌」的展开链。原来这段绑定写在 bindStreakTips(container) 里，
+       但那只在 render 时对页面容器跑一次，而弹层是之后才开的 ——
+       结果这个「点击展开」从来没生效过。弹层自己的内容自己绑。 */
+    panel.body.querySelectorAll('.req-streak-sum').forEach(function (el) {
+      var toggle = function () {
+        var d = el.nextElementSibling;
+        if (!d) return;
+        d.hidden = !d.hidden;
+        var hint = el.querySelector('.mono');
+        if (hint) hint.textContent = d.hidden ? '（点击展开）' : '（点击收起）';
+      };
+      el.addEventListener('click', toggle);
+      el.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }
+      });
+    });
   }
 
   /* ───────────── 观众点歌趋势（详情弹层内） ─────────────
@@ -749,8 +1060,6 @@
      零值时段补齐成空柱：补出来的是「这条时间轴上的沉寂」，不是「无数据」，
      两者在图上必须能分辨（空柱留 2px 浅色痕，横轴保持连续）。 */
   var TREND_MONTH_MAX = 14;
-
-  function pad2(n) { return n < 10 ? '0' + n : '' + n; }
 
   /* 首月 → 末月的完整月份序列（含两端），保证时间轴无断点 */
   function monthSeq(first, last) {
@@ -1100,35 +1409,6 @@
     });
   }
 
-  /* ────────────────────────── 🔥 徽章链提示 ────────────────────────── */
-  function bindStreakTips(container) {
-    container.querySelectorAll('.fire[data-streak]').forEach(function (el) {
-      var show = function (e) {
-        e.stopPropagation();
-        var s;
-        try { s = JSON.parse(el.dataset.streak); } catch (err) { return; }
-        var html = '<div class="tip-title">🔥 连续 ' + s.len + ' 场点歌</div>' +
-          s.chain.map(function (d, i) {
-            return '<div style="margin:.1rem 0;"><span class="mono">' + esc(d) + '</span>' +
-              ' <span style="color:var(--accent-deep);">' + esc((s.songs[i] || []).join('、')) + '</span></div>';
-          }).join('');
-        var rect = el.getBoundingClientRect();
-        C.tip.show(html, rect.left, rect.bottom + 4);
-      };
-      el.addEventListener('click', show);
-      el.addEventListener('keydown', function (e) { if (e.key === 'Enter') show(e); });
-    });
-    /* 详情里的连续链展开 */
-    container.querySelectorAll('.req-streak-sum').forEach(function (el) {
-      el.addEventListener('click', function () {
-        var d = el.nextElementSibling;
-        d.hidden = !d.hidden;
-        var hint = el.querySelector('.mono');
-        if (hint) hint.textContent = d.hidden ? '（点击展开）' : '（点击收起）';
-      });
-    });
-  }
-
   /* ────────────────────────── 彩蛋与彩纸 ────────────────────────── */
   function celebrateOnView(container) {
     var section = container.querySelector('#achSection');
@@ -1195,5 +1475,5 @@
     document.querySelectorAll('.req-celebrate-overlay').forEach(function (el) { el.remove(); });
   });
 
-  C.registerView('requests', { title: '点歌统计', render: render });
+  C.registerView('requests', { title: '点歌统计', stage: true, render: render });
 })();
