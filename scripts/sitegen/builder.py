@@ -66,14 +66,18 @@ def payload_json(payload):
 
 
 def css_bundle():
-    # museum.css 放最后：音乐馆是独立视觉版面，允许覆盖通用排版
+    # museum.css 放最后：音乐馆是独立视觉版面，允许覆盖通用排版。
+    # stage.css 紧跟 home.css：内页 v5 版面与首页共用 .band / .sec-flag / .ch-rail，
+    # 必须在 home.css 之后才能拿到同名选择器的最终值。
     files = ['tokens.css', 'base.css', 'sui.css', 'layout.css', 'components.css',
-             'views.css', 'responsive.css', 'home.css', 'museum.css']
+             'views.css', 'responsive.css', 'home.css', 'stage.css', 'museum.css']
     return '\n'.join(read_asset('css', f) for f in files)
 
 
 def js_bundle():
-    files = ['domain.js', 'core.js', 'components.js', 'view-home.js',
+    # fx.js 紧跟 core.js：全站动效引擎依赖 C.$$/C.onRoute，
+    # 且各视图在加载时就要能调用 window.SUIFx。
+    files = ['domain.js', 'core.js', 'fx.js', 'components.js', 'view-home.js',
              'view-songs.js', 'view-song.js', 'view-live.js', 'view-catalogs.js',
              'view-insights.js', 'view-requests.js', 'view-about.js',
              'view-museum.js', 'app.js']

@@ -1,0 +1,519 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   全站动效引擎 fx.js（v5）
+   ───────────────────────────────────────────────────────────────────────────
+   为什么要一个引擎：v4 之前每个视图各自挂 scroll 监听、各自 new
+   IntersectionObserver、各自写 rAF 数字滚动。同屏三四个监听器各跑各的，
+   滚动一快就互相错帧；十几个 observer 各自触发回调，同一帧里出现
+   「读布局 → 写样式 → 再读布局」的交替，强制同步布局（layout thrash）
+   直接把帧时间顶到 30ms 以上 —— 这就是「滚动时一卡一卡」的来源。
+
+   这里把所有滚动驱动的活收进**一个 rAF 循环**，并且严格分两段：
+     ① 读阶段：一帧里把所有 getBoundingClientRect / scrollY 一次取完；
+     ② 写阶段：只写 style / class，一个布局都不读。
+   读写不交错，浏览器在一帧内只需要一次布局 + 一次绘制。
+
+   四个子系统：
+     scroll   滚动驱动（--p 进度、章节高亮、滚动发丝线）
+     reveal   进入视口揭示（全站共用一个 IntersectionObserver）
+     count    数字滚动（共用一个 rAF 补间器）
+     table    数据表格（排序 + FLIP 位移补间 + 条形生长）
+
+   三条纪律：
+     · 换页即回收：C.onRoute 里清空页面级任务与 observer，不给旧页面留引用；
+     · 标签页隐藏即停：document.hidden 时不排帧；
+     · 减弱动效时全部退化成「直接显示终值」，不藏内容。
+   ═══════════════════════════════════════════════════════════════════════════ */
+(function () {
+  'use strict';
+
+  var C = window.SUICore;
+  var FX = {};
+
+  function reduced() {
+    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+  FX.reduced = reduced;
+
+  /* ═══════ 1. 滚动引擎：单一 rAF，先读后写 ═══════════════════════════════ */
+  var tasks = [];
+  var rafId = 0;
+  var bound = false;
+
+  function frame() {
+    rafId = 0;
+    var n = tasks.length;
+    if (!n || document.hidden) return;
+
+    /* ① 读：全部布局读取集中在这里 */
+    var snap = new Array(n);
+    var live = new Array(n);
+    var i, t, alive = 0;
+    for (i = 0; i < n; i++) {
+      t = tasks[i];
+      if (t.el && !t.el.isConnected) { live[i] = false; continue; }
+      live[i] = true;
+      alive++;
+      snap[i] = t.read ? t.read() : null;
+    }
+
+    /* ② 写：只写样式，不读任何布局 */
+    for (i = 0; i < n; i++) {
+      if (!live[i]) continue;
+      if (tasks[i].write) tasks[i].write(snap[i]);
+    }
+
+    /* 顺手回收已经离开 DOM 的任务 */
+    if (alive !== n) {
+      tasks = tasks.filter(function (x) { return !x.el || x.el.isConnected; });
+    }
+  }
+
+  function schedule() {
+    if (!rafId && tasks.length) rafId = requestAnimationFrame(frame);
+  }
+  function onScroll() { schedule(); }
+  function onVisibility() { if (!document.hidden) schedule(); }
+
+  function bind() {
+    if (bound) return;
+    bound = true;
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    document.addEventListener('visibilitychange', onVisibility);
+  }
+  function unbind() {
+    if (!bound) return;
+    bound = false;
+    window.removeEventListener('scroll', onScroll);
+    window.removeEventListener('resize', onScroll);
+    document.removeEventListener('visibilitychange', onVisibility);
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+  }
+
+  FX.scroll = {
+    /* t = { el?, read(), write(snapshot), keep? }
+       keep:true 的任务跨路由保留（外壳级的滚动发丝线用）。 */
+    add: function (t) {
+      tasks.push(t);
+      bind();
+      schedule();
+      return t;
+    },
+    remove: function (t) {
+      var i = tasks.indexOf(t);
+      if (i >= 0) tasks.splice(i, 1);
+      if (!tasks.length) unbind();
+    }
+  };
+
+  /* 常用：元素穿过视口全程的 0→1 进度，写到 --p。
+     写的是自定义属性而不是 transform —— 具体怎么动交给 CSS 决定，
+     引擎只负责「每帧最多写一次」。 */
+  FX.progress = function (el, opts) {
+    if (!el) return null;
+    opts = opts || {};
+    var vh = window.innerHeight || 800;
+    return FX.scroll.add({
+      el: el,
+      read: function () {
+        var r = el.getBoundingClientRect();
+        var span = opts.span || (r.height + vh);
+        var p = (vh - r.top) / span;
+        return p < 0 ? 0 : (p > 1 ? 1 : p);
+      },
+      write: function (p) {
+        el.style.setProperty('--p', p.toFixed(4));
+        if (opts.onWrite) opts.onWrite(p);
+      }
+    });
+  };
+
+  /* 常用：钉住式舞台（外层很高、内层 sticky），进度 = 外层滚掉的比例 */
+  FX.pinned = function (outer, pin, opts) {
+    if (!outer) return null;
+    opts = opts || {};
+    return FX.scroll.add({
+      el: outer,
+      read: function () {
+        var r = outer.getBoundingClientRect();
+        var pinH = pin ? pin.offsetHeight : (window.innerHeight || 800);
+        var span = Math.max(1, r.height - pinH);
+        var p = -r.top / span;
+        return p < 0 ? 0 : (p > 1 ? 1 : p);
+      },
+      write: function (p) {
+        outer.style.setProperty('--p', p.toFixed(4));
+        if (opts.onWrite) opts.onWrite(p);
+      }
+    });
+  };
+
+  /* ═══════ 2. 揭示：全站共用一个 IntersectionObserver ═══════════════════ */
+  var io = null;
+  function ensureIO() {
+    if (io || !window.IntersectionObserver) return io;
+    io = new IntersectionObserver(function (entries) {
+      for (var i = 0; i < entries.length; i++) {
+        var en = entries[i];
+        if (!en.isIntersecting) continue;
+        en.target.classList.add('fx-in');
+        io.unobserve(en.target);          /* 只触发一次：来回滚不重放 */
+      }
+    }, { threshold: .1, rootMargin: '0px 0px -8% 0px' });
+    return io;
+  }
+
+  /* 给容器内命中 selector 的元素挂上「滚到眼前才浮现」。
+     opts: limit 只取前 N 个 / stagger 错峰步长（ms，默认由 CSS 的 --fx-i 决定）
+           delay 整体延迟 / fallback 兜底毫秒（默认 6000） */
+  FX.reveal = function (root, selector, opts) {
+    if (!root) return;
+    opts = opts || {};
+    var els = C.$$(selector, root);
+    if (opts.limit) els = els.slice(0, opts.limit);
+    els = els.filter(function (el) { return !el.classList.contains('fx-rv'); });
+    if (!els.length) return;
+
+    if (reduced() || !window.IntersectionObserver) {
+      els.forEach(function (el) { el.classList.add('fx-in'); });
+      return;
+    }
+    var cap = opts.cap || 12;
+    var o = ensureIO();
+    els.forEach(function (el, i) {
+      el.classList.add('fx-rv');
+      el.style.setProperty('--fx-i', Math.min(i, cap));
+      if (opts.delay != null) el.style.setProperty('--fx-d', opts.delay + 'ms');
+      o.observe(el);
+    });
+    /* 兜底：observer 万一没回调（比如被 display:none 的祖先藏过又显示），
+       6 秒后一律显示 —— 宁可少一个动画，也不能把内容永久藏住。 */
+    setTimeout(function () {
+      els.forEach(function (el) { if (!el.classList.contains('fx-in')) el.classList.add('fx-in'); });
+    }, opts.fallback || 6000);
+  };
+
+  /* 给一组子元素编号（--fx-i），让 CSS 做错峰。
+     用于「整块一起进场、内部依次亮起」的场景（表格行、指标条）。 */
+  FX.stagger = function (parent, childSel, cap) {
+    if (!parent) return;
+    var kids = C.$$(childSel, parent);
+    var c = cap || 24;
+    for (var i = 0; i < kids.length; i++) {
+      kids[i].style.setProperty('--fx-i', Math.min(i, c));
+    }
+  };
+
+  /* ═══════ 3. 数字滚动：共用一个补间器 ═════════════════════════════════ */
+  var counters = [];
+  var countRaf = 0;
+
+  function tickCounters(now) {
+    countRaf = 0;
+    for (var i = counters.length - 1; i >= 0; i--) {
+      var c = counters[i];
+      if (!c.el.isConnected) { counters.splice(i, 1); continue; }
+      var k = Math.min(1, (now - c.t0) / c.dur);
+      var e = k >= 1 ? 1 : 1 - Math.pow(2, -10 * k);      /* outExpo */
+      c.el.textContent = c.fmt(c.to * e);
+      if (k >= 1) counters.splice(i, 1);
+    }
+    if (counters.length) countRaf = requestAnimationFrame(tickCounters);
+  }
+
+  FX.count = function (el, to, opts) {
+    if (!el) return;
+    opts = opts || {};
+    var dur = opts.dur || 1200;
+    var fmt = opts.fmt || function (v) { return String(Math.round(v)); };
+    if (reduced()) { el.textContent = fmt(to); return; }
+    counters.push({ el: el, to: to, dur: dur, t0: performance.now(), fmt: fmt });
+    if (!countRaf) countRaf = requestAnimationFrame(tickCounters);
+  };
+
+  /* 页面里所有 [data-count] 元素：进入视口才滚一次 */
+  var countIO = null;
+  FX.countAll = function (root, fmt) {
+    if (!root) return;
+    var els = C.$$('[data-count]', root);
+    if (!els.length) return;
+    var f = fmt || function (v) { return Math.round(v).toLocaleString('en-US'); };
+    var run = function (el) { FX.count(el, parseFloat(el.dataset.count) || 0, { fmt: f, dur: 1100 }); };
+    if (reduced() || !window.IntersectionObserver) { els.forEach(run); return; }
+    if (!countIO) {
+      countIO = new IntersectionObserver(function (entries) {
+        for (var i = 0; i < entries.length; i++) {
+          if (!entries[i].isIntersecting) continue;
+          var el = entries[i].target;
+          countIO.unobserve(el);
+          run(el);
+        }
+      }, { threshold: .35 });
+    }
+    els.forEach(function (el) { countIO.observe(el); });
+  };
+
+  /* ═══════ 4. 数据表格：排序 + FLIP 位移 + 条形生长 ═════════════════════
+     排序不重排 DOM 动画（那要逐行算高度），而是用 FLIP：
+       First  记下每行原来的位置
+       Last   重排后量新位置
+       Invert 用 transform 把行「瞬移」回原位
+       Play   下一帧撤掉 transform，让 CSS transition 把它送过去
+     只动 transform，合成器线程就能完成，整段排序不掉帧。 */
+  function flipRows(tbody, reorder) {
+    var rows = Array.prototype.slice.call(tbody.rows);
+    if (!rows.length) { reorder(); return; }
+    /* 行太多时不做补间：几百次 getBoundingClientRect 反而比重排更贵 */
+    if (rows.length > 240 || reduced()) { reorder(); return; }
+
+    var before = new Map();
+    rows.forEach(function (r) { before.set(r, r.getBoundingClientRect().top); });
+
+    reorder();
+
+    var moved = [];
+    Array.prototype.forEach.call(tbody.rows, function (r) {
+      var d = before.get(r);
+      if (d === undefined) return;
+      d = d - r.getBoundingClientRect().top;
+      if (Math.abs(d) < 1) return;
+      r.style.transition = 'none';
+      r.style.transform = 'translateY(' + d.toFixed(1) + 'px)';
+      moved.push(r);
+    });
+    if (!moved.length) return;
+
+    void tbody.offsetWidth;                 /* 提交起始态（唯一一次强制重排） */
+    moved.forEach(function (r) {
+      r.style.transition = 'transform .55s cubic-bezier(.16,1,.3,1)';
+      r.style.transform = '';
+    });
+    setTimeout(function () {
+      moved.forEach(function (r) { r.style.transition = ''; });
+    }, 640);
+  }
+
+  function cellValue(row, idx) {
+    var cell = row.cells[idx];
+    if (!cell) return '';
+    if (cell.dataset.v !== undefined) return cell.dataset.v;
+    return (cell.textContent || '').trim();
+  }
+
+  function compare(a, b, type) {
+    if (type === 'num') {
+      var x = parseFloat(a), y = parseFloat(b);
+      if (isNaN(x)) x = -Infinity;
+      if (isNaN(y)) y = -Infinity;
+      return x - y;
+    }
+    return String(a).localeCompare(String(b), 'zh-Hans-CN');
+  }
+
+  /* 接管一张表：<th data-sort data-type="num|text|date"> 可点可键盘操作。
+     单元格可用 data-v 给出排序用的真实值（避免从格式化文本里反解）。 */
+  FX.table = function (table, opts) {
+    if (!table || table.__fxTable) return;
+    table.__fxTable = true;
+    opts = opts || {};
+    var tbody = table.tBodies[0];
+    if (!tbody) return;
+
+    /* 记下原始顺序，作为次级排序键 —— 相同值不会随机跳来跳去 */
+    Array.prototype.forEach.call(tbody.rows, function (r, i) { r.__fxOrd = i; });
+
+    var heads = C.$$('th[data-sort]', table);
+    if (!heads.length) return;
+
+    function sortBy(th) {
+      var idx = Array.prototype.indexOf.call(th.parentNode.children, th);
+      var cur = th.getAttribute('aria-sort');
+      var dir;
+      if (cur === 'ascending') dir = 'descending';
+      else if (cur === 'descending') dir = 'ascending';
+      else dir = (th.dataset.type === 'num' || th.dataset.type === 'date') ? 'descending' : 'ascending';
+
+      heads.forEach(function (h) { if (h !== th) h.removeAttribute('aria-sort'); });
+      th.setAttribute('aria-sort', dir);
+
+      var type = th.dataset.type || 'text';
+      var sign = dir === 'ascending' ? 1 : -1;
+      flipRows(tbody, function () {
+        var rows = Array.prototype.slice.call(tbody.rows);
+        rows.sort(function (a, b) {
+          var c = compare(cellValue(a, idx), cellValue(b, idx), type) * sign;
+          return c || (a.__fxOrd - b.__fxOrd);
+        });
+        rows.forEach(function (r) { tbody.appendChild(r); });
+      });
+      if (opts.onSort) opts.onSort(th, dir);
+    }
+
+    heads.forEach(function (th) {
+      th.setAttribute('tabindex', '0');
+      th.setAttribute('role', 'columnheader');
+      if (!th.querySelector('.tbl-sort-ind')) {
+        var ind = document.createElement('span');
+        ind.className = 'tbl-sort-ind';
+        ind.setAttribute('aria-hidden', 'true');
+        th.appendChild(ind);
+      }
+      th.addEventListener('click', function () { sortBy(th); });
+      th.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sortBy(th); }
+      });
+    });
+  };
+
+  /* 一页里的所有表：挂排序 + 进入视口时整表揭示（行与条形一起长出来） */
+  FX.tables = function (root) {
+    if (!root) return;
+    C.$$('table.tbl', root).forEach(function (t) {
+      FX.table(t);
+      FX.stagger(t.tBodies[0] || t, 'tr', 24);
+      FX.reveal(root, 'table.tbl');
+    });
+  };
+
+  /* ═══════ 5. SVG 描线：折线/路径从无到有画出来 ═══════════════════════ */
+  FX.draw = function (svg, opts) {
+    if (!svg) return;
+    opts = opts || {};
+    var shapes = C.$$('path, polyline', svg);
+    if (!shapes.length) return;
+
+    var done = function () {
+      shapes.forEach(function (s, i) {
+        var len = s.__fxLen;
+        if (!len) return;
+        s.style.transition = 'stroke-dashoffset ' + (opts.dur || 1300) + 'ms cubic-bezier(.16,1,.3,1) ' +
+          (i * (opts.stagger || 0)) + 'ms';
+        s.style.strokeDashoffset = '0';
+      });
+    };
+
+    if (reduced() || !window.IntersectionObserver) return;   /* 减弱动效：保持原样直接可见 */
+
+    shapes.forEach(function (s) {
+      var len = 0;
+      try { len = s.getTotalLength(); } catch (e) { len = 0; }
+      if (!len) return;
+      s.__fxLen = len;
+      s.style.transition = 'none';
+      s.style.strokeDasharray = len.toFixed(1);
+      s.style.strokeDashoffset = len.toFixed(1);
+    });
+
+    var o = new IntersectionObserver(function (entries) {
+      for (var i = 0; i < entries.length; i++) {
+        if (!entries[i].isIntersecting) continue;
+        o.disconnect();
+        void svg.getBoundingClientRect();     /* 提交起始态 */
+        done();
+      }
+    }, { threshold: .25 });
+    o.observe(svg);
+    svg.__fxDrawIO = o;
+  };
+
+  /* ═══════ 6. 巨型标题逐字拆开（--n 错峰）═════════════════════════════ */
+  FX.split = function (el) {
+    if (!el || el.__fxSplit) return;
+    el.__fxSplit = true;
+    var text = el.textContent || '';
+    if (!text) return;
+    el.setAttribute('aria-label', text);
+    var frag = document.createDocumentFragment();
+    Array.prototype.forEach.call(text, function (ch, i) {
+      var s = document.createElement('i');
+      s.textContent = ch;
+      s.style.setProperty('--n', i);
+      frag.appendChild(s);
+    });
+    el.textContent = '';
+    el.appendChild(frag);
+  };
+
+  /* ═══════ 7. 章节导航轨（内页通用）═════════════════════════════════════
+     chapters: [{ id, no, cn }]。用 button 而不是 <a href="#…">：
+     改 hash 会触发路由重渲，等于把页面换掉。 */
+  FX.rail = function (container, chapters) {
+    if (!container || !chapters || !chapters.length) return;
+    var rail = container.querySelector('.ch-rail');
+    if (!rail) return;
+    var items = Array.prototype.slice.call(rail.querySelectorAll('.rail-item'));
+    var head = document.querySelector('.site-head');
+    var headH = head ? head.getBoundingClientRect().height : 60;
+
+    items.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var el = document.getElementById(btn.dataset.target);
+        if (!el) return;
+        var y = el.getBoundingClientRect().top + window.scrollY - headH + 1;
+        window.scrollTo({ top: Math.max(0, y), behavior: reduced() ? 'auto' : 'smooth' });
+      });
+    });
+
+    if (!window.IntersectionObserver) return;
+    var io2 = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        var id = en.target.id;
+        items.forEach(function (b) {
+          var on = b.dataset.target === id;
+          b.classList.toggle('is-on', on);
+          if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+        });
+        rail.classList.toggle('on-plate', !!en.target.closest('.plate, .pg-head, .pg-plate'));
+      });
+    }, { rootMargin: '-45% 0px -50% 0px', threshold: 0 });
+    chapters.forEach(function (c) {
+      var el = document.getElementById(c.id);
+      if (el) io2.observe(el);
+    });
+  };
+
+  /* 导航轨的 HTML（内页与首页共用同一套样式） */
+  FX.railHtml = function (chapters) {
+    return '<nav class="ch-rail" aria-label="章节导航">' + chapters.map(function (c, i) {
+      return '<button type="button" class="rail-item' + (i === 0 ? ' is-on' : '') + '"' +
+        ' data-target="' + c.id + '"' + (i === 0 ? ' aria-current="true"' : '') + '>' +
+        '<i>' + c.no + '</i><b>' + c.cn + '</b><span class="rail-line"></span></button>';
+    }).join('') + '</nav>';
+  };
+
+  /* ═══════ 8. 外壳：滚动发丝线 ═════════════════════════════════════════
+     顶栏下沿一条 2px 绯红发丝，按整页滚动进度 scaleX。
+     跨路由常驻（keep），换页不用重建。 */
+  FX.chrome = function () {
+    if (document.getElementById('fxScrollLine')) return;
+    var bar = document.createElement('div');
+    bar.id = 'fxScrollLine';
+    bar.className = 'fx-scroll-line';
+    bar.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(bar);
+    FX.scroll.add({
+      keep: true,
+      read: function () {
+        var h = document.documentElement;
+        var max = h.scrollHeight - h.clientHeight;
+        return max > 0 ? (window.scrollY || h.scrollTop || 0) / max : 0;
+      },
+      write: function (p) {
+        bar.style.transform = 'scaleX(' + p.toFixed(4) + ')';
+      }
+    });
+  };
+
+  /* ═══════ 9. 换页回收 ════════════════════════════════════════════════ */
+  FX.reset = function () {
+    tasks = tasks.filter(function (t) { return t.keep; });
+    counters.length = 0;
+    if (io) { io.disconnect(); io = null; }
+    if (countIO) { countIO.disconnect(); countIO = null; }
+    if (!tasks.length) unbind();
+  };
+  C.onRoute(FX.reset);
+
+  window.SUIFx = FX;
+})();

@@ -143,7 +143,7 @@ export function createStage(opts) {
     heroMat.needsUpdate = true;
     heroReady = true;
     heroTarget = 1;
-    wake();
+    kick();
   }, undefined, function () { heroReady = false; });
 
   /* ── 贴图：按「离镜头多远」排优先级，从正前方往两侧铺开 ─────────── */
@@ -174,12 +174,12 @@ export function createStage(opts) {
         job.slot.target = 1;
         pending--;
         pump();
-        wake();
+        kick();
       }, undefined, function () {
         /* 坏图：这个柜位保持暗着，不换成别的图（换了就是「先默认后真实」） */
         pending--;
         pump();
-        wake();
+        kick();
       });
     }
   }
@@ -218,18 +218,23 @@ export function createStage(opts) {
     camera.position.y = lerp(0.2, 0.75, e) - cy * 0.28;
     camera.lookAt(cx * 0.12, lerp(0.25, 0.55, e) - cy * 0.06, 0);
 
-    /* 封面淡入：到点才开始亮，亮起来之后不再变 */
+    /* 封面淡入：到点才开始亮，亮起来之后不再变。
+       减弱动效时不做「一张张亮起来」的过程 —— 每次重画都直接落到终值，
+       否则 132 张贴图的延迟（最远 ≈2.4s）在只补几帧的情况下永远等不到，
+       墙上会留下一大片永久的黑格。 */
     for (let i = 0; i < slots.length; i++) {
       const s = slots[i];
-      if (s.cur === s.target) continue;
-      if (s.target > 0 && elapsed < s.delay) continue;
-      s.cur = damp(s.cur, s.target, 4.2, dt);
-      if (Math.abs(s.cur - s.target) < 0.004) s.cur = s.target;
-      s.mat.opacity = s.cur * lerp(1, 0.55, e);
+      if (s.cur !== s.target) {
+        if (!reduced && s.target > 0 && elapsed < s.delay) continue;
+        s.cur = reduced ? s.target : damp(s.cur, s.target, 4.2, dt);
+        if (Math.abs(s.cur - s.target) < 0.004) s.cur = s.target;
+      }
+      const op = s.cur * lerp(1, 0.55, e);
+      if (op !== s.mat.opacity) s.mat.opacity = op;   /* 稳定后不再每帧写样式 */
     }
 
     /* 立绘：滚动过半后淡出，把画面让给墙 */
-    heroCur = damp(heroCur, heroTarget, 3.2, dt);
+    heroCur = reduced ? heroTarget : damp(heroCur, heroTarget, 3.2, dt);
     heroMat.opacity = heroCur * (1 - clamp((progress - 0.52) / 0.38, 0, 1));
     hero.position.y = FLOOR_Y + HERO_H / 2 + Math.sin(elapsed * 1.1) * 0.025;
 
@@ -238,6 +243,14 @@ export function createStage(opts) {
   }
 
   function loop() { renderFrame(); }
+
+  /* 「有事发生，请重画一次」的统一入口。
+     贴图 / 立绘的加载回调是**异步**的，它们回来的时候 reduced 可能为真 ——
+     以前这几处直接调 wake()，于是减弱动效的用户在贴图到位的瞬间又被拉回
+     常驻循环（墙开始自转）。统一走 kick()：减弱动效只补一帧，不起循环。 */
+  function kick() {
+    if (reduced) paintOnce(); else wake();
+  }
 
   function wake() {
     if (disposed || !visible || loopOn) return;
@@ -276,7 +289,7 @@ export function createStage(opts) {
     if (reduced) paintOnce();
   }
   function onVisibility() {
-    if (document.hidden) sleep(); else wake();
+    if (document.hidden) sleep(); else kick();
   }
   window.addEventListener('pointermove', onPointer, { passive: true });
   document.addEventListener('visibilitychange', onVisibility);
@@ -314,7 +327,7 @@ export function createStage(opts) {
         hero.geometry.dispose();
         hero.geometry = new THREE.PlaneGeometry(HERO_H * aspect, HERO_H);
         if (old) old.dispose();
-        wake();
+        kick();
       }, undefined, function () { /* 保持原图 */ });
     },
     debug: function () {

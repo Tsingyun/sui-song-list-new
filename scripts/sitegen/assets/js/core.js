@@ -202,8 +202,10 @@
     live:      { no: '',   en: 'STAGE LOG',    cn: '演出日档案' }
   };
   function decoratePage(container, page, view) {
-    /* 整屏版面（音乐馆、v5 首页）自己就是版面，不要版口行和水印 */
-    if (page === 'museum' || (view && view.bare)) return;
+    /* 整屏版面（音乐馆、v5 首页）自己就是版面，不要版口行和水印。
+       v5 内页（view.stage）同理：页头自带档案号与巨型标题，再插一行版口
+       只会变成重复的编号。 */
+    if (page === 'museum' || (view && (view.bare || view.stage))) return;
     container.insertAdjacentHTML('afterbegin',
       '<span class="sui-watermark" data-page="' + C.esc(page) + '" aria-hidden="true"></span>');
     var m = PAGE_META[page];
@@ -324,6 +326,12 @@
     container.classList.remove('view-out');
     container.innerHTML = '';
     C.tip.hide();
+    /* 版面类交给路由层统一开关（v5）：首页与内页都是满幅出血版面，
+       .view 的页宽/内边距要取消。放在渲染前切，页面第一帧就是对的版式，
+       不会出现「先窄后宽」的跳变。 */
+    var rootEl = document.documentElement;
+    rootEl.classList.toggle('is-home', name === 'home');
+    rootEl.classList.toggle('is-stage', name !== 'home' && !!view.stage);
     /* 路由切换必须瞬时收掉弹层：正在退场的弹层会拖住 body 滚动锁，
        也会让旧页面的遮罩多留 200ms，看起来像「点了导航没反应」。 */
     if (C.closeAllModals) C.closeAllModals(true);
