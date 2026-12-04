@@ -124,6 +124,10 @@ build_site.py ──► sitegen.builder.build()
 ```
 
 - **零第三方依赖**（Actions 环境无 pip install）
+- **整包 JS 语法守卫**：写产物前用 `node --check` 校验拼接后的 bundle（`check_js_syntax()`）。
+  单文件都合法、拼起来仍可能不合法 —— 典型是相邻字符串漏写 `+`（JS 没有隐式拼接），
+  会抛 `Unexpected string`，主 bundle 一行都不执行、整站空白，而构建本身不报错。
+  node 不在 PATH 上时只警告、不阻断（Actions 与无 node 机器都还能构建）
 - 输出确定性：数据里不含时间戳，重复构建 diff 稳定
 - JSON 注入时转义 `</`、U+2028/2029，防止提前闭合 script 标签
 - 前端源码按序拼接：`domain.js → core.js → components.js → view-*.js → app.js`
@@ -488,13 +492,16 @@ build_site.py ──► sitegen.builder.build()
     同一首歌每次打开必须完全一致；图形只用岁己符号语汇（圆环/星点/短竖线）。
     ④ **WebGL 生命周期**：模块只在进入 `#/museum` 时 `import`；`C.onRoute` + `pagehide`
     必须销毁 renderer / 贴图 / 几何（来回切几趟不能累积上下文）。任何一张封面贴图换掉前
-    先 `dispose`，异步加载回来的贴图必须复核 `songIndex`，否则会出现「A 的歌配 B 的图」。
+    先 `dispose`。异步加载回来的封面**必须同时校验「重画令牌」与「歌名+原唱」**——
+    只比数组下标是不够的：列表换序后同一个下标是另一首歌，旧图回来时下标正好对得上，
+    就会静默贴错（已踩，见 2026-12-04 记忆）。
     ⑤ **性能边界**：只维护 `cols×rows` 个格子循环复用（当前约 42 格），不要按 1172 建对象；
     贴图按需画、滚出即释放；`high` 档才开 transmission 与阴影，移动端走 `mid`（高光+环境反射）；
     `prefers-reduced-motion` 下镜头直给、无呼吸浮动、无重排错峰。
     ⑥ **降级**：WebGL2 不可用 / 模块加载失败 / `?fallback=1` → 同数据 CSS 封面网格（分页 48），
     详情、分类、搜索、录播入口全部保持可用；降级必须静默，不弹错误。
-    ⑦ **交互一致性**：单击选中、双击或 Enter 开详情、Esc 收详情（焦点回到画布）、`/` 聚焦搜索；
+    ⑦ **交互一致性**：滚轮与拖动同向（拖动取 `-dy`，内容跟着手走）、方向键移动选中、
+    单击选中、双击或 Enter 开详情、Esc 收详情（焦点回到画布）、`/` 聚焦搜索；
     录播一律 `C.openPlayer(song, clipIdx)` 复用现有播放器。播放器是跨域 iframe，打开后必须把
     焦点收回详情面板，否则键盘事件留在 iframe 里、Esc 失效。
     回归：`.zcode/workspace/default/_verify_museum.py`（三维挂载 / 分类计数 / 搜索 / 详情 /

@@ -117,7 +117,14 @@ export function mountMuseum(host, options) {
   let hovered = -1;
   let detailOpen = false;
   let disposed = false;
-  let quality = isMobile() ? 'mid' : 'high';
+  /* 画质：URL 上的 ?quality=high|mid 可强制指定（排障、截图用），
+     否则桌面 high、移动端 mid，跑起来太慢还会自动降一档（见 renderLoop）。 */
+  const qualityParam = (function () {
+    const m = /[?&]quality=(high|mid)\b/.exec(location.search);
+    return m ? m[1] : '';
+  })();
+  let quality = qualityParam || (isMobile() ? 'mid' : 'high');
+  const qualityLocked = !!qualityParam;
 
   /* ── renderer / scene / camera ── */
   const canvas = document.createElement('canvas');
@@ -681,10 +688,35 @@ export function mountMuseum(host, options) {
   let lastDt = 1 / 60;
   const clock = new THREE.Clock();
 
+  function applyQuality(q) {
+    if (q === quality || disposed) return;
+    quality = q;
+    renderer.shadowMap.enabled = quality === 'high';
+    glassMat = glassMaterial();
+    cells.forEach(function (c) {
+      c.group.children.forEach(function (child) {
+        if (child.material && child.material.transmission !== undefined) child.material = glassMat;
+      });
+    });
+    resize();
+  }
+
+  /* 帧率看门狗：真机显卡吃力时（平均低于约 22fps）自动把 high 降到 mid ——
+     关阴影、玻璃换成高光假玻璃。只降一次，不来回抖；?quality= 强制指定时不介入。 */
+  let probeFrames = 0, probeTime = 0;
+
   function renderLoop() {
     if (disposed) return;
     const dt = Math.min(0.05, clock.getDelta());
     lastDt = dt;
+
+    if (!qualityLocked && quality === 'high' && !document.hidden && probeFrames < 240) {
+      probeFrames++;
+      probeTime += dt;
+      if (probeFrames === 240 && probeTime / probeFrames > 1 / 22) {
+        applyQuality('mid');
+      }
+    }
 
     if (!reduceMotion) {
       scroll += (scrollTarget - scroll) * (1 - Math.exp(-8 * dt));
@@ -941,18 +973,7 @@ export function mountMuseum(host, options) {
         camMatrix: camera.projectionMatrix.elements.map(function (v) { return +v.toFixed(3); }),
       };
     },
-    setQuality: function (q) {
-      if (q === quality) return;
-      quality = q;
-      renderer.shadowMap.enabled = quality === 'high';
-      glassMat = glassMaterial();
-      cells.forEach(function (c) {
-        c.group.children.forEach(function (child) {
-          if (child.material && child.material.transmission !== undefined) child.material = glassMat;
-        });
-      });
-      resize();
-    },
+    setQuality: function (q) { applyQuality(q); },
     destroy: function () {
       disposed = true;
       clearTimeout(rebuildTimer);

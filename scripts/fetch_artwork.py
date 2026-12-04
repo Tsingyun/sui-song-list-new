@@ -509,7 +509,9 @@ def build_report(doc, songs):
         'candidates_found': confirmed + review,
         'auto_confirmed': confirmed,
         'needs_review': review,
-        'no_cover': none + pending,
+        # 「完全找不到」只算已经查过、确认没有的；还没查的单独列 pending，
+        # 两项混在一起会把「没查」误报成「查过没有」
+        'no_cover': none,
         'download_failed': failed,
         'sources': by_source,
         'coverage_confirmed': round(confirmed / total * 100, 1) if total else 0,
