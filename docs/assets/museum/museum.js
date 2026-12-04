@@ -181,12 +181,12 @@ export function mountMuseum(host, options) {
   const edgeMat = new THREE.LineBasicMaterial({
     color: 0xd8cbb4, transparent: true, opacity: 0.13, depthWrite: false,
   });
-  /* 选中框：全站唯一的强调色，不发光。
+  /* 选中框：全站唯一的强调色（绯红，黑场上的提亮版），不发光。
      ⚠️ 不能用 LineSegments —— WebGL 的线宽恒为 1 个**设备像素**，在 2 倍屏上
      只有半个 CSS 像素，几乎看不见（这是「点了像没反应」的视觉原因之一）。
      改成有真实宽度的四根细条，任何分辨率下都一样清楚。 */
   const frameMat = new THREE.MeshBasicMaterial({
-    color: 0xe2bd78, toneMapped: false, transparent: true, opacity: 0.96, depthWrite: false,
+    color: 0xd9544a, toneMapped: false, transparent: true, opacity: 0.96, depthWrite: false,
   });
   const shadowTex = makeContactShadow();
   const shadowMat = new THREE.MeshBasicMaterial({

@@ -46,6 +46,7 @@
     return String(d).replace(/-/g, '.');
   }
   function pad4(n) { return ('0000' + n).slice(-4); }
+  function pad2(n) { return ('00' + n).slice(-2); }
 
   function loadCovers() {
     if (!coversModule) coversModule = import('./assets/museum/covers.js');
@@ -217,9 +218,11 @@
 
         '<header class="museum-bar">' +
           '<div class="museum-id">' +
-            '<p class="museum-kicker">3D · MUSIC ARCHIVE' +
+            '<p class="museum-kicker"><b>ARCHIVE 08 / 09</b><i aria-hidden="true"></i>' +
+              '3D · MUSIC ARCHIVE' +
               '<span class="mu-demo" title="该页面仍在开发与实验阶段">DEMO</span></p>' +
-            '<h1 class="museum-title">岁己SUI <em>音乐档案馆</em></h1>' +
+            '<h1 class="museum-title"><span class="t-line">岁己SUI</span>' +
+              '<span class="t-stroke">音乐档案馆</span></h1>' +
           '</div>' +
           '<div class="museum-tools">' +
             '<label class="museum-search">' +
@@ -238,7 +241,7 @@
         '<div class="museum-status">' +
           '<span class="museum-count" aria-live="polite"></span>' +
           '<span class="museum-hint">滚轮或拖动浏览 · 单击选中 · 再点一次打开 · Esc 返回</span>' +
-          '<span class="museum-ver">v3.10.1</span>' +
+          '<span class="museum-ver">v5.0</span>' +
         '</div>' +
 
         '<div class="museum-loading" id="muLoading">' +
@@ -299,9 +302,10 @@
 
     /* 分类按钮 */
     var total = D.songs().length;
-    CATS.forEach(function (cat) {
+    CATS.forEach(function (cat, ci) {
       var n = cat.id === 'all' ? total : D.songs().filter(cat.test).length;
       var btn = C.h('<button type="button" class="mu-cat" role="tab" data-cat="' + cat.id + '">' +
+        '<i aria-hidden="true">' + pad2(ci + 1) + '</i>' +
         C.esc(cat.name) + '<em>' + n + '</em></button>');
       if (cat.id === catId) { btn.classList.add('active'); btn.setAttribute('aria-selected', 'true'); }
       btn.addEventListener('click', function () {
@@ -466,7 +470,9 @@
             onDismiss: function () { closeDetail(); },
           });
           active.setList(list, { instant: true });
-          window.__museum = active;   /* 调试探针：只读，便于验收脚本量相机参数 */
+          /* 调试探针：只读，验收脚本靠它量相机 / 拾取 / 渲染帧数。
+             留着不删 —— 五个 verify_museum_*.py 都直接读它。 */
+          window.__museum = active;
           mode = '3d';
           loadingEl.classList.add('done');
           setTimeout(function () { loadingEl.hidden = true; }, 420);

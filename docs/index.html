@@ -4723,16 +4723,52 @@ html.is-stage:has(.ch-rail) .pg-head-in {
   .fire-btn:hover { transform: none; }
 }
 
+/* ═══════════════════════════════════════════════════════════════════════
+   关于页（v5）
+   ───────────────────────────────────────────────────────────────────────
+   角色档案 / 画廊 / 版权页 / 更新日志四块的内容样式本来就在 views.css 与
+   sui.css 里（.sui-profile* / .sui-gallery* / .about-* / .chlog），这一段只补
+   「进了 v5 章节骨架之后」才需要的间距与对齐。
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* .sui-profile / .sui-gallery 原来是 .sec-head 时代的顶层块，自带大外边距；
+   现在被 .pg-sec 包着，外边距要收掉，间距交给 .pg-sec 的 padding-bottom。 */
+.pg-sec .sui-profile,
+.pg-sec .sui-gallery { margin-bottom: 0; padding-top: var(--space-5); }
+
+.pg-sec .about-cols { padding-top: var(--space-5); }
+
+/* 角色档案：照片列固定宽度，正文列自适应（原来 1fr 1.6fr 在宽屏下照片偏大） */
+.sui-profile-grid { grid-template-columns: minmax(0, 22rem) minmax(0, 1fr); }
+
+/* 更新日志的版本号列等宽，长版本号（v3.10.1）与短版本号（v3.7）对齐 */
+.chlog .cl-date {
+  flex: 0 0 5.2rem;
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+  color: var(--ink-3);
+  padding-top: .12em;
+}
+.chlog li { align-items: baseline; }
+#chlogRest[hidden] { display: none; }
+
+@media (max-width: 820px) {
+  .sui-profile-grid { grid-template-columns: 1fr; }
+  .about-cols { grid-template-columns: 1fr; gap: var(--space-5); }
+  .chlog li { flex-direction: column; gap: .2rem; }
+  .chlog .cl-date { flex: none; }
+}
+
 /* ══════════════════════════════════════════════════════════════
    岁己SUI · 3D 音乐档案馆（v4）
    ──────────────────────────────────────────────────────────────
    独立版面：整屏接管顶栏以下的视口，视觉上不追随主站配色。
 
-   取向「档案室」：
-     · 底色是暖中性的黑，不是藏青；全页只有一个强调色（黄铜）。
+   取向「档案室」，但强调色并入全站 v5 语言：
+     · 底色是暖中性的黑，不是藏青；全页只有一个强调色 —— 绯红（当前 / 选中）。
      · 不做玻璃拟态、不做模糊、不做大面积渐变和光晕 —— 那些都会和封面抢注意力。
      · 封面是唯一被照亮的东西，所以暗角只压上下两条边，中间不压。
-     · 面板用实色哑光，边界靠 1px 细线，不靠阴影堆叠。
+     · 详情面板是一张纸面档案卡：黑场里唯一的一块纸，靠明度差立住层级。
 
    层级：顶栏 910 > 弹层 900 > 音乐馆 5 > 内容
    ══════════════════════════════════════════════════════════════ */
@@ -4779,8 +4815,25 @@ html.is-museum #backTop { display: none !important; }
   --mu-dim: rgba(241, 235, 223, .58);
   --mu-faint: rgba(241, 235, 223, .32);
   --mu-line: rgba(241, 235, 223, .12);
-  --mu-brass: #d9b36c;
-  --mu-panel: #141210;
+  /* 强调色 = 绯红（黑场上的提亮版）。语义只有三个：当前 / 选中 / 播放中。
+     全站唯一的强调色 —— 这里以前是「档案室黄铜」，和 v5 的金色（稀有 / 精选 /
+     之最）撞语义，也和内页的绯红不是同一个色，扫一遍就看得出来是另一套。 */
+  --mu-accent: #d9544a;
+  --mu-accent-rgb: 217, 84, 74;
+
+  /* 详情面板是一张**纸面档案卡**：黑场舞台上唯一一块纸。
+     固定浅色，不跟主题翻转 —— 音乐馆整屏恒定是黑场 + 一张纸，
+     切主题时这里的对比关系不会突然变样。 */
+  --mu-paper: #f6f3eb;
+  --mu-paper-rgb: 246, 243, 235;
+  --mu-paper-2: #fbf9f4;
+  --mu-paper-ink: #151513;
+  --mu-paper-ink-2: #55524c;
+  --mu-paper-ink-3: #8b8882;
+  --mu-paper-line: rgba(21, 21, 19, .20);
+  --mu-paper-line-2: rgba(21, 21, 19, .10);
+  --mu-paper-accent: #ae3132;      /* 纸面上的绯红用深一档（浅色主题值） */
+  --mu-paper-accent-rgb: 174, 49, 50;
 
   position: fixed;
   inset: var(--head-h) 0 0 0;
@@ -4844,28 +4897,61 @@ html.is-museum #backTop { display: none !important; }
 .museum-bar > * { pointer-events: auto; }
 
 .museum-kicker {
-  margin: 0 0 .35rem;
+  margin: 0 0 .55rem;
   display: flex;
   align-items: center;
-  gap: .6rem;
-  font-family: var(--mono);
+  gap: .7rem;
+  font-family: var(--display);
   font-size: .625rem;
   letter-spacing: .26em;
   text-transform: uppercase;
-  color: rgba(217, 179, 108, .82);
+  color: var(--mu-dim);
+  animation: muFade .7s var(--ease-out) both;
 }
+.museum-kicker b { font-weight: 500; color: var(--gold); }
+.museum-kicker i {
+  flex: 0 0 30px;
+  height: 1px;
+  background: var(--mu-line);
+}
+
+/* 标题沿用首页 / 内页的签名：实色一行 + 描边一行。
+   音乐馆的「页头」是整屏三维舞台本身，所以字号压到工具栏尺度，不抢封面。 */
 .museum-title {
   margin: 0;
-  font-family: var(--serif);
-  font-size: clamp(1.15rem, 2.1vw, 1.6rem);
-  font-weight: 600;
-  letter-spacing: .01em;
-  color: #f6f1e6;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 .5em;
+  font-family: var(--display);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -.01em;
+  color: var(--mu-ink);
 }
-.museum-title em {
-  font-style: normal;
-  color: var(--mu-dim);
-  margin-left: .3em;
+.museum-title .t-line,
+.museum-title .t-stroke {
+  font-size: clamp(1.2rem, 2.3vw, 1.85rem);
+  white-space: nowrap;
+  animation: muRise .95s var(--ease-expo) both;
+}
+.museum-title .t-line { animation-delay: 70ms; }
+.museum-title .t-stroke {
+  animation-delay: 190ms;
+  color: transparent;
+  -webkit-text-stroke: 1px var(--mu-dim);
+}
+
+/* 顶栏其余部分错峰入场，与内页页头同一套节奏 */
+.museum-tools { animation: muFade .7s var(--ease-out) both; animation-delay: 150ms; }
+.museum-cats { animation: muFade .7s var(--ease-out) both; animation-delay: 260ms; }
+@keyframes muFade {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes muRise {
+  from { opacity: 0; transform: translateY(.42em) rotate(1.4deg); filter: blur(5px); }
+  to { opacity: 1; transform: none; filter: none; }
 }
 
 .museum-tools {
@@ -4886,7 +4972,7 @@ html.is-museum #backTop { display: none !important; }
   transition: border-color var(--dur), background var(--dur);
 }
 .museum-search:focus-within {
-  border-color: rgba(217, 179, 108, .7);
+  border-color: rgba(var(--mu-accent-rgb), .7);
   background: rgba(26, 23, 20, .92);
 }
 .museum-search svg {
@@ -4917,7 +5003,7 @@ html.is-museum #backTop { display: none !important; }
   white-space: nowrap;
   transition: color var(--dur), border-color var(--dur), transform var(--dur);
 }
-.museum-back:hover { color: #fff; border-color: rgba(217, 179, 108, .55); }
+.museum-back:hover { color: #fff; border-color: rgba(var(--mu-accent-rgb), .55); }
 .museum-back:active { transform: translateY(1px); }
 
 /* ─────────────── 分类 ───────────────
@@ -4952,6 +5038,7 @@ html.is-museum #backTop { display: none !important; }
   cursor: pointer;
   transition: color var(--dur);
 }
+.mu-cat i,
 .mu-cat em {
   font-family: var(--mono);
   font-style: normal;
@@ -4959,18 +5046,21 @@ html.is-museum #backTop { display: none !important; }
   color: rgba(241, 235, 223, .22);
   transition: color var(--dur);
 }
+.mu-cat i { letter-spacing: .08em; }
 .mu-cat::after {
   content: '';
   position: absolute;
   left: .8rem; right: .8rem; bottom: .12rem;
   height: 1px;
-  background: var(--mu-brass);
+  background: var(--mu-accent);
   transform: scaleX(0);
   transition: transform .22s var(--ease);
 }
 .mu-cat:hover { color: var(--mu-ink); }
-.mu-cat.active { color: var(--mu-brass); }
-.mu-cat.active em { color: rgba(217, 179, 108, .6); }
+.mu-cat:focus-visible { outline: 1px solid var(--mu-accent); outline-offset: 3px; }
+.mu-cat.active { color: var(--mu-accent); }
+.mu-cat.active i { color: var(--mu-accent); }
+.mu-cat.active em { color: rgba(var(--mu-accent-rgb), .6); }
 .mu-cat.active::after { transform: scaleX(1); }
 
 /* ─────────────── 状态行 ─────────────── */
@@ -4992,7 +5082,7 @@ html.is-museum #backTop { display: none !important; }
   white-space: nowrap;
 }
 .museum-count {
-  color: rgba(217, 179, 108, .88);
+  color: rgba(var(--mu-accent-rgb), .88);
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -5025,7 +5115,7 @@ html.is-museum #backTop { display: none !important; }
 .museum-spinner {
   width: 24px; height: 24px;
   border: 1px solid var(--mu-line);
-  border-top-color: var(--mu-brass);
+  border-top-color: var(--mu-accent);
   border-radius: 50%;
   animation: muSpin .9s linear infinite;
 }
@@ -5051,28 +5141,37 @@ html.is-museum #backTop { display: none !important; }
 }
 
 /* ─────────────── 详情面板 ───────────────
-   实色哑光 + 1px 细线。不用 backdrop-filter：那既是「到处玻璃」，
-   也是每帧一次全屏模糊，开着详情滚动时很吃性能。 */
+   一张**纸面档案卡**：黑场舞台上唯一的一块纸（v5 的「黑 → 纸 → 黑」在单屏里的
+   浓缩）。明度差就是它的层级 —— 不靠阴影堆叠，也不用 backdrop-filter：
+   那既是「到处玻璃」，也是每帧一次全屏模糊，开着详情滚动时很吃性能。 */
 .mu-detail {
   position: absolute;
   top: 4.6rem;
   right: clamp(1rem, 3vw, 2.6rem);
   bottom: 5.4rem;
   z-index: 9;
-  width: min(370px, 34vw);
+  width: min(380px, 34vw);
   display: flex;
   flex-direction: column;
-  padding: 1.4rem 1.4rem 1rem;
-  border: 1px solid var(--mu-line);
-  border-radius: 3px;
-  background: var(--mu-panel);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, .5);
+  padding: 1.5rem 1.4rem 1rem;
+  background: var(--mu-paper);
+  color: var(--mu-paper-ink);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .55);
   opacity: 0;
-  transform: translateX(16px);
-  transition: opacity .3s var(--ease), transform .3s var(--ease);
+  transform: translateX(18px);
+  transition: opacity .32s var(--ease), transform .32s var(--ease-expo);
   overflow: hidden;
 }
 .mu-detail.open { opacity: 1; transform: none; }
+/* 顶上一条绯红线 = 「这是当前选中的那张」的语义标记 */
+.mu-detail::before {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; top: 0;
+  z-index: 3;
+  height: 2px;
+  background: var(--mu-paper-accent);
+}
 /* 打开时会把焦点移进面板（否则跨域播放器会把键盘吃掉），不要默认 focus 描边 */
 .mu-detail:focus,
 .mu-detail:focus-visible { outline: none; }
@@ -5080,19 +5179,19 @@ html.is-museum #backTop { display: none !important; }
 
 .mu-detail-x {
   position: absolute;
-  top: .7rem; right: .7rem;
+  top: .8rem; right: .8rem;
   z-index: 2;
   width: 30px; height: 30px;
   display: grid; place-items: center;
-  border: 1px solid var(--mu-line);
-  border-radius: 2px;
+  border: 1px solid var(--mu-paper-line);
   background: transparent;
-  color: var(--mu-dim);
+  color: var(--mu-paper-ink-3);
   font-size: 16px; line-height: 1;
   cursor: pointer;
   transition: color var(--dur), border-color var(--dur);
 }
-.mu-detail-x:hover { color: #fff; border-color: rgba(217, 179, 108, .6); }
+.mu-detail-x:hover { color: var(--mu-paper-ink); border-color: var(--mu-paper-ink); }
+.mu-detail-x:focus-visible { outline: 1px solid var(--mu-paper-accent); outline-offset: 2px; }
 
 .mu-detail::after {
   content: '';
@@ -5100,18 +5199,18 @@ html.is-museum #backTop { display: none !important; }
   left: 0; right: 0; bottom: 0;
   height: 36px;
   pointer-events: none;
-  background: linear-gradient(to top, var(--mu-panel), rgba(20, 18, 16, 0));
+  background: linear-gradient(to top, var(--mu-paper), rgba(var(--mu-paper-rgb), 0));
 }
 .mu-detail-scroll {
   overflow-y: auto;
   overscroll-behavior: contain;
   padding-right: .3rem;
   scrollbar-width: thin;
-  scrollbar-color: rgba(241, 235, 223, .2) transparent;
+  scrollbar-color: rgba(21, 21, 19, .24) transparent;
 }
 .mu-detail-scroll::-webkit-scrollbar { width: 4px; }
 .mu-detail-scroll::-webkit-scrollbar-thumb {
-  background: rgba(241, 235, 223, .18); border-radius: 2px;
+  background: rgba(21, 21, 19, .22);
 }
 
 /* 封面与标题并排：封面是身份识别，不是主信息 —— 整宽放会吃掉一屏，
@@ -5127,9 +5226,9 @@ html.is-museum #backTop { display: none !important; }
   flex: 0 0 112px;
   width: 112px;
   aspect-ratio: 1;
-  border-radius: 2px;
   overflow: hidden;
-  background: #0d0c0b;
+  background: #e6e1d6;
+  box-shadow: 0 1px 0 var(--mu-paper-line), 0 8px 20px rgba(21, 21, 19, .14);
 }
 .mu-cover img { width: 100%; height: 100%; display: block; object-fit: cover; }
 
@@ -5138,53 +5237,51 @@ html.is-museum #backTop { display: none !important; }
   font-family: var(--mono);
   font-size: .625rem;
   letter-spacing: .18em;
-  color: rgba(217, 179, 108, .72);
+  color: var(--mu-paper-accent);
 }
 .mu-title {
   margin: 0;
-  font-family: var(--serif);
+  font-family: var(--display);
   font-size: 1.5rem;
-  line-height: 1.28;
-  font-weight: 600;
-  color: #f8f3e8;
+  line-height: 1.24;
+  font-weight: 700;
+  color: var(--mu-paper-ink);
   word-break: break-word;
 }
 .mu-trans {
   margin: .4rem 0 0;
   font-size: var(--fs-sm);
-  color: var(--mu-faint);
+  color: var(--mu-paper-ink-3);
   line-height: 1.5;
 }
 .mu-byline {
   margin: .85rem 0 0;
   font-size: var(--fs-md);
-  color: rgba(241, 235, 223, .8);
+  color: var(--mu-paper-ink-2);
   display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem;
 }
 .mu-artist span {
   font-family: var(--mono);
   font-size: .625rem;
   letter-spacing: .1em;
-  color: var(--mu-faint);
+  color: var(--mu-paper-ink-3);
   margin-right: .4rem;
 }
-.mu-dot { color: rgba(241, 235, 223, .25); }
+.mu-dot { color: rgba(21, 21, 19, .25); }
 .mu-lang {
   font-family: var(--mono);
   font-size: .6875rem;
   padding: .1rem .4rem;
-  border: 1px solid var(--mu-line);
-  border-radius: 2px;
-  color: var(--mu-dim);
+  border: 1px solid var(--mu-paper-line);
+  color: var(--mu-paper-ink-2);
 }
 
 .mu-tags { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .75rem; }
 .mu-tag {
   font-size: .6875rem;
   padding: .15rem .5rem;
-  border: 1px solid var(--mu-line);
-  border-radius: 2px;
-  color: var(--mu-dim);
+  border: 1px solid var(--mu-paper-line);
+  color: var(--mu-paper-ink-2);
 }
 
 .mu-stats {
@@ -5193,22 +5290,22 @@ html.is-museum #backTop { display: none !important; }
   gap: .4rem;
   margin: 1.15rem 0 0;
   padding: .9rem 0;
-  border-top: 1px solid var(--mu-line);
-  border-bottom: 1px solid var(--mu-line);
+  border-top: 1px solid var(--mu-paper-ink);
+  border-bottom: 1px solid var(--mu-paper-line);
 }
 .mu-stats div { display: flex; flex-direction: column; gap: .22rem; }
 .mu-stats dt {
   font-family: var(--mono);
   font-size: .625rem;
   letter-spacing: .1em;
-  color: var(--mu-faint);
+  color: var(--mu-paper-ink-3);
 }
 .mu-stats dd {
   margin: 0;
   font-family: var(--mono);
   font-size: .75rem;
   letter-spacing: -.01em;
-  color: rgba(241, 235, 223, .92);
+  color: var(--mu-paper-ink);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -5225,12 +5322,12 @@ html.is-museum #backTop { display: none !important; }
   font-size: var(--fs-sm);
   font-weight: 500;
   letter-spacing: .06em;
-  color: var(--mu-dim);
+  color: var(--mu-paper-ink-2);
 }
 .mu-rec-count {
   font-family: var(--mono);
   font-size: .625rem;
-  color: var(--mu-faint);
+  color: var(--mu-paper-ink-3);
 }
 .mu-records ol { list-style: none; margin: 0; padding: 0; }
 
@@ -5242,37 +5339,46 @@ html.is-museum #backTop { display: none !important; }
   gap: .6rem;
   padding: .44rem .1rem;
   border: 0;
-  border-bottom: 1px solid rgba(241, 235, 223, .06);
+  border-bottom: 1px solid var(--mu-paper-line-2);
   background: transparent;
-  color: rgba(241, 235, 223, .72);
+  color: var(--mu-paper-ink-2);
   font-family: var(--mono);
   font-size: var(--fs-sm);
   text-align: left;
   cursor: default;
-  transition: color var(--dur), background var(--dur);
+  transition: color var(--dur), background-color var(--dur);
 }
 .mu-rec.is-playable { cursor: pointer; }
+/* 悬停时左侧长出一条绯红竖线 —— 与内页 v5 表格的 hover 语言一致。
+   用 inset box-shadow 而不是改 padding-left：那会触发一次 layout，
+   在开着详情滚列表时每一帧都重排。 */
 .mu-rec.is-playable:hover {
-  color: #fff;
-  background: rgba(217, 179, 108, .07);
+  color: var(--mu-paper-ink);
+  background: rgba(var(--mu-paper-accent-rgb), .06);
+  box-shadow: inset 2px 0 0 var(--mu-paper-accent);
 }
-.mu-rec-act { font-size: .6875rem; color: rgba(217, 179, 108, .85); }
-.mu-rec:disabled { color: rgba(241, 235, 223, .38); }
-.mu-rec:disabled .mu-rec-act { color: rgba(241, 235, 223, .2); }
+.mu-rec:focus-visible { outline: 1px solid var(--mu-paper-accent); outline-offset: 2px; }
+.mu-rec-act { font-size: .6875rem; color: var(--mu-paper-accent); }
+.mu-rec:disabled { color: rgba(21, 21, 19, .34); }
+.mu-rec:disabled .mu-rec-act { color: rgba(21, 21, 19, .2); }
 .mu-rec-empty {
   padding: .6rem 0;
   font-size: var(--fs-sm);
-  color: var(--mu-faint);
+  color: var(--mu-paper-ink-3);
 }
 
 .mu-actions { margin: 1.1rem 0 .4rem; }
 .mu-open-song {
   width: 100%;
   justify-content: center;
-  border-color: var(--mu-line);
-  color: rgba(241, 235, 223, .82);
+  border-color: var(--mu-paper-ink);
+  color: var(--mu-paper-ink);
 }
-.mu-open-song:hover { border-color: rgba(217, 179, 108, .55); color: #fff; }
+.mu-open-song:hover {
+  border-color: var(--mu-paper-accent);
+  background: var(--mu-paper-accent);
+  color: var(--mu-paper);
+}
 
 /* ─────────────── 降级网格 ─────────────── */
 .museum-fallback {
@@ -5333,7 +5439,7 @@ html.is-museum #backTop { display: none !important; }
 /* ─────────────── 窄屏 ─────────────── */
 @media (max-width: 900px) {
   .museum-stage { inset: 5.2rem 0 5.8rem 0; }
-  .museum-title em { display: none; }
+  .museum-title .t-stroke { display: none; }
   .museum-hint { display: none; }
   .museum-ver { border-left: 0; padding-left: 0; }
   .museum-status { bottom: 4.7rem; }
@@ -5352,10 +5458,11 @@ html.is-museum #backTop { display: none !important; }
     left: 0; right: 0; bottom: 0;
     width: auto;
     max-height: 68vh;
-    border-radius: 12px 12px 0 0;
-    border-left: 0; border-right: 0; border-bottom: 0;
-    padding: 1.1rem 1.1rem calc(.9rem + env(safe-area-inset-bottom));
+    /* v5 是硬边语言（圆角 0–2px），抽屉也不例外 */
+    border-radius: 2px 2px 0 0;
+    padding: 1.2rem 1.1rem calc(.9rem + env(safe-area-inset-bottom));
     transform: translateY(100%);
+    box-shadow: 0 -18px 48px rgba(0, 0, 0, .5);
   }
   .mu-detail.open { transform: none; }
   .mu-cover { flex-basis: 92px; width: 92px; }
@@ -5369,9 +5476,12 @@ html.is-museum #backTop { display: none !important; }
   .museum-search { flex: 1; }
   .museum-search input { width: 100%; }
   .museum-kicker { font-size: .56rem; letter-spacing: .2em; }
-  .museum-title { font-size: 1.05rem; }
-  /* 窄屏标题栏是上下两行、不跟搜索抢宽度，副题就留着了 */
-  .museum-title em { display: inline; font-size: .78em; }
+  .museum-kicker i { flex-basis: 18px; }
+  /* 窄屏标题栏是上下两行、不跟搜索抢宽度，描边行就留着了 */
+  .museum-title .t-line,
+  .museum-title .t-stroke { font-size: 1.05rem; }
+  .museum-title .t-stroke { display: inline; -webkit-text-stroke-width: .8px; }
+  .mu-cat i { display: none; }
   .museum-stage { inset: 6.6rem 0 5.8rem 0; }
   .museum-count { font-size: .625rem; }
   .mu-stats { grid-template-columns: repeat(3, 1fr); gap: .4rem; }
@@ -5387,6 +5497,11 @@ html.is-museum #backTop { display: none !important; }
   .museum-spinner { animation-duration: 2.4s; }
   .mu-fb-card:hover .mu-fb-art { transform: none; }
   .museum-back:active { transform: none; }
+  .museum-kicker,
+  .museum-tools,
+  .museum-cats,
+  .museum-title .t-line,
+  .museum-title .t-stroke { animation: none; }
 }
 
 </style>
@@ -11649,7 +11764,7 @@ html.is-museum #backTop { display: none !important; }
 /* ═══════ 视图：关于 / 更新日志 ═══════ */
 (function () {
   'use strict';
-  var C = window.SUICore;
+  var C = window.SUICore, P = window.SUIStage, FX = window.SUIFx;
   var esc = C.esc;
 
   var CHANGELOG = [
@@ -11727,20 +11842,60 @@ html.is-museum #backTop { display: none !important; }
     ['基线', '四视角浏览 / 搜索高亮 / 多维排序筛选 / 流派标签 / 歌曲详情面板 / 数据洞察图表 / 歌单导出 / 盲盒抽歌 / 在线播放 / 日期悬浮提示 / 单击复制 / 我要补充 / 统计卡片筛选 / 点歌统计跳转']
   ];
 
-  function render(params, container) {
-    container.innerHTML =
-      '<div class="sec-head"><div class="sec-kicker">ABOUT</div>' +
-      '<h2 class="sec-title">关于本站 <span class="sec-sub">SUI SONG ARCHIVE v3.10.1</span></h2></div>' +
+  /* ═════════════════════════ 主渲染（v5 舞台版面） ═════════════════════════
+     结构：黑场页头 → 01 角色档案 → 02 画廊 → 03 版权页 → 04 更新日志。
 
-      /* ── 角色档案：本站唯一的「岁己本人出场」板块，设定均取自官方资料 ── */
-      '<section class="sui-profile">' +
+     更新日志有 62 条，全摊开会把页面拉到几万像素 —— 默认只给最近 8 条，
+     其余收在「展开全部」后面（原来的功能一个没少，只是要先点一下）。 */
+  var LOG_SHOW = 8;
+
+  function render(params, container) {
+    var D = window.SUIDomain;
+    var S = window.SUI.songs.stats;
+
+    function logRows(list) {
+      return list.map(function (e) {
+        return '<li><span class="cl-date">' + esc(e[0]) + '</span><span class="cl-text">' + esc(e[1]) + '</span></li>';
+      }).join('');
+    }
+
+    var rest = CHANGELOG.length - LOG_SHOW;
+
+    container.innerHTML =
+      P.head({
+        no: 'ARCHIVE 09 / 09',
+        kicker: 'COLOPHON',
+        cn: '关于本站',
+        en: 'COLOPHON',
+        sub: '一份持续更新的歌单档案',
+        stats: [
+          { v: D.fmtInt(S.total), k: '首收录' },
+          { v: D.fmtInt(S.performances), k: '次演唱' }
+        ],
+        anchor: {
+          v: D.fmtInt(S.days), count: S.days, unit: '场演出',
+          sub: S.first.slice(0, 7).replace('-', '.') + ' — ' + S.last.slice(0, 7).replace('-', '.')
+        },
+        lede: '为虚拟主播<a href="https://space.bilibili.com/1954091502" target="_blank" rel="noopener">岁己SUI</a>建立的完整歌单档案。<br>' +
+          '收录每一次演唱、每一首歌的演出历史与 B站录播片段，并集成了 2024 年 6 月以来的点歌互动数据。',
+        actions: [
+          { label: '项目源码 ↗', href: 'https://github.com/Tsingyun/sui-song-list-new' },
+          { label: '提交歌曲补充 ↗', href: 'https://github.com/Tsingyun/sui-song-list-new/issues/new?labels=contribution,song-data' }
+        ]
+      }) +
+
+      '<div class="pg-main">' +
+
+      /* ── 01 角色档案：本站唯一的「岁己本人出场」板块，设定均取自官方资料 ── */
+      '<section class="pg-sec" id="ab-profile">' +
+      P.sec('01', 'CHARACTER FILE', '角色档案') +
+      '<div class="sui-profile">' +
       '<div class="sui-profile-grid">' +
       '<figure class="sui-profile-photo">' +
       '<img src="assets/sui-portrait.webp" alt="岁己SUI 半身立绘" width="480" height="720" loading="lazy" decoding="async">' +
       '<figcaption>SUI · VirtuaReal 第十七期生</figcaption>' +
       '</figure>' +
       '<div class="sui-profile-body">' +
-      '<div class="sec-kicker">CHARACTER FILE</div>' +
       '<p class="sui-profile-intro">原本是一只想要早起叫醒人类的小鸟，' +
       '结果因为自己也起不来，索性变成了人类。</p>' +
       '<dl class="sui-profile-table">' +
@@ -11756,13 +11911,15 @@ html.is-museum #backTop { display: none !important; }
       '</dl>' +
       '<p class="sui-profile-quote">「可以邀请你跟我一起飞行吗？人类不会飞的话，我悄悄载你！」</p>' +
       '<p class="sui-profile-from">以上设定摘自岁己公开资料；本页其余内容均为本站对演唱数据的整理。</p>' +
-      '</div></div></section>' +
+      '</div></div></div>' +
+      '</section>' +
 
-      /* ── 画廊：四张插画的装帧式陈列。白底原画不做键控抠图（主体银发与白底
+      /* ── 02 画廊：四张插画的装帧式陈列。白底原画不做键控抠图（主体银发与白底
          同色域，抠图必伤发丝与金环细线），预处理钳白后以 multiply「印刷」进
          纸色页面；场景插画自带底色，直接装框。 ── */
-      '<section class="sui-gallery">' +
-      '<div class="sec-kicker">GALLERY · 画廊</div>' +
+      '<section class="pg-sec" id="ab-gallery">' +
+      P.sec('02', 'GALLERY', '画廊') +
+      '<div class="sui-gallery">' +
       '<div class="sui-gallery-grid">' +
       '<figure class="sui-gallery-item sui-gallery-item--blend">' +
       '<img src="assets/sui-gallery-ribbon.webp" alt="岁己SUI 插画：金枝光环与红缎带双马尾" width="720" height="1024" loading="lazy" decoding="async">' +
@@ -11772,19 +11929,21 @@ html.is-museum #backTop { display: none !important; }
       '<img src="assets/sui-gallery-smile.webp" alt="岁己SUI 插画：簪花微笑" width="720" height="1024" loading="lazy" decoding="async">' +
       '<figcaption>02 · 花与笑靥</figcaption>' +
       '</figure>' +
-
       '<figure class="sui-gallery-item sui-gallery-item--blend">' +
       '<img src="assets/sui-gallery-heart.webp" alt="岁己SUI 插画：悄悄比心" width="720" height="1024" loading="lazy" decoding="async">' +
       '<figcaption>03 · 悄悄比心</figcaption>' +
       '</figure>' +
-
       /* 场景插画：自带星空底色，不参与 multiply，直接装框 */
       '<figure class="sui-gallery-item">' +
       '<img src="assets/sui-gallery-star.webp" alt="岁己SUI 插画：星夜军装与金枝光环" width="720" height="1024" loading="lazy" decoding="async">' +
       '<figcaption>04 · 星夜盛装</figcaption>' +
       '</figure>' +
-      '</div></section>' +
+      '</div></div>' +
+      '</section>' +
 
+      /* ── 03 版权页 ── */
+      '<section class="pg-sec" id="ab-colophon">' +
+      P.sec('03', 'COLOPHON', '版权页') +
       '<div class="about-cols"><div class="about-block">' +
       '<h3>这是什么</h3>' +
       '<p>为虚拟主播<a href="https://space.bilibili.com/1954091502" target="_blank" rel="noopener">岁己SUI</a>建立的完整歌单档案：' +
@@ -11812,16 +11971,6 @@ html.is-museum #backTop { display: none !important; }
       '<li>🔥 连续点歌：月内同观众在连续的「有点歌日」均点歌；纯主播日透明不中断；数量 = 连续场次 − 1</li>' +
       '<li>观众等级：Lv.1–5（1/11/31/61/100 次为界）</li>' +
       '</ul>' +
-
-      '<h3>更新日志（新站）</h3>' +
-      '<ul class="chlog">' + CHANGELOG.map(function (e) {
-        return '<li><span class="cl-date">' + esc(e[0]) + '</span><span class="cl-text">' + esc(e[1]) + '</span></li>';
-      }).join('') + '</ul>' +
-
-      '<h3>更新日志（历代界面）</h3>' +
-      '<ul class="chlog">' + OLD_LOG.map(function (e) {
-        return '<li><span class="cl-date">' + esc(e[0]) + '</span><span class="cl-text">' + esc(e[1]) + '</span></li>';
-      }).join('') + '</ul>' +
       '</div>' +
 
       '<div class="about-block">' +
@@ -11836,13 +11985,43 @@ html.is-museum #backTop { display: none !important; }
       '<p>MIT License。本项目（含全部源码、数据及资源）完全开源，可自由使用。</p>' +
       '<h3>致谢</h3>' +
       '<p>岁己SUI 以及所有记录、整理、补充数据的粉丝们 —— 小岁小岁我们喜欢你。</p>' +
-      '</div></div>';
+      '</div></div>' +
+      '</section>' +
 
-    /* 角色档案 / 四张画廊 / 正文两栏依次浮现（stagger 见 views.css） */
-    C.reveal(container, '.sui-profile, .sui-gallery-item, .about-cols', 6);
+      /* ── 04 更新日志 ── */
+      '<section class="pg-sec" id="ab-log">' +
+      P.sec('04', 'CHANGELOG', '更新日志') +
+      '<div class="about-cols"><div class="about-block">' +
+      '<h3>本站（新站）</h3>' +
+      '<ul class="chlog">' + logRows(CHANGELOG.slice(0, LOG_SHOW)) + '</ul>' +
+      (rest > 0
+        ? '<div id="chlogRest" hidden><ul class="chlog">' + logRows(CHANGELOG.slice(LOG_SHOW)) + '</ul></div>' +
+          '<button type="button" class="req-expand" id="chlogExpand">展开全部（共 ' + CHANGELOG.length + ' 条）▼</button>'
+        : '') +
+      '</div>' +
+      '<div class="about-block">' +
+      '<h3>历代界面</h3>' +
+      '<ul class="chlog">' + logRows(OLD_LOG) + '</ul>' +
+      '</div></div>' +
+      '</section>' +
+      '</div>';
+
+    /* 更新日志展开 / 收起 */
+    var exp = container.querySelector('#chlogExpand');
+    if (exp) {
+      exp.addEventListener('click', function () {
+        var box = container.querySelector('#chlogRest');
+        var open = box.hidden;
+        box.hidden = !open;
+        exp.textContent = open ? '收起 ▲' : '展开全部（共 ' + CHANGELOG.length + ' 条）▼';
+      });
+    }
+
+    FX.countAll(container);
+    FX.reveal(container, '.sui-profile, .sui-gallery-item, .about-cols');
   }
 
-  C.registerView('about', { title: '关于', render: render });
+  C.registerView('about', { title: '关于', stage: true, render: render });
 })();
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -11893,6 +12072,7 @@ html.is-museum #backTop { display: none !important; }
     return String(d).replace(/-/g, '.');
   }
   function pad4(n) { return ('0000' + n).slice(-4); }
+  function pad2(n) { return ('00' + n).slice(-2); }
 
   function loadCovers() {
     if (!coversModule) coversModule = import('./assets/museum/covers.js');
@@ -12064,9 +12244,11 @@ html.is-museum #backTop { display: none !important; }
 
         '<header class="museum-bar">' +
           '<div class="museum-id">' +
-            '<p class="museum-kicker">3D · MUSIC ARCHIVE' +
+            '<p class="museum-kicker"><b>ARCHIVE 08 / 09</b><i aria-hidden="true"></i>' +
+              '3D · MUSIC ARCHIVE' +
               '<span class="mu-demo" title="该页面仍在开发与实验阶段">DEMO</span></p>' +
-            '<h1 class="museum-title">岁己SUI <em>音乐档案馆</em></h1>' +
+            '<h1 class="museum-title"><span class="t-line">岁己SUI</span>' +
+              '<span class="t-stroke">音乐档案馆</span></h1>' +
           '</div>' +
           '<div class="museum-tools">' +
             '<label class="museum-search">' +
@@ -12085,7 +12267,7 @@ html.is-museum #backTop { display: none !important; }
         '<div class="museum-status">' +
           '<span class="museum-count" aria-live="polite"></span>' +
           '<span class="museum-hint">滚轮或拖动浏览 · 单击选中 · 再点一次打开 · Esc 返回</span>' +
-          '<span class="museum-ver">v3.10.1</span>' +
+          '<span class="museum-ver">v5.0</span>' +
         '</div>' +
 
         '<div class="museum-loading" id="muLoading">' +
@@ -12146,9 +12328,10 @@ html.is-museum #backTop { display: none !important; }
 
     /* 分类按钮 */
     var total = D.songs().length;
-    CATS.forEach(function (cat) {
+    CATS.forEach(function (cat, ci) {
       var n = cat.id === 'all' ? total : D.songs().filter(cat.test).length;
       var btn = C.h('<button type="button" class="mu-cat" role="tab" data-cat="' + cat.id + '">' +
+        '<i aria-hidden="true">' + pad2(ci + 1) + '</i>' +
         C.esc(cat.name) + '<em>' + n + '</em></button>');
       if (cat.id === catId) { btn.classList.add('active'); btn.setAttribute('aria-selected', 'true'); }
       btn.addEventListener('click', function () {
@@ -12313,7 +12496,9 @@ html.is-museum #backTop { display: none !important; }
             onDismiss: function () { closeDetail(); },
           });
           active.setList(list, { instant: true });
-          window.__museum = active;   /* 调试探针：只读，便于验收脚本量相机参数 */
+          /* 调试探针：只读，验收脚本靠它量相机 / 拾取 / 渲染帧数。
+             留着不删 —— 五个 verify_museum_*.py 都直接读它。 */
+          window.__museum = active;
           mode = '3d';
           loadingEl.classList.add('done');
           setTimeout(function () { loadingEl.hidden = true; }, 420);

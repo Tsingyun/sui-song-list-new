@@ -1101,3 +1101,39 @@ html.is-stage:has(.ch-rail) .pg-head-in {
   .req-ach[data-aud]:hover { transform: none; }
   .fire-btn:hover { transform: none; }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════
+   关于页（v5）
+   ───────────────────────────────────────────────────────────────────────
+   角色档案 / 画廊 / 版权页 / 更新日志四块的内容样式本来就在 views.css 与
+   sui.css 里（.sui-profile* / .sui-gallery* / .about-* / .chlog），这一段只补
+   「进了 v5 章节骨架之后」才需要的间距与对齐。
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* .sui-profile / .sui-gallery 原来是 .sec-head 时代的顶层块，自带大外边距；
+   现在被 .pg-sec 包着，外边距要收掉，间距交给 .pg-sec 的 padding-bottom。 */
+.pg-sec .sui-profile,
+.pg-sec .sui-gallery { margin-bottom: 0; padding-top: var(--space-5); }
+
+.pg-sec .about-cols { padding-top: var(--space-5); }
+
+/* 角色档案：照片列固定宽度，正文列自适应（原来 1fr 1.6fr 在宽屏下照片偏大） */
+.sui-profile-grid { grid-template-columns: minmax(0, 22rem) minmax(0, 1fr); }
+
+/* 更新日志的版本号列等宽，长版本号（v3.10.1）与短版本号（v3.7）对齐 */
+.chlog .cl-date {
+  flex: 0 0 5.2rem;
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+  color: var(--ink-3);
+  padding-top: .12em;
+}
+.chlog li { align-items: baseline; }
+#chlogRest[hidden] { display: none; }
+
+@media (max-width: 820px) {
+  .sui-profile-grid { grid-template-columns: 1fr; }
+  .about-cols { grid-template-columns: 1fr; gap: var(--space-5); }
+  .chlog li { flex-direction: column; gap: .2rem; }
+  .chlog .cl-date { flex: none; }
+}

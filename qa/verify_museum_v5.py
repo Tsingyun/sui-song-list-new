@@ -240,7 +240,7 @@ with sync_playwright() as p:
     grain = pg.evaluate("() => document.querySelectorAll('.museum-grain').length")
     ok(grain == 0, '已移除 .museum-grain（mix-blend-mode 叠加层）')
     ver = pg.evaluate("() => (document.querySelector('.museum-ver')||{}).textContent || ''")
-    ok(ver == 'v3.10.1', '页面版本号显示 %s' % ver)
+    ok(ver == 'v5.0', '页面版本号显示 %s' % ver)
 
     print('\n错误：', errs[:8] if errs else '无', flush=True)
     ok(not errs, '全程无 JS 报错')

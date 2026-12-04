@@ -1,7 +1,7 @@
 /* ═══════ 视图：关于 / 更新日志 ═══════ */
 (function () {
   'use strict';
-  var C = window.SUICore;
+  var C = window.SUICore, P = window.SUIStage, FX = window.SUIFx;
   var esc = C.esc;
 
   var CHANGELOG = [
@@ -79,20 +79,60 @@
     ['基线', '四视角浏览 / 搜索高亮 / 多维排序筛选 / 流派标签 / 歌曲详情面板 / 数据洞察图表 / 歌单导出 / 盲盒抽歌 / 在线播放 / 日期悬浮提示 / 单击复制 / 我要补充 / 统计卡片筛选 / 点歌统计跳转']
   ];
 
-  function render(params, container) {
-    container.innerHTML =
-      '<div class="sec-head"><div class="sec-kicker">ABOUT</div>' +
-      '<h2 class="sec-title">关于本站 <span class="sec-sub">SUI SONG ARCHIVE v3.10.1</span></h2></div>' +
+  /* ═════════════════════════ 主渲染（v5 舞台版面） ═════════════════════════
+     结构：黑场页头 → 01 角色档案 → 02 画廊 → 03 版权页 → 04 更新日志。
 
-      /* ── 角色档案：本站唯一的「岁己本人出场」板块，设定均取自官方资料 ── */
-      '<section class="sui-profile">' +
+     更新日志有 62 条，全摊开会把页面拉到几万像素 —— 默认只给最近 8 条，
+     其余收在「展开全部」后面（原来的功能一个没少，只是要先点一下）。 */
+  var LOG_SHOW = 8;
+
+  function render(params, container) {
+    var D = window.SUIDomain;
+    var S = window.SUI.songs.stats;
+
+    function logRows(list) {
+      return list.map(function (e) {
+        return '<li><span class="cl-date">' + esc(e[0]) + '</span><span class="cl-text">' + esc(e[1]) + '</span></li>';
+      }).join('');
+    }
+
+    var rest = CHANGELOG.length - LOG_SHOW;
+
+    container.innerHTML =
+      P.head({
+        no: 'ARCHIVE 09 / 09',
+        kicker: 'COLOPHON',
+        cn: '关于本站',
+        en: 'COLOPHON',
+        sub: '一份持续更新的歌单档案',
+        stats: [
+          { v: D.fmtInt(S.total), k: '首收录' },
+          { v: D.fmtInt(S.performances), k: '次演唱' }
+        ],
+        anchor: {
+          v: D.fmtInt(S.days), count: S.days, unit: '场演出',
+          sub: S.first.slice(0, 7).replace('-', '.') + ' — ' + S.last.slice(0, 7).replace('-', '.')
+        },
+        lede: '为虚拟主播<a href="https://space.bilibili.com/1954091502" target="_blank" rel="noopener">岁己SUI</a>建立的完整歌单档案。<br>' +
+          '收录每一次演唱、每一首歌的演出历史与 B站录播片段，并集成了 2024 年 6 月以来的点歌互动数据。',
+        actions: [
+          { label: '项目源码 ↗', href: 'https://github.com/Tsingyun/sui-song-list-new' },
+          { label: '提交歌曲补充 ↗', href: 'https://github.com/Tsingyun/sui-song-list-new/issues/new?labels=contribution,song-data' }
+        ]
+      }) +
+
+      '<div class="pg-main">' +
+
+      /* ── 01 角色档案：本站唯一的「岁己本人出场」板块，设定均取自官方资料 ── */
+      '<section class="pg-sec" id="ab-profile">' +
+      P.sec('01', 'CHARACTER FILE', '角色档案') +
+      '<div class="sui-profile">' +
       '<div class="sui-profile-grid">' +
       '<figure class="sui-profile-photo">' +
       '<img src="assets/sui-portrait.webp" alt="岁己SUI 半身立绘" width="480" height="720" loading="lazy" decoding="async">' +
       '<figcaption>SUI · VirtuaReal 第十七期生</figcaption>' +
       '</figure>' +
       '<div class="sui-profile-body">' +
-      '<div class="sec-kicker">CHARACTER FILE</div>' +
       '<p class="sui-profile-intro">原本是一只想要早起叫醒人类的小鸟，' +
       '结果因为自己也起不来，索性变成了人类。</p>' +
       '<dl class="sui-profile-table">' +
@@ -108,13 +148,15 @@
       '</dl>' +
       '<p class="sui-profile-quote">「可以邀请你跟我一起飞行吗？人类不会飞的话，我悄悄载你！」</p>' +
       '<p class="sui-profile-from">以上设定摘自岁己公开资料；本页其余内容均为本站对演唱数据的整理。</p>' +
-      '</div></div></section>' +
+      '</div></div></div>' +
+      '</section>' +
 
-      /* ── 画廊：四张插画的装帧式陈列。白底原画不做键控抠图（主体银发与白底
+      /* ── 02 画廊：四张插画的装帧式陈列。白底原画不做键控抠图（主体银发与白底
          同色域，抠图必伤发丝与金环细线），预处理钳白后以 multiply「印刷」进
          纸色页面；场景插画自带底色，直接装框。 ── */
-      '<section class="sui-gallery">' +
-      '<div class="sec-kicker">GALLERY · 画廊</div>' +
+      '<section class="pg-sec" id="ab-gallery">' +
+      P.sec('02', 'GALLERY', '画廊') +
+      '<div class="sui-gallery">' +
       '<div class="sui-gallery-grid">' +
       '<figure class="sui-gallery-item sui-gallery-item--blend">' +
       '<img src="assets/sui-gallery-ribbon.webp" alt="岁己SUI 插画：金枝光环与红缎带双马尾" width="720" height="1024" loading="lazy" decoding="async">' +
@@ -124,19 +166,21 @@
       '<img src="assets/sui-gallery-smile.webp" alt="岁己SUI 插画：簪花微笑" width="720" height="1024" loading="lazy" decoding="async">' +
       '<figcaption>02 · 花与笑靥</figcaption>' +
       '</figure>' +
-
       '<figure class="sui-gallery-item sui-gallery-item--blend">' +
       '<img src="assets/sui-gallery-heart.webp" alt="岁己SUI 插画：悄悄比心" width="720" height="1024" loading="lazy" decoding="async">' +
       '<figcaption>03 · 悄悄比心</figcaption>' +
       '</figure>' +
-
       /* 场景插画：自带星空底色，不参与 multiply，直接装框 */
       '<figure class="sui-gallery-item">' +
       '<img src="assets/sui-gallery-star.webp" alt="岁己SUI 插画：星夜军装与金枝光环" width="720" height="1024" loading="lazy" decoding="async">' +
       '<figcaption>04 · 星夜盛装</figcaption>' +
       '</figure>' +
-      '</div></section>' +
+      '</div></div>' +
+      '</section>' +
 
+      /* ── 03 版权页 ── */
+      '<section class="pg-sec" id="ab-colophon">' +
+      P.sec('03', 'COLOPHON', '版权页') +
       '<div class="about-cols"><div class="about-block">' +
       '<h3>这是什么</h3>' +
       '<p>为虚拟主播<a href="https://space.bilibili.com/1954091502" target="_blank" rel="noopener">岁己SUI</a>建立的完整歌单档案：' +
@@ -164,16 +208,6 @@
       '<li>🔥 连续点歌：月内同观众在连续的「有点歌日」均点歌；纯主播日透明不中断；数量 = 连续场次 − 1</li>' +
       '<li>观众等级：Lv.1–5（1/11/31/61/100 次为界）</li>' +
       '</ul>' +
-
-      '<h3>更新日志（新站）</h3>' +
-      '<ul class="chlog">' + CHANGELOG.map(function (e) {
-        return '<li><span class="cl-date">' + esc(e[0]) + '</span><span class="cl-text">' + esc(e[1]) + '</span></li>';
-      }).join('') + '</ul>' +
-
-      '<h3>更新日志（历代界面）</h3>' +
-      '<ul class="chlog">' + OLD_LOG.map(function (e) {
-        return '<li><span class="cl-date">' + esc(e[0]) + '</span><span class="cl-text">' + esc(e[1]) + '</span></li>';
-      }).join('') + '</ul>' +
       '</div>' +
 
       '<div class="about-block">' +
@@ -188,11 +222,41 @@
       '<p>MIT License。本项目（含全部源码、数据及资源）完全开源，可自由使用。</p>' +
       '<h3>致谢</h3>' +
       '<p>岁己SUI 以及所有记录、整理、补充数据的粉丝们 —— 小岁小岁我们喜欢你。</p>' +
-      '</div></div>';
+      '</div></div>' +
+      '</section>' +
 
-    /* 角色档案 / 四张画廊 / 正文两栏依次浮现（stagger 见 views.css） */
-    C.reveal(container, '.sui-profile, .sui-gallery-item, .about-cols', 6);
+      /* ── 04 更新日志 ── */
+      '<section class="pg-sec" id="ab-log">' +
+      P.sec('04', 'CHANGELOG', '更新日志') +
+      '<div class="about-cols"><div class="about-block">' +
+      '<h3>本站（新站）</h3>' +
+      '<ul class="chlog">' + logRows(CHANGELOG.slice(0, LOG_SHOW)) + '</ul>' +
+      (rest > 0
+        ? '<div id="chlogRest" hidden><ul class="chlog">' + logRows(CHANGELOG.slice(LOG_SHOW)) + '</ul></div>' +
+          '<button type="button" class="req-expand" id="chlogExpand">展开全部（共 ' + CHANGELOG.length + ' 条）▼</button>'
+        : '') +
+      '</div>' +
+      '<div class="about-block">' +
+      '<h3>历代界面</h3>' +
+      '<ul class="chlog">' + logRows(OLD_LOG) + '</ul>' +
+      '</div></div>' +
+      '</section>' +
+      '</div>';
+
+    /* 更新日志展开 / 收起 */
+    var exp = container.querySelector('#chlogExpand');
+    if (exp) {
+      exp.addEventListener('click', function () {
+        var box = container.querySelector('#chlogRest');
+        var open = box.hidden;
+        box.hidden = !open;
+        exp.textContent = open ? '收起 ▲' : '展开全部（共 ' + CHANGELOG.length + ' 条）▼';
+      });
+    }
+
+    FX.countAll(container);
+    FX.reveal(container, '.sui-profile, .sui-gallery-item, .about-cols');
   }
 
-  C.registerView('about', { title: '关于', render: render });
+  C.registerView('about', { title: '关于', stage: true, render: render });
 })();
