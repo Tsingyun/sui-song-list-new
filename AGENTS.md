@@ -474,3 +474,28 @@ build_site.py ──► sitegen.builder.build()
     （实测同浏览器另一页跑 WebGL 时，2.5s 的盲盒滚动会被拖到 3.5s）。
     旧脚本里 `view-in`、3 张立绘白名单、`.song-sui` 等断言已被后续版本取代，
     不要据此回滚实现。
+
+27. **3D 音乐档案馆与封面体系（v3.9.0 立）**：`#/museum` 是独立视觉版面（`css/museum.css`
+    最后加载），数据仍然只来自构建期 payload，**不允许**在前端硬编码或另存一份歌曲列表。
+    ① **数据口径**：分类/搜索/计数全部走 `window.SUI.songs`；`data/song_artwork.json`
+    只做封面映射，键是「归一化歌名+原唱」的哈希，**绝不能改数组下标做键**；构建时只把
+    `status=confirmed` 且文件真实存在的记录挂到 payload 的 `art` 字段，`review` 一律不挂。
+    ② **封面准确性**：自动确认必须同时满足「标题归一化后完全相等 + 原唱匹配（繁简/别名可由
+    MusicBrainz 检索别名兜底）+ 正式发行（Single/EP/Album，且非 Live/Compilation/DJ-mix/
+    Soundtrack/Remix）+ Cover Art Archive 有 front 图并成功下载」。缺一条就留在 `review`，
+    用默认封面。宁可覆盖率低，不允许配错图；图片不裁切，等比放进取景框、四周补 `#101217`。
+    ③ **默认封面**：`museum/covers.js` 按歌名+原唱哈希确定性生成（8 套色 × 4 种版式），
+    同一首歌每次打开必须完全一致；图形只用岁己符号语汇（圆环/星点/短竖线）。
+    ④ **WebGL 生命周期**：模块只在进入 `#/museum` 时 `import`；`C.onRoute` + `pagehide`
+    必须销毁 renderer / 贴图 / 几何（来回切几趟不能累积上下文）。任何一张封面贴图换掉前
+    先 `dispose`，异步加载回来的贴图必须复核 `songIndex`，否则会出现「A 的歌配 B 的图」。
+    ⑤ **性能边界**：只维护 `cols×rows` 个格子循环复用（当前约 42 格），不要按 1172 建对象；
+    贴图按需画、滚出即释放；`high` 档才开 transmission 与阴影，移动端走 `mid`（高光+环境反射）；
+    `prefers-reduced-motion` 下镜头直给、无呼吸浮动、无重排错峰。
+    ⑥ **降级**：WebGL2 不可用 / 模块加载失败 / `?fallback=1` → 同数据 CSS 封面网格（分页 48），
+    详情、分类、搜索、录播入口全部保持可用；降级必须静默，不弹错误。
+    ⑦ **交互一致性**：单击选中、双击或 Enter 开详情、Esc 收详情（焦点回到画布）、`/` 聚焦搜索；
+    录播一律 `C.openPlayer(song, clipIdx)` 复用现有播放器。播放器是跨域 iframe，打开后必须把
+    焦点收回详情面板，否则键盘事件留在 iframe 里、Esc 失效。
+    回归：`.zcode/workspace/default/_verify_museum.py`（三维挂载 / 分类计数 / 搜索 / 详情 /
+    录播 / Esc / 路由往返 / 刷新 / 移动端抽屉 / 降级 24 项）。

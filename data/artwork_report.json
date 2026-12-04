@@ -1,0 +1,15 @@
+{
+  "generated": "2026-12-04 17:16",
+  "total_songs": 1172,
+  "checked": 217,
+  "pending": 955,
+  "candidates_found": 131,
+  "auto_confirmed": 99,
+  "needs_review": 32,
+  "no_cover": 1041,
+  "download_failed": 2,
+  "sources": {
+    "coverartarchive": 99
+  },
+  "coverage_confirmed": 8.4
+}

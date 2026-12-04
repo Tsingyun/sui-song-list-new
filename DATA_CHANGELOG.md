@@ -3,6 +3,16 @@
 > 每次歌曲/点歌数据的变更都在此留痕：日期、变更内容、涉及文件。
 > 自 2026-09-19 起按「固定提交流程」维护（见 README「数据更新」段），更早的历史改动见 git log。
 
+## 2026-12-04 · 封面映射首次建立
+
+- 新增 `data/song_artwork.json`：以「归一化歌名 + 原唱」哈希为键，与数组下标无关；
+  记录 `status / confirmed / source / album / release_group / file / candidates`。
+- 封面来源：MusicBrainz 检索 → Cover Art Archive 取 front 图 → 下载转 640×640 WebP
+  存 `docs/assets/covers/`（不裁切，等比放入方框）。未确认的一律 `review`，页面用默认封面。
+- 不改 `song_data.json` 任何字段；构建期只把 confirmed 且文件存在的记录挂进 payload。
+- 首轮为分批检索（脚本支持 `--repair` 重试下载、断点续跑），覆盖率报告见
+  `data/artwork_report.json`；准确性优先，剩余歌曲继续以默认封面呈现。
+
 ## 2026-12-03
 
 **自决演唱录入（1 首，无点歌人）**

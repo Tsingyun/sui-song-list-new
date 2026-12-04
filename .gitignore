@@ -10,6 +10,11 @@ bilibili_videos.json
 # 每日歌切抓取缓存（中间产物，仅提交匹配结果 song_bilibili_map.json）
 data/clips/
 
+# 封面检索的 MusicBrainz / CAA 响应缓存（只提交最终 song_artwork.json 与图片）
+_artwork_cache/
+_artwork_run.log
+
+
 # OS files
 .DS_Store
 Thumbs.db
