@@ -1,97 +1,109 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   岁己SUI · 3D 音乐档案馆 —— 三维唱片架
+   岁己SUI · 3D 音乐档案馆 —— 三维唱片架（v4 · 重写）
    ───────────────────────────────────────────────────────────────────────────
-   借鉴 Rhine Music 的空间语言（斜视阵列、玻璃盒、景深雾、阻尼镜头），
-   但按本站的现实约束重写：
+   设计取向：**档案室**。一间很暗的收藏室，唱片是唯一被照亮的东西。
+   不做玻璃罩、不做聚光灯光斑、不做粒子和霓虹；封面用「不受光」的材质原样
+   输出（颜色与原图一致），盒子只负责给出厚度和落地的影子。
 
-     · 没有 GLB/CD 模型 → 用基本几何体拼出「有厚度的盒子」：托盘 + 封面 +
-       前盖玻璃 + 印刷侧脊 + 边缘高光条，厚度是真的，不是贴图假装的。
-     · 1172 首歌不能同时建模 → 只维护 cols×rows 个格子循环复用（和 Rhine 的
-       pool 同一思路），滚出视野的格子直接换歌换贴图。
-     · 不用后处理链（SSAO/Bokeh 在移动端太贵）→ 用「同色雾 + 深度错位 +
-       远处封面靠 mipmap 自然发虚 + CSS 暗角」建立纵深。
-     · 玻璃分两档：high 用 transmission 真折射，mid 用高光 + 环境反射假玻璃。
+   三个必须记住的教训（都是实测出来的，不是推测）：
 
-   模块只做「场景 + 输入 + 相机」，界面/详情/搜索都在 view-museum.js 里，
-   两者通过回调解耦。
+   1. 射线检测不能传 Group。`ray.intersectObjects(wall.children, false)` 里
+      传入的是 Group，而 Group.raycast 是空实现 → 命中数恒为 0，点击/悬停
+      全部失效。必须传**叶子 Mesh**，且不要关递归。
+   2. 封面贴图不能「先默认、后真实」。异步加载回来的那一刻再换贴图，滚动时
+      每换一格就闪一次。改为：贴图进 LRU 缓存 + 提前预取，命中即同步换上。
+   3. 画面必须能真正静下来。旧版每帧都在动（呼吸位移 + 镜头漂移），而且
+      永远重绘。现在是**按需渲染**：没有变化就不画，循环也会停掉。
+
+   其它取舍：
+     · 不用 transmission（玻璃折射要多渲染一遍全场景，且让封面发虚）；
+     · 不用阴影贴图（平面墙上的投影收益极小），落地感交给接触阴影面片；
+     · 透明物体只有三层且 renderOrder 全局固定，避免跨格子排序抖动；
+     · 封面与盒面留 0.008 并开 polygonOffset，16 位深度缓冲的设备也不打架。
    ═══════════════════════════════════════════════════════════════════════════ */
 
 import * as THREE from './vendor/three.module.js';
 import { drawCover, paletteFor } from './covers.js';
 
-/* ── 唱片盒尺寸（世界单位，1 = 一张封面高） ── */
-const CASE_W = 1.09;
-const CASE_H = 1.0;
-const CASE_D = 0.095;
-const COVER = 0.92;
-const COL_GAP = 1.40;
-const ROW_GAP = 1.19;
-const COL_DEPTH = 0.15;      // 每列的景深错位：右列往后站一点
+/* ── 尺寸（世界单位，1 = 一张封面高） ── */
+const CASE_W = 1.06;        // 唱片套宽
+const CASE_H = 1.0;         // 唱片套高
+const CASE_D = 0.068;       // 唱片套厚度（真实的盒子，不是贴图）
+const COVER = 0.905;        // 封面画幅
+const COL_GAP = 1.30;
+const ROW_GAP = 1.15;
+const COL_DEPTH = 0.30;     // 每列往后退一点：列与列之间有明确纵深
 
-const FOV = 34;
-const LIFT = 0.40;           // 选中后向观众突出的距离
+const FOV = 32;
+const LIFT = 0.34;          // 选中后向观众推出多远
+const HOVER_LIFT = 0.07;
+const WALL_YAW = -0.14;     // 整面墙侧转：斜着看才有空间感
+const WALL_PITCH = 0.012;
+const COL_FILL = 0.98;      // 墙宽 / 画面宽：略小于 1，左右各留一点呼吸
+const WALL_DROP = 0.15;     // 整墙略下沉，给「被选中那张推出来」留头顶余量
+const CAM_RISE = 0.32;      // 机位略高，俯视一点点
 
-/* 墙面轻微侧转（制造斜视纵深）。转轴在原点，近侧会被放大、远侧缩小，
-   左右留白因此对不上 —— 补偿量按屏幕比例变化，写死常数在窄屏会过度校正，
-   所以改成每帧用最外两列的实际投影量出来（见 updateCamera 里的 autoDx）。 */
-const WALL_YAW = -0.055;
-const COL_FILL = 1.02;       // 墙宽相对画面的比值：>1 表示最外两张略微出血
-const WALL_DROP = 0.09;      // 整墙略微下沉：选中那张会前移放大，顶排需要这点余量
+const FOG_COLOR = '#0b0a09';
+const ART_SIZE = 320;       // 封面贴图边长（程序化封面与真实封面同尺寸，锐度一致）
+const ART_CACHE_MAX = 110;  // 真实封面贴图缓存上限（320² RGBA + mip ≈ 0.55MB/张）
+const REPAINT_BUDGET = 8;   // 每帧最多重画几张程序化封面（真实封面命中缓存不计）
 
 function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
 function damp(current, target, lambda, dt) {
   return current + (target - current) * (1 - Math.exp(-lambda * dt));
 }
-
 function isMobile() {
   return /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') ||
     (navigator.maxTouchPoints > 1 && window.innerWidth < 900);
 }
 
-/* ── 环境贴图：一张程序化的「暗室 + 两盏柔光」全景，玻璃才有东西可反射 ── */
+/* 背景：一张极窄的竖向渐变（顶亮底暗），比纯色多一点「房间」的层次 */
+function makeBackdrop() {
+  const c = document.createElement('canvas');
+  c.width = 4; c.height = 256;
+  const ctx = c.getContext('2d');
+  const g = ctx.createLinearGradient(0, 0, 0, 256);
+  g.addColorStop(0, '#15120f');
+  g.addColorStop(0.45, '#0e0c0b');
+  g.addColorStop(1, '#070606');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 4, 256);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/* 环境贴图只给盒子/侧脊用：封面不受光，所以不需要多精致 */
 function makeEnvTexture() {
-  const w = 1024, h = 512;
+  const w = 512, h = 256;
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
   const ctx = c.getContext('2d');
-
   const g = ctx.createLinearGradient(0, 0, 0, h);
-  g.addColorStop(0, '#26303f');
-  g.addColorStop(0.42, '#151b24');
-  g.addColorStop(0.62, '#0b0e13');
-  g.addColorStop(1, '#05070a');
+  g.addColorStop(0, '#3a342c');
+  g.addColorStop(0.5, '#17140f');
+  g.addColorStop(1, '#060505');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, w, h);
-
-  function blob(x, y, r, color, alpha) {
-    const rg = ctx.createRadialGradient(x, y, 0, x, y, r);
-    rg.addColorStop(0, color);
-    rg.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.globalAlpha = alpha;
-    ctx.fillStyle = rg;
-    ctx.fillRect(x - r, y - r, r * 2, r * 2);
-    ctx.globalAlpha = 1;
-  }
-  blob(w * 0.22, h * 0.26, 230, '#ffe6bd', 0.85);   // 左上暖主光
-  blob(w * 0.72, h * 0.30, 190, '#bcd4f2', 0.55);   // 右侧冷补光
-  blob(w * 0.52, h * 0.06, 150, '#fff6e6', 0.35);   // 顶部灯带
-  blob(w * 0.88, h * 0.72, 260, '#0a0d12', 0.9);    // 右下压暗
-
+  const rg = ctx.createRadialGradient(w * 0.26, h * 0.22, 0, w * 0.26, h * 0.22, 150);
+  rg.addColorStop(0, 'rgba(255,226,186,.9)');
+  rg.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = rg;
+  ctx.fillRect(0, 0, w, h);
   const tex = new THREE.CanvasTexture(c);
   tex.mapping = THREE.EquirectangularReflectionMapping;
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
 
-/* 封面体量小、贴图多，单独一张「柔光斑」给选中项当底光 */
-function makeGlowTexture() {
-  const S = 128;
+function makeContactShadow() {
+  const S = 96;
   const c = document.createElement('canvas');
   c.width = c.height = S;
   const ctx = c.getContext('2d');
-  const g = ctx.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
-  g.addColorStop(0, 'rgba(255,232,196,.55)');
-  g.addColorStop(0.45, 'rgba(210,180,130,.20)');
+  const g = ctx.createRadialGradient(S / 2, S / 2, 4, S / 2, S / 2, S / 2);
+  g.addColorStop(0, 'rgba(0,0,0,.9)');
+  g.addColorStop(0.5, 'rgba(0,0,0,.5)');
   g.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, S, S);
@@ -106,44 +118,40 @@ export function mountMuseum(host, options) {
     window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   let songs = (opts.songs || []).slice();
-  let dates = opts.dates || {};
-  let cols = 5, rows = 6;
-  let cellCount = 0;
-  let list = songs;               // 当前分类/搜索后的列表
+  let list = songs;                 // 当前分类/搜索后的列表
+  let cols = 5, rows = 6, cellCount = 0;
 
   let scroll = 0, scrollTarget = 0;
   let yaw = 0, yawTarget = 0, pitch = 0, pitchTarget = 0;
-  let selected = 0;
-  let hovered = -1;
+  let camDist = 10, aimX = 0, aimY = 0, aimZ = 0;
+  let aimTarget = new THREE.Vector3(0, 0, 0);
+  let selected = 0, hovered = -1;
   let detailOpen = false;
   let disposed = false;
-  /* 画质：URL 上的 ?quality=high|mid 可强制指定（排障、截图用），
-     否则桌面 high、移动端 mid，跑起来太慢还会自动降一档（见 renderLoop）。 */
-  const qualityParam = (function () {
-    const m = /[?&]quality=(high|mid)\b/.exec(location.search);
-    return m ? m[1] : '';
-  })();
-  let quality = qualityParam || (isMobile() ? 'mid' : 'high');
-  const qualityLocked = !!qualityParam;
+  let swapAt = 0;                   // 换列表时「收架→上架」的中间时刻
+  let lastTopRow = -1;
+  let tick = 0;
+
+  const dprCap = isMobile() ? 1.5 : 2;
 
   /* ── renderer / scene / camera ── */
   const canvas = document.createElement('canvas');
   canvas.className = 'museum-canvas';
+  canvas.tabIndex = -1;             // 需要能被 focus()，否则关详情后焦点收不回来
   canvas.setAttribute('aria-hidden', 'true');
   host.appendChild(canvas);
 
   const renderer = new THREE.WebGLRenderer({
     canvas: canvas, antialias: true, alpha: false, powerPreference: 'high-performance',
   });
-  renderer.setClearColor('#0a0d12', 1);
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.02;
-  renderer.shadowMap.enabled = quality === 'high';
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.setClearColor(FOG_COLOR, 1);
+  /* 不用 ACES：它会压暗并偏移封面的颜色。档案馆里封面必须和原图一个颜色。 */
+  renderer.toneMapping = THREE.NoToneMapping;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#0a0d12');
-  scene.fog = new THREE.Fog('#0a0d12', 8, 24);
+  const backdrop = makeBackdrop();
+  scene.background = backdrop;
+  scene.fog = new THREE.Fog(FOG_COLOR, 8, 26);
 
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 120);
 
@@ -154,343 +162,241 @@ export function mountMuseum(host, options) {
   envSource.dispose();
   pmrem.dispose();
 
-  /* ── 灯光：一盏暖主光 + 冷侧补 + 极低环境，暗室里的一束展陈光 ── */
-  const hemi = new THREE.HemisphereLight(0x8fa6c4, 0x0a0806, 0.55);
-  scene.add(hemi);
-
-  const key = new THREE.DirectionalLight(0xfff1dc, 1.75);
-  key.position.set(4.6, 7.4, 6.2);
-  key.castShadow = quality === 'high';
-  key.shadow.mapSize.set(1024, 1024);
-  key.shadow.camera.near = 0.5;
-  key.shadow.camera.far = 40;
-  key.shadow.normalBias = 0.02;
-  key.shadow.bias = -0.0004;
+  /* 灯光只作用在盒子与侧脊上（封面不受光），所以不需要多复杂 */
+  scene.add(new THREE.HemisphereLight(0xb9a98f, 0x080706, 0.9));
+  const key = new THREE.DirectionalLight(0xfff0d8, 1.5);
+  key.position.set(-4.2, 6.4, 6.0);
   scene.add(key);
 
-  const warm = new THREE.PointLight(0xffd9a3, 42, 22, 2);
-  warm.position.set(-5.4, 3.0, 4.6);
-  scene.add(warm);
-
-  const cool = new THREE.PointLight(0x9db8dc, 26, 20, 2);
-  cool.position.set(6.2, -1.6, 3.4);
-  scene.add(cool);
-
   /* ── 共享材质 ── */
-  const trayMat = new THREE.MeshStandardMaterial({
-    color: '#14161b', roughness: 0.82, metalness: 0.12,
+  const sleeveMat = new THREE.MeshStandardMaterial({
+    color: '#191612', roughness: 0.86, metalness: 0.04, envMapIntensity: 0.5,
   });
-
-  function glassMaterial() {
-    if (quality === 'high') {
-      return new THREE.MeshPhysicalMaterial({
-        color: '#ffffff',
-        metalness: 0,
-        roughness: 0.07,
-        transmission: 0.96,
-        thickness: 0.06,
-        ior: 1.52,
-        reflectivity: 0.42,
-        envMapIntensity: 0.95,
-        clearcoat: 1,
-        clearcoatRoughness: 0.04,
-        transparent: true,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-      });
-    }
-    return new THREE.MeshPhysicalMaterial({
-      color: '#dfe8f2',
-      metalness: 0,
-      roughness: 0.12,
-      transparent: true,
-      opacity: 0.16,
-      envMapIntensity: 1.8,
-      clearcoat: 1,
-      clearcoatRoughness: 0.06,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    });
-  }
-  let glassMat = glassMaterial();
-
   const edgeMat = new THREE.LineBasicMaterial({
-    color: 0xe6f2ff, transparent: true, opacity: 0.30,
+    color: 0xd8cbb4, transparent: true, opacity: 0.13, depthWrite: false,
   });
-  /* 顶边：从上往下看时能看见的那一条塑料厚度 */
-  const rimMat = new THREE.MeshStandardMaterial({
-    color: '#c9d4e0', roughness: 0.3, metalness: 0.05,
-    transparent: true, opacity: 0.55,
+  /* 选中框：全站唯一的强调色，细线，不发光 */
+  const frameMat = new THREE.LineBasicMaterial({
+    color: 0xd9b36c, transparent: true, opacity: 0.95, depthWrite: false,
   });
-  const rimGeom = new THREE.BoxGeometry(CASE_W, 0.016, CASE_D);
-
-  /* 封面玻璃上那道斜向反光：一张渐变贴图，跟随镜头轻微位移 */
-  function makeSheenTexture() {
-    const w = 128, h = 128;
-    const c = document.createElement('canvas');
-    c.width = w; c.height = h;
-    const ctx = c.getContext('2d');
-    const g = ctx.createLinearGradient(0, h, w, 0);
-    g.addColorStop(0, 'rgba(255,255,255,0)');
-    g.addColorStop(0.46, 'rgba(255,255,255,0)');
-    g.addColorStop(0.54, 'rgba(255,255,255,.42)');
-    g.addColorStop(0.62, 'rgba(255,255,255,0)');
-    g.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, w, h);
-    const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    return tex;
-  }
-  const sheenTex = makeSheenTexture();
-  const sheenMats = [];
-  for (let i = 0; i < 6; i++) {
-    sheenMats.push(new THREE.MeshBasicMaterial({
-      map: sheenTex, transparent: true, opacity: 0.12 + (i % 3) * 0.035,
-      blending: THREE.AdditiveBlending, depthWrite: false,
-    }));
-  }
-
-  /* 墙后的一层房间光：不是背景图，是一块加色光斑，
-     让墙的轮廓从纯黑里浮出来，也给玻璃边缘提供一点环境亮度。 */
-  function makeRoomGlow(inner, mid) {
-    const N = 256;
-    const c = document.createElement('canvas');
-    c.width = c.height = N;
-    const ctx = c.getContext('2d');
-    const g = ctx.createRadialGradient(N / 2, N / 2, 0, N / 2, N / 2, N / 2);
-    g.addColorStop(0, inner);
-    g.addColorStop(0.45, mid);
-    g.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, N, N);
-    const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    return tex;
-  }
-  const roomWarmTex = makeRoomGlow('rgba(120,96,62,.85)', 'rgba(70,56,36,.30)');
-  const roomWarm = new THREE.Mesh(
-    new THREE.PlaneGeometry(26, 17),
-    new THREE.MeshBasicMaterial({ map: roomWarmTex, transparent: true, opacity: 0.55,
-      blending: THREE.AdditiveBlending, depthWrite: false })
-  );
-  roomWarm.position.set(-1.2, 0.8, -4.4);
-  scene.add(roomWarm);
-
-  const roomCoolTex = makeRoomGlow('rgba(60,92,132,.7)', 'rgba(34,52,78,.24)');
-  const roomCool = new THREE.Mesh(
-    new THREE.PlaneGeometry(18, 12),
-    new THREE.MeshBasicMaterial({ map: roomCoolTex, transparent: true, opacity: 0.45,
-      blending: THREE.AdditiveBlending, depthWrite: false })
-  );
-  roomCool.position.set(5.6, -1.2, -3.6);
-  scene.add(roomCool);
-
-  /* 选中项的底光 */
-  function makeContactShadow() {
-    const w = 64, h = 64;
-    const c = document.createElement('canvas');
-    c.width = w; c.height = h;
-    const ctx = c.getContext('2d');
-    const g = ctx.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2);
-    g.addColorStop(0, 'rgba(0,0,0,.85)');
-    g.addColorStop(0.55, 'rgba(0,0,0,.45)');
-    g.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, w, h);
-    const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    return tex;
-  }
   const shadowTex = makeContactShadow();
   const shadowMat = new THREE.MeshBasicMaterial({
-    map: shadowTex, transparent: true, opacity: 0.75, depthWrite: false,
+    map: shadowTex, transparent: true, opacity: 0.82, depthWrite: false,
   });
-  const shadowGeom = new THREE.PlaneGeometry(CASE_W * 1.5, CASE_H * 1.35);
 
-  const glowTex = makeGlowTexture();
-  const glowMat = new THREE.SpriteMaterial({
-    map: glowTex, transparent: true, opacity: 0.0,
-    blending: THREE.AdditiveBlending, depthWrite: false,
-  });
-  const glow = new THREE.Sprite(glowMat);
-  glow.scale.set(2.6, 2.6, 1);
-  scene.add(glow);
+  /* ── 共享几何 ── */
+  const sleeveGeom = new THREE.BoxGeometry(CASE_W, CASE_H, CASE_D);
+  const coverGeom = new THREE.PlaneGeometry(COVER, COVER);
+  const spineGeom = new THREE.BoxGeometry(0.066, CASE_H - 0.006, CASE_D + 0.004);
+  const edgeGeom = new THREE.EdgesGeometry(sleeveGeom);
+  const frameGeom = new THREE.EdgesGeometry(
+    new THREE.BoxGeometry(CASE_W + 0.03, CASE_H + 0.03, CASE_D + 0.02));
+  const shadowGeom = new THREE.PlaneGeometry(CASE_W * 1.55, CASE_H * 1.4);
 
-  /* ── 墙（整组，方便整体倾斜/位移） ── */
   const wall = new THREE.Group();
   scene.add(wall);
-
-  const coverGeom = new THREE.PlaneGeometry(COVER, COVER);
-  const glassGeom = new THREE.BoxGeometry(CASE_W, CASE_H, 0.032);
-  const trayGeom = new THREE.BoxGeometry(CASE_W - 0.012, CASE_H - 0.012, 0.072);
-  const spineGeom = new THREE.BoxGeometry(0.092, CASE_H - 0.01, CASE_D);
-  const edgeGeom = new THREE.EdgesGeometry(new THREE.BoxGeometry(CASE_W, CASE_H, CASE_D));
-  const sheenGeom = new THREE.PlaneGeometry(COVER, COVER);
-
   const cells = [];
-
-  const artLoader = new THREE.TextureLoader();
 
   function buildCell() {
     const group = new THREE.Group();
 
-    const contact = new THREE.Mesh(shadowGeom, shadowMat);
-    contact.position.z = -0.085;
-    contact.renderOrder = -1;
-    group.add(contact);
+    const shadow = new THREE.Mesh(shadowGeom, shadowMat);
+    shadow.position.z = -0.10;
+    shadow.renderOrder = 1;
+    group.add(shadow);
 
-    const tray = new THREE.Mesh(trayGeom, trayMat);
-    tray.position.z = -0.034;
-    tray.castShadow = false;
-    tray.receiveShadow = true;
-    group.add(tray);
+    /* 盒子正面在 z = 0 */
+    const sleeve = new THREE.Mesh(sleeveGeom, sleeveMat);
+    sleeve.position.z = -CASE_D / 2;
+    group.add(sleeve);
 
-    const coverMat = new THREE.MeshStandardMaterial({
-      color: '#ffffff', roughness: 0.62, metalness: 0.04,
+    /* 封面：MeshBasicMaterial + toneMapped:false —— 原图什么颜色就显示什么颜色，
+       不受灯影响（也就不会因为灯光/雾的微调而闪）。polygonOffset 保证它永远
+       压在自己的盒子面上，16 位深度缓冲的设备也不会 z-fighting。 */
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = ART_SIZE;
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+
+    const coverMat = new THREE.MeshBasicMaterial({
+      map: tex, toneMapped: false,
+      polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
     });
     const cover = new THREE.Mesh(coverGeom, coverMat);
-    cover.position.z = 0.0035;
-    cover.receiveShadow = true;
+    cover.position.z = 0.008;
     group.add(cover);
 
-    const glass = new THREE.Mesh(glassGeom, glassMat);
-    glass.position.z = 0.014;
-    group.add(glass);
-
-    const edges = new THREE.LineSegments(edgeGeom, edgeMat);
-    group.add(edges);
-
     const spineMat = new THREE.MeshStandardMaterial({
-      color: '#2a2620', roughness: 0.72, metalness: 0.06,
+      color: '#2a2620', roughness: 0.78, metalness: 0.05, envMapIntensity: 0.4,
     });
     const spine = new THREE.Mesh(spineGeom, spineMat);
-    spine.position.set(-(CASE_W / 2) + 0.039, 0, 0.002);
+    spine.position.set(-(CASE_W / 2) + 0.03, 0, -CASE_D / 2 + 0.002);
     group.add(spine);
 
-    const rim = new THREE.Mesh(rimGeom, rimMat);
-    rim.position.set(0, CASE_H / 2 - 0.008, 0.004);
-    group.add(rim);
+    const edges = new THREE.LineSegments(edgeGeom, edgeMat);
+    edges.position.z = -CASE_D / 2;
+    edges.renderOrder = 2;
+    group.add(edges);
 
-    const sheen = new THREE.Mesh(sheenGeom, sheenMats[cells.length % sheenMats.length]);
-    sheen.position.z = 0.031;
-    sheen.renderOrder = 2;
-    group.add(sheen);
-
-    const cv = document.createElement('canvas');
-    cv.width = cv.height = quality === 'high' ? 384 : 320;
+    const frame = new THREE.LineSegments(frameGeom, frameMat);
+    frame.position.z = -CASE_D / 2 + 0.004;
+    frame.renderOrder = 3;
+    frame.visible = false;
+    group.add(frame);
 
     const cell = {
-      group: group, cover: cover, coverMat: coverMat, spineMat: spineMat,
-      canvas: cv, texture: null, songIndex: -1, slot: 0, col: 0, row: 0,
-      anim: null, pendingIndex: -1, pendingSerial: 0, lift: 0, targetLift: 0,
+      group: group, sleeve: sleeve, coverMat: coverMat, spineMat: spineMat,
+      frame: frame, shadow: shadow, canvas: cv, tex: tex,
+      mode: 'gen', artTex: null, artKey: '',
+      songIndex: -1, slot: 0, col: 0, row: 0,
+      fade: 0, want: 0, fadeDelay: 0, waitStart: 0,
+      lift: 0, targetLift: 0, dim: 1, reveal: 1,
+      spineBase: new THREE.Color('#2a2620'),
     };
+    sleeve.userData.cell = cell;     // 射线检测直接打在盒子上，命中即得格子
     cells.push(cell);
     wall.add(group);
     return cell;
   }
 
-  function disposeCellTexture(cell) {
-    if (cell.texture) { cell.texture.dispose(); cell.texture = null; }
-  }
+  /* ── 真实封面：LRU 缓存 + 提前预取 ──
+     关键点是「换格子时贴图已经在内存里」。旧版是换上去之后才去加载，
+     加载回来再换贴图 —— 滚动时每换一格就闪一次（实测一次滚动里闪 5 次）。 */
+  const artLoader = new THREE.TextureLoader();
+  const stats = { paints: 0, artLoads: 0, disposes: 0 };
 
-  function paintCell(cell, index) {
-    const song = list[index];
-    if (!song) return;
-    /* 关键：每次重画都作废所有在途的封面请求。
-       只按下标复核是不够的 —— 列表换序后「同一个下标」会是另一首歌，
-       旧请求回来时下标正好对得上，就会把别人的封面贴到这张上。 */
-    cell.artToken = (cell.artToken || 0) + 1;
-    cell.artKey = artKeyOf(song);
-    drawCover(cell.canvas, song, {
-      size: cell.canvas.width, serial: song.i + 1,
-    });
-    const tex = new THREE.CanvasTexture(cell.canvas);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
-    tex.needsUpdate = true;
-    disposeCellTexture(cell);
-    cell.texture = tex;
-    cell.coverMat.map = tex;
-    cell.coverMat.needsUpdate = true;
-    cell.songIndex = index;
-    cell.spineMat.color.set(paletteFor(song).accent).multiplyScalar(0.55);
-    // 有确认过的原曲封面就换上；换不成功（404/离线）就保留刚画的默认封面
-    if (song.art) loadArtwork(cell, cell.artToken, cell.artKey, song.art);
+  function downscale(img, size) {
+    try {
+      const c = document.createElement('canvas');
+      c.width = c.height = size;
+      const ctx = c.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, 0, 0, size, size);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+      return tex;
+    } catch (e) {
+      return null;
+    }
   }
+  const artCache = new Map();       // artKey -> { tex | null, used }
+  const artPending = new Set();
+  const artQueue = [];
+  let artInflight = 0;
 
   function artKeyOf(song) {
     return (song.name || '') + '\u0000' + (song.artist || '');
   }
 
-  /* 真实封面是异步的：加载回来的那一刻，格子可能已经换成别的歌了，
-     所以令牌（每次重画必换）与「歌名+原唱」双重核对，否则会出现「A 的歌配 B 的图」。 */
-  function loadArtwork(cell, token, key, url) {
-    artLoader.load(url, function (tex) {
-      if (disposed || cell.artToken !== token || cell.artKey !== key) {
-        tex.dispose();
-        return;
+  function cacheGet(key) {
+    const e = artCache.get(key);
+    if (!e) return undefined;
+    e.used = tick;
+    return e;
+  }
+
+  function trimArtCache() {
+    if (artCache.size <= ART_CACHE_MAX) return;
+    const inUse = new Set();
+    for (let i = 0; i < cellCount; i++) {
+      const t = cells[i].artTex;
+      if (t) inUse.add(t);
+    }
+    const entries = Array.from(artCache.entries())
+      .sort(function (a, b) { return a[1].used - b[1].used; });
+    let drop = artCache.size - Math.floor(ART_CACHE_MAX * 0.7);
+    for (let i = 0; i < entries.length && drop > 0; i++) {
+      const e = entries[i][1];
+      if (e.tex && inUse.has(e.tex)) continue;   // 正在台上显示的不能丢
+      if (e.tex) e.tex.dispose();
+      artCache.delete(entries[i][0]);
+      drop--;
+    }
+  }
+
+  function requestArt(url, key) {
+    if (!url || artCache.has(key) || artPending.has(key)) return;
+    artPending.add(key);
+    artQueue.push({ url: url, key: key });
+    pumpArt();
+  }
+
+  function pumpArt() {
+    while (artInflight < 4 && artQueue.length) {
+      const job = artQueue.shift();
+      artInflight++;
+      artLoader.load(job.url, function (src) {
+        artInflight--;
+        artPending.delete(job.key);
+        if (disposed) { src.dispose(); return; }
+        /* 原图 640² 直接上传是 4 倍显存 + 4 倍上传耗时；格子在屏幕上只有两三百像素，
+           按显示尺寸降采样后再建贴图。 */
+        const tex = downscale(src.image, ART_SIZE);
+        src.dispose();
+        if (!tex) { pumpArt(); return; }
+        artCache.set(job.key, { tex: tex, used: tick });
+        stats.artLoads++;
+        trimArtCache();
+        wake();
+        pumpArt();
+      }, undefined, function () {
+        artInflight--;
+        artPending.delete(job.key);
+        /* 记住失败：不再反复重试，静默保留程序化封面 */
+        if (!disposed) artCache.set(job.key, { tex: null, used: tick });
+        pumpArt();
+      });
+    }
+  }
+
+  /* 把视野附近（上下各多两行）的真实封面提前排进队列 */
+  function prefetchAround(base) {
+    const span = cols * (rows + 3);
+    const from = Math.max(0, base - cols * 2);
+    const to = Math.min(list.length, base + span);
+    for (let i = from; i < to; i++) {
+      const s = list[i];
+      if (s && s.art) requestArt(s.art, artKeyOf(s));
+    }
+  }
+
+  function paintCell(cell, index) {
+    const song = list[index];
+    if (!song) return;
+    stats.paints++;
+    cell.songIndex = index;
+    cell.artKey = artKeyOf(song);
+    cell.spineBase.set(paletteFor(song).accent).multiplyScalar(0.42);
+
+    const entry = song.art ? cacheGet(cell.artKey) : null;
+    if (entry && entry.tex) {
+      if (cell.mode !== 'art' || cell.artTex !== entry.tex) {
+        cell.coverMat.map = entry.tex;
+        cell.mode = 'art';
+        cell.artTex = entry.tex;
+        cell.reveal = 0;            // 轻微提亮过渡，避免硬切
       }
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
-      tex.needsUpdate = true;
-      if (cell.texture && cell.texture !== tex) cell.texture.dispose();
-      cell.texture = tex;
-      cell.coverMat.map = tex;
-      cell.coverMat.needsUpdate = true;
-    }, undefined, function () {
-      /* 加载失败：静默保留默认封面，不弹错、不留空白 */
-    });
+      return;
+    }
+    if (song.art) requestArt(song.art, cell.artKey);
+    drawCover(cell.canvas, song, { size: ART_SIZE, serial: song.i + 1 });
+    cell.tex.needsUpdate = true;    // 复用同一张 GL 纹理，只做一次 texSubImage
+    cell.coverMat.map = cell.tex;
+    cell.mode = 'gen';
+    cell.artTex = null;
   }
 
-  /* ── 网格重建（列数随视口变） ──
-     取景不再「把整面墙塞进画面」：宽屏下那样会让每张封面小到看不清。
-     改成先定「屏幕上要看几行」，据此算距离，再按距离反推该有多少列 + 一圈余量。
-     于是墙总是略微出血到画面外，像真的走到一排唱片架前面。 */
+  /* ── 取景 ── */
   function visibleRowsFor(aspect) {
-    if (aspect > 1.7) return 3.5;
-    if (aspect > 1.2) return 3.7;
-    if (aspect > 0.8) return 4.0;
-    return 4.6;
+    if (aspect > 1.7) return 3.2;
+    if (aspect > 1.2) return 3.4;
+    if (aspect > 0.8) return 3.8;
+    return 4.2;
   }
 
-  function configureGrid() {
-    const aspect = camera.aspect || 1;
-    const vh = visibleRowsFor(aspect);
-    const visibleCols = vh * (ROW_GAP / COL_GAP) * aspect;
-    const nextCols = Math.min(10, Math.max(2, Math.ceil(visibleCols - 0.35)));
-    // 行数缓冲按「取景距离真正能看到几行」来算：竖屏的距离是被列宽顶上去的，
-    // 实际可见行数会多于目标行数，仍按目标行数留缓冲就会在滚动时露出空行。
-    const filledRows = (2 * distanceFor(nextCols, aspect)
-      * Math.tan(THREE.MathUtils.degToRad(FOV) / 2)) / ROW_GAP;
-    const nextRows = Math.ceil(Math.max(vh, filledRows)) + 3;
-
-    if (nextCols === cols && nextRows === rows && cells.length) return false;
-    cols = nextCols; rows = nextRows;
-
-    while (cells.length < cols * rows) buildCell();
-    cellCount = cols * rows;
-    cells.forEach(function (c, i) {
-      c.slot = i;
-      c.col = i % cols;
-      c.row = Math.floor(i / cols);
-      c.group.position.x = (c.col - (cols - 1) / 2) * COL_GAP;
-      c.group.position.z = -c.col * COL_DEPTH;
-      c.group.visible = i < cellCount;
-      c.songIndex = -1;
-    });
-    key.shadow.camera.left = -(cols * COL_GAP) / 2 - 2;
-    key.shadow.camera.right = (cols * COL_GAP) / 2 + 2;
-    key.shadow.camera.top = (rows * ROW_GAP) / 2 + 2;
-    key.shadow.camera.bottom = -(rows * ROW_GAP) / 2 - 2;
-    key.shadow.camera.updateProjectionMatrix();
-    return true;
-  }
-
-  /* 取景距离：纵向让「该看到的行数」铺满画面；横向保证整墙卡进画面。
-     只按行数定距离的话，竖屏手机会因为画面窄而把左右两列各切掉 2 成多，
-     看起来像被裁坏了 —— 所以再算一个「墙宽正好占满 102% 画面」的距离，取大的那个。
-     谁更紧就用谁：宽屏是行数说了算，竖屏是列宽说了算。 */
   function distanceFor(colsCount, aspect) {
     const tanH = Math.tan(THREE.MathUtils.degToRad(FOV) / 2);
     const a = aspect || 1;
@@ -510,21 +416,61 @@ export function mountMuseum(host, options) {
   function maxScroll() {
     return Math.max(0, list.length - cols * Math.ceil(visibleRows()));
   }
-  function rowOrigin(index) {
-    const idx = clamp(index, 0, Math.max(0, list.length - 1));
-    const col = idx % cols;
-    const row = Math.floor(idx / cols);
-    const baseRow = Math.floor(scrollTarget / cols);
-    const frac = (scrollTarget - baseRow * cols) / cols;
-    return {
-      x: xFor(idx),
-      y: ((visibleRows() - 1) / 2 - (row - baseRow) + frac) * ROW_GAP + yShiftForShortList() - WALL_DROP,
-      z: -col * COL_DEPTH,
-    };
+
+  function configureGrid() {
+    const aspect = camera.aspect || 1;
+    const vh = visibleRowsFor(aspect);
+    const visibleCols = vh * (ROW_GAP / COL_GAP) * aspect;
+    const nextCols = Math.min(9, Math.max(2, Math.ceil(visibleCols - 0.35)));
+    const filledRows = (2 * distanceFor(nextCols, aspect)
+      * Math.tan(THREE.MathUtils.degToRad(FOV) / 2)) / ROW_GAP;
+    const nextRows = Math.ceil(Math.max(vh, filledRows)) + 2;
+
+    if (nextCols === cols && nextRows === rows && cells.length) return false;
+    cols = nextCols; rows = nextRows;
+
+    while (cells.length < cols * rows) buildCell();
+    cellCount = cols * rows;
+    cells.forEach(function (c, i) {
+      c.slot = i;
+      c.col = i % cols;
+      c.row = Math.floor(i / cols);
+      c.songIndex = -1;
+      c.fade = 0; c.want = 0; c.fadeDelay = 0;
+      c.group.visible = false;
+    });
+    return true;
   }
 
-  /* 最后一行没摆满时（搜索只剩几首、筛选后收尾）把它居中，
-     否则那几张会孤零零贴在左上角，看着像渲染失败。 */
+  /* 墙侧转后左右留白天然不等。这里在布局变化时**一次性**数值求解视线偏移，
+     不用「每帧量一帧再修正」—— 反馈式在低帧率下会左右摆，停不下来。 */
+  function solveAimX() {
+    if (cols < 2) return 0;
+    const tanH = Math.tan(THREE.MathUtils.degToRad(FOV) / 2);
+    const dist = baseDistance();
+    const aspect = camera.aspect || 1;
+    wall.rotation.set(WALL_PITCH, WALL_YAW, 0);
+    wall.updateMatrixWorld(true);
+    /* 要对称的是**外边缘**而不是列中心：墙侧转后近侧那一列被放大，
+       按中心对齐的话近侧会出血、远侧反而留白。 */
+    const half = (cols - 1) / 2 * COL_GAP + CASE_W / 2;
+    const pL = new THREE.Vector3(-half, 0, 0).applyMatrix4(wall.matrixWorld);
+    const pR = new THREE.Vector3(half, 0, 0).applyMatrix4(wall.matrixWorld);
+    let ax = 0;
+    for (let k = 0; k < 12; k++) {
+      camera.position.set(ax, CAM_RISE, dist);
+      camera.lookAt(ax, 0, 0);
+      camera.updateMatrixWorld();
+      const a = pL.clone().project(camera).x;
+      const b = pR.clone().project(camera).x;
+      const off = (a + b) / 2;
+      if (Math.abs(off) < 0.0005) break;
+      ax += off * dist * tanH * aspect;
+    }
+    return ax;
+  }
+
+  /* 末行没摆满时把那一行居中；结果不满一屏时整块上下居中 */
   function xFor(index) {
     const col = ((index % cols) + cols) % cols;
     const row = Math.floor(index / cols);
@@ -533,267 +479,346 @@ export function mountMuseum(host, options) {
     return (col - (cols - 1) / 2) * COL_GAP + shift;
   }
 
-  /* 结果不满一屏时整块上下居中（同样是搜索/筛选后的收尾状态） */
   function yShiftForShortList() {
     const totalRows = Math.ceil(list.length / cols);
     const vr = visibleRows();
     return totalRows > 0 && totalRows < vr ? (totalRows - vr) / 2 * ROW_GAP : 0;
   }
 
-  /* ── 每帧：把格子摆到位置、换歌、做选中/悬停的抬升 ── */
-  const pending = [];
-
-  function applyPending(maxCount) {
-    let n = 0;
-    while (pending.length && n < maxCount) {
-      const job = pending.shift();
-      if (job.cell && job.cell.pendingIndex === job.index) paintCell(job.cell, job.index);
-      n++;
-    }
+  function rowOrigin(index) {
+    const idx = clamp(index, 0, Math.max(0, list.length - 1));
+    const row = Math.floor(idx / cols);
+    const baseRow = Math.floor(scrollTarget / cols);
+    const frac = (scrollTarget - baseRow * cols) / cols;
+    return {
+      x: xFor(idx),
+      y: ((visibleRows() - 1) / 2 - (row - baseRow) + frac) * ROW_GAP
+        + yShiftForShortList() - WALL_DROP,
+      z: -(idx % cols) * COL_DEPTH,
+    };
   }
 
-  function layoutCells() {
-    const base = Math.floor(scroll / cols) * cols;
-    const frac = (scroll - base) / cols;
+  /* ── 每帧：摆位置、换歌、淡入淡出、抬升 ── */
+  function layoutCells(dt) {
+    let moved = false;
+    const topRow = Math.floor(scroll / cols);
+    const frac = scroll / cols - topRow;
+    const vr = visibleRows();
+    const yShift = yShiftForShortList();
+    let budget = REPAINT_BUDGET;
+    const now = performance.now() / 1000;
+
     for (let i = 0; i < cellCount; i++) {
       const cell = cells[i];
-      const idx = base + cell.slot;
-      const visible = idx >= 0 && idx < list.length;
-      cell.group.visible = visible;
-      if (!visible) continue;
+      const waited = cell.waitStart ? now - cell.waitStart : 0;
+      /* 环形复用：第 r 行的格子永远负责「绝对行号 ≡ r (mod rows)」的行。
+         旧写法是 idx = base + slot —— 每滚一行整池 36 个格子全部换歌重画；
+         环形之后每滚一行只重画新进入视野的那一行（cols 张），而且那一刻
+         那张已经滚出画面上沿，重画发生在画外，不会看见「换图」。 */
+      const rel = (((cell.row - topRow) % rows) + rows) % rows;
+      const idx = (topRow + rel) * cols + cell.col;
+      const inRange = idx >= 0 && idx < list.length;
 
-      const targetSong = idx;
-      if (cell.songIndex !== targetSong && cell.pendingIndex !== targetSong) {
-        cell.pendingIndex = targetSong;
-        if (cell.songIndex < 0) {
-          paintCell(cell, targetSong);          // 首次上架直接画，不做过渡
-          cell.pendingIndex = -1;
+      if (inRange && cell.songIndex !== idx && cell.fadeDelay <= 0) {
+        const song = list[idx];
+        const entry = song.art ? cacheGet(artKeyOf(song)) : null;
+        if (entry && entry.tex) {
+          paintCell(cell, idx);                       // 已在缓存里：同步贴图，零闪烁
+        } else if (!song.art || entry || waited > 2.5) {
+          /* 没有真实封面 / 已确认加载失败 / 等太久了 → 用程序化封面兜底 */
+          if (budget > 0 || cell.songIndex < 0) { budget--; paintCell(cell, idx); }
+          cell.waitStart = 0;
         } else {
-          pending.push({ cell: cell, index: targetSong });
+          /* 有真实封面但还没到：这一格先空着（淡出状态），等图到了再淡入。
+             绝不能先摆程序化封面再换成真封面 —— 那就是「闪一下」。 */
+          if (!cell.waitStart) cell.waitStart = now;
+          requestArt(song.art, artKeyOf(song));
         }
+      } else if (!inRange && cell.songIndex >= 0 && cell.fade <= 0.012) {
+        cell.songIndex = -1;
+        cell.waitStart = 0;
       }
 
-      const y = ((visibleRows() - 1) / 2 - cell.row + frac) * ROW_GAP - WALL_DROP;
-      const breathe = reduceMotion ? 0 : Math.sin(clock.elapsedTime * 0.55 + cell.col * 0.7) * 0.006;
-      cell.group.position.y = y + breathe + yShiftForShortList();
-      cell.group.position.x = xFor(idx);
-      cell.group.position.z = -cell.col * COL_DEPTH;
+      /* 铁律：格子里显示的必须就是它该在的那首歌。
+         来不及重画（预算用完）时让它淡出，而不是顶着别人的封面继续站在这儿 ——
+         位置对了内容不对，滚动时看起来就是「闪了一下」。 */
+      const ready = inRange && cell.songIndex === idx;
+      if (cell.fadeDelay > 0) { cell.fadeDelay -= dt; cell.want = 0; }
+      else cell.want = ready ? 1 : 0;
 
-      const isSel = targetSong === selected && !detailOpen;
-      cell.targetLift = isSel ? LIFT : (targetSong === hovered ? 0.08 : 0);
-      cell.lift = reduceMotion ? cell.targetLift : damp(cell.lift, cell.targetLift, 9, lastDt);
-      cell.group.position.z = -cell.col * COL_DEPTH + cell.lift;
-
-      /* 详情态：只压暗「非当前这张」，环境后退、主角不跟着一起暗。
-         改的是材质 color（乘在贴图上），比整体 filter 更准，也不用重建贴图。 */
-      const wantDim = detailOpen && targetSong !== selected ? 0.42 : 1;
-      cell.dim = reduceMotion ? wantDim : damp(cell.dim === undefined ? 1 : cell.dim, wantDim, 7, lastDt);
-      if (cell.coverMat) cell.coverMat.color.setScalar(cell.dim);
-      if (cell.spineMat) cell.spineMat.color.setScalar(cell.dim);
-
-      const s = 1 + cell.lift * 0.045;
-      cell.group.scale.setScalar(s);
-      /* 固定种子的微错位：看起来像被人随手摆过，又不会每帧乱动 */
-      const jitterZ = (cell.slot % 5) * 0.004 - 0.008;
-      cell.group.position.z += jitterZ;
-      cell.group.rotation.y = (detailOpen && isSel ? -0.10 : 0) + (cell.slot % 3) * 0.004;
-
-      if (cell.anim) {
-        cell.anim.t += lastDt;
-        const p = clamp((cell.anim.t - cell.anim.delay) / cell.anim.dur, 0, 1);
-        const k = 1 - 0.16 * Math.sin(Math.PI * p);
-        cell.group.scale.multiplyScalar(k);
-        if (p > 0.5 && cell.pendingIndex >= 0) {
-          paintCell(cell, cell.pendingIndex);
-          cell.pendingIndex = -1;
-        }
-        if (p >= 1) cell.anim = null;
+      const fadeBefore = cell.fade;
+      if (reduceMotion) cell.fade = cell.want;
+      else if (cell.fade !== cell.want) {
+        cell.fade = damp(cell.fade, cell.want, cell.want ? 11 : 15, dt);
+        if (Math.abs(cell.fade - cell.want) < 0.012) cell.fade = cell.want;
       }
+      if (cell.fade !== fadeBefore) moved = true;
+      /* 错峰上架的等待期也要算「还在动」，否则循环会提前停掉、动画卡在半路 */
+      if (cell.fadeDelay > 0) moved = true;
+      const shown = cell.fade > 0.012;
+      if (cell.group.visible !== shown) { cell.group.visible = shown; moved = true; }
+      if (!shown) continue;
+
+      const isSel = idx === selected;
+      const isHov = idx === hovered && !isSel && !detailOpen;
+      cell.targetLift = isSel ? (detailOpen ? LIFT * 1.15 : LIFT) : (isHov ? HOVER_LIFT : 0);
+      if (reduceMotion) cell.lift = cell.targetLift;
+      else if (cell.lift !== cell.targetLift) {
+        cell.lift = damp(cell.lift, cell.targetLift, 10, dt);
+        if (Math.abs(cell.lift - cell.targetLift) < 0.0015) cell.lift = cell.targetLift;
+        moved = true;
+      }
+
+      const y = ((vr - 1) / 2 - rel + frac) * ROW_GAP + yShift - WALL_DROP;
+      const jitter = (cell.slot % 5) * 0.003 - 0.006;
+      cell.group.position.set(xFor(idx), y, -cell.col * COL_DEPTH + cell.lift + jitter);
+      cell.group.scale.setScalar(1 + cell.lift * 0.05);
+      cell.group.rotation.y = isSel ? -WALL_YAW * 0.86 : 0;
+      cell.shadow.scale.setScalar(1 + cell.lift * 0.3);
+
+      const wantDim = detailOpen && !isSel ? 0.36 : 1;
+      if (reduceMotion) cell.dim = wantDim;
+      else if (cell.dim !== wantDim) {
+        cell.dim = damp(cell.dim, wantDim, 8, dt);
+        if (Math.abs(cell.dim - wantDim) < 0.004) cell.dim = wantDim;
+        moved = true;
+      }
+
+      if (cell.reveal < 1) {
+        cell.reveal = Math.min(1, cell.reveal + dt / 0.2);
+        moved = true;
+      }
+
+      let k = cell.dim * cell.fade * (0.86 + 0.14 * cell.reveal);
+      if (isHov) k *= 1.07;
+      cell.coverMat.color.setScalar(Math.min(1.3, k));
+      cell.spineMat.color.copy(cell.spineBase).multiplyScalar(Math.min(1.2, k));
+      cell.frame.visible = isSel && cell.fade > 0.4;
     }
+    return moved;
   }
 
   /* ── 相机 ── */
-  const aim = new THREE.Vector3(0, 0, 0);
-  let camDist = 10;
-  let autoDx = 0;              // 侧转造成的左右留白补偿（每帧按实际投影更新）
+  function placeCamera(dt) {
+    let moving = false;
+    if (reduceMotion) {
+      yaw = yawTarget; pitch = pitchTarget; camDist = aimDist;
+    } else {
+      if (yaw !== yawTarget) {
+        yaw = damp(yaw, yawTarget, 7, dt);
+        if (Math.abs(yaw - yawTarget) < 0.0002) yaw = yawTarget; else moving = true;
+      }
+      if (pitch !== pitchTarget) {
+        pitch = damp(pitch, pitchTarget, 7, dt);
+        if (Math.abs(pitch - pitchTarget) < 0.0002) pitch = pitchTarget; else moving = true;
+      }
+      if (camDist !== aimDist) {
+        camDist = damp(camDist, aimDist, 5, dt);
+        if (Math.abs(camDist - aimDist) < 0.002) camDist = aimDist; else moving = true;
+      }
+    }
 
-  /* 侧转补偿：墙面绕原点转 θ，近侧被放大、远侧被缩小，左右留白因此不等。
-     偏移量随「半墙宽的平方 / 视距」增长（窄屏列少、离得远，几乎不用补；
-     宽屏六列时最明显），系数按三档视口的实测留白差标定。
-     写成开式而不是「量一帧再修正」：反馈式在低帧率下会左右摆，这个不会。 */
-  function turnBias() {
-    if (cols < 2) return 0;
-    const x0 = (cols - 1) / 2 * COL_GAP;
-    return 2.6 * x0 * x0 * Math.sin(WALL_YAW) / Math.max(1, baseDistance());
+    const cp = Math.cos(pitch);
+    camera.position.set(
+      aimTarget.x + Math.sin(yaw) * camDist * cp,
+      aimTarget.y + Math.sin(pitch) * camDist + CAM_RISE,
+      aimTarget.z + Math.cos(yaw) * camDist * cp
+    );
+    if (reduceMotion) { aimX = aimTarget.x; aimY = aimTarget.y; aimZ = aimTarget.z; }
+    else {
+      if (aimX !== aimTarget.x) {
+        aimX = damp(aimX, aimTarget.x, 6, dt);
+        if (Math.abs(aimX - aimTarget.x) < 0.001) aimX = aimTarget.x; else moving = true;
+      }
+      if (aimY !== aimTarget.y) {
+        aimY = damp(aimY, aimTarget.y, 6, dt);
+        if (Math.abs(aimY - aimTarget.y) < 0.001) aimY = aimTarget.y; else moving = true;
+      }
+      if (aimZ !== aimTarget.z) {
+        aimZ = damp(aimZ, aimTarget.z, 6, dt);
+        if (Math.abs(aimZ - aimTarget.z) < 0.001) aimZ = aimTarget.z; else moving = true;
+      }
+    }
+    camera.lookAt(aimX, aimY, aimZ);
+
+    wall.rotation.set(WALL_PITCH, WALL_YAW, 0);
+    /* 雾跟着机位走：近处通透，深处化开 */
+    scene.fog.near = camDist * 0.92;
+    scene.fog.far = camDist * 2.6;
+    return moving;
   }
 
-  function updateCamera(dt) {
-    const base = baseDistance();
-    const idleYaw = reduceMotion ? 0 : Math.sin(clock.elapsedTime * 0.11) * 0.006;
-    const idlePitch = reduceMotion ? 0 : Math.cos(clock.elapsedTime * 0.09) * 0.004;
+  let aimDist = 10;
 
-    let targetAim;
-    let targetDist;
+  function updateAim() {
+    const base = baseDistance();
     if (detailOpen) {
       const cell = cells.find(function (c) { return c.songIndex === selected && c.group.visible; });
       const p = cell ? cell.group.position : rowOrigin(selected);
-      /* 两种详情排布：
-         横屏 —— 右侧面板盖住 1/4 画面，视线往右挪，唱片落到左半边；
-         竖屏 —— 详情是贴底抽屉，占掉下面 68%，唱片得抬到上方那条可见带里，
-                 并且拉远一点（不拉远会被抽屉整个吃掉，只剩一片黑）。 */
+      /* 横屏：右侧面板盖住约四分之一，视线往右挪，唱片落到左半边。
+         竖屏：详情是贴底抽屉，唱片得抬进上方那条可见带。 */
       const portrait = (camera.aspect || 1) <= 1.2;
-      const shift = portrait ? 0 : 0.62;
-      /* 竖屏可见带只有画面上面三成，按那条带的高度反推：视线压到唱片下方 1.75，
-         唱片就落在带内居中；距离只轻微拉近，太大就塞不进这条窄带。 */
-      const lift = portrait ? 1.75 : 0;
-      targetAim = new THREE.Vector3(p.x + shift, p.y - lift, p.z + 0.22);
-      targetDist = base * (portrait ? 0.92 : 0.36);
+      aimTarget.set(p.x + (portrait ? 0 : 0.62), p.y - (portrait ? 1.75 : 0), p.z + 0.2);
+      aimDist = base * (portrait ? 0.92 : 0.38);
     } else {
-      autoDx = reduceMotion ? turnBias() : damp(autoDx, turnBias(), 6, dt);
-      targetAim = new THREE.Vector3(autoDx, 0, 0);
-      targetDist = base;
+      aimTarget.set(browseAimX, 0, 0);
+      aimDist = base;
     }
-    yaw = reduceMotion ? yawTarget : damp(yaw, yawTarget, 6, dt);
-    pitch = reduceMotion ? pitchTarget : damp(pitch, pitchTarget, 6, dt);
-    camDist = reduceMotion ? targetDist : damp(camDist, targetDist, 5, dt);
-
-    const y = yaw + idleYaw;
-    const p2 = pitch + idlePitch;
-
-    camera.position.set(
-      targetAim.x + Math.sin(y) * camDist * Math.cos(p2),
-      targetAim.y + Math.sin(p2) * camDist + 0.55,
-      targetAim.z + Math.cos(y) * camDist * Math.cos(p2)
-    );
-    aim.x = reduceMotion ? targetAim.x : damp(aim.x, targetAim.x, 6, dt);
-    aim.y = reduceMotion ? targetAim.y : damp(aim.y, targetAim.y, 6, dt);
-    aim.z = reduceMotion ? targetAim.z : damp(aim.z, targetAim.z, 6, dt);
-    camera.lookAt(aim);
-
-    wall.rotation.y = WALL_YAW;
-    wall.rotation.x = 0.014;
-
-    // 雾跟着机位走：保证「近处通透、深处必然化开」
-    scene.fog.near = camDist * 0.95;
-    scene.fog.far = camDist * 2.35;
-
-    // 底光跟选中项
-    const sel = rowOrigin(selected);
-    const selCell = cells.find(function (c) { return c.songIndex === selected; });
-    const gz = selCell ? selCell.group.position.z : sel.z;
-    glow.position.set(sel.x, sel.y, gz - 0.12);
-    glowMat.opacity = reduceMotion ? 0.55 : damp(glowMat.opacity, detailOpen ? 0.75 : 0.45, 5, dt);
   }
 
-  let lastDt = 1 / 60;
-  const clock = new THREE.Clock();
+  let browseAimX = 0;
 
-  function applyQuality(q) {
-    if (q === quality || disposed) return;
-    quality = q;
-    renderer.shadowMap.enabled = quality === 'high';
-    glassMat = glassMaterial();
-    cells.forEach(function (c) {
-      c.group.children.forEach(function (child) {
-        if (child.material && child.material.transmission !== undefined) child.material = glassMat;
-      });
-    });
-    resize();
+  /* ── 按需渲染 ──
+     没有变化就不画；连续几帧都干净就把循环整个停掉，等下一次输入再唤醒。
+     旧版每帧都在重绘（还有呼吸位移和镜头漂移），停下之后画面也静不下来。 */
+  let dirty = true, loopOn = false, idleFrames = 0, renderCount = 0;
+
+  function wake() {
+    dirty = true;
+    if (!loopOn && !disposed) {
+      loopOn = true;
+      idleFrames = 0;
+      clock.getDelta();
+      renderer.setAnimationLoop(renderLoop);
+    }
   }
-
-  /* 帧率看门狗：真机显卡吃力时（平均低于约 22fps）自动把 high 降到 mid ——
-     关阴影、玻璃换成高光假玻璃。只降一次，不来回抖；?quality= 强制指定时不介入。 */
-  let probeFrames = 0, probeTime = 0;
 
   function renderLoop() {
     if (disposed) return;
     const dt = Math.min(0.05, clock.getDelta());
-    lastDt = dt;
+    tick++;
 
-    if (!qualityLocked && quality === 'high' && !document.hidden && probeFrames < 240) {
-      probeFrames++;
-      probeTime += dt;
-      if (probeFrames === 240 && probeTime / probeFrames > 1 / 22) {
-        applyQuality('mid');
-      }
+    let moving = false;
+    if (swapAt && performance.now() >= swapAt) { applySwap(); moving = true; }
+    if (swapAt) moving = true;
+    if (reduceMotion) { scroll = scrollTarget; }
+    else if (scroll !== scrollTarget) {
+      scroll = damp(scroll, scrollTarget, 9, dt);
+      if (Math.abs(scroll - scrollTarget) < 0.002) scroll = scrollTarget; else moving = true;
     }
 
-    if (!reduceMotion) {
-      scroll += (scrollTarget - scroll) * (1 - Math.exp(-8 * dt));
-      if (Math.abs(scrollTarget - scroll) < 0.0005) scroll = scrollTarget;
-    } else {
-      scroll = scrollTarget;
-    }
+    updateAim();
+    if (placeCamera(dt)) moving = true;
+    if (layoutCells(dt)) moving = true;
 
-    layoutCells();
-    applyPending(2);
-    updateCamera(dt);
-    renderer.render(scene, camera);
+    if (dirty || moving) {
+      renderer.render(scene, camera);
+      renderCount++;
+      dirty = false;
+    }
+    if (moving || dirty) idleFrames = 0;
+    else if (++idleFrames > 3) {
+      /* 停下来才补预取：滚动途中每帧都排一批加载，既抢带宽也抢主线程 */
+      const top = Math.floor(scroll / cols);
+      if (top !== lastTopRow) { lastTopRow = top; prefetchAround(top * cols); }
+      loopOn = false;
+      renderer.setAnimationLoop(null);
+    }
   }
 
   /* ── 输入 ── */
   const ray = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
-  let dragging = false, dragMoved = false, lastX = 0, lastY = 0, downTime = 0;
-  let lastClickIndex = -1, lastClickAt = 0;
+  const DRAG_THRESHOLD = 6;         // 像素：超过才算拖动
+  let pressing = false, dragMoved = false;
+  let downX = 0, downY = 0, lastX = 0, lastY = 0;
+  let hoverRaf = 0, hoverX = 0, hoverY = 0;
 
-  function pick(ev) {
+  /* 射线检测：只把**叶子 Mesh**（每格的盒子）交给 Raycaster，并且不关递归。
+     旧版传的是 Group 且 recursive=false → Group.raycast 是空实现 → 命中恒为 0，
+     悬停/单击/双击全部失效（这是「点不动」的唯一根因）。 */
+  function pick(clientX, clientY) {
     const rect = canvas.getBoundingClientRect();
-    pointer.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
-    pointer.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
+    if (!rect.width || !rect.height) return -1;
+    pointer.set(
+      ((clientX - rect.left) / rect.width) * 2 - 1,
+      -((clientY - rect.top) / rect.height) * 2 + 1
+    );
+    /* 滚动中矩阵可能落后一帧：拾取前先刷新，否则点的是「上一帧的位置」 */
+    camera.updateMatrixWorld();
+    wall.updateMatrixWorld(true);
     ray.setFromCamera(pointer, camera);
-    const hit = ray.intersectObjects(wall.children, false);
-    for (let i = 0; i < hit.length; i++) {
-      let node = hit[i].object;
-      while (node && node.parent !== wall) node = node.parent;
-      if (!node) continue;
-      const cell = cells.find(function (c) { return c.group === node; });
-      if (cell && cell.songIndex >= 0) return cell.songIndex;
+    const targets = [];
+    for (let i = 0; i < cellCount; i++) {
+      const c = cells[i];
+      if (c.group.visible && c.songIndex >= 0) targets.push(c.sleeve);
     }
-    return -1;
+    if (!targets.length) return -1;
+    const hits = ray.intersectObjects(targets, false);
+    if (!hits.length) return -1;
+    const cell = hits[0].object.userData.cell;
+    return cell && cell.songIndex >= 0 ? cell.songIndex : -1;
   }
 
   function onPointerDown(ev) {
-    if (detailOpen) return;
-    dragging = true; dragMoved = false;
-    lastX = ev.clientX; lastY = ev.clientY; downTime = performance.now();
-    canvas.setPointerCapture && canvas.setPointerCapture(ev.pointerId);
+    if (ev.button !== undefined && ev.button !== 0) return;
+    pressing = true; dragMoved = false;
+    downX = lastX = ev.clientX; downY = lastY = ev.clientY;
+    try { canvas.setPointerCapture(ev.pointerId); } catch (e) { /* 忽略 */ }
   }
 
   function onPointerMove(ev) {
-    if (dragging) {
-      const dx = ev.clientX - lastX;
-      const dy = ev.clientY - lastY;
+    if (pressing) {
+      const dx = ev.clientX - lastX, dy = ev.clientY - lastY;
       lastX = ev.clientX; lastY = ev.clientY;
-      if (Math.abs(dx) + Math.abs(dy) > 3) dragMoved = true;
-      yawTarget = clamp(yawTarget - dx * 0.0022, -0.22, 0.22);
-      /* 手指/鼠标往上拖 → 架子跟着往上走 → 露出下面一排（更靠后的歌）。
-         取 -dy 才是「内容跟着手走」；写成 +dy 会反过来，像拖反了方向的滚动条。 */
+      if (!dragMoved) {
+        /* 阈值之前什么都不动：旧版一有 1px 抖动就改滚动和视角，
+           于是「想点的那张」自己滑走了。 */
+        if (Math.abs(ev.clientX - downX) + Math.abs(ev.clientY - downY) <= DRAG_THRESHOLD) return;
+        dragMoved = true;
+        canvas.style.cursor = 'grabbing';
+      }
+      if (detailOpen) return;      // 详情打开时架子不动，免得唱片从面板后面滑走
+      yawTarget = clamp(yawTarget - dx * 0.0020, -0.24, 0.24);
+      /* 往上拖 → 架子跟着手往上走（内容跟手），与滚轮同向 */
       scrollTarget = clamp(scrollTarget - dy * 0.016, 0, maxScroll());
-      if (dragMoved) canvas.style.cursor = 'grabbing';
+      wake();
       return;
     }
     if (detailOpen) return;
-    const idx = pick(ev);
-    if (idx !== hovered) {
-      hovered = idx;
-      canvas.style.cursor = idx >= 0 ? 'pointer' : 'grab';
-      if (opts.onHover) opts.onHover(idx >= 0 ? list[idx] : null);
-    }
+    hoverX = ev.clientX; hoverY = ev.clientY;
+    if (hoverRaf) return;
+    hoverRaf = requestAnimationFrame(function () {   // 悬停拾取每帧最多一次
+      hoverRaf = 0;
+      if (pressing || disposed) return;
+      const idx = pick(hoverX, hoverY);
+      if (idx !== hovered) {
+        hovered = idx;
+        canvas.style.cursor = idx >= 0 ? 'pointer' : 'grab';
+        if (opts.onHover) opts.onHover(idx >= 0 ? list[idx] : null);
+        wake();
+      }
+    });
   }
 
   function onPointerUp(ev) {
-    if (!dragging) return;
-    dragging = false;
+    if (!pressing) return;
+    pressing = false;
+    try { canvas.releasePointerCapture(ev.pointerId); } catch (e) { /* 忽略 */ }
     canvas.style.cursor = hovered >= 0 ? 'pointer' : 'grab';
-    if (dragMoved || performance.now() - downTime > 600) return;
-    const idx = pick(ev);
+    if (ev.type === 'pointercancel' || dragMoved) return;   // 拖动/被系统取消都不算点击
+    const idx = pick(ev.clientX, ev.clientY);
     if (idx < 0) return;
-    const now = performance.now();
-    const isDouble = idx === lastClickIndex && now - lastClickAt < 380;
-    lastClickIndex = idx; lastClickAt = now;
+    /* 点击语义不依赖时间：
+         · 点没选中的那张 → 立即选中（不为了等双击而延迟响应）
+         · 点已经选中的那张 → 打开详情（双击必然落在这条上，手慢也照样能开）
+       旧版用「450ms 内点两次」判定双击，手慢一点就打不开。 */
+    if (detailOpen) {
+      if (idx !== selected && opts.onOpen) opts.onOpen(list[idx], idx);
+      return;
+    }
+    if (idx === selected) { if (opts.onOpen) opts.onOpen(list[idx], idx); return; }
     select(idx, true);
-    if (isDouble && opts.onOpen) opts.onOpen(list[idx], idx);
+  }
+
+  function onPointerLeave() {
+    if (pressing) return;
+    if (hovered !== -1) {
+      hovered = -1;
+      canvas.style.cursor = 'grab';
+      if (opts.onHover) opts.onHover(null);
+      wake();
+    }
   }
 
   function onWheel(ev) {
@@ -801,9 +826,18 @@ export function mountMuseum(host, options) {
     ev.preventDefault();
     const unit = ev.deltaMode === 1 ? 18 : ev.deltaMode === 2 ? 400 : 1;
     scrollTarget = clamp(scrollTarget + ev.deltaY * unit * 0.010, 0, maxScroll());
+    wake();
+  }
+
+  function isTyping(ev) {
+    const el = ev.target;
+    if (!el || !el.tagName) return false;
+    const tag = el.tagName;
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
   }
 
   function onKey(ev) {
+    if (isTyping(ev) || ev.metaKey || ev.ctrlKey || ev.altKey) return;
     if (detailOpen) return;
     const step = ev.shiftKey ? cols * 2 : cols;
     if (ev.key === 'ArrowDown') { ev.preventDefault(); select(selected + cols, true); }
@@ -823,98 +857,123 @@ export function mountMuseum(host, options) {
   canvas.addEventListener('pointermove', onPointerMove);
   canvas.addEventListener('pointerup', onPointerUp);
   canvas.addEventListener('pointercancel', onPointerUp);
-  canvas.addEventListener('pointerleave', function () { hovered = -1; canvas.style.cursor = 'grab'; });
+  canvas.addEventListener('pointerleave', onPointerLeave);
   canvas.addEventListener('wheel', onWheel, { passive: false });
   window.addEventListener('keydown', onKey);
   canvas.style.cursor = 'grab';
 
   /* ── 选择 ── */
+  function ensureVisible(idx) {
+    const row = Math.floor(idx / cols);
+    const topRow = Math.floor(scrollTarget / cols);
+    const span = Math.max(1, Math.floor(visibleRows()) - 1);
+    if (row < topRow) scrollTarget = row * cols;
+    else if (row > topRow + span) scrollTarget = (row - span) * cols;
+    scrollTarget = clamp(scrollTarget, 0, maxScroll());
+  }
+
   function select(index, notify) {
     if (!list.length) return;
-    const next = clamp(index, 0, list.length - 1);
-    selected = next;
-    // 保证选中项在视野内
-    const row = Math.floor(next / cols);
-    const baseRow = Math.floor(Math.floor(scrollTarget / cols));
-    if (row < baseRow) scrollTarget = clamp(row * cols, 0, maxScroll());
-    else if (row > baseRow + rows - 2) scrollTarget = clamp((row - rows + 2) * cols, 0, maxScroll());
-    scrollTarget = clamp(scrollTarget, 0, maxScroll());
-    if (notify && opts.onSelect) opts.onSelect(list[next], next);
+    selected = clamp(index, 0, list.length - 1);
+    ensureVisible(selected);
+    if (notify && opts.onSelect) opts.onSelect(list[selected], selected);
+    wake();
   }
 
   /* ── 换分类/搜索 ── */
-  let rebuildTimer = 0;
   function setList(nextList, options) {
     const animate = !(options && options.instant) && !reduceMotion && list.length > 0;
-    list = nextList.slice();
-    selected = 0;
-    hovered = -1;
-    detailOpen = false;
+    list = (nextList || []).slice();
+    selected = 0; hovered = -1; detailOpen = false;
     scrollTarget = 0;
     if (!animate) {
-      scroll = 0;
-      cells.forEach(function (c) { c.songIndex = -1; c.pendingIndex = -1; c.anim = null; });
-      layoutCells();
-      scroll = 0;
-      applyPending(cells.length);
+      scroll = 0; swapAt = 0;
+      cells.forEach(function (c) {
+        c.songIndex = -1; c.fadeDelay = 0; c.fade = 0; c.want = 0; c.waitStart = 0;
+      });
+      prefetchAround(0);
+      dirty = true;
+      wake();
       return;
     }
-    clearTimeout(rebuildTimer);
-    // 逐格错峰「重新上架」：视觉上是把旧唱片收回去、新唱片推出来
+    /* 逐格错峰「收架 → 上架」：先整体淡出，到点再换歌、依次淡入。
+       不做缩放弹跳，也不在动画中途换贴图（那正是闪烁的来源之一）。 */
+    cells.forEach(function (c) { c.want = 0; c.fadeDelay = 0; });
+    swapAt = performance.now() + 200;
+    wake();
+  }
+
+  function applySwap() {
+    swapAt = 0;
+    scroll = 0; scrollTarget = 0;
     cells.forEach(function (c) {
-      c.anim = { t: 0, delay: (c.col * 0.035) + (c.row * 0.012), dur: 0.42 };
-      c.pendingIndex = -1;
+      c.songIndex = -1;
+      c.fadeDelay = 0.02 + c.col * 0.018 + c.row * 0.010;
     });
-    rebuildTimer = setTimeout(function () {
-      const base = Math.floor(scroll / cols) * cols;
-      cells.forEach(function (c) {
-        if (c.group.visible) c.pendingIndex = base + c.slot;
-      });
-    }, 210);
+    prefetchAround(0);
+    dirty = true;
   }
 
   function focusSong(index) {
-    const target = clamp(index, 0, list.length - 1);
-    scrollTarget = clamp(Math.floor(target / cols) * cols - cols * 2, 0, maxScroll());
-    selected = target;
-    if (opts.onSelect) opts.onSelect(list[target], target);
+    if (!list.length) return;
+    selected = clamp(index, 0, list.length - 1);
+    scrollTarget = clamp(Math.floor(selected / cols) * cols - cols * 2, 0, maxScroll());
+    if (opts.onSelect) opts.onSelect(list[selected], selected);
+    wake();
   }
 
-  /* ── 尺寸 ── */
+  /* ── 尺寸 ──
+     只在列数真的变了才重置滚动位置；移动端地址栏伸缩那种几像素的变化
+     不该让整面墙跳回顶部、封面全部重画。 */
+  let lastW = 0, lastH = 0, resizeRaf = 0;
+
   function resize() {
+    resizeRaf = 0;
     const w = Math.max(1, host.clientWidth);
     const h = Math.max(1, host.clientHeight);
-    const dpr = Math.min(window.devicePixelRatio || 1, quality === 'high' ? 1.75 : 1.4);
-    renderer.setPixelRatio(dpr);
+    if (Math.abs(w - lastW) < 2 && Math.abs(h - lastH) < 2 && cells.length) return;
+    lastW = w; lastH = h;
+
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
-    const changed = configureGrid();   // 必须在 aspect 更新之后，列数才对
+
+    const changed = configureGrid();
+    browseAimX = solveAimX();
     if (changed) {
       scroll = 0; scrollTarget = 0;
-      cells.forEach(function (c) { c.songIndex = -1; c.pendingIndex = -1; });
-      layoutCells();
-      applyPending(cells.length);
+      cells.forEach(function (c) { c.songIndex = -1; c.fade = 0; c.fadeDelay = 0; });
     }
     scrollTarget = clamp(scrollTarget, 0, maxScroll());
+    aimDist = baseDistance();
+    prefetchAround(Math.floor(scroll / cols) * cols);
+    lastTopRow = Math.floor(scroll / cols);
+    dirty = true;
+    wake();
   }
 
-  const ro = new ResizeObserver(function () { resize(); });
+  const ro = new ResizeObserver(function () {
+    if (resizeRaf) return;
+    resizeRaf = requestAnimationFrame(resize);
+  });
   ro.observe(host);
 
   /* ── 初始化 ── */
+  const clock = new THREE.Clock();
   configureGrid();
   resize();
-  scroll = 0; scrollTarget = 0;
-  layoutCells();
-  applyPending(cells.length);
-  updateCamera(0.016);
-  renderer.setAnimationLoop(renderLoop);
+  aimDist = camDist = baseDistance();
+  browseAimX = solveAimX();
+  aimTarget.set(browseAimX, 0, 0);
+  aimX = browseAimX;
+  prefetchAround(0);
+  wake();
 
-  // 页面不可见时停渲染（长时间挂后台不该烧 GPU）
   function onVisibility() {
-    if (document.hidden) renderer.setAnimationLoop(null);
-    else if (!disposed) { clock.getDelta(); renderer.setAnimationLoop(renderLoop); }
+    if (document.hidden) {
+      if (loopOn) { loopOn = false; renderer.setAnimationLoop(null); }
+    } else if (!disposed) { dirty = true; wake(); }
   }
   document.addEventListener('visibilitychange', onVisibility);
 
@@ -922,62 +981,81 @@ export function mountMuseum(host, options) {
     setList: setList,
     focusSong: focusSong,
     select: select,
-    scrollBy: function (dy) { scrollTarget = clamp(scrollTarget + dy, 0, maxScroll()); },
+    scrollBy: function (dy) {
+      scrollTarget = clamp(scrollTarget + dy, 0, maxScroll());
+      wake();
+    },
     setDetailOpen: function (open) {
       detailOpen = !!open;
-      if (!open) {
-        // 退出详情时把选中项带回视野中央
-        scrollTarget = clamp(Math.floor(selected / cols) * cols - cols, 0, maxScroll());
-      }
+      if (!open) ensureVisible(selected);
+      wake();
     },
     getSelected: function () { return selected; },
     getList: function () { return list; },
+    /* 验收用：把屏幕坐标换算成命中的歌曲下标（-1 = 没点中任何唱片） */
+    pickAt: function (clientX, clientY) { return pick(clientX, clientY); },
     debug: function () {
-      function selCellInfo() {
-        const c = cells.filter(function (x) {
-          return x.songIndex === selected && x.group.visible;
-        })[0];
-        return { index: c ? c.songIndex : -1,
-                 name: c && list[c.songIndex] ? list[c.songIndex].name : null };
-      }
+      const selCell = cells.filter(function (c) {
+        return c.songIndex === selected && c.group.visible;
+      })[0];
       const p0 = cells[0] ? cells[0].group.position.clone().project(camera) : null;
       const p1 = cells[cols - 1] ? cells[cols - 1].group.position.clone().project(camera) : null;
-      const py0 = cells[0] ? cells[0].group.position.clone().project(camera) : null;
       return {
-        dist: camDist, pos: camera.position.toArray().map(function (v) { return +v.toFixed(2); }),
-        aim: aim.toArray().map(function (v) { return +v.toFixed(2); }),
-        fov: camera.fov, aspect: +camera.aspect.toFixed(2),
+        dist: +camDist.toFixed(3),
+        aim: [+aimX.toFixed(3), +aimY.toFixed(3), +aimZ.toFixed(3)],
+        fov: camera.fov, aspect: +camera.aspect.toFixed(3),
         cols: cols, rows: rows, cells: cellCount,
         host: [host.clientWidth, host.clientHeight],
-        base: +baseDistance().toFixed(2),
+        base: +baseDistance().toFixed(3),
         ndc0: p0 ? [+p0.x.toFixed(3), +p0.y.toFixed(3)] : null,
         ndcLast: p1 ? [+p1.x.toFixed(3), +p1.y.toFixed(3)] : null,
         sel: selected,
-        scroll: +scroll.toFixed(2),
-        scrollTarget: +scrollTarget.toFixed(2),
-        maxScroll: maxScroll(),
-        selIdx: selCellInfo().index,
-        selSong: selCellInfo().name,
+        hovered: hovered,
+        selCell: selCell ? selCell.songIndex : -1,
+        selSong: selCell && list[selCell.songIndex] ? list[selCell.songIndex].name : null,
         listAtSel: (list[selected] || {}).name || null,
+        scroll: +scroll.toFixed(3),
+        scrollTarget: +scrollTarget.toFixed(3),
+        maxScroll: maxScroll(),
+        renders: renderCount,
+        loopOn: loopOn,
+        paints: stats.paints,
+        artLoads: stats.artLoads,
+        artCached: artCache.size,
+        artInflight: artInflight,
         first: cells.slice(0, 8).map(function (c) {
-          const img = c.coverMat && c.coverMat.map && c.coverMat.map.image;
           return {
             slot: c.slot, idx: c.songIndex,
             name: (list[c.songIndex] || {}).name || null,
             art: !!((list[c.songIndex] || {}).art),
-            real: !!(img && img.tagName === 'IMG'),
+            mode: c.mode,
+            fade: +c.fade.toFixed(2),
+            lift: +c.lift.toFixed(3),
           };
         }),
-        ys: cells.map(function (c) { return +c.group.position.y.toFixed(2); }),
-        ndcY: cells.map(function (c) { return +(c.group.position.clone().project(camera).y).toFixed(2); }),
-        camMatrix: camera.projectionMatrix.elements.map(function (v) { return +v.toFixed(3); }),
+        /* 每格的屏幕坐标（供验收脚本做真实鼠标点击） */
+        screen: cells.slice(0, cellCount).map(function (c) {
+          if (!c.group.visible || c.songIndex < 0) return null;
+          const v = c.group.position.clone().project(camera);
+          const r = canvas.getBoundingClientRect();
+          return {
+            idx: c.songIndex,
+            x: Math.round(r.left + (v.x * 0.5 + 0.5) * r.width),
+            y: Math.round(r.top + (-v.y * 0.5 + 0.5) * r.height),
+            lift: +c.lift.toFixed(3),
+            fade: +c.fade.toFixed(2),
+            mode: c.mode,
+            name: (list[c.songIndex] || {}).name || null,
+          };
+        }),
       };
     },
-    setQuality: function (q) { applyQuality(q); },
     destroy: function () {
       disposed = true;
-      clearTimeout(rebuildTimer);
       renderer.setAnimationLoop(null);
+      loopOn = false;
+      if (resizeRaf) cancelAnimationFrame(resizeRaf);
+      if (hoverRaf) cancelAnimationFrame(hoverRaf);
       ro.disconnect();
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('keydown', onKey);
@@ -985,17 +1063,21 @@ export function mountMuseum(host, options) {
       canvas.removeEventListener('pointermove', onPointerMove);
       canvas.removeEventListener('pointerup', onPointerUp);
       canvas.removeEventListener('pointercancel', onPointerUp);
+      canvas.removeEventListener('pointerleave', onPointerLeave);
       canvas.removeEventListener('wheel', onWheel);
-      cells.forEach(function (c) { disposeCellTexture(c); });
-      coverGeom.dispose(); glassGeom.dispose(); trayGeom.dispose();
-      spineGeom.dispose(); edgeGeom.dispose(); sheenGeom.dispose();
-      trayMat.dispose(); glassMat.dispose(); edgeMat.dispose(); rimMat.dispose(); rimGeom.dispose();
-      shadowMat.dispose(); shadowTex.dispose(); shadowGeom.dispose();
-      sheenMats.forEach(function (m) { m.dispose(); }); sheenTex.dispose();
-      roomWarm.geometry.dispose(); roomWarm.material.dispose(); roomWarmTex.dispose();
-      roomCool.geometry.dispose(); roomCool.material.dispose(); roomCoolTex.dispose(); glowMat.dispose(); glowTex.dispose();
-      if (envRT) envRT.dispose();
+
+      cells.forEach(function (c) { c.tex.dispose(); c.coverMat.dispose(); c.spineMat.dispose(); });
+      artCache.forEach(function (e) { if (e.tex) e.tex.dispose(); });
+      artCache.clear();
+      artQueue.length = 0;
+
+      sleeveGeom.dispose(); coverGeom.dispose(); spineGeom.dispose();
+      edgeGeom.dispose(); frameGeom.dispose(); shadowGeom.dispose();
+      sleeveMat.dispose(); edgeMat.dispose(); frameMat.dispose();
+      shadowMat.dispose(); shadowTex.dispose();
+      backdrop.dispose();
       scene.environment = null;
+      if (envRT) envRT.dispose();
       renderer.dispose();
       if (canvas.parentNode) canvas.parentNode.removeChild(canvas);
       cells.length = 0;

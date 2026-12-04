@@ -5,6 +5,12 @@
   var esc = C.esc;
 
   var CHANGELOG = [
+    ['v3.10.0', '音乐档案馆重写：修好「点不动」与「滚动闪烁」两个致命问题 —— ' +
+     '射线检测改为打在盒子本体上（原来把格子组传给检测器、命中恒为零，悬停/单击/双击全部失效）；' +
+     '封面贴图改为缓存 + 预取，不再「先摆默认封面再换成真封面」；' +
+     '格子改环形复用，每滚一行只重画新进入的那一行；画面改为按需渲染，停下即静止。' +
+     '视觉换成「档案室」：暖中性暗调、单一黄铜强调色、去掉玻璃罩与光晕，封面原色输出。' +
+     '导航「音乐馆」移到「点歌」之后并加 DEMO 标识，页面内同步标注。'],
     ['v3.9.0', '新增「3D 音乐档案馆」：three.js 三维唱片架（玻璃 CD 盒有真实厚度、印刷侧脊与接触阴影），' +
      '滚轮/拖动/方向键浏览，单击推出、双击或回车打开详情，Esc 收回；七个分类与全库搜索走真实数据，' +
      '演唱记录直接调用现有录播播放器；同时建立独立封面体系 —— MusicBrainz / Cover Art Archive ' +
@@ -62,7 +68,7 @@
   function render(params, container) {
     container.innerHTML =
       '<div class="sec-head"><div class="sec-kicker">ABOUT</div>' +
-      '<h2 class="sec-title">关于本站 <span class="sec-sub">SUI SONG ARCHIVE v3.9.0</span></h2></div>' +
+      '<h2 class="sec-title">关于本站 <span class="sec-sub">SUI SONG ARCHIVE v3.10.0</span></h2></div>' +
 
       /* ── 角色档案：本站唯一的「岁己本人出场」板块，设定均取自官方资料 ── */
       '<section class="sui-profile">' +

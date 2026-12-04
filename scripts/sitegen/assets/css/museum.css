@@ -1,9 +1,13 @@
 /* ══════════════════════════════════════════════════════════════
-   岁己SUI · 3D 音乐档案馆
+   岁己SUI · 3D 音乐档案馆（v4）
    ──────────────────────────────────────────────────────────────
-   独立版面：不进 .page 的排版流，整屏接管顶栏以下的视口。
-   配色与主站同一套 token（藏青 / 光环金 / 冰蓝 / 绯红），
-   但整体压暗成一间展陈室 —— 让玻璃盒和封面自己发光。
+   独立版面：整屏接管顶栏以下的视口，视觉上不追随主站配色。
+
+   取向「档案室」：
+     · 底色是暖中性的黑，不是藏青；全页只有一个强调色（黄铜）。
+     · 不做玻璃拟态、不做模糊、不做大面积渐变和光晕 —— 那些都会和封面抢注意力。
+     · 封面是唯一被照亮的东西，所以暗角只压上下两条边，中间不压。
+     · 面板用实色哑光，边界靠 1px 细线，不靠阴影堆叠。
 
    层级：顶栏 910 > 弹层 900 > 音乐馆 5 > 内容
    ══════════════════════════════════════════════════════════════ */
@@ -16,47 +20,61 @@ html.is-museum body { overflow: hidden; }
 html.is-museum #siteFoot,
 html.is-museum #backTop { display: none !important; }
 
-/* 桌宠是站内装饰，但这里是整屏展陈：它固定右下角会压住详情面板的记录列表。
-   只在本页收起，其它页面照常（开关状态不变）。 */
+/* 桌宠固定右下角，会压住详情面板的记录列表；只在本页收起 */
 html.is-museum #suiPet { display: none !important; }
 
 /* 装饰水印在整屏版面上没有意义，隐掉（其它页不受影响） */
 #view > .sui-watermark[data-page="museum"] { display: none; }
 
-/* 导航里的音乐馆入口：一颗小金点，提示这是「空间」而不是普通列表页 */
-.site-nav a[data-nav="museum"]::before {
-  content: '';
+/* ─────────────── DEMO 标识 ───────────────
+   导航与页面内用同一套语言：1px 细框 + 等宽小字 + 黄铜色。
+   放在 <a> 内部，所以它就是导航项的一部分：点击区域不变，
+   行高由 vertical-align 吸收，不撑高导航。 */
+.nav-demo,
+.mu-demo {
   display: inline-block;
-  width: 5px; height: 5px;
-  margin-right: .34rem;
-  border-radius: 50%;
-  background: var(--gold);
-  vertical-align: .18em;
-  transition: transform var(--dur), box-shadow var(--dur);
+  padding: 0 .32em;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  font-family: var(--mono);
+  font-size: .56rem;
+  font-style: normal;
+  font-weight: 500;
+  line-height: 1.55;
+  letter-spacing: .1em;
+  text-indent: 0;
+  vertical-align: .14em;
+  color: var(--gold);
 }
-.site-nav a[data-nav="museum"]:hover::before,
-.site-nav a[data-nav="museum"].active::before {
-  transform: scale(1.35);
-  box-shadow: 0 0 0 3px rgba(201, 167, 108, .18);
-}
+.site-nav a[data-nav="museum"] .nav-demo { margin-left: .4rem; }
+.site-nav a[data-nav="museum"]:hover .nav-demo,
+.site-nav a[data-nav="museum"].active .nav-demo { color: var(--accent-deep); }
 
 /* ─────────────── 舞台 ─────────────── */
 .museum {
+  --mu-bg: #0b0a09;
+  --mu-ink: #f1ebdf;
+  --mu-dim: rgba(241, 235, 223, .58);
+  --mu-faint: rgba(241, 235, 223, .32);
+  --mu-line: rgba(241, 235, 223, .12);
+  --mu-brass: #d9b36c;
+  --mu-panel: #141210;
+
   position: fixed;
   inset: var(--head-h) 0 0 0;
   z-index: 5;
   overflow: hidden;
-  background: #0a0d12;
-  color: #efe9dc;
+  background: var(--mu-bg);
+  color: var(--mu-ink);
   font-family: var(--sans);
   isolation: isolate;
 }
 
 .museum-stage {
   position: absolute;
-  inset: 4.4rem 0 5.4rem 0;
+  inset: 4.6rem 0 5.6rem 0;
   opacity: 0;
-  transition: opacity .6s var(--ease);
+  transition: opacity .5s var(--ease);
 }
 .museum.is-ready .museum-stage { opacity: 1; }
 .museum.is-fallback .museum-stage { display: none; }
@@ -67,26 +85,27 @@ html.is-museum #suiPet { display: none !important; }
   height: 100% !important;
   touch-action: none;
   cursor: grab;
+  outline: none;
 }
 
-/* 暗角 + 细颗粒：三维没有后处理，这两层是「胶片感」的主要来源。
-   底部渐隐刻意加厚：画面下沿总会露出半排唱片（提示下面还有），
-   不压暗的话那半排像是被硬切掉，底部状态文字也会压在封面上。 */
+/* 只压上下两条边（给标题栏和分类栏垫底），中间不压 —— 封面不能被暗角吃掉。
+   底部渐隐略厚：画面下沿总会露出半排唱片，不压暗会像被硬切。 */
 .museum-vignette {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background:
-    radial-gradient(120% 90% at 50% 42%, transparent 38%, rgba(4, 6, 9, .55) 78%, rgba(4, 6, 9, .9) 100%),
-    linear-gradient(to bottom, rgba(6, 8, 12, .78), transparent 16%,
-      transparent 58%, rgba(6, 8, 12, .42) 76%, rgba(6, 8, 12, .86) 92%, rgba(6, 8, 12, .95) 100%);
+  background: linear-gradient(to bottom,
+    rgba(11, 10, 9, .92) 0, rgba(11, 10, 9, 0) 15%,
+    rgba(11, 10, 9, 0) 80%, rgba(11, 10, 9, .72) 92%, rgba(11, 10, 9, .94) 100%);
   z-index: 2;
 }
+
+/* 极淡的纸纹颗粒：给纯色底一点材质感，opacity 压得很低，不影响封面辨认 */
 .museum-grain {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  opacity: .16;
+  opacity: .07;
   z-index: 3;
   background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
   mix-blend-mode: overlay;
@@ -101,38 +120,40 @@ html.is-museum #suiPet { display: none !important; }
   align-items: flex-start;
   justify-content: space-between;
   gap: 1rem;
-  padding: 1.1rem clamp(1rem, 3vw, 2.6rem) 0;
+  padding: 1.15rem clamp(1rem, 3vw, 2.6rem) 0;
   pointer-events: none;
-  background: linear-gradient(to bottom, rgba(8, 10, 14, .86), rgba(8, 10, 14, 0));
 }
 .museum-bar > * { pointer-events: auto; }
 
 .museum-kicker {
-  margin: 0 0 .3rem;
+  margin: 0 0 .35rem;
+  display: flex;
+  align-items: center;
+  gap: .6rem;
   font-family: var(--mono);
   font-size: .625rem;
   letter-spacing: .26em;
   text-transform: uppercase;
-  color: rgba(201, 167, 108, .85);
+  color: rgba(217, 179, 108, .82);
 }
 .museum-title {
   margin: 0;
   font-family: var(--serif);
-  font-size: clamp(1.05rem, 1.9vw, 1.45rem);
+  font-size: clamp(1.15rem, 2.1vw, 1.6rem);
   font-weight: 600;
   letter-spacing: .01em;
-  color: #f4eee2;
+  color: #f6f1e6;
 }
 .museum-title em {
   font-style: normal;
-  color: rgba(239, 233, 220, .55);
-  margin-left: .28em;
+  color: var(--mu-dim);
+  margin-left: .3em;
 }
 
 .museum-tools {
   display: flex;
   align-items: center;
-  gap: .7rem;
+  gap: .6rem;
 }
 
 .museum-search {
@@ -141,29 +162,28 @@ html.is-museum #suiPet { display: none !important; }
   gap: .45rem;
   height: 2.25rem;
   padding: 0 .8rem;
-  border: 1px solid rgba(239, 233, 220, .16);
-  border-radius: 999px;
-  background: rgba(20, 25, 33, .62);
-  transition: border-color var(--dur), background var(--dur), box-shadow var(--dur);
+  border: 1px solid var(--mu-line);
+  border-radius: 2px;
+  background: rgba(20, 18, 16, .72);
+  transition: border-color var(--dur), background var(--dur);
 }
 .museum-search:focus-within {
-  border-color: rgba(201, 167, 108, .6);
-  background: rgba(26, 32, 42, .85);
-  box-shadow: 0 0 0 3px rgba(201, 167, 108, .1);
+  border-color: rgba(217, 179, 108, .7);
+  background: rgba(26, 23, 20, .92);
 }
 .museum-search svg {
   width: 15px; height: 15px;
-  fill: none; stroke: rgba(239, 233, 220, .55);
+  fill: none; stroke: var(--mu-faint);
   stroke-width: 1.8; stroke-linecap: round;
 }
 .museum-search input {
   width: clamp(8rem, 16vw, 13rem);
   border: 0; outline: 0; background: transparent;
-  color: #efe9dc;
+  color: var(--mu-ink);
   font-family: var(--sans);
   font-size: var(--fs-md);
 }
-.museum-search input::placeholder { color: rgba(239, 233, 220, .38); }
+.museum-search input::placeholder { color: var(--mu-faint); }
 .museum-search input::-webkit-search-cancel-button { filter: invert(.8); }
 
 .museum-back {
@@ -171,21 +191,20 @@ html.is-museum #suiPet { display: none !important; }
   align-items: center;
   gap: .35rem;
   height: 2.25rem;
-  padding: 0 .9rem;
-  border: 1px solid rgba(239, 233, 220, .16);
-  border-radius: 999px;
-  color: rgba(239, 233, 220, .78);
+  padding: 0 .85rem;
+  border: 1px solid var(--mu-line);
+  border-radius: 2px;
+  color: var(--mu-dim);
   font-size: var(--fs-sm);
-  transition: color var(--dur), border-color var(--dur), background var(--dur), transform var(--dur);
+  white-space: nowrap;
+  transition: color var(--dur), border-color var(--dur), transform var(--dur);
 }
-.museum-back:hover {
-  color: #fff;
-  border-color: rgba(201, 167, 108, .5);
-  background: rgba(201, 167, 108, .08);
-}
+.museum-back:hover { color: #fff; border-color: rgba(217, 179, 108, .55); }
 .museum-back:active { transform: translateY(1px); }
 
-/* ─────────────── 分类 ─────────────── */
+/* ─────────────── 分类 ───────────────
+   激活态用「黄铜字 + 一条细底线」，不用实底胶囊：
+   实底色块面积大，会把视线从封面上拉走。 */
 .museum-cats {
   position: absolute;
   left: 0; right: 0; bottom: 0;
@@ -193,9 +212,8 @@ html.is-museum #suiPet { display: none !important; }
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: .3rem;
-  padding: .9rem clamp(1rem, 3vw, 2.6rem) 1.4rem;
-  background: linear-gradient(to top, rgba(8, 10, 14, .86), rgba(8, 10, 14, 0));
+  gap: .2rem;
+  padding: .8rem clamp(1rem, 3vw, 2.6rem) 1.3rem;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -203,57 +221,67 @@ html.is-museum #suiPet { display: none !important; }
 
 .mu-cat {
   flex: 0 0 auto;
+  position: relative;
   display: inline-flex;
   align-items: baseline;
   gap: .34rem;
-  padding: .4rem .8rem;
-  border: 1px solid transparent;
-  border-radius: 999px;
+  padding: .42rem .8rem;
+  border: 0;
   background: transparent;
-  color: rgba(239, 233, 220, .6);
+  color: var(--mu-faint);
   font-family: var(--sans);
   font-size: var(--fs-sm);
   cursor: pointer;
-  transition: color var(--dur), background var(--dur), border-color var(--dur), transform var(--dur);
+  transition: color var(--dur);
 }
 .mu-cat em {
   font-family: var(--mono);
   font-style: normal;
   font-size: .625rem;
-  color: rgba(239, 233, 220, .32);
+  color: rgba(241, 235, 223, .22);
   transition: color var(--dur);
 }
-.mu-cat:hover { color: #efe9dc; background: rgba(239, 233, 220, .06); }
-.mu-cat.active {
-  color: #12151b;
-  background: rgba(201, 167, 108, .92);
-  border-color: rgba(201, 167, 108, .92);
+.mu-cat::after {
+  content: '';
+  position: absolute;
+  left: .8rem; right: .8rem; bottom: .12rem;
+  height: 1px;
+  background: var(--mu-brass);
+  transform: scaleX(0);
+  transition: transform .22s var(--ease);
 }
-.mu-cat.active em { color: rgba(18, 21, 27, .6); }
-.mu-cat:active { transform: scale(.97); }
+.mu-cat:hover { color: var(--mu-ink); }
+.mu-cat.active { color: var(--mu-brass); }
+.mu-cat.active em { color: rgba(217, 179, 108, .6); }
+.mu-cat.active::after { transform: scaleX(1); }
 
 /* ─────────────── 状态行 ─────────────── */
 .museum-status {
   position: absolute;
   left: 50%;
-  bottom: 4.4rem;
+  bottom: 4.5rem;
   transform: translateX(-50%);
   z-index: 6;
   display: flex;
   align-items: center;
   gap: .9rem;
+  max-width: 92vw;
   font-family: var(--mono);
   font-size: .6875rem;
   letter-spacing: .04em;
-  color: rgba(239, 233, 220, .45);
+  color: var(--mu-faint);
   pointer-events: none;
   white-space: nowrap;
 }
-.museum-count { color: rgba(201, 167, 108, .9); }
+.museum-count {
+  color: rgba(217, 179, 108, .88);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .museum-hint {
   padding-left: .9rem;
-  border-left: 1px solid rgba(239, 233, 220, .14);
-  color: rgba(239, 233, 220, .34);
+  border-left: 1px solid var(--mu-line);
+  color: rgba(241, 235, 223, .28);
 }
 
 /* ─────────────── 加载 ─────────────── */
@@ -265,7 +293,7 @@ html.is-museum #suiPet { display: none !important; }
   place-content: center;
   justify-items: center;
   gap: .9rem;
-  background: #0a0d12;
+  background: var(--mu-bg);
   transition: opacity .4s var(--ease);
 }
 .museum-loading.done { opacity: 0; pointer-events: none; }
@@ -274,12 +302,12 @@ html.is-museum #suiPet { display: none !important; }
   font-family: var(--mono);
   font-size: .6875rem;
   letter-spacing: .22em;
-  color: rgba(239, 233, 220, .45);
+  color: var(--mu-faint);
 }
 .museum-spinner {
-  width: 26px; height: 26px;
-  border: 1px solid rgba(239, 233, 220, .14);
-  border-top-color: var(--gold);
+  width: 24px; height: 24px;
+  border: 1px solid var(--mu-line);
+  border-top-color: var(--mu-brass);
   border-radius: 50%;
   animation: muSpin .9s linear infinite;
 }
@@ -294,41 +322,40 @@ html.is-museum #suiPet { display: none !important; }
   place-content: center;
   justify-items: center;
   gap: .9rem;
-  background: rgba(10, 13, 18, .92);
+  background: rgba(11, 10, 9, .94);
   text-align: center;
 }
 .museum-empty p {
   margin: 0;
   font-family: var(--serif);
   font-size: 1.05rem;
-  color: rgba(239, 233, 220, .8);
+  color: var(--mu-dim);
 }
 
-/* ─────────────── 详情面板 ─────────────── */
+/* ─────────────── 详情面板 ───────────────
+   实色哑光 + 1px 细线。不用 backdrop-filter：那既是「到处玻璃」，
+   也是每帧一次全屏模糊，开着详情滚动时很吃性能。 */
 .mu-detail {
   position: absolute;
-  top: 4.4rem;
+  top: 4.6rem;
   right: clamp(1rem, 3vw, 2.6rem);
-  bottom: 5.2rem;
+  bottom: 5.4rem;
   z-index: 9;
-  width: min(380px, 34vw);
+  width: min(370px, 34vw);
   display: flex;
   flex-direction: column;
   padding: 1.4rem 1.4rem 1rem;
-  border: 1px solid rgba(239, 233, 220, .13);
-  border-radius: 16px;
-  background: linear-gradient(160deg, rgba(24, 29, 38, .92), rgba(12, 15, 20, .94));
-  box-shadow: 0 30px 80px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .06);
-  backdrop-filter: blur(18px) saturate(120%);
-  -webkit-backdrop-filter: blur(18px) saturate(120%);
+  border: 1px solid var(--mu-line);
+  border-radius: 3px;
+  background: var(--mu-panel);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .5);
   opacity: 0;
-  transform: translateX(18px);
-  transition: opacity .34s var(--ease), transform .34s var(--ease);
+  transform: translateX(16px);
+  transition: opacity .3s var(--ease), transform .3s var(--ease);
   overflow: hidden;
 }
 .mu-detail.open { opacity: 1; transform: none; }
-/* 打开时会把焦点移进面板（否则跨域播放器会把键盘吃掉），
-   但不要那圈默认 focus 描边 —— 面板本身就是弹层。 */
+/* 打开时会把焦点移进面板（否则跨域播放器会把键盘吃掉），不要默认 focus 描边 */
 .mu-detail:focus,
 .mu-detail:focus-visible { outline: none; }
 .museum.is-detail .museum-status { opacity: 0; transition: opacity .2s; }
@@ -339,46 +366,52 @@ html.is-museum #suiPet { display: none !important; }
   z-index: 2;
   width: 30px; height: 30px;
   display: grid; place-items: center;
-  border: 1px solid rgba(239, 233, 220, .14);
-  border-radius: 50%;
-  background: rgba(18, 22, 29, .8);
-  color: rgba(239, 233, 220, .7);
+  border: 1px solid var(--mu-line);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--mu-dim);
   font-size: 16px; line-height: 1;
   cursor: pointer;
-  transition: color var(--dur), border-color var(--dur), transform var(--dur);
+  transition: color var(--dur), border-color var(--dur);
 }
-.mu-detail-x:hover { color: #fff; border-color: rgba(201, 167, 108, .55); }
-.mu-detail-x:active { transform: scale(.94); }
+.mu-detail-x:hover { color: #fff; border-color: rgba(217, 179, 108, .6); }
 
 .mu-detail::after {
   content: '';
   position: absolute;
   left: 0; right: 0; bottom: 0;
-  height: 42px;
+  height: 36px;
   pointer-events: none;
-  border-radius: 0 0 16px 16px;
-  background: linear-gradient(to top, rgba(12, 15, 20, .96), rgba(12, 15, 20, 0));
+  background: linear-gradient(to top, var(--mu-panel), rgba(20, 18, 16, 0));
 }
 .mu-detail-scroll {
   overflow-y: auto;
   overscroll-behavior: contain;
   padding-right: .3rem;
   scrollbar-width: thin;
-  scrollbar-color: rgba(239, 233, 220, .2) transparent;
+  scrollbar-color: rgba(241, 235, 223, .2) transparent;
 }
 .mu-detail-scroll::-webkit-scrollbar { width: 4px; }
 .mu-detail-scroll::-webkit-scrollbar-thumb {
-  background: rgba(239, 233, 220, .18); border-radius: 2px;
+  background: rgba(241, 235, 223, .18); border-radius: 2px;
 }
 
-.mu-cover {
-  width: 100%;
-  aspect-ratio: 1;
-  border-radius: 8px;
-  overflow: hidden;
-  background: #0d1015;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, .45);
+/* 封面与标题并排：封面是身份识别，不是主信息 —— 整宽放会吃掉一屏，
+   把「演唱记录」挤到只剩一两行。 */
+.mu-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
   margin-bottom: 1rem;
+}
+.mu-headtext { min-width: 0; flex: 1; }
+.mu-cover {
+  flex: 0 0 112px;
+  width: 112px;
+  aspect-ratio: 1;
+  border-radius: 2px;
+  overflow: hidden;
+  background: #0d0c0b;
 }
 .mu-cover img { width: 100%; height: 100%; display: block; object-fit: cover; }
 
@@ -387,83 +420,83 @@ html.is-museum #suiPet { display: none !important; }
   font-family: var(--mono);
   font-size: .625rem;
   letter-spacing: .18em;
-  color: rgba(201, 167, 108, .75);
+  color: rgba(217, 179, 108, .72);
 }
 .mu-title {
   margin: 0;
   font-family: var(--serif);
-  font-size: 1.45rem;
-  line-height: 1.3;
+  font-size: 1.5rem;
+  line-height: 1.28;
   font-weight: 600;
-  color: #f6f0e4;
+  color: #f8f3e8;
   word-break: break-word;
 }
 .mu-trans {
-  margin: .35rem 0 0;
+  margin: .4rem 0 0;
   font-size: var(--fs-sm);
-  color: rgba(239, 233, 220, .5);
+  color: var(--mu-faint);
   line-height: 1.5;
 }
 .mu-byline {
-  margin: .8rem 0 0;
+  margin: .85rem 0 0;
   font-size: var(--fs-md);
-  color: rgba(239, 233, 220, .78);
+  color: rgba(241, 235, 223, .8);
   display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem;
 }
 .mu-artist span {
   font-family: var(--mono);
   font-size: .625rem;
   letter-spacing: .1em;
-  color: rgba(239, 233, 220, .38);
+  color: var(--mu-faint);
   margin-right: .4rem;
 }
-.mu-dot { color: rgba(239, 233, 220, .25); }
+.mu-dot { color: rgba(241, 235, 223, .25); }
 .mu-lang {
   font-family: var(--mono);
   font-size: .6875rem;
   padding: .1rem .4rem;
-  border: 1px solid rgba(239, 233, 220, .16);
-  border-radius: 3px;
-  color: rgba(239, 233, 220, .6);
+  border: 1px solid var(--mu-line);
+  border-radius: 2px;
+  color: var(--mu-dim);
 }
 
-.mu-tags { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .7rem; }
+.mu-tags { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .75rem; }
 .mu-tag {
   font-size: .6875rem;
   padding: .15rem .5rem;
-  border-radius: 999px;
-  background: rgba(157, 184, 220, .1);
-  color: rgba(157, 184, 220, .85);
+  border: 1px solid var(--mu-line);
+  border-radius: 2px;
+  color: var(--mu-dim);
 }
 
 .mu-stats {
   display: grid;
   grid-template-columns: .9fr 1.15fr 1.15fr;
   gap: .4rem;
-  margin: 1.1rem 0 0;
-  padding: .85rem 0;
-  border-top: 1px solid rgba(239, 233, 220, .1);
-  border-bottom: 1px solid rgba(239, 233, 220, .1);
+  margin: 1.15rem 0 0;
+  padding: .9rem 0;
+  border-top: 1px solid var(--mu-line);
+  border-bottom: 1px solid var(--mu-line);
 }
-.mu-stats div { display: flex; flex-direction: column; gap: .2rem; }
+.mu-stats div { display: flex; flex-direction: column; gap: .22rem; }
 .mu-stats dt {
   font-family: var(--mono);
   font-size: .625rem;
   letter-spacing: .1em;
-  color: rgba(239, 233, 220, .35);
+  color: var(--mu-faint);
 }
 .mu-stats dd {
   margin: 0;
   font-family: var(--mono);
   font-size: .75rem;
   letter-spacing: -.01em;
-  color: rgba(239, 233, 220, .9);
+  color: rgba(241, 235, 223, .92);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.mu-records { margin-top: 1.1rem; }
+.mu-records { margin-top: 1.15rem; }
 .mu-records header {
   display: flex; align-items: baseline; justify-content: space-between;
   margin-bottom: .5rem;
@@ -474,12 +507,12 @@ html.is-museum #suiPet { display: none !important; }
   font-size: var(--fs-sm);
   font-weight: 500;
   letter-spacing: .06em;
-  color: rgba(239, 233, 220, .7);
+  color: var(--mu-dim);
 }
 .mu-rec-count {
   font-family: var(--mono);
   font-size: .625rem;
-  color: rgba(239, 233, 220, .32);
+  color: var(--mu-faint);
 }
 .mu-records ol { list-style: none; margin: 0; padding: 0; }
 
@@ -489,11 +522,11 @@ html.is-museum #suiPet { display: none !important; }
   align-items: center;
   justify-content: space-between;
   gap: .6rem;
-  padding: .42rem .1rem;
+  padding: .44rem .1rem;
   border: 0;
-  border-bottom: 1px solid rgba(239, 233, 220, .06);
+  border-bottom: 1px solid rgba(241, 235, 223, .06);
   background: transparent;
-  color: rgba(239, 233, 220, .72);
+  color: rgba(241, 235, 223, .72);
   font-family: var(--mono);
   font-size: var(--fs-sm);
   text-align: left;
@@ -503,33 +536,30 @@ html.is-museum #suiPet { display: none !important; }
 .mu-rec.is-playable { cursor: pointer; }
 .mu-rec.is-playable:hover {
   color: #fff;
-  background: rgba(201, 167, 108, .08);
+  background: rgba(217, 179, 108, .07);
 }
-.mu-rec-act { font-size: .6875rem; color: rgba(201, 167, 108, .85); }
-.mu-rec:disabled { color: rgba(239, 233, 220, .38); }
-.mu-rec:disabled .mu-rec-act { color: rgba(239, 233, 220, .22); }
+.mu-rec-act { font-size: .6875rem; color: rgba(217, 179, 108, .85); }
+.mu-rec:disabled { color: rgba(241, 235, 223, .38); }
+.mu-rec:disabled .mu-rec-act { color: rgba(241, 235, 223, .2); }
 .mu-rec-empty {
   padding: .6rem 0;
   font-size: var(--fs-sm);
-  color: rgba(239, 233, 220, .35);
+  color: var(--mu-faint);
 }
 
 .mu-actions { margin: 1.1rem 0 .4rem; }
 .mu-open-song {
   width: 100%;
   justify-content: center;
-  border-color: rgba(239, 233, 220, .16);
-  color: rgba(239, 233, 220, .8);
+  border-color: var(--mu-line);
+  color: rgba(241, 235, 223, .82);
 }
-.mu-open-song:hover {
-  border-color: rgba(201, 167, 108, .5);
-  color: #fff;
-}
+.mu-open-song:hover { border-color: rgba(217, 179, 108, .55); color: #fff; }
 
 /* ─────────────── 降级网格 ─────────────── */
 .museum-fallback {
   position: absolute;
-  inset: 4.4rem 0 5.4rem 0;
+  inset: 4.6rem 0 5.6rem 0;
   z-index: 4;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -538,39 +568,36 @@ html.is-museum #suiPet { display: none !important; }
 .mu-fb-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
-  gap: .9rem;
+  gap: 1rem .9rem;
 }
 .mu-fb-card {
   display: flex;
   flex-direction: column;
-  gap: .35rem;
-  padding: .45rem;
-  border: 1px solid rgba(239, 233, 220, .1);
-  border-radius: 10px;
-  background: rgba(20, 24, 31, .7);
+  gap: .4rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
   color: inherit;
   text-align: left;
   cursor: pointer;
-  transition: transform var(--dur), border-color var(--dur), background var(--dur);
 }
-.mu-fb-card:hover {
-  transform: translateY(-2px);
-  border-color: rgba(201, 167, 108, .45);
-  background: rgba(28, 33, 42, .9);
-}
-.mu-fb-card:active { transform: translateY(0) scale(.99); }
 .mu-fb-art {
   display: block;
   aspect-ratio: 1;
-  border-radius: 6px;
+  border-radius: 2px;
   overflow: hidden;
-  background: #12151a;
+  background: #12100e;
+  transition: transform var(--dur), box-shadow var(--dur);
 }
 .mu-fb-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mu-fb-card:hover .mu-fb-art {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, .45);
+}
 .mu-fb-name {
   font-size: var(--fs-sm);
   font-weight: 500;
-  color: rgba(239, 233, 220, .9);
+  color: rgba(241, 235, 223, .9);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -578,42 +605,43 @@ html.is-museum #suiPet { display: none !important; }
 .mu-fb-meta {
   font-family: var(--mono);
   font-size: .625rem;
-  color: rgba(239, 233, 220, .38);
+  color: var(--mu-faint);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.mu-fb-more { display: block; margin: 1.2rem auto 0; }
+.mu-fb-more { display: block; margin: 1.4rem auto 0; }
 
 /* ─────────────── 窄屏 ─────────────── */
 @media (max-width: 900px) {
-  .museum-stage { inset: 5rem 0 5.6rem 0; }
+  .museum-stage { inset: 5.2rem 0 5.8rem 0; }
   .museum-title em { display: none; }
   .museum-hint { display: none; }
-  .museum-status { bottom: 4.6rem; }
+  .museum-status { bottom: 4.7rem; }
   .museum-tools { gap: .4rem; }
   .museum-search { height: 2rem; padding: 0 .6rem; }
   .museum-search input { width: 7.2rem; font-size: var(--fs-sm); }
   .museum-back { height: 2rem; padding: 0 .65rem; font-size: .6875rem; }
   .museum-back span { display: none; }
   .museum-cats { justify-content: flex-start; padding-bottom: 1.1rem; }
-  .mu-cat { padding: .34rem .62rem; }
+  .mu-cat { padding: .36rem .62rem; }
   .mu-cat em { display: none; }
+  .mu-cat::after { left: .62rem; right: .62rem; }
 
   .mu-detail {
     top: auto;
     left: 0; right: 0; bottom: 0;
     width: auto;
     max-height: 68vh;
-    border-radius: 16px 16px 0 0;
+    border-radius: 12px 12px 0 0;
     border-left: 0; border-right: 0; border-bottom: 0;
     padding: 1.1rem 1.1rem calc(.9rem + env(safe-area-inset-bottom));
     transform: translateY(100%);
   }
   .mu-detail.open { transform: none; }
-  .mu-cover { width: 96px; float: left; margin: 0 .9rem .6rem 0; }
-  .mu-title { font-size: 1.2rem; }
-  .mu-stats { clear: both; }
+  .mu-cover { flex-basis: 92px; width: 92px; }
+  .mu-head { gap: .8rem; }
+  .mu-title { font-size: 1.15rem; }
 }
 
 @media (max-width: 560px) {
@@ -621,16 +649,15 @@ html.is-museum #suiPet { display: none !important; }
   .museum-tools { width: 100%; }
   .museum-search { flex: 1; }
   .museum-search input { width: 100%; }
-  .museum-kicker { display: none; }
-  .museum-title { font-size: 1rem; }
-  /* 窄屏标题栏是上下两行、不跟搜索抢宽度，副题就留着了 —— 少了它只剩「岁己SUI」，
-     不像一个独立页面 */
+  .museum-kicker { font-size: .56rem; letter-spacing: .2em; }
+  .museum-title { font-size: 1.05rem; }
+  /* 窄屏标题栏是上下两行、不跟搜索抢宽度，副题就留着了 */
   .museum-title em { display: inline; font-size: .78em; }
-  .museum-stage { inset: 6.4rem 0 5.6rem 0; }
+  .museum-stage { inset: 6.6rem 0 5.8rem 0; }
   .museum-count { font-size: .625rem; }
   .mu-stats { grid-template-columns: repeat(3, 1fr); gap: .4rem; }
   .mu-stats dd { font-size: var(--fs-sm); }
-  .mu-fb-grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: .6rem; }
+  .mu-fb-grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: .7rem .6rem; }
 }
 
 /* 减少动态效果：只留淡入淡出，不做位移 */
@@ -639,6 +666,6 @@ html.is-museum #suiPet { display: none !important; }
   .mu-detail { transition: opacity .12s linear; transform: none; }
   .mu-detail:not(.open) { opacity: 0; }
   .museum-spinner { animation-duration: 2.4s; }
-  .mu-fb-card:hover { transform: none; }
-  .mu-cat:active, .museum-back:active { transform: none; }
+  .mu-fb-card:hover .mu-fb-art { transform: none; }
+  .museum-back:active { transform: none; }
 }

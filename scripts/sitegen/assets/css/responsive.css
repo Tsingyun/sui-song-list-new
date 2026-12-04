@@ -60,7 +60,8 @@
   /* 顶栏折叠：品牌 + 横滚导航 + 收纳更多入口 */
   .head-actions { display: none; }
   .brand-text em { display: none; }
-  .site-nav a { padding: .4rem .55rem; font-size: var(--fs-md); }
+  .site-nav { gap: .1rem; }
+  .site-nav a { padding: .4rem .46rem; font-size: var(--fs-sm); }
 
   /* 标签栏：默认折叠为 1 行左右，点"更多标签"展开全部 */
   .tagbar .chip-extra { display: none; }

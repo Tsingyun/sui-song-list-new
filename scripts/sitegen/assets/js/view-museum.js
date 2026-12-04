@@ -218,7 +218,8 @@
 
         '<header class="museum-bar">' +
           '<div class="museum-id">' +
-            '<p class="museum-kicker">3D · MUSIC ARCHIVE</p>' +
+            '<p class="museum-kicker">3D · MUSIC ARCHIVE' +
+              '<span class="mu-demo" title="该页面仍在开发与实验阶段">DEMO</span></p>' +
             '<h1 class="museum-title">岁己SUI <em>音乐档案馆</em></h1>' +
           '</div>' +
           '<div class="museum-tools">' +
@@ -237,7 +238,7 @@
 
         '<div class="museum-status">' +
           '<span class="museum-count" aria-live="polite"></span>' +
-          '<span class="museum-hint">滚轮浏览 · 拖动转向 · 单击选中 · 双击打开</span>' +
+          '<span class="museum-hint">滚轮或拖动浏览 · 单击选中 · 再点一次打开 · Esc 返回</span>' +
         '</div>' +
 
         '<div class="museum-loading" id="muLoading">' +
@@ -253,10 +254,14 @@
         '<aside class="mu-detail" id="muDetail" hidden aria-modal="false" role="dialog" tabindex="-1">' +
           '<button type="button" class="mu-detail-x" id="muClose" aria-label="关闭详情">×</button>' +
           '<div class="mu-detail-scroll">' +
-            '<div class="mu-cover"><img alt="" width="140" height="140"></div>' +
-            '<p class="mu-serial"></p>' +
-            '<h2 class="mu-title"></h2>' +
-            '<p class="mu-trans"></p>' +
+            '<div class="mu-head">' +
+              '<div class="mu-cover"><img alt="" width="140" height="140"></div>' +
+              '<div class="mu-headtext">' +
+                '<p class="mu-serial"></p>' +
+                '<h2 class="mu-title"></h2>' +
+                '<p class="mu-trans"></p>' +
+              '</div>' +
+            '</div>' +
             '<p class="mu-byline"><span class="mu-artist"></span>' +
               '<span class="mu-dot">·</span><span class="mu-lang"></span></p>' +
             '<div class="mu-tags"></div>' +
@@ -446,6 +451,12 @@
                 // 未打开详情时，选中只做轻提示（不抢注意力）
                 countEl.textContent = song.name + ' · ' + (song.artist || '');
               }
+            },
+            onHover: function (song) {
+              if (!detailEl.hidden) return;
+              countEl.textContent = song
+                ? song.name + ' · ' + (song.artist || '')
+                : list.length + ' 首 · ' + (catId === 'all' ? '全部收藏' : '当前分类');
             },
             onOpen: function (song, index) {
               openDetail(song, index);

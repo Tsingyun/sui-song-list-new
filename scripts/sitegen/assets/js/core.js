@@ -273,10 +273,29 @@
     var container = document.getElementById('view');
     var fn = view.render;
 
+    var navNow = null;
     document.querySelectorAll('#siteNav a').forEach(function (a) {
-      a.classList.toggle('active', a.dataset.nav === name ||
-        (name === 'song' && a.dataset.nav === 'songs'));
+      var on = a.dataset.nav === name || (name === 'song' && a.dataset.nav === 'songs');
+      a.classList.toggle('active', on);
+      if (on) navNow = a;
     });
+    /* 窄屏导航是横向滚动的（九个标签放不下），不把当前项滚进视野的话，
+       手机上根本看不到自己停在哪一页。
+       不用 scrollIntoView：它只滚到「刚好露出」就停，右侧会被裁掉几个像素，
+       而且在部分浏览器上会连带页面纵向滚动。这里直接算 scrollLeft 并留边距。 */
+    try {
+      var navEl = document.getElementById('siteNav');
+      if (navNow && navEl && navEl.scrollWidth > navEl.clientWidth + 2) {
+        var nRect = navEl.getBoundingClientRect();
+        var lRect = navNow.getBoundingClientRect();
+        var pad = 14;
+        if (lRect.left < nRect.left + pad) {
+          navEl.scrollLeft -= (nRect.left + pad - lRect.left);
+        } else if (lRect.right > nRect.right - pad) {
+          navEl.scrollLeft += (lRect.right - (nRect.right - pad));
+        }
+      }
+    } catch (e) { /* 忽略：导航滚动只是锦上添花 */ }
 
     container.classList.remove('view-out');
     container.innerHTML = '';
