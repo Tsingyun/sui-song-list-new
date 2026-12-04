@@ -73,7 +73,7 @@ with sync_playwright() as p:
       };
     }""")
     ok(nav['order'] == ['home', 'songs', 'frequent', 'languages', 'artists',
-                        'insights', 'requests', 'museum', 'about'],
+                        'insights', 'requests', 'museum', 'me', 'about'],
        '导航顺序：音乐馆在「点歌」之后（%s）' % ','.join(nav['order']))
     ok(nav['hasDemo'] and nav['demoText'] == 'DEMO' and nav['demoInMuseumLink'],
        '导航项内含 DEMO 标识（不是独立导航项）')

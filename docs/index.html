@@ -1503,15 +1503,18 @@ html.theme-shifting .tip {
 .player-bar {
   display: flex;
   align-items: center;
-  gap: .6rem;
+  gap: .4rem .6rem;
   padding: .5rem .75rem;
   cursor: grab;
   border-bottom: 1px solid var(--plate-line);
   color: var(--plate-ink);
   touch-action: none;
+  /* 标题独占一行、工具换到第二行：380px 宽的播放器里，歌名 + 队列 + 版本下拉
+     + B站 + 放大 + 关闭挤在一行会把歌名压成「双…」，等于没有标题。 */
+  flex-wrap: wrap;
 }
 .player-bar:active { cursor: grabbing; }
-.player-titles { min-width: 0; flex: 1; }
+.player-titles { min-width: 0; flex: 1 1 100%; }
 .player-song {
   display: block;
   font-weight: 600;
@@ -1529,7 +1532,15 @@ html.theme-shifting .tip {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.player-tools { display: flex; align-items: center; gap: .35rem; flex-shrink: 0; }
+.player-tools {
+  display: flex;
+  align-items: center;
+  gap: .35rem;
+  flex: 1 1 100%;
+  min-width: 0;
+}
+/* 放大 / 关闭贴右边，队列与版本下拉靠左 */
+.player-tools #playerMaximize { margin-left: auto; }
 .player-select {
   max-width: 110px;
   font-family: var(--mono);
@@ -4759,6 +4770,436 @@ html.is-stage:has(.ch-rail) .pg-head-in {
   .chlog .cl-date { flex: none; }
 }
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   v5 · 全局面板：⌘K 检索 / 想听清单 / 播放队列 / 我的档案
+   ───────────────────────────────────────────────────────────────────────────
+   与 stage.css 同一套语言：黑场 + 硬边细线 + 绯红唯一强调色（当前 / 选中）。
+   面板浮在内容之上，所以额外守两条纪律：
+     ① 动效只走 transform / opacity；结果项的入场用 `backwards` 而不是 `both`
+        —— `both` 的 forwards 会把 `to { transform: none }` 永久留住，
+        之后任何写进 inline style 的 transform 都会被它盖掉（踩过）。
+     ② 不用 backdrop-filter：全屏模糊每帧一次，开着面板打字时最吃性能。
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── 打开面板时锁住页面滚动 ─────────────────────────────────────────────── */
+html.is-pal,
+html.is-pal body { overflow: hidden; }
+
+/* ═══════ ⌘K 检索面板 ═══════════════════════════════════════════════════ */
+.pal {
+  position: fixed;
+  inset: 0;
+  z-index: 940;                       /* 高于顶栏 910，低于 toast */
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  justify-items: center;
+  align-items: start;
+  padding: calc(var(--head-h) + 2.2rem) var(--pad-x) 2rem;
+  pointer-events: none;
+}
+.pal[hidden] { display: none; }
+.pal > * { pointer-events: auto; }
+
+.pal-veil {
+  position: absolute;
+  inset: 0;
+  background: rgba(8, 8, 7, .72);
+  opacity: 0;
+  transition: opacity .22s var(--ease);
+}
+.pal.open .pal-veil { opacity: 1; }
+
+.pal-panel {
+  position: relative;
+  width: min(920px, 100%);
+  max-height: min(74vh, 720px);
+  display: flex;
+  flex-direction: column;
+  background: var(--plate);
+  color: var(--plate-ink);
+  border: 1px solid var(--plate-line);
+  box-shadow: 0 40px 120px rgba(0, 0, 0, .6);
+  opacity: 0;
+  transform: translateY(-14px) scale(.985);
+  transition: opacity .2s var(--ease), transform .32s var(--ease-expo);
+}
+.pal.open .pal-panel { opacity: 1; transform: none; }
+
+/* ── 顶条：档案号 + 规模 + ESC ── */
+.pal-top {
+  display: flex;
+  align-items: center;
+  gap: .9rem;
+  padding: .85rem 1.2rem;
+  border-bottom: 1px solid var(--plate-line);
+  font-family: var(--display);
+  font-size: var(--fs-xs);
+  letter-spacing: .22em;
+  text-transform: uppercase;
+  color: var(--plate-ink-3);
+}
+.pal-no { color: var(--gold); font-weight: 500; }
+.pal-sep { flex: 0 0 34px; height: 1px; background: var(--plate-line); }
+.pal-total { letter-spacing: .08em; font-family: var(--mono); text-transform: none; }
+.pal-gap { flex: 1; }
+.pal-esc {
+  padding: .22rem .55rem;
+  border: 1px solid var(--plate-line);
+  background: transparent;
+  color: var(--plate-ink-3);
+  font-family: var(--mono);
+  font-size: .625rem;
+  letter-spacing: .12em;
+  cursor: pointer;
+  transition: color var(--dur), border-color var(--dur);
+}
+.pal-esc:hover { color: var(--plate-ink); border-color: var(--accent); }
+.pal-esc:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+
+/* ── 输入：字号给到标题级 —— 检索面板的「主角」是这行字 ── */
+.pal-input {
+  display: flex;
+  align-items: center;
+  gap: .9rem;
+  padding: 1.15rem 1.2rem;
+  border-bottom: 1px solid var(--plate-line);
+  transition: border-color var(--dur);
+}
+.pal-input:focus-within { border-bottom-color: var(--accent); }
+.pal-input svg {
+  flex: 0 0 auto;
+  width: 22px; height: 22px;
+  fill: none;
+  stroke: var(--plate-ink-3);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  transition: stroke var(--dur);
+}
+.pal-input:focus-within svg { stroke: var(--accent); }
+.pal-input input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--plate-ink);
+  font-family: var(--sans);
+  font-size: clamp(1.15rem, 2.2vw, 1.7rem);
+  font-weight: 500;
+  letter-spacing: .01em;
+}
+.pal-input input::placeholder { color: var(--plate-ink-3); font-weight: 400; }
+.pal-input input::-webkit-search-cancel-button { filter: invert(.75); }
+.pal-n {
+  flex: 0 0 auto;
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+
+/* ── 结果区 ── */
+.pal-results {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: .4rem 0 .6rem;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(241, 237, 228, .2) transparent;
+}
+.pal-results::-webkit-scrollbar { width: 6px; }
+.pal-results::-webkit-scrollbar-thumb { background: rgba(241, 237, 228, .18); }
+
+.pal-group { padding: .5rem 0 0; }
+.pal-group header {
+  display: flex;
+  align-items: baseline;
+  gap: .6rem;
+  padding: .5rem 1.2rem .4rem;
+  font-family: var(--display);
+  font-size: var(--fs-xs);
+  letter-spacing: .2em;
+  text-transform: uppercase;
+  color: var(--plate-ink-3);
+}
+.pal-gno { color: var(--accent); font-weight: 500; }
+.pal-gcn { letter-spacing: .1em; }
+.pal-gline { flex: 1; height: 1px; background: var(--plate-line); align-self: center; }
+.pal-group header em {
+  font-family: var(--mono);
+  font-style: normal;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--plate-ink-3);
+}
+
+/* 结果项：三段式 —— 主信息 / 副信息 / 右对齐等宽数值。
+   当前项左侧长出一条绯红竖线（内页表格同一个 hover 语言）。 */
+.pal-item {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 1rem;
+  padding: .62rem 1.2rem .62rem 1.1rem;
+  border: 0;
+  border-left: 2px solid transparent;
+  background: transparent;
+  color: var(--plate-ink-2);
+  font-family: var(--sans);
+  font-size: var(--fs-base);
+  text-align: left;
+  cursor: pointer;
+  transition: color var(--dur), background-color var(--dur), border-color var(--dur);
+  animation: palIn .46s var(--ease-expo) backwards;
+  animation-delay: calc(var(--i, 0) * 14ms);
+}
+@keyframes palIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+.pal-item:hover,
+.pal-item.is-active {
+  color: var(--plate-ink);
+  background: rgba(var(--accent-rgb), .12);
+  border-left-color: var(--accent);
+}
+.pal-item:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
+.pal-item-main {
+  min-width: 0;
+  font-weight: 500;
+  color: var(--plate-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pal-item-sub {
+  min-width: 0;
+  font-size: var(--fs-sm);
+  color: var(--plate-ink-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pal-item-num {
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--plate-ink-2);
+  white-space: nowrap;
+}
+.pal-item.is-active .pal-item-num { color: var(--accent); }
+
+.pal-none {
+  padding: 3.4rem 1.2rem;
+  text-align: center;
+}
+.pal-none p {
+  margin: 0 0 .5rem;
+  font-family: var(--display);
+  font-size: 1.25rem;
+  color: var(--plate-ink-2);
+}
+.pal-none span { font-size: var(--fs-sm); color: var(--plate-ink-3); }
+
+.pal-foot {
+  display: flex;
+  gap: 1.4rem;
+  padding: .7rem 1.2rem;
+  border-top: 1px solid var(--plate-line);
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  color: var(--plate-ink-3);
+}
+.pal-foot kbd {
+  display: inline-block;
+  min-width: 1.5em;
+  margin-right: .25em;
+  padding: .08em .35em;
+  border: 1px solid var(--plate-line);
+  font-family: var(--mono);
+  font-size: .6875rem;
+  color: var(--plate-ink-2);
+  text-align: center;
+}
+
+/* ═══════ 想听按钮 ═══════════════════════════════════════════════════════
+   全站通用：任何地方渲染 <button data-wish="歌名">♡</button> 就自动接管。
+   「已加入」是绯红实心 —— 语义 = 当前选中。 */
+.row-wish {
+  width: 26px;
+  height: 26px;
+  display: inline-grid;
+  place-items: center;
+  margin-right: .35rem;
+  padding: 0;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink-3);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  transition: color var(--dur), border-color var(--dur), transform var(--dur);
+}
+.row-wish:hover { color: var(--accent); border-color: var(--accent); transform: scale(1.1); }
+.row-wish:active { transform: scale(.92); }
+.row-wish:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+.row-wish.is-on { color: var(--accent); border-color: var(--accent); }
+
+/* 黑场上的变体（检索面板 / 我的档案页头） */
+.pal .row-wish,
+.pg-plate .row-wish { border-color: var(--plate-line); color: var(--plate-ink-3); }
+.pal .row-wish:hover,
+.pg-plate .row-wish:hover { color: var(--accent); border-color: var(--accent); }
+.pal .row-wish.is-on,
+.pg-plate .row-wish.is-on { color: var(--accent); border-color: var(--accent); }
+
+/* 顶栏「我的档案」入口的计数徽章 */
+.me-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.5em;
+  margin-left: .4em;
+  padding: 0 .35em;
+  background: var(--accent);
+  color: #fff;
+  font-family: var(--mono);
+  font-size: .625rem;
+  font-style: normal;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+.me-badge[hidden] { display: none; }
+
+/* ═══════ 顶栏检索入口 ═══════════════════════════════════════════════════ */
+.head-search {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;            /* 导航是横向可滚的，入口不能被它挤扁 */
+  gap: .42rem;
+}
+.head-search svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.head-search kbd {
+  font-family: var(--mono);
+  font-size: .625rem;
+  letter-spacing: .04em;
+  opacity: .55;
+}
+
+/* ═══════ 播放器队列 ═════════════════════════════════════════════════════ */
+.player-queue {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+  padding-left: .5rem;
+  margin-left: .2rem;
+  border-left: 1px solid rgba(255, 255, 255, .14);
+}
+.player-qbtn {
+  width: 24px;
+  height: 24px;
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, .72);
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  transition: color var(--dur), transform var(--dur);
+}
+.player-qbtn:hover:not(:disabled) { color: #fff; transform: scale(1.12); }
+.player-qbtn:disabled { color: rgba(255, 255, 255, .26); cursor: default; }
+.player-qbtn:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+.player-qbtn svg { width: 14px; height: 14px; fill: currentColor; display: block; }
+.player-qpos {
+  font-family: var(--mono);
+  font-size: .625rem;
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, .5);
+  white-space: nowrap;
+}
+.player-qpos:empty { display: none; }
+
+/* 播放器只有 380px 宽：位置计数在窄屏拿掉（上一首 / 下一首本身就够用） */
+@media (max-width: 440px) {
+  .player-qpos { display: none; }
+  .player-queue { padding-left: 0; margin-left: 0; border-left: 0; }
+}
+
+/* ═══════ 我的档案页 ═════════════════════════════════════════════════════ */
+.me-empty {
+  padding: var(--space-6) 0;
+  text-align: center;
+}
+.me-empty p {
+  margin: 0 0 .6rem;
+  font-family: var(--display);
+  font-size: 1.5rem;
+  color: var(--ink-2);
+}
+.me-empty span {
+  display: block;
+  margin-bottom: 1.4rem;
+  color: var(--ink-3);
+}
+
+/* 表格里的「移除」列 */
+.me-rm {
+  border: 0;
+  background: transparent;
+  color: var(--ink-3);
+  font-size: var(--fs-sm);
+  cursor: pointer;
+  transition: color var(--dur);
+}
+.me-rm:hover { color: var(--accent); }
+.me-rm:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+
+/* ── 窄屏 ──────────────────────────────────────────────────────────────── */
+@media (max-width: 820px) {
+  /* 窄屏顶栏已经挤：检索按钮只留放大镜 */
+  .head-search span,
+  .head-search kbd { display: none; }
+  .head-search { padding: 0 .62rem; }
+
+  .pal { padding: calc(var(--head-h) + .8rem) .6rem 1rem; }
+  .pal-panel { max-height: 82vh; }
+  .pal-total { display: none; }
+  .pal-sep { flex-basis: 18px; }
+  .pal-top { padding: .7rem .9rem; }
+  .pal-input { padding: .95rem .9rem; gap: .6rem; }
+  .pal-item {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: .2rem .8rem;
+    padding: .6rem .9rem .6rem .8rem;
+  }
+  /* 窄屏副信息换到第二行，主信息不再被挤 */
+  .pal-item-main { grid-column: 1; grid-row: 1; }
+  .pal-item-num { grid-column: 2; grid-row: 1; }
+  .pal-item-sub { grid-column: 1 / -1; grid-row: 2; }
+  /* 触屏没有键盘，快捷键提示整条拿掉，把高度让给结果 */
+  .pal-foot { display: none; }
+}
+
+/* ── 减少动态效果 ──────────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .pal-veil { transition: none; }
+  .pal-panel { transition: opacity .1s linear; transform: none; }
+  .pal-item { animation: none; }
+  .row-wish:hover, .row-wish:active { transform: none; }
+  .player-qbtn:hover:not(:disabled) { transform: none; }
+}
+
 /* ══════════════════════════════════════════════════════════════
    岁己SUI · 3D 音乐档案馆（v4）
    ──────────────────────────────────────────────────────────────
@@ -5527,8 +5968,16 @@ html.is-museum #backTop { display: none !important; }
       <a href="#/insights" data-nav="insights">洞察</a>
       <a href="#/requests" data-nav="requests">点歌</a>
       <a href="#/museum" data-nav="museum">音乐馆<em class="nav-demo" title="该页面仍在开发与实验阶段">DEMO</em></a>
+      <a href="#/me" data-nav="me">我的档案<em class="me-badge" id="meBadge" hidden></em></a>
       <a href="#/about" data-nav="about">关于</a>
     </nav>
+    <!-- 检索入口独立于 .head-actions：窄屏 .head-actions 整体隐藏，
+         但全局检索在手机上同样有用，所以跟主题切换一样常驻顶栏。 -->
+    <button type="button" class="btn btn-ghost btn-sm head-search" id="globalSearch"
+            aria-label="全局检索（⌘K 或 Ctrl+K）" title="全局检索 · ⌘K / Ctrl+K">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.4"/><path d="M16 16l4.4 4.4"/></svg>
+      <span>检索</span><kbd>⌘K</kbd>
+    </button>
     <button type="button" class="theme-toggle" id="themeToggle" aria-pressed="false" aria-label="切换深色模式" title="切换浅色 / 深色模式">
       <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.4 14.2A8.4 8.4 0 0 1 9.8 3.6a8.4 8.4 0 1 0 10.6 10.6z"/></svg>
       <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M19.1 4.9l-1.6 1.6M6.5 17.5l-1.6 1.6"/></svg>
@@ -5552,6 +6001,15 @@ html.is-museum #backTop { display: none !important; }
       <span class="player-meta" id="playerSongMeta"></span>
     </div>
     <div class="player-tools">
+      <div class="player-queue">
+        <button type="button" class="player-qbtn" id="playerPrev" aria-label="上一首" title="上一首" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2.2v14H6zM20 5v14L9.4 12z"/></svg>
+        </button>
+        <span class="player-qpos" id="playerQueuePos"></span>
+        <button type="button" class="player-qbtn" id="playerNext" aria-label="下一首" title="下一首" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.8 5H18v14h-2.2zM4 5l10.6 7L4 19z"/></svg>
+        </button>
+      </div>
       <select class="player-select" id="playerClipSelect" aria-label="切换录播版本"></select>
       <a class="player-link" id="playerBiliLink" target="_blank" rel="noopener">B站</a>
       <button type="button" class="player-btn" id="playerMaximize" aria-label="放大播放器" title="放大">⤢</button>
@@ -6964,6 +7422,444 @@ html.is-museum #backTop { display: none !important; }
 })();
 
 /* ═══════════════════════════════════════════════════════════════════════════
+   全局基础设施：⌘K 检索面板 / 想听清单 / 播放队列
+   ───────────────────────────────────────────────────────────────────────────
+   三件事共用一份「派生索引」，全部惰性构建 + 模块级缓存：
+
+     · 1172 首歌、662 位原唱、92 位观众、904 个演出日 —— 建一次几毫秒，
+       但每次按键都重建就会白烧 CPU，所以只建一次；
+     · 检索**只重画结果区**，输入框节点永远不重建 —— 重建会打断 IME、
+       把光标弹到末尾（v3.7.20 踩过这个坑）；
+     · 想听清单存 localStorage，变更时派发 `sui:wishlist` 事件并就地刷新
+       全站 `[data-wish]` 按钮的 aria-pressed，不需要谁去轮询；
+     · document 级监听一律只绑一次，事件里现找节点（无状态、零泄漏）。
+
+   想听按钮全站通用：任何地方只要渲染
+   `<button data-wish="歌名" aria-pressed="false">♡</button>`，
+   文档级的委托就会接管它 —— 不用每个视图各写一套绑定。
+   ═══════════════════════════════════════════════════════════════════════════ */
+(function () {
+  'use strict';
+  var C = window.SUICore, D = window.SUIDomain;
+  var esc = C.esc;
+
+  /* ═══════ 想听清单 ═══════ */
+  var WISH_KEY = 'sui-wishlist';
+  var wishSet = null;
+
+  function wish() {
+    if (wishSet) return wishSet;
+    wishSet = {};
+    try {
+      var raw = localStorage.getItem(WISH_KEY);
+      var arr = raw ? JSON.parse(raw) : null;
+      if (Object.prototype.toString.call(arr) === '[object Array]') {
+        arr.forEach(function (n) { if (typeof n === 'string' && n) wishSet[n] = 1; });
+      }
+    } catch (e) { /* 隐私模式 / JSON 损坏 → 退回空清单，绝不能因此白屏 */ }
+    return wishSet;
+  }
+
+  function syncWishUi() {
+    var set = wish();
+    var all = document.querySelectorAll('[data-wish]');
+    for (var i = 0; i < all.length; i++) {
+      var b = all[i];
+      var name = b.getAttribute('data-wish');
+      var on = !!set[name];
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.setAttribute('aria-label', (on ? '从想听清单移除 ' : '加入想听清单 ') + name);
+      b.textContent = on ? '♥' : '♡';
+    }
+    var n = Object.keys(set).length;
+    var badge = document.getElementById('meBadge');
+    if (badge) { badge.textContent = n ? String(n) : ''; badge.hidden = !n; }
+    document.dispatchEvent(new CustomEvent('sui:wishlist', { detail: { count: n } }));
+  }
+
+  var Me = {
+    has: function (n) { return !!wish()[n]; },
+    count: function () { return Object.keys(wish()).length; },
+    /* 只返回还在曲库里的歌（数据更新后被删掉的条目自动消失，不会留死链） */
+    list: function () {
+      return Object.keys(wish()).map(function (n) { return D.findSong(n); }).filter(Boolean);
+    },
+    toggle: function (n) {
+      if (!n) return false;
+      var set = wish();
+      var on;
+      if (set[n]) { delete set[n]; on = false; } else { set[n] = 1; on = true; }
+      try { localStorage.setItem(WISH_KEY, JSON.stringify(Object.keys(set))); }
+      catch (e) { /* 存不进去就只在本次会话有效，不报错打断用户 */ }
+      syncWishUi();
+      C.toast(on ? '已加入想听清单 ♥' : '已从想听清单移除');
+      return on;
+    },
+    clear: function () {
+      var set = wish();
+      Object.keys(set).forEach(function (k) { delete set[k]; });
+      try { localStorage.removeItem(WISH_KEY); } catch (e) { /* 同上 */ }
+      syncWishUi();
+    }
+  };
+  window.SUIMe = Me;
+
+  /* 文档级一次委托：全站 [data-wish] 按钮共用，不在每个视图里重复绑定 */
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-wish]');
+    if (!b) return;
+    e.preventDefault();
+    e.stopPropagation();
+    Me.toggle(b.getAttribute('data-wish'));
+  });
+
+  /* ═══════ 播放队列 ═══════
+     B站播放器是跨域 iframe，本站听不到「播完了」，所以队列是**手动**的：
+     上一首 / 下一首由用户点，不假装能自动连播。 */
+  var queue = { items: [], idx: -1 };
+
+  function syncQueueUi() {
+    var n = queue.items.length;
+    var pos = document.getElementById('playerQueuePos');
+    if (pos) pos.textContent = n ? (queue.idx + 1) + ' / ' + n : '';
+    var prev = document.getElementById('playerPrev');
+    var next = document.getElementById('playerNext');
+    if (prev) prev.disabled = queue.idx <= 0;
+    if (next) next.disabled = queue.idx >= n - 1;
+  }
+
+  function playAt(i) {
+    var s = queue.items[i];
+    if (!s) return false;
+    queue.idx = i;
+    C.openPlayer(s, 0);
+    syncQueueUi();
+    return true;
+  }
+
+  window.SUIQueue = {
+    /* songs 里可能有没歌切的歌 —— 队列只收能播的，原下标要重新对齐 */
+    set: function (songs, idx) {
+      var want = (songs || [])[idx || 0];
+      queue.items = (songs || []).filter(function (s) { return s && s.bili && s.bili.length; });
+      queue.idx = -1;
+      if (!queue.items.length) { syncQueueUi(); return false; }
+      var at = queue.items.indexOf(want);
+      return playAt(at < 0 ? 0 : at);
+    },
+    next: function () { return playAt(queue.idx + 1); },
+    prev: function () { return playAt(queue.idx - 1); },
+    clear: function () { queue.items = []; queue.idx = -1; syncQueueUi(); },
+    size: function () { return queue.items.length; },
+    index: function () { return queue.idx; },
+    items: function () { return queue.items.slice(); }
+  };
+
+  /* ═══════ 派生索引（惰性 + 模块级缓存）═══════ */
+  var __idx = null;
+  function index() {
+    if (__idx) return __idx;
+    var songs = D.songs();
+
+    var songRows = songs.map(function (s) {
+      return {
+        s: s,
+        lc: s.name.toLowerCase(),
+        hay: [s.name, s.t, s.artist, s.alt, (s.tags || []).join(' ')]
+          .filter(Boolean).join(' ').toLowerCase()
+      };
+    });
+
+    var am = {};
+    songs.forEach(function (s) {
+      var a = s.artist;
+      if (!a) return;
+      var o = am[a] || (am[a] = { name: a, lc: a.toLowerCase(), n: 0, c: 0 });
+      o.n++;
+      o.c += (s.count || 0);
+    });
+
+    var raw = (D.requests() && D.requests().raw) || [];
+    var um = {};
+    raw.forEach(function (r) { if (r.a) um[r.a] = (um[r.a] || 0) + 1; });
+
+    var dayIdx = D.dayIndex();
+    var days = D.dayList().map(function (d) {
+      return { date: d, lc: d, n: (dayIdx[d] || []).length };
+    });
+
+    __idx = {
+      songs: songRows,
+      artists: Object.keys(am).map(function (k) { return am[k]; }),
+      audiences: Object.keys(um).map(function (k) { return { name: k, lc: k.toLowerCase(), n: um[k] }; }),
+      days: days
+    };
+    return __idx;
+  }
+
+  /* 命中打分：0 = 不中；3 = 前缀；2 = 词首；1 = 包含 */
+  function score(lc, q) {
+    var i = lc.indexOf(q);
+    if (i < 0) return 0;
+    if (i === 0) return 3;
+    var p = lc.charAt(i - 1);
+    return (p === ' ' || p === '·' || p === '-' || p === '(' || p === '、' || p === '，') ? 2 : 1;
+  }
+
+  function top(list, q, limit) {
+    var out = [];
+    for (var i = 0; i < list.length; i++) {
+      var it = list[i];
+      var sc = score(it.lc, q);
+      if (it.hay && sc < 3) sc = Math.max(sc, score(it.hay, q) - 0.5);
+      if (sc > 0) out.push({ it: it, sc: sc });
+    }
+    out.sort(function (a, b) {
+      return (b.sc - a.sc) ||
+        ((b.it.c || b.it.n || 0) - (a.it.c || a.it.n || 0));
+    });
+    return out.slice(0, limit).map(function (x) { return x.it; });
+  }
+
+  function search(q) {
+    q = (q || '').trim().toLowerCase();
+    var ix = index();
+    if (!q) {
+      /* 空查询不留白板：给最近唱过的、唱得最多的、点得最多的、最近的场次 */
+      return {
+        songs: ix.songs.slice().sort(function (a, b) {
+          return (a.s.last || '') < (b.s.last || '') ? 1 : -1;
+        }).slice(0, 8),
+        artists: ix.artists.slice().sort(function (a, b) { return b.c - a.c; }).slice(0, 5),
+        audiences: ix.audiences.slice().sort(function (a, b) { return b.n - a.n; }).slice(0, 5),
+        days: ix.days.slice(-5).reverse()
+      };
+    }
+    return {
+      songs: top(ix.songs, q, 10),
+      artists: top(ix.artists, q, 5),
+      audiences: top(ix.audiences, q, 5),
+      days: top(ix.days, q, 5)
+    };
+  }
+
+  /* ═══════ 检索面板 ═══════ */
+  var GROUPS = [
+    { key: 'songs', no: '01', en: 'SONGS', cn: '歌曲' },
+    { key: 'artists', no: '02', en: 'ARTISTS', cn: '原唱' },
+    { key: 'audiences', no: '03', en: 'AUDIENCES', cn: '观众' },
+    { key: 'days', no: '04', en: 'LIVE DAYS', cn: '演出日' }
+  ];
+
+  var pal = null;
+  var activeIdx = -1;
+  var lastFocus = null;
+
+  function rowHtml(kind, it) {
+    if (kind === 'songs') {
+      var s = it.s;
+      return '<button type="button" class="pal-item" role="option" data-kind="song" ' +
+        'data-go="' + esc(C.buildHash('song', {}, encodeURIComponent(s.name))) + '">' +
+        '<span class="pal-item-main">' + esc(s.name) + '</span>' +
+        '<span class="pal-item-sub">' + esc(s.artist || '—') + (s.lang ? ' · ' + esc(s.lang) : '') + '</span>' +
+        '<span class="pal-item-num">' + (s.count || 0) + ' 次</span>' +
+        '</button>';
+    }
+    if (kind === 'artists') {
+      return '<button type="button" class="pal-item" role="option" data-kind="artist" ' +
+        'data-go="' + esc(C.buildHash('artists', { q: it.name })) + '">' +
+        '<span class="pal-item-main">' + esc(it.name) + '</span>' +
+        '<span class="pal-item-sub">' + it.n + ' 首</span>' +
+        '<span class="pal-item-num">' + it.c + ' 次</span>' +
+        '</button>';
+    }
+    if (kind === 'audiences') {
+      return '<button type="button" class="pal-item" role="option" data-kind="audience" ' +
+        'data-go="' + esc(C.buildHash('requests', { q: it.name, kind: 'total' })) + '">' +
+        '<span class="pal-item-main">' + esc(it.name) + '</span>' +
+        '<span class="pal-item-sub">观众</span>' +
+        '<span class="pal-item-num">' + it.n + ' 次点歌</span>' +
+        '</button>';
+    }
+    return '<button type="button" class="pal-item" role="option" data-kind="day" ' +
+      'data-go="' + esc(C.buildHash('live', {}, it.date)) + '">' +
+      '<span class="pal-item-main">' + esc(it.date) + '</span>' +
+      '<span class="pal-item-sub">演出日</span>' +
+      '<span class="pal-item-num">' + it.n + ' 首</span>' +
+      '</button>';
+  }
+
+  function items() { return pal ? pal.querySelectorAll('.pal-item') : []; }
+
+  function setActive(i) {
+    var list = items();
+    if (!list.length) { activeIdx = -1; return; }
+    if (i < 0) i = list.length - 1;
+    if (i >= list.length) i = 0;
+    for (var k = 0; k < list.length; k++) {
+      var on = k === i;
+      list[k].classList.toggle('is-active', on);
+      list[k].setAttribute('aria-selected', on ? 'true' : 'false');
+    }
+    activeIdx = i;
+    /* block:'nearest' 只在真的出界时才滚，面板自己不会跟着跳 */
+    if (list[i].scrollIntoView) list[i].scrollIntoView({ block: 'nearest' });
+  }
+
+  function paint(q) {
+    var res = search(q);
+    var html = '';
+    var n = 0;
+    GROUPS.forEach(function (g) {
+      var list = res[g.key] || [];
+      if (!list.length) return;
+      n += list.length;
+      html += '<section class="pal-group" data-g="' + g.key + '">' +
+        '<header><span class="pal-gno">' + g.no + '</span>' +
+        '<span class="pal-gen">' + g.en + '</span>' +
+        '<span class="pal-gcn">' + g.cn + '</span>' +
+        '<i class="pal-gline"></i><em>' + list.length + '</em></header>' +
+        '<div class="pal-list">' +
+        list.map(function (it) { return rowHtml(g.key, it); }).join('') +
+        '</div></section>';
+    });
+    if (!n) {
+      html = '<div class="pal-none"><p>没有匹配的条目</p>' +
+        '<span>换个歌名、原唱、观众或演出日试试</span></div>';
+    }
+    var box = pal.querySelector('#palResults');
+    box.innerHTML = html;
+    /* 错峰只给前 24 条 —— 再多也不铺，铺了反而显得乱 */
+    var rows = box.querySelectorAll('.pal-item');
+    for (var i = 0; i < rows.length && i < 24; i++) rows[i].style.setProperty('--i', i);
+    var cnt = pal.querySelector('.pal-n');
+    if (cnt) cnt.textContent = String(n);
+    setActive(n ? 0 : -1);
+  }
+
+  function buildPanel() {
+    var ix = index();
+    var total = D.fmtInt(ix.songs.length) + ' 首 · ' + D.fmtInt(ix.artists.length) + ' 位原唱 · ' +
+      D.fmtInt(ix.days.length) + ' 场演出';
+    return C.h(
+      '<div class="pal" id="palRoot" hidden>' +
+        '<div class="pal-veil" data-pal-close></div>' +
+        '<div class="pal-panel" role="dialog" aria-modal="true" aria-label="全局检索">' +
+          '<div class="pal-top">' +
+            '<span class="pal-no">ARCHIVE · INDEX</span>' +
+            '<i class="pal-sep" aria-hidden="true"></i>' +
+            '<span class="pal-total">' + esc(total) + '</span>' +
+            '<span class="pal-gap"></span>' +
+            '<button type="button" class="pal-esc" data-pal-close aria-label="关闭检索">ESC</button>' +
+          '</div>' +
+          '<label class="pal-input">' +
+            '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.4"/>' +
+            '<path d="M16 16l4.4 4.4"/></svg>' +
+            '<input type="search" id="palInput" placeholder="歌名 / 译名 / 原唱 / 标签 / 观众 / 演出日" ' +
+              'autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" ' +
+              'aria-label="检索歌名、原唱、观众或演出日">' +
+            '<span class="pal-n" aria-hidden="true">0</span>' +
+          '</label>' +
+          '<div class="pal-results" id="palResults" role="listbox" aria-label="检索结果"></div>' +
+          '<div class="pal-foot">' +
+            '<span><kbd>↑</kbd><kbd>↓</kbd> 选择</span>' +
+            '<span><kbd>↵</kbd> 打开</span>' +
+            '<span><kbd>ESC</kbd> 关闭</span>' +
+          '</div>' +
+        '</div>' +
+      '</div>');
+  }
+
+  var timer = 0;
+  function bindPanel() {
+    var input = pal.querySelector('#palInput');
+    input.addEventListener('input', function () {
+      clearTimeout(timer);
+      var v = input.value;
+      timer = setTimeout(function () { paint(v); }, 110);
+    });
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown') { e.preventDefault(); setActive(activeIdx + 1); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(activeIdx - 1); }
+      else if (e.key === 'Enter') {
+        e.preventDefault();
+        var list = items();
+        if (activeIdx >= 0 && list[activeIdx]) list[activeIdx].click();
+      }
+    });
+    pal.querySelector('#palResults').addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('.pal-item');
+      if (!b) return;
+      var go = b.getAttribute('data-go');
+      close();
+      if (go) location.hash = go;
+    });
+    pal.addEventListener('click', function (e) {
+      if (e.target.closest && e.target.closest('[data-pal-close]')) close();
+    });
+  }
+
+  function open() {
+    if (!pal) { pal = buildPanel(); document.body.appendChild(pal); bindPanel(); }
+    if (!pal.hidden) return;
+    lastFocus = document.activeElement && document.activeElement !== document.body
+      ? document.activeElement : null;
+    pal.hidden = false;
+    document.documentElement.classList.add('is-pal');
+    var input = pal.querySelector('#palInput');
+    input.value = '';
+    paint('');
+    requestAnimationFrame(function () {
+      pal.classList.add('open');
+      try { input.focus({ preventScroll: true }); } catch (e) { /* 忽略 */ }
+    });
+  }
+
+  function close() {
+    if (!pal || pal.hidden) return;
+    pal.classList.remove('open');
+    document.documentElement.classList.remove('is-pal');
+    setTimeout(function () {
+      if (!pal.classList.contains('open')) pal.hidden = true;
+    }, 200);
+    if (lastFocus && lastFocus.isConnected) {
+      try { lastFocus.focus({ preventScroll: true }); } catch (e) { /* 元素已不可聚焦 */ }
+    }
+    lastFocus = null;
+  }
+
+  window.SUIPalette = { open: open, close: close, search: search, index: index };
+
+  /* 全局快捷键：⌘K / Ctrl+K 开关；Esc 关闭（弹层开着时让给弹层） */
+  document.addEventListener('keydown', function (e) {
+    if ((e.metaKey || e.ctrlKey) && (e.key === 'k' || e.key === 'K')) {
+      e.preventDefault();
+      if (pal && !pal.hidden) close(); else open();
+      return;
+    }
+    if (e.key === 'Escape' && pal && !pal.hidden) {
+      if (document.querySelector('.overlay:not(.closing)')) return;
+      e.preventDefault();
+      close();
+    }
+  });
+
+  /* ═══════ 入口绑定（骨架里的按钮 / 播放器上的队列按钮）═══════ */
+  var gs = document.getElementById('globalSearch');
+  if (gs) gs.addEventListener('click', open);
+
+  var pPrev = document.getElementById('playerPrev');
+  var pNext = document.getElementById('playerNext');
+  if (pPrev) pPrev.addEventListener('click', function () { window.SUIQueue.prev(); });
+  if (pNext) pNext.addEventListener('click', function () { window.SUIQueue.next(); });
+
+  /* 页面里已经渲染好的想听按钮 / 队列计数，在脚本加载完这一刻对齐一次 */
+  syncWishUi();
+  syncQueueUi();
+})();
+
+/* ═══════════════════════════════════════════════════════════════════════════
    内页骨架 page.js（v5）
    ───────────────────────────────────────────────────────────────────────────
    每张内页都由同一套件拼出来，所以整站的语气是一致的：
@@ -6986,6 +7882,9 @@ html.is-museum #backTop { display: none !important; }
   var C = window.SUICore, D = window.SUIDomain, FX = window.SUIFx;
   var esc = C.esc;
   var P = {};
+  /* palette.js 在 page.js 之前加载（见 builder.js 的 js_bundle），
+     所以这里可以直接拿到想听清单 / 播放队列。 */
+  var Me = window.SUIMe, Queue = window.SUIQueue;
 
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
   P.pad2 = pad2;
@@ -7108,7 +8007,7 @@ html.is-museum #backTop { display: none !important; }
       (showLang ? th('lang', '语言', 'text', ' class="col-lang"') : '') +
       th('count', '演唱次数', 'num', ' class="col-count"') +
       th('last', '最近演唱', 'date', ' class="col-date"') +
-      '<th class="col-act" aria-label="播放"></th>' +
+      '<th class="col-act" aria-label="想听与播放"></th>' +
       '</tr></thead><tbody></tbody></table></div>';
   };
 
@@ -7159,6 +8058,10 @@ html.is-museum #backTop { display: none !important; }
       html += '<td class="c-date col-date" data-v="' + esc(s.last || '') + '" data-song-dates="' + esc(s.name) + '">' +
         esc(s.last || '—') + '</td>';
       html += '<td class="c-act col-act">' +
+        '<button type="button" class="row-wish' + (Me && Me.has(s.name) ? ' is-on' : '') + '" ' +
+        'data-wish="' + esc(s.name) + '" aria-pressed="' + (Me && Me.has(s.name) ? 'true' : 'false') + '" ' +
+        'aria-label="' + (Me && Me.has(s.name) ? '从想听清单移除 ' : '加入想听清单 ') + esc(s.name) + '">' +
+        (Me && Me.has(s.name) ? '♥' : '♡') + '</button>' +
         '<button type="button" class="row-play' + (bili ? '' : ' is-search') + '" data-play="' + esc(s.name) + '" aria-label="' +
         (bili ? '播放 ' : 'B站搜索 ') + esc(s.name) + '">' + (bili ? '▶' : '↗') + '</button></td>';
       tr.innerHTML = html;
@@ -7166,6 +8069,8 @@ html.is-museum #backTop { display: none !important; }
     }
 
     FX.fill(tbody, songs, function (s) { return s.name; }, build);
+    /* 记住这一批歌：点播放时把整批塞进队列，「下一首」才有东西可播 */
+    tbody.__suiSongs = songs;
 
     /* 错峰序号：按当前页内顺序给，缓存复用的行也要刷新（翻页后位置变了） */
     var rows = tbody.rows;
@@ -7182,9 +8087,16 @@ html.is-museum #backTop { display: none !important; }
         e.preventDefault();
         var song = D.findSong(play.dataset.play);
         if (!song) return;
-        if (song.bili && song.bili.length) C.openPlayer(song, 0);
-        else C.openExternal('https://search.bilibili.com/all?keyword=' +
-          encodeURIComponent('岁己SUI ' + song.name + ' 歌切'));
+        if (song.bili && song.bili.length) {
+          /* 一批歌里有第二首能播的，才值得开队列（单首时「下一首」是灰的） */
+          var batch = tbody.__suiSongs || [];
+          var at = batch.indexOf(song);
+          if (Queue && batch.length > 1 && Queue.set(batch, at < 0 ? 0 : at)) return;
+          C.openPlayer(song, 0);
+        } else {
+          C.openExternal('https://search.bilibili.com/all?keyword=' +
+            encodeURIComponent('岁己SUI ' + song.name + ' 歌切'));
+        }
       });
       tbody.addEventListener('mouseover', function (e) {
         var el = e.target.closest('[data-song-dates]');
@@ -12022,6 +12934,206 @@ html.is-museum #backTop { display: none !important; }
   }
 
   C.registerView('about', { title: '关于', stage: true, render: render });
+})();
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   我的档案（#/me）—— 想听清单
+   ───────────────────────────────────────────────────────────────────────────
+   清单本身存在 localStorage（palette.js 的 window.SUIMe），这一页只负责把它
+   摊开成一张 v5 表格：可排序、可连续播放、可逐首移除。
+
+   三条实现纪律：
+     · **只重画表体**。想听变更（sui:wishlist）时整页重渲会把滚动位置和
+       页头数字一起打掉，所以页头数字单独改文本，表体交给 P.fillSongs
+       （它按歌名缓存行节点，移除时剩下的行用 FLIP 滑上来）。
+     · 排序写进 URL（C.replaceQuiet），刷新 / 分享后还是同一个排法。
+     · 「清空」是破坏性操作，做成两段式按钮（再点一次才生效），不用
+       confirm() —— 那会阻塞主线程、样式也跟全站不是一套。
+   ═══════════════════════════════════════════════════════════════════════════ */
+(function () {
+  'use strict';
+  var C = window.SUICore, D = window.SUIDomain, P = window.SUIStage, FX = window.SUIFx;
+  var esc = C.esc;
+  var Me = window.SUIMe, Queue = window.SUIQueue;
+
+  function zh(a, b) { return a.localeCompare(b, 'zh-Hans-CN'); }
+
+  var SORTS = {
+    'name-asc': function (a, b) { return zh(a.name, b.name); },
+    'name-desc': function (a, b) { return zh(b.name, a.name); },
+    'artist-asc': function (a, b) { return zh(a.artist || '￿', b.artist || '￿') || zh(a.name, b.name); },
+    'artist-desc': function (a, b) { return zh(b.artist || '￿', a.artist || '￿') || zh(a.name, b.name); },
+    'lang-asc': function (a, b) { return zh(a.lang || '￿', b.lang || '￿') || zh(a.name, b.name); },
+    'lang-desc': function (a, b) { return zh(b.lang || '￿', a.lang || '￿') || zh(a.name, b.name); },
+    'count-desc': function (a, b) { return (b.count || 0) - (a.count || 0) || zh(a.name, b.name); },
+    'count-asc': function (a, b) { return (a.count || 0) - (b.count || 0) || zh(a.name, b.name); },
+    'last-desc': function (a, b) { return (a.last || '') < (b.last || '') ? 1 : -1; },
+    'last-asc': function (a, b) { return (a.last || '') < (b.last || '') ? -1 : 1; }
+  };
+
+  /* render() 的返回值 core.js 并不消费，所以监听器的卸载不能靠 onExit，
+     走 C.onRoute —— 它在每次渲染**之前**跑，正好在换页时把上一页的摘掉。 */
+  var offWish = null;
+  C.onRoute(function () {
+    if (offWish) { offWish(); offWish = null; }
+  });
+
+  function sortList(list, key) {
+    var f = SORTS[key] || SORTS['last-desc'];
+    return list.slice().sort(f);
+  }
+
+  function render(params, container) {
+    var state = { sort: SORTS[params.sort] ? params.sort : 'last-desc' };
+
+    function stats(list) {
+      var playable = 0, sings = 0, artists = {};
+      list.forEach(function (s) {
+        if (s.bili && s.bili.length) playable++;
+        sings += (s.count || 0);
+        if (s.artist) artists[s.artist] = 1;
+      });
+      return { playable: playable, sings: sings, artists: Object.keys(artists).length };
+    }
+
+    function headHtml(list) {
+      var st = stats(list);
+      return P.head({
+        no: 'PERSONAL · FILE',
+        kicker: 'MY ARCHIVE',
+        cn: '我的档案',
+        en: 'MY ARCHIVE',
+        sub: '想听清单',
+        stats: [
+          { v: D.fmtInt(st.playable), k: '首有录播' },
+          { v: D.fmtInt(st.artists), k: '位原唱' },
+          { v: D.fmtInt(st.sings), k: '次累计演唱' }
+        ],
+        anchor: { v: D.fmtInt(list.length), count: list.length, unit: '首想听', sub: '存在这台设备的浏览器里' },
+        lede: '点歌曲表或歌曲详情里的 <b>♡</b>，歌就收进这里。<br>' +
+          '清单只存在你自己的浏览器里，不上传、不需要登录；换设备或清数据会丢。',
+        actions: list.length
+          ? [{ label: '连续播放', id: 'mePlayAll', primary: true }, { label: '清空清单', id: 'meClear' }]
+          : [{ label: '去逛歌曲', href: '#/songs', primary: true }]
+      });
+    }
+
+    function bodyHtml(list) {
+      return '<div class="pg-main">' +
+        '<section class="pg-sec" id="me-list">' +
+        P.sec('01', 'WISHLIST', '想听清单') +
+        (list.length
+          ? P.songTable({ id: 'meTable', rank: false, caption: 'WISHLIST · 点击表头排序' })
+          : '<div class="me-empty"><p>清单还是空的</p>' +
+            '<span>在歌曲表或歌曲详情里点一下 ♡，歌就会收进这里。</span>' +
+            '<a class="btn btn-lg btn-primary" href="#/songs">去逛歌曲</a></div>') +
+        '</section></div>';
+    }
+
+    function paintHead(list) {
+      var st = stats(list);
+      var nums = container.querySelectorAll('.pgh-stat b');
+      var vals = [D.fmtInt(st.playable), D.fmtInt(st.artists), D.fmtInt(st.sings)];
+      for (var i = 0; i < nums.length && i < vals.length; i++) nums[i].textContent = vals[i];
+      var num = container.querySelector('.pgh-num');
+      if (num) {
+        num.textContent = D.fmtInt(list.length);
+        num.setAttribute('data-count', String(list.length));
+      }
+    }
+
+    function paintBody(list) {
+      var table = container.querySelector('#meTable');
+      if (!table) return;
+      var sorted = sortList(list, state.sort);
+      P.fillSongs(table, sorted, { rank: false, query: '' });
+    }
+
+    /* 完整重画：只有清单从空 ↔ 非空切换时才走（表格结构会变） */
+    function repaintAll() {
+      var list = Me.list();
+      container.innerHTML = headHtml(list) + bodyHtml(list);
+      var table = container.querySelector('#meTable');
+      if (table) paintBody(list);
+      bindHead();
+      bindTable();
+      FX.countAll(container);
+      FX.revealTables(container);
+    }
+
+    function bindHead() {
+      var playAll = container.querySelector('#mePlayAll');
+      if (playAll) {
+        playAll.addEventListener('click', function () {
+          var list = sortList(Me.list(), state.sort);
+          if (!list.length) return;
+          if (!Queue.set(list, 0)) C.toast('清单里的歌都没有录播片段');
+        });
+      }
+
+      var clr = container.querySelector('#meClear');
+      if (clr) {
+        var armed = false, timer = 0;
+        var label = clr.textContent;
+        clr.addEventListener('click', function () {
+          if (!armed) {
+            armed = true;
+            clr.textContent = '再点一次确认清空';
+            clr.classList.add('btn-primary');
+            timer = setTimeout(function () {
+              armed = false;
+              clr.textContent = label;
+              clr.classList.remove('btn-primary');
+            }, 3200);
+            return;
+          }
+          clearTimeout(timer);
+          Me.clear();
+          C.toast('想听清单已清空');
+          repaintAll();
+        });
+      }
+    }
+
+    function bindTable() {
+      var table = container.querySelector('#meTable');
+      if (!table) return;
+      var thead = table.tHead;
+      if (!thead) return;
+
+      thead.addEventListener('click', function (e) {
+        var th = e.target.closest && e.target.closest('th[data-sort]');
+        if (!th) return;
+        var k = P.sortKeyOf(th);
+        if (!k || !SORTS[k.value]) return;
+        state.sort = k.value;
+        /* aria-sort 只改被点的那个表头，别整块重渲（会把滚动位置打掉） */
+        var ths = thead.querySelectorAll('th[data-sort]');
+        for (var i = 0; i < ths.length; i++) ths[i].removeAttribute('aria-sort');
+        th.setAttribute('aria-sort', k.dir === 'asc' ? 'ascending' : 'descending');
+        paintBody(Me.list());
+        C.replaceQuiet('me', { sort: state.sort });
+      });
+    }
+
+    repaintAll();
+
+    /* 想听变更：只在还停在这一页时重画表体；空 ↔ 非空才整页重画。
+       守卫不能写 `document.body.contains(container)` —— #view 是常驻节点，
+       换页后它仍在文档里，这个条件永远为真，监听器就会改到别的页面上。 */
+    function onWish() {
+      if (!C.currentRoute || C.currentRoute().name !== 'me') return;
+      var list = Me.list();
+      var hasTable = !!container.querySelector('#meTable');
+      if (!list.length || !hasTable) { repaintAll(); return; }
+      paintHead(list);
+      paintBody(list);
+    }
+    document.addEventListener('sui:wishlist', onWish);
+    offWish = function () { document.removeEventListener('sui:wishlist', onWish); };
+  }
+
+  C.registerView('me', { title: '我的档案', page: 'me', stage: true, render: render });
 })();
 
 /* ═══════════════════════════════════════════════════════════════════════════

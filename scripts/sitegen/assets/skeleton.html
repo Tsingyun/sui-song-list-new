@@ -47,8 +47,16 @@
       <a href="#/insights" data-nav="insights">洞察</a>
       <a href="#/requests" data-nav="requests">点歌</a>
       <a href="#/museum" data-nav="museum">音乐馆<em class="nav-demo" title="该页面仍在开发与实验阶段">DEMO</em></a>
+      <a href="#/me" data-nav="me">我的档案<em class="me-badge" id="meBadge" hidden></em></a>
       <a href="#/about" data-nav="about">关于</a>
     </nav>
+    <!-- 检索入口独立于 .head-actions：窄屏 .head-actions 整体隐藏，
+         但全局检索在手机上同样有用，所以跟主题切换一样常驻顶栏。 -->
+    <button type="button" class="btn btn-ghost btn-sm head-search" id="globalSearch"
+            aria-label="全局检索（⌘K 或 Ctrl+K）" title="全局检索 · ⌘K / Ctrl+K">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.4"/><path d="M16 16l4.4 4.4"/></svg>
+      <span>检索</span><kbd>⌘K</kbd>
+    </button>
     <button type="button" class="theme-toggle" id="themeToggle" aria-pressed="false" aria-label="切换深色模式" title="切换浅色 / 深色模式">
       <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.4 14.2A8.4 8.4 0 0 1 9.8 3.6a8.4 8.4 0 1 0 10.6 10.6z"/></svg>
       <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M19.1 4.9l-1.6 1.6M6.5 17.5l-1.6 1.6"/></svg>
@@ -72,6 +80,15 @@
       <span class="player-meta" id="playerSongMeta"></span>
     </div>
     <div class="player-tools">
+      <div class="player-queue">
+        <button type="button" class="player-qbtn" id="playerPrev" aria-label="上一首" title="上一首" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2.2v14H6zM20 5v14L9.4 12z"/></svg>
+        </button>
+        <span class="player-qpos" id="playerQueuePos"></span>
+        <button type="button" class="player-qbtn" id="playerNext" aria-label="下一首" title="下一首" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.8 5H18v14h-2.2zM4 5l10.6 7L4 19z"/></svg>
+        </button>
+      </div>
       <select class="player-select" id="playerClipSelect" aria-label="切换录播版本"></select>
       <a class="player-link" id="playerBiliLink" target="_blank" rel="noopener">B站</a>
       <button type="button" class="player-btn" id="playerMaximize" aria-label="放大播放器" title="放大">⤢</button>

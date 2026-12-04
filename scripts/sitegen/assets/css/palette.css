@@ -1,0 +1,429 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   v5 · 全局面板：⌘K 检索 / 想听清单 / 播放队列 / 我的档案
+   ───────────────────────────────────────────────────────────────────────────
+   与 stage.css 同一套语言：黑场 + 硬边细线 + 绯红唯一强调色（当前 / 选中）。
+   面板浮在内容之上，所以额外守两条纪律：
+     ① 动效只走 transform / opacity；结果项的入场用 `backwards` 而不是 `both`
+        —— `both` 的 forwards 会把 `to { transform: none }` 永久留住，
+        之后任何写进 inline style 的 transform 都会被它盖掉（踩过）。
+     ② 不用 backdrop-filter：全屏模糊每帧一次，开着面板打字时最吃性能。
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── 打开面板时锁住页面滚动 ─────────────────────────────────────────────── */
+html.is-pal,
+html.is-pal body { overflow: hidden; }
+
+/* ═══════ ⌘K 检索面板 ═══════════════════════════════════════════════════ */
+.pal {
+  position: fixed;
+  inset: 0;
+  z-index: 940;                       /* 高于顶栏 910，低于 toast */
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  justify-items: center;
+  align-items: start;
+  padding: calc(var(--head-h) + 2.2rem) var(--pad-x) 2rem;
+  pointer-events: none;
+}
+.pal[hidden] { display: none; }
+.pal > * { pointer-events: auto; }
+
+.pal-veil {
+  position: absolute;
+  inset: 0;
+  background: rgba(8, 8, 7, .72);
+  opacity: 0;
+  transition: opacity .22s var(--ease);
+}
+.pal.open .pal-veil { opacity: 1; }
+
+.pal-panel {
+  position: relative;
+  width: min(920px, 100%);
+  max-height: min(74vh, 720px);
+  display: flex;
+  flex-direction: column;
+  background: var(--plate);
+  color: var(--plate-ink);
+  border: 1px solid var(--plate-line);
+  box-shadow: 0 40px 120px rgba(0, 0, 0, .6);
+  opacity: 0;
+  transform: translateY(-14px) scale(.985);
+  transition: opacity .2s var(--ease), transform .32s var(--ease-expo);
+}
+.pal.open .pal-panel { opacity: 1; transform: none; }
+
+/* ── 顶条：档案号 + 规模 + ESC ── */
+.pal-top {
+  display: flex;
+  align-items: center;
+  gap: .9rem;
+  padding: .85rem 1.2rem;
+  border-bottom: 1px solid var(--plate-line);
+  font-family: var(--display);
+  font-size: var(--fs-xs);
+  letter-spacing: .22em;
+  text-transform: uppercase;
+  color: var(--plate-ink-3);
+}
+.pal-no { color: var(--gold); font-weight: 500; }
+.pal-sep { flex: 0 0 34px; height: 1px; background: var(--plate-line); }
+.pal-total { letter-spacing: .08em; font-family: var(--mono); text-transform: none; }
+.pal-gap { flex: 1; }
+.pal-esc {
+  padding: .22rem .55rem;
+  border: 1px solid var(--plate-line);
+  background: transparent;
+  color: var(--plate-ink-3);
+  font-family: var(--mono);
+  font-size: .625rem;
+  letter-spacing: .12em;
+  cursor: pointer;
+  transition: color var(--dur), border-color var(--dur);
+}
+.pal-esc:hover { color: var(--plate-ink); border-color: var(--accent); }
+.pal-esc:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+
+/* ── 输入：字号给到标题级 —— 检索面板的「主角」是这行字 ── */
+.pal-input {
+  display: flex;
+  align-items: center;
+  gap: .9rem;
+  padding: 1.15rem 1.2rem;
+  border-bottom: 1px solid var(--plate-line);
+  transition: border-color var(--dur);
+}
+.pal-input:focus-within { border-bottom-color: var(--accent); }
+.pal-input svg {
+  flex: 0 0 auto;
+  width: 22px; height: 22px;
+  fill: none;
+  stroke: var(--plate-ink-3);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  transition: stroke var(--dur);
+}
+.pal-input:focus-within svg { stroke: var(--accent); }
+.pal-input input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--plate-ink);
+  font-family: var(--sans);
+  font-size: clamp(1.15rem, 2.2vw, 1.7rem);
+  font-weight: 500;
+  letter-spacing: .01em;
+}
+.pal-input input::placeholder { color: var(--plate-ink-3); font-weight: 400; }
+.pal-input input::-webkit-search-cancel-button { filter: invert(.75); }
+.pal-n {
+  flex: 0 0 auto;
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+
+/* ── 结果区 ── */
+.pal-results {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: .4rem 0 .6rem;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(241, 237, 228, .2) transparent;
+}
+.pal-results::-webkit-scrollbar { width: 6px; }
+.pal-results::-webkit-scrollbar-thumb { background: rgba(241, 237, 228, .18); }
+
+.pal-group { padding: .5rem 0 0; }
+.pal-group header {
+  display: flex;
+  align-items: baseline;
+  gap: .6rem;
+  padding: .5rem 1.2rem .4rem;
+  font-family: var(--display);
+  font-size: var(--fs-xs);
+  letter-spacing: .2em;
+  text-transform: uppercase;
+  color: var(--plate-ink-3);
+}
+.pal-gno { color: var(--accent); font-weight: 500; }
+.pal-gcn { letter-spacing: .1em; }
+.pal-gline { flex: 1; height: 1px; background: var(--plate-line); align-self: center; }
+.pal-group header em {
+  font-family: var(--mono);
+  font-style: normal;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--plate-ink-3);
+}
+
+/* 结果项：三段式 —— 主信息 / 副信息 / 右对齐等宽数值。
+   当前项左侧长出一条绯红竖线（内页表格同一个 hover 语言）。 */
+.pal-item {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 1rem;
+  padding: .62rem 1.2rem .62rem 1.1rem;
+  border: 0;
+  border-left: 2px solid transparent;
+  background: transparent;
+  color: var(--plate-ink-2);
+  font-family: var(--sans);
+  font-size: var(--fs-base);
+  text-align: left;
+  cursor: pointer;
+  transition: color var(--dur), background-color var(--dur), border-color var(--dur);
+  animation: palIn .46s var(--ease-expo) backwards;
+  animation-delay: calc(var(--i, 0) * 14ms);
+}
+@keyframes palIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+.pal-item:hover,
+.pal-item.is-active {
+  color: var(--plate-ink);
+  background: rgba(var(--accent-rgb), .12);
+  border-left-color: var(--accent);
+}
+.pal-item:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
+.pal-item-main {
+  min-width: 0;
+  font-weight: 500;
+  color: var(--plate-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pal-item-sub {
+  min-width: 0;
+  font-size: var(--fs-sm);
+  color: var(--plate-ink-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pal-item-num {
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--plate-ink-2);
+  white-space: nowrap;
+}
+.pal-item.is-active .pal-item-num { color: var(--accent); }
+
+.pal-none {
+  padding: 3.4rem 1.2rem;
+  text-align: center;
+}
+.pal-none p {
+  margin: 0 0 .5rem;
+  font-family: var(--display);
+  font-size: 1.25rem;
+  color: var(--plate-ink-2);
+}
+.pal-none span { font-size: var(--fs-sm); color: var(--plate-ink-3); }
+
+.pal-foot {
+  display: flex;
+  gap: 1.4rem;
+  padding: .7rem 1.2rem;
+  border-top: 1px solid var(--plate-line);
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  color: var(--plate-ink-3);
+}
+.pal-foot kbd {
+  display: inline-block;
+  min-width: 1.5em;
+  margin-right: .25em;
+  padding: .08em .35em;
+  border: 1px solid var(--plate-line);
+  font-family: var(--mono);
+  font-size: .6875rem;
+  color: var(--plate-ink-2);
+  text-align: center;
+}
+
+/* ═══════ 想听按钮 ═══════════════════════════════════════════════════════
+   全站通用：任何地方渲染 <button data-wish="歌名">♡</button> 就自动接管。
+   「已加入」是绯红实心 —— 语义 = 当前选中。 */
+.row-wish {
+  width: 26px;
+  height: 26px;
+  display: inline-grid;
+  place-items: center;
+  margin-right: .35rem;
+  padding: 0;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink-3);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  transition: color var(--dur), border-color var(--dur), transform var(--dur);
+}
+.row-wish:hover { color: var(--accent); border-color: var(--accent); transform: scale(1.1); }
+.row-wish:active { transform: scale(.92); }
+.row-wish:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+.row-wish.is-on { color: var(--accent); border-color: var(--accent); }
+
+/* 黑场上的变体（检索面板 / 我的档案页头） */
+.pal .row-wish,
+.pg-plate .row-wish { border-color: var(--plate-line); color: var(--plate-ink-3); }
+.pal .row-wish:hover,
+.pg-plate .row-wish:hover { color: var(--accent); border-color: var(--accent); }
+.pal .row-wish.is-on,
+.pg-plate .row-wish.is-on { color: var(--accent); border-color: var(--accent); }
+
+/* 顶栏「我的档案」入口的计数徽章 */
+.me-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.5em;
+  margin-left: .4em;
+  padding: 0 .35em;
+  background: var(--accent);
+  color: #fff;
+  font-family: var(--mono);
+  font-size: .625rem;
+  font-style: normal;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+.me-badge[hidden] { display: none; }
+
+/* ═══════ 顶栏检索入口 ═══════════════════════════════════════════════════ */
+.head-search {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;            /* 导航是横向可滚的，入口不能被它挤扁 */
+  gap: .42rem;
+}
+.head-search svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.head-search kbd {
+  font-family: var(--mono);
+  font-size: .625rem;
+  letter-spacing: .04em;
+  opacity: .55;
+}
+
+/* ═══════ 播放器队列 ═════════════════════════════════════════════════════ */
+.player-queue {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+  padding-left: .5rem;
+  margin-left: .2rem;
+  border-left: 1px solid rgba(255, 255, 255, .14);
+}
+.player-qbtn {
+  width: 24px;
+  height: 24px;
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, .72);
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  transition: color var(--dur), transform var(--dur);
+}
+.player-qbtn:hover:not(:disabled) { color: #fff; transform: scale(1.12); }
+.player-qbtn:disabled { color: rgba(255, 255, 255, .26); cursor: default; }
+.player-qbtn:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+.player-qbtn svg { width: 14px; height: 14px; fill: currentColor; display: block; }
+.player-qpos {
+  font-family: var(--mono);
+  font-size: .625rem;
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, .5);
+  white-space: nowrap;
+}
+.player-qpos:empty { display: none; }
+
+/* 播放器只有 380px 宽：位置计数在窄屏拿掉（上一首 / 下一首本身就够用） */
+@media (max-width: 440px) {
+  .player-qpos { display: none; }
+  .player-queue { padding-left: 0; margin-left: 0; border-left: 0; }
+}
+
+/* ═══════ 我的档案页 ═════════════════════════════════════════════════════ */
+.me-empty {
+  padding: var(--space-6) 0;
+  text-align: center;
+}
+.me-empty p {
+  margin: 0 0 .6rem;
+  font-family: var(--display);
+  font-size: 1.5rem;
+  color: var(--ink-2);
+}
+.me-empty span {
+  display: block;
+  margin-bottom: 1.4rem;
+  color: var(--ink-3);
+}
+
+/* 表格里的「移除」列 */
+.me-rm {
+  border: 0;
+  background: transparent;
+  color: var(--ink-3);
+  font-size: var(--fs-sm);
+  cursor: pointer;
+  transition: color var(--dur);
+}
+.me-rm:hover { color: var(--accent); }
+.me-rm:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+
+/* ── 窄屏 ──────────────────────────────────────────────────────────────── */
+@media (max-width: 820px) {
+  /* 窄屏顶栏已经挤：检索按钮只留放大镜 */
+  .head-search span,
+  .head-search kbd { display: none; }
+  .head-search { padding: 0 .62rem; }
+
+  .pal { padding: calc(var(--head-h) + .8rem) .6rem 1rem; }
+  .pal-panel { max-height: 82vh; }
+  .pal-total { display: none; }
+  .pal-sep { flex-basis: 18px; }
+  .pal-top { padding: .7rem .9rem; }
+  .pal-input { padding: .95rem .9rem; gap: .6rem; }
+  .pal-item {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: .2rem .8rem;
+    padding: .6rem .9rem .6rem .8rem;
+  }
+  /* 窄屏副信息换到第二行，主信息不再被挤 */
+  .pal-item-main { grid-column: 1; grid-row: 1; }
+  .pal-item-num { grid-column: 2; grid-row: 1; }
+  .pal-item-sub { grid-column: 1 / -1; grid-row: 2; }
+  /* 触屏没有键盘，快捷键提示整条拿掉，把高度让给结果 */
+  .pal-foot { display: none; }
+}
+
+/* ── 减少动态效果 ──────────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .pal-veil { transition: none; }
+  .pal-panel { transition: opacity .1s linear; transform: none; }
+  .pal-item { animation: none; }
+  .row-wish:hover, .row-wish:active { transform: none; }
+  .player-qbtn:hover:not(:disabled) { transform: none; }
+}

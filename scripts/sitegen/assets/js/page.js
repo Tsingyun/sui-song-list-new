@@ -21,6 +21,9 @@
   var C = window.SUICore, D = window.SUIDomain, FX = window.SUIFx;
   var esc = C.esc;
   var P = {};
+  /* palette.js 在 page.js 之前加载（见 builder.js 的 js_bundle），
+     所以这里可以直接拿到想听清单 / 播放队列。 */
+  var Me = window.SUIMe, Queue = window.SUIQueue;
 
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
   P.pad2 = pad2;
@@ -143,7 +146,7 @@
       (showLang ? th('lang', '语言', 'text', ' class="col-lang"') : '') +
       th('count', '演唱次数', 'num', ' class="col-count"') +
       th('last', '最近演唱', 'date', ' class="col-date"') +
-      '<th class="col-act" aria-label="播放"></th>' +
+      '<th class="col-act" aria-label="想听与播放"></th>' +
       '</tr></thead><tbody></tbody></table></div>';
   };
 
@@ -194,6 +197,10 @@
       html += '<td class="c-date col-date" data-v="' + esc(s.last || '') + '" data-song-dates="' + esc(s.name) + '">' +
         esc(s.last || '—') + '</td>';
       html += '<td class="c-act col-act">' +
+        '<button type="button" class="row-wish' + (Me && Me.has(s.name) ? ' is-on' : '') + '" ' +
+        'data-wish="' + esc(s.name) + '" aria-pressed="' + (Me && Me.has(s.name) ? 'true' : 'false') + '" ' +
+        'aria-label="' + (Me && Me.has(s.name) ? '从想听清单移除 ' : '加入想听清单 ') + esc(s.name) + '">' +
+        (Me && Me.has(s.name) ? '♥' : '♡') + '</button>' +
         '<button type="button" class="row-play' + (bili ? '' : ' is-search') + '" data-play="' + esc(s.name) + '" aria-label="' +
         (bili ? '播放 ' : 'B站搜索 ') + esc(s.name) + '">' + (bili ? '▶' : '↗') + '</button></td>';
       tr.innerHTML = html;
@@ -201,6 +208,8 @@
     }
 
     FX.fill(tbody, songs, function (s) { return s.name; }, build);
+    /* 记住这一批歌：点播放时把整批塞进队列，「下一首」才有东西可播 */
+    tbody.__suiSongs = songs;
 
     /* 错峰序号：按当前页内顺序给，缓存复用的行也要刷新（翻页后位置变了） */
     var rows = tbody.rows;
@@ -217,9 +226,16 @@
         e.preventDefault();
         var song = D.findSong(play.dataset.play);
         if (!song) return;
-        if (song.bili && song.bili.length) C.openPlayer(song, 0);
-        else C.openExternal('https://search.bilibili.com/all?keyword=' +
-          encodeURIComponent('岁己SUI ' + song.name + ' 歌切'));
+        if (song.bili && song.bili.length) {
+          /* 一批歌里有第二首能播的，才值得开队列（单首时「下一首」是灰的） */
+          var batch = tbody.__suiSongs || [];
+          var at = batch.indexOf(song);
+          if (Queue && batch.length > 1 && Queue.set(batch, at < 0 ? 0 : at)) return;
+          C.openPlayer(song, 0);
+        } else {
+          C.openExternal('https://search.bilibili.com/all?keyword=' +
+            encodeURIComponent('岁己SUI ' + song.name + ' 歌切'));
+        }
       });
       tbody.addEventListener('mouseover', function (e) {
         var el = e.target.closest('[data-song-dates]');

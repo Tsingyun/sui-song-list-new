@@ -518,15 +518,18 @@
 .player-bar {
   display: flex;
   align-items: center;
-  gap: .6rem;
+  gap: .4rem .6rem;
   padding: .5rem .75rem;
   cursor: grab;
   border-bottom: 1px solid var(--plate-line);
   color: var(--plate-ink);
   touch-action: none;
+  /* 标题独占一行、工具换到第二行：380px 宽的播放器里，歌名 + 队列 + 版本下拉
+     + B站 + 放大 + 关闭挤在一行会把歌名压成「双…」，等于没有标题。 */
+  flex-wrap: wrap;
 }
 .player-bar:active { cursor: grabbing; }
-.player-titles { min-width: 0; flex: 1; }
+.player-titles { min-width: 0; flex: 1 1 100%; }
 .player-song {
   display: block;
   font-weight: 600;
@@ -544,7 +547,15 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.player-tools { display: flex; align-items: center; gap: .35rem; flex-shrink: 0; }
+.player-tools {
+  display: flex;
+  align-items: center;
+  gap: .35rem;
+  flex: 1 1 100%;
+  min-width: 0;
+}
+/* 放大 / 关闭贴右边，队列与版本下拉靠左 */
+.player-tools #playerMaximize { margin-left: auto; }
 .player-select {
   max-width: 110px;
   font-family: var(--mono);
