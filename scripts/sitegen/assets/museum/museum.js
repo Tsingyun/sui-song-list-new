@@ -735,7 +735,9 @@ export function mountMuseum(host, options) {
       lastX = ev.clientX; lastY = ev.clientY;
       if (Math.abs(dx) + Math.abs(dy) > 3) dragMoved = true;
       yawTarget = clamp(yawTarget - dx * 0.0022, -0.22, 0.22);
-      scrollTarget = clamp(scrollTarget + dy * 0.016, 0, maxScroll());
+      /* 手指/鼠标往上拖 → 架子跟着往上走 → 露出下面一排（更靠后的歌）。
+         取 -dy 才是「内容跟着手走」；写成 +dy 会反过来，像拖反了方向的滚动条。 */
+      scrollTarget = clamp(scrollTarget - dy * 0.016, 0, maxScroll());
       if (dragMoved) canvas.style.cursor = 'grabbing';
       return;
     }
@@ -919,6 +921,9 @@ export function mountMuseum(host, options) {
         ndc0: p0 ? [+p0.x.toFixed(3), +p0.y.toFixed(3)] : null,
         ndcLast: p1 ? [+p1.x.toFixed(3), +p1.y.toFixed(3)] : null,
         sel: selected,
+        scroll: +scroll.toFixed(2),
+        scrollTarget: +scrollTarget.toFixed(2),
+        maxScroll: maxScroll(),
         selIdx: selCellInfo().index,
         selSong: selCellInfo().name,
         listAtSel: (list[selected] || {}).name || null,

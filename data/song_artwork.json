@@ -487,6 +487,21 @@
    "source_url": "https://coverartarchive.org/release/9e239dc4-9458-4f13-8791-c7034a5cffaa/34248065343.jpg",
    "status": "confirmed"
   },
+  "03a8c82a6ab7b87c": {
+   "album": "",
+   "artist": "羽泉",
+   "candidates": [],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "03a8c82a6ab7b87c",
+   "lang": "中文",
+   "name": "开往春天的地铁",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "none"
+  },
   "03d4f12ed94723ac": {
    "album": "",
    "artist": "れるりり/初音ミク/鏡音リン/鏡音レン/巡音ルカ/Megpoid/歌爱ユキ",
@@ -527,6 +542,21 @@
    "key": "04523e694bf08d9b",
    "lang": "中文",
    "name": "不为谁而作的歌",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "none"
+  },
+  "04caf26112f17450": {
+   "album": "",
+   "artist": "洛天依、乐正绫",
+   "candidates": [],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "04caf26112f17450",
+   "lang": "中文",
+   "name": "干物女",
    "release_group": "",
    "source": "",
    "source_url": "",
@@ -1173,6 +1203,21 @@
    "source_url": "",
    "status": "none"
   },
+  "07412b2e37e168ef": {
+   "album": "",
+   "artist": "丁当",
+   "candidates": [],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "07412b2e37e168ef",
+   "lang": "中文",
+   "name": "你为什么说谎",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "none"
+  },
   "0771ae4ee15cd081": {
    "album": "strobo",
    "artist": "Vaundy",
@@ -1216,6 +1261,47 @@
    "source": "coverartarchive",
    "source_url": "https://coverartarchive.org/release/2bf3032f-a151-46f4-a527-2bdf39db0443/31703286254.jpg",
    "status": "confirmed"
+  },
+  "07a72289d97104f1": {
+   "album": "一人一首成名曲 (港台版)",
+   "artist": "张惠妹",
+   "candidates": [
+    {
+     "album": "一人一首成名曲 (港台版)",
+     "artist": "張惠妹 / 張惠妹",
+     "artist_ok": true,
+     "date": "2005-01-01",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "1f962b7e-a518-4e5a-86ca-250ff47ff54d",
+     "secondary": [],
+     "title": "原来你什么都不要",
+     "type": "Album"
+    },
+    {
+     "album": "一人一首成名歌曲 6",
+     "artist": "張惠妹 / 張惠妹",
+     "artist_ok": true,
+     "date": "",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "c455f0e4-4f69-41a4-86c4-327d02312b0e",
+     "secondary": [],
+     "title": "原来你什么都不要",
+     "type": "Album"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "07a72289d97104f1",
+   "lang": "中文",
+   "name": "原来你什么都不要",
+   "note": "MusicBrainz 命中但 Cover Art Archive 无封面",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "review"
   },
   "0816f8f0880cfde7": {
    "album": "",
@@ -1354,6 +1440,21 @@
    "source": "coverartarchive",
    "source_url": "https://coverartarchive.org/release/4b6ceb6f-8ffb-47fc-922c-099f80692bc0/35955819095-500.jpg",
    "status": "confirmed"
+  },
+  "09e89567048867f5": {
+   "album": "",
+   "artist": "王菲",
+   "candidates": [],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "09e89567048867f5",
+   "lang": "中文",
+   "name": "开到荼靡",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "none"
   },
   "0a7202eec180d330": {
    "album": "八度空間",
@@ -1696,6 +1797,59 @@
    "source_url": "https://coverartarchive.org/release/07b830f3-c585-44e7-8ae3-578ca357b5d9/14002905239-500.jpg",
    "status": "confirmed"
   },
+  "0b9fe9d4524d2734": {
+   "album": "娃娃脸",
+   "artist": "后弦",
+   "candidates": [
+    {
+     "album": "娃娃脸",
+     "artist": "后弦 / 后弦",
+     "artist_ok": true,
+     "date": "2009-12-11",
+     "group_ok": true,
+     "group_score": 7,
+     "release_group": "13993a7b-d9a4-494f-9ea2-eeb0e85b4b1f",
+     "secondary": [],
+     "title": "娃娃脸",
+     "type": "EP"
+    },
+    {
+     "album": "很有爱",
+     "artist": "后弦 / 后弦",
+     "artist_ok": true,
+     "date": "2012-03-02",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "51c46efa-a0e3-479f-ac70-baadab3314f3",
+     "secondary": [],
+     "title": "娃娃脸",
+     "type": "Album"
+    },
+    {
+     "album": "娃娃脸",
+     "artist": "后弦 / 后弦",
+     "artist_ok": true,
+     "date": "2009-12-11",
+     "group_ok": true,
+     "group_score": 7,
+     "release_group": "13993a7b-d9a4-494f-9ea2-eeb0e85b4b1f",
+     "secondary": [],
+     "title": "娃娃脸 (伴奏)",
+     "type": "EP"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "0b9fe9d4524d2734",
+   "lang": "中文",
+   "name": "娃娃脸",
+   "note": "MusicBrainz 命中但 Cover Art Archive 无封面",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "review"
+  },
   "0bf694e84c5a6710": {
    "album": "Sex Drugs Internet",
    "artist": "新裤子",
@@ -1966,6 +2120,21 @@
    "key": "0d758f2f70ea87df",
    "lang": "中文",
    "name": "退后",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "none"
+  },
+  "0d7cb03547344537": {
+   "album": "",
+   "artist": "Mitchie M/初音ミク",
+   "candidates": [],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "0d7cb03547344537",
+   "lang": "日语",
+   "name": "好き！雪！本気マジック",
    "release_group": "",
    "source": "",
    "source_url": "",
@@ -2312,6 +2481,36 @@
    "source_url": "",
    "status": "review"
   },
+  "0f96dda20c4f485c": {
+   "album": "在夜里跳舞",
+   "artist": "单依纯",
+   "artist_match": "exact",
+   "candidates": [
+    {
+     "album": "在夜里跳舞",
+     "artist": "单依纯 / 单依纯",
+     "artist_ok": true,
+     "date": "2021-01-18",
+     "group_ok": true,
+     "group_score": 8,
+     "release_group": "38792124-3175-471a-b22b-f254aa61e0ac",
+     "secondary": [],
+     "title": "在夜里跳舞",
+     "type": "Single"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": true,
+   "file": "assets/covers/0f/0f96dda20c4f.webp",
+   "key": "0f96dda20c4f485c",
+   "lang": "中文",
+   "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
+   "name": "在夜里跳舞",
+   "release_group": "38792124-3175-471a-b22b-f254aa61e0ac",
+   "source": "coverartarchive",
+   "source_url": "https://coverartarchive.org/release/f98b2485-775b-407d-9b86-75bfe62a4ec1/44637409456.jpg",
+   "status": "confirmed"
+  },
   "0fbedf40d2f8957d": {
    "album": "",
    "artist": "Atarayo（あたらよ）",
@@ -2326,6 +2525,87 @@
    "source": "",
    "source_url": "",
    "status": "none"
+  },
+  "103c6fa0b2f3b1f5": {
+   "album": "",
+   "artist": "早見沙織",
+   "candidates": [
+    {
+     "album": "可愛くてごめん",
+     "artist": "HoneyWorks / ちゅーたん / 早見沙織",
+     "artist_ok": true,
+     "date": "2022-11-21",
+     "group_ok": true,
+     "group_score": 8,
+     "release_group": "9b9dbd25-6840-4924-81ac-e743d92f4346",
+     "secondary": [],
+     "title": "可愛くてごめん",
+     "type": "Single"
+    },
+    {
+     "album": "ねぇ、好きって痛いよ。〜告白実行委員会キャラクターソング集〜",
+     "artist": "HoneyWorks / ちゅーたん / 早見沙織",
+     "artist_ok": true,
+     "date": "2023-03-15",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "700ceaa7-d951-4eeb-b5c4-b0bd56673581",
+     "secondary": [],
+     "title": "可愛くてごめん",
+     "type": "Album"
+    },
+    {
+     "album": "ねぇ、好きって痛いよ。〜告白実行委員会キャラクターソング集〜",
+     "artist": "HoneyWorks / ちゅーたん / 早見沙織",
+     "artist_ok": true,
+     "date": "2023-03-15",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "700ceaa7-d951-4eeb-b5c4-b0bd56673581",
+     "secondary": [],
+     "title": "可愛くてごめん",
+     "type": "Album"
+    },
+    {
+     "album": "HoneyWorks 〜告白実行委員会コンプリートベスト〜 思い出は全部青春。",
+     "artist": "HoneyWorks / ちゅーたん / 早見沙織",
+     "artist_ok": true,
+     "date": "2025-01-29",
+     "group_ok": false,
+     "group_score": -4,
+     "release_group": "db05af1e-1d31-481b-a3c4-4548971bfee7",
+     "secondary": [
+      "Compilation"
+     ],
+     "title": "可愛くてごめん",
+     "type": "Album"
+    },
+    {
+     "album": "Animelo Summer Live 2024 -Stargazer-",
+     "artist": "ちゅーたん / 早見沙織 / HoneyWorks",
+     "artist_ok": true,
+     "date": "2025-03-26",
+     "group_ok": false,
+     "group_score": -5,
+     "release_group": "5ac6ddd6-3372-443c-abb8-297fe60eb217",
+     "secondary": [
+      "Live"
+     ],
+     "title": "可愛くてごめん",
+     "type": ""
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "103c6fa0b2f3b1f5",
+   "lang": "日语",
+   "name": "可愛くてごめん",
+   "note": "存在多个原唱版本，保留候选待人工确认",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "review"
   },
   "106300f5cef3f64d": {
    "album": "Twins",
@@ -3114,6 +3394,121 @@
    "lang": "中文",
    "name": "至少还有你",
    "note": "存在多个原唱版本，保留候选待人工确认",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "review"
+  },
+  "141945f849547028": {
+   "album": "",
+   "artist": "ギガP/鏡音リン",
+   "candidates": [],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "141945f849547028",
+   "lang": "日语",
+   "name": "劣等上等",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "none"
+  },
+  "14233674fda341dd": {
+   "album": "",
+   "artist": "李昕融",
+   "candidates": [],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "14233674fda341dd",
+   "lang": "中文",
+   "name": "宝贝宝贝",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "none"
+  },
+  "1479f528992ea960": {
+   "album": "我是歌手2015年第三季",
+   "artist": "李健",
+   "candidates": [
+    {
+     "album": "我是歌手2015年第三季",
+     "artist": "李健 / 李健",
+     "artist_ok": true,
+     "date": "",
+     "group_ok": false,
+     "group_score": 1,
+     "release_group": "2401003d-69b9-4cff-8d4c-48b8fb394989",
+     "secondary": [
+      "Live"
+     ],
+     "title": "当你老了",
+     "type": "Album"
+    },
+    {
+     "album": "温暖嗓音",
+     "artist": "李健 / 李健",
+     "artist_ok": true,
+     "date": "2015-06",
+     "group_ok": false,
+     "group_score": 0,
+     "release_group": "e776d288-4da2-4bd1-9a66-884d21944b7b",
+     "secondary": [],
+     "title": "当你老了",
+     "type": ""
+    },
+    {
+     "album": "万语千言",
+     "artist": "李健 / 李健",
+     "artist_ok": true,
+     "date": "2017-01",
+     "group_ok": false,
+     "group_score": 1,
+     "release_group": "7e2a0c88-1112-4524-9e7d-83b5ddf381e4",
+     "secondary": [
+      "Compilation"
+     ],
+     "title": "当你老了",
+     "type": "Album"
+    },
+    {
+     "album": "我是歌手2015年第三季",
+     "artist": "李健 / 李健",
+     "artist_ok": true,
+     "date": "2015",
+     "group_ok": false,
+     "group_score": 1,
+     "release_group": "2401003d-69b9-4cff-8d4c-48b8fb394989",
+     "secondary": [
+      "Live"
+     ],
+     "title": "当你老了",
+     "type": "Album"
+    },
+    {
+     "album": "我是歌手第三季 第8期",
+     "artist": "李健 / 李健",
+     "artist_ok": true,
+     "date": "2015-02-20",
+     "group_ok": false,
+     "group_score": 0,
+     "release_group": "30531a14-0e54-43cb-8f6a-2d262c3d4705",
+     "secondary": [
+      "Live"
+     ],
+     "title": "当你老了",
+     "type": "Broadcast"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "1479f528992ea960",
+   "lang": "中文",
+   "name": "当你老了",
+   "note": "原唱一致，但只有现场/精选/混音类发行，不作正式封面",
    "release_group": "",
    "source": "",
    "source_url": "",
@@ -4412,6 +4807,21 @@
    "source_url": "https://coverartarchive.org/release/7f3defba-d3f2-401c-8ccf-275a147e72a6/28811891521.jpg",
    "status": "confirmed"
   },
+  "1aeeda23a4032ea3": {
+   "album": "",
+   "artist": "蓝又时",
+   "candidates": [],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "1aeeda23a4032ea3",
+   "lang": "中文",
+   "name": "孤单心事",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "none"
+  },
   "1b38935e8a9a60f1": {
    "album": "別の人の彼女になったよ",
    "artist": "wacci",
@@ -4567,6 +4977,92 @@
    "source": "",
    "source_url": "",
    "status": "review"
+  },
+  "1cd994e6f4afafb0": {
+   "album": "黑白灰",
+   "artist": "陈奕迅",
+   "artist_match": "search-alias",
+   "candidates": [
+    {
+     "album": "Music Life",
+     "artist": "陳奕迅 / 陳奕迅",
+     "artist_ok": true,
+     "date": "2013",
+     "group_ok": false,
+     "group_score": 1,
+     "release_group": "d977a6fd-de6a-4341-a726-318837187b9f",
+     "secondary": [
+      "Compilation"
+     ],
+     "title": "十年",
+     "type": "Album"
+    },
+    {
+     "album": "群星靓点屋",
+     "artist": "陳奕迅 / 陳奕迅",
+     "artist_ok": true,
+     "date": "2004",
+     "group_ok": false,
+     "group_score": 1,
+     "release_group": "c31936a3-5452-4b42-8f35-d16a6bef75cf",
+     "secondary": [
+      "Compilation"
+     ],
+     "title": "十年",
+     "type": "Album"
+    },
+    {
+     "album": "80后的青春回忆",
+     "artist": "陳奕迅 / 陳奕迅",
+     "artist_ok": true,
+     "date": "",
+     "group_ok": false,
+     "group_score": 1,
+     "release_group": "8bff38ae-3feb-4f20-af64-70c5d7512765",
+     "secondary": [
+      "Compilation"
+     ],
+     "title": "十年",
+     "type": "Album"
+    },
+    {
+     "album": "黑白灰",
+     "artist": "陳奕迅 / 陳奕迅",
+     "artist_ok": true,
+     "date": "2003-04-15",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "1f7f516f-1935-3b7d-a4fa-ec290ce1b43d",
+     "secondary": [],
+     "title": "十年",
+     "type": "Album"
+    },
+    {
+     "album": "七",
+     "artist": "陳奕迅 / 陳奕迅",
+     "artist_ok": true,
+     "date": "2003-11-18",
+     "group_ok": false,
+     "group_score": 1,
+     "release_group": "0e20d9c7-2896-44d0-b209-434b2cf5b2b8",
+     "secondary": [
+      "Compilation"
+     ],
+     "title": "十年",
+     "type": "Album"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": true,
+   "file": "assets/covers/1c/1cd994e6f4af.webp",
+   "key": "1cd994e6f4afafb0",
+   "lang": "中文",
+   "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
+   "name": "十年",
+   "release_group": "1f7f516f-1935-3b7d-a4fa-ec290ce1b43d",
+   "source": "coverartarchive",
+   "source_url": "https://coverartarchive.org/release/6e072204-2d4b-4241-8f00-ba5e94b9711b/1355254404.jpg",
+   "status": "confirmed"
   },
   "1cf5ed0e50a04e71": {
    "album": "恋习",
@@ -5078,6 +5574,74 @@
    "source_url": "",
    "status": "none"
   },
+  "1e82c56760a72c20": {
+   "album": "十八般武藝",
+   "artist": "王力宏",
+   "artist_match": "exact",
+   "candidates": [
+    {
+     "album": "十八般武藝",
+     "artist": "王力宏 / 王力宏",
+     "artist_ok": true,
+     "date": "2010-08-12",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "f95c1ecb-d30e-4a37-8f60-53f01f45d6b7",
+     "secondary": [],
+     "title": "你不知道的事",
+     "type": "Album"
+    },
+    {
+     "album": "火力全開",
+     "artist": "王力宏 / 王力宏",
+     "artist_ok": true,
+     "date": "2011-09-27",
+     "group_ok": false,
+     "group_score": 1,
+     "release_group": "7f67b217-773c-4fb6-a6bc-b65cfe9845fe",
+     "secondary": [
+      "Compilation"
+     ],
+     "title": "你不知道的事",
+     "type": "Album"
+    },
+    {
+     "album": "十八般武藝",
+     "artist": "王力宏 / 王力宏",
+     "artist_ok": true,
+     "date": "2010-09-24",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "f95c1ecb-d30e-4a37-8f60-53f01f45d6b7",
+     "secondary": [],
+     "title": "你不知道的事",
+     "type": "Album"
+    },
+    {
+     "album": "十八般武藝",
+     "artist": "王力宏 / 王力宏",
+     "artist_ok": true,
+     "date": "2010-08-12",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "f95c1ecb-d30e-4a37-8f60-53f01f45d6b7",
+     "secondary": [],
+     "title": "你不知道的事 (宋曉青版本)",
+     "type": "Album"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": true,
+   "file": "assets/covers/1e/1e82c56760a7.webp",
+   "key": "1e82c56760a72c20",
+   "lang": "中文",
+   "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
+   "name": "你不知道的事",
+   "release_group": "f95c1ecb-d30e-4a37-8f60-53f01f45d6b7",
+   "source": "coverartarchive",
+   "source_url": "https://coverartarchive.org/release/1b833f92-9f0a-4961-a8ae-31f402f02138/36479186673.jpg",
+   "status": "confirmed"
+  },
   "1f0c0a10c3d93b5a": {
    "album": "",
    "artist": "黄丽玲",
@@ -5455,6 +6019,22 @@
    "key": "2288e544c0b46512",
    "lang": "中文",
    "name": "太聪明",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "none"
+  },
+  "2426956c92e42f34": {
+   "album": "",
+   "artist": "周杰伦",
+   "candidates": [],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "error": "请求失败: https://musicbrainz.org/ws/2/recording/?query=recording%3A%22%E5%A4%9C%E7%9A%84%E7%AC%AC%E4%B8%83%E7%AB%A0%22%20AN",
+   "file": "",
+   "key": "2426956c92e42f34",
+   "lang": "中文",
+   "name": "夜的第七章",
    "release_group": "",
    "source": "",
    "source_url": "",
@@ -5930,6 +6510,21 @@
    "source_url": "https://coverartarchive.org/release/f58c04a5-e663-4783-acf5-b916866f50f3/33163245533.jpg",
    "status": "confirmed"
   },
+  "28a53965f19fdad0": {
+   "album": "",
+   "artist": "平泽唯（CV：丰崎爱生）、秋山澪（CV：日笠阳子）、田井中律（CV：佐藤聪美）、琴吹䌷（CV：寿美菜子）",
+   "candidates": [],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "28a53965f19fdad0",
+   "lang": "日语",
+   "name": "天使にふれたよ！",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "none"
+  },
   "28b4b1168494ff55": {
    "album": "",
    "artist": "一億円P/初音ミク",
@@ -6019,6 +6614,21 @@
    "source_url": "",
    "status": "none"
   },
+  "29a8d0b5a5b0600a": {
+   "album": "",
+   "artist": "吴宗宪、温岚",
+   "candidates": [],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "29a8d0b5a5b0600a",
+   "lang": "中文",
+   "name": "屋顶",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "none"
+  },
   "29aba7bfeb95a7df": {
    "album": "うたかた花火／星が瞬くこんな夜に",
    "artist": "supercell",
@@ -6098,6 +6708,75 @@
    "key": "29e5ab10c96fe762",
    "lang": "中文",
    "name": "搁浅",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "none"
+  },
+  "2a1520dede670909": {
+   "album": "就让这大雨全都落下",
+   "artist": "容祖儿",
+   "artist_match": "search-alias",
+   "candidates": [
+    {
+     "album": "就让这大雨全都落下",
+     "artist": "容祖兒 / 容祖兒",
+     "artist_ok": true,
+     "date": "2022-07-22",
+     "group_ok": true,
+     "group_score": 8,
+     "release_group": "c5d698e3-9738-4077-a626-8e93abfe9bfe",
+     "secondary": [],
+     "title": "就让这大雨全都落下",
+     "type": "Single"
+    },
+    {
+     "album": "联名",
+     "artist": "容祖兒 / 容祖兒",
+     "artist_ok": true,
+     "date": "2022-09-23",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "abc31d96-3ffc-48e4-b9bb-780c051d3b90",
+     "secondary": [],
+     "title": "就让这大雨全都落下",
+     "type": "Album"
+    },
+    {
+     "album": "天赐的声音第四季 第1期",
+     "artist": "汪苏泷 / 容祖兒 / 汪苏泷",
+     "artist_ok": false,
+     "date": "2023-04-28",
+     "group_ok": false,
+     "group_score": 0,
+     "release_group": "9b93e6bf-9648-4be6-aa86-a9b6dca63d8c",
+     "secondary": [],
+     "title": "就让这大雨全都落下(Live)",
+     "type": ""
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": true,
+   "file": "assets/covers/2a/2a1520dede67.webp",
+   "key": "2a1520dede670909",
+   "lang": "中文",
+   "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
+   "name": "就让这大雨全都落下",
+   "release_group": "c5d698e3-9738-4077-a626-8e93abfe9bfe",
+   "source": "coverartarchive",
+   "source_url": "https://coverartarchive.org/release/00faabc9-b93e-4d6c-9404-a2b06713f0bb/33543935717.jpg",
+   "status": "confirmed"
+  },
+  "2a21391b29f2b546": {
+   "album": "",
+   "artist": "王麟",
+   "candidates": [],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "2a21391b29f2b546",
+   "lang": "中文",
+   "name": "伤不起",
    "release_group": "",
    "source": "",
    "source_url": "",
@@ -6217,6 +6896,21 @@
    "source_url": "https://coverartarchive.org/release/8ae7824a-ee6f-4f12-929d-bc70f408e639/23096549664.jpg",
    "status": "confirmed"
   },
+  "2a9ceee386a8ee7e": {
+   "album": "",
+   "artist": "郭静/韦礼安",
+   "candidates": [],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "2a9ceee386a8ee7e",
+   "lang": "中文",
+   "name": "又是艳阳天",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "none"
+  },
   "2b0747c87fe22f25": {
    "album": "「竜とそばかすの姫」オリジナル・サウンドトラック",
    "artist": "中村佳穂",
@@ -6307,6 +7001,21 @@
    "source_url": "",
    "status": "none"
   },
+  "2c771a966ba8c90b": {
+   "album": "",
+   "artist": "DECO*27/初音ミク",
+   "candidates": [],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "2c771a966ba8c90b",
+   "lang": "日语",
+   "name": "妄想感傷代償連盟",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "none"
+  },
   "2ccce56e7c77133d": {
    "album": "",
    "artist": "みきとP/鏡音リン",
@@ -6336,6 +7045,36 @@
    "source": "",
    "source_url": "",
    "status": "none"
+  },
+  "2d3d74f3dd0dbed4": {
+   "album": "The Voyage",
+   "artist": "莫文蔚",
+   "artist_match": "exact",
+   "candidates": [
+    {
+     "album": "The Voyage",
+     "artist": "莫文蔚 / 莫文蔚",
+     "artist_ok": true,
+     "date": "2021-06-11",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "707e0cab-6806-4df0-be79-4bcbc1c92257",
+     "secondary": [],
+     "title": "初恋",
+     "type": "Album"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": true,
+   "file": "assets/covers/2d/2d3d74f3dd0d.webp",
+   "key": "2d3d74f3dd0dbed4",
+   "lang": "中文",
+   "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
+   "name": "初恋",
+   "release_group": "707e0cab-6806-4df0-be79-4bcbc1c92257",
+   "source": "coverartarchive",
+   "source_url": "https://coverartarchive.org/release/ad7070e9-5fdf-4e96-a665-263f986c749d/32466535901.jpg",
+   "status": "confirmed"
   },
   "2d660dea10134a16": {
    "album": "",
@@ -6459,6 +7198,21 @@
    "source": "coverartarchive",
    "source_url": "https://coverartarchive.org/release/6bbefda8-3db3-42f1-a250-3b4c296c39ab/42203632153.png",
    "status": "confirmed"
+  },
+  "2dc3feffe24a7a7c": {
+   "album": "",
+   "artist": "西野カナ",
+   "candidates": [],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "2dc3feffe24a7a7c",
+   "lang": "日语",
+   "name": "君との明日",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "none"
   },
   "2dc708893303be2a": {
    "album": "一人一首成名曲 (港台版)",
@@ -6678,6 +7432,36 @@
    "source_url": "",
    "status": "review"
   },
+  "2fdbe684139622f3": {
+   "album": "",
+   "artist": "みきとP/初音ミク",
+   "candidates": [],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "2fdbe684139622f3",
+   "lang": "日语",
+   "name": "刹那プラス",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "none"
+  },
+  "301325d68d013a53": {
+   "album": "",
+   "artist": "单依纯",
+   "candidates": [],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "301325d68d013a53",
+   "lang": "中文",
+   "name": "分身",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "none"
+  },
   "301d91cebe0c945a": {
    "album": "",
    "artist": "祖海",
@@ -6852,6 +7636,65 @@
    "source": "",
    "source_url": "",
    "status": "none"
+  },
+  "30b17e6117aaaa6b": {
+   "album": "深的深",
+   "artist": "周深",
+   "artist_match": "exact",
+   "candidates": [
+    {
+     "album": "大鱼",
+     "artist": "周深 / 周深",
+     "artist_ok": true,
+     "date": "2016-05-20",
+     "group_ok": false,
+     "group_score": 8,
+     "release_group": "b0f3c9b9-b2db-4684-a35f-84c7afcb9a55",
+     "secondary": [
+      "Soundtrack"
+     ],
+     "title": "大鱼",
+     "type": "Single"
+    },
+    {
+     "album": "深的深",
+     "artist": "周深 / 周深",
+     "artist_ok": true,
+     "date": "2017-11-06",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "6af47a01-75bb-46ef-8c40-62f50482c059",
+     "secondary": [],
+     "title": "大鱼",
+     "type": "Album"
+    },
+    {
+     "album": "时光音乐会2 第12期",
+     "artist": "周深 / 周深",
+     "artist_ok": true,
+     "date": "2023-02-24",
+     "group_ok": false,
+     "group_score": 1,
+     "release_group": "40068b22-a71d-4ef1-9b45-3c2526b794cf",
+     "secondary": [
+      "Compilation",
+      "Live"
+     ],
+     "title": "大鱼",
+     "type": "Album"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": true,
+   "file": "assets/covers/30/30b17e6117aa.webp",
+   "key": "30b17e6117aaaa6b",
+   "lang": "中文",
+   "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
+   "name": "大鱼",
+   "release_group": "6af47a01-75bb-46ef-8c40-62f50482c059",
+   "source": "coverartarchive",
+   "source_url": "https://coverartarchive.org/release/51e3036b-df77-4585-bf82-23107cdff063/25501607363.jpg",
+   "status": "confirmed"
   },
   "3118ede459a08d81": {
    "album": "",
@@ -7330,6 +8173,101 @@
    "release_group": "eb1d1401-d960-4747-9b48-5b931ecaf65b",
    "source": "coverartarchive",
    "source_url": "https://coverartarchive.org/release/df215516-035a-4b2a-a46e-9f5a692efdba/24914977509.jpg",
+   "status": "confirmed"
+  },
+  "3825e8ea4ce61239": {
+   "album": "創聖のアクエリオン",
+   "artist": "AKINO",
+   "artist_match": "exact",
+   "candidates": [
+    {
+     "album": "創聖のアクエリオン",
+     "artist": "AKINO / AKINO",
+     "artist_ok": true,
+     "date": "2005-04-27",
+     "group_ok": true,
+     "group_score": 8,
+     "release_group": "4a551298-35df-3684-8e55-eccb09e2683d",
+     "secondary": [],
+     "title": "創聖のアクエリオン",
+     "type": "Single"
+    },
+    {
+     "album": "Lost in Time",
+     "artist": "AKINO / AKINO",
+     "artist_ok": true,
+     "date": "2007-11-07",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "dcdea28d-b64e-35de-989f-bc66c81c28f6",
+     "secondary": [],
+     "title": "創聖のアクエリオン",
+     "type": "Album"
+    },
+    {
+     "album": "アニメティック LOVE ～あのアニメあの曲にもう一度逢いたくて～",
+     "artist": "AKINO / AKINO",
+     "artist_ok": true,
+     "date": "2024-10-23",
+     "group_ok": false,
+     "group_score": 1,
+     "release_group": "7e775b18-aea6-4644-bfee-059fc20ccf86",
+     "secondary": [
+      "Compilation"
+     ],
+     "title": "創聖のアクエリオン",
+     "type": "Album"
+    },
+    {
+     "album": "J‐POP DRIVING～NON‐STOP MIX by DJ KEN‐ICHIRO",
+     "artist": "AKINO / AKINO",
+     "artist_ok": true,
+     "date": "2009-02-25",
+     "group_ok": false,
+     "group_score": -4,
+     "release_group": "f706a2f4-2459-4324-851b-902ef3445354",
+     "secondary": [
+      "Compilation",
+      "DJ-mix"
+     ],
+     "title": "創聖のアクエリオン",
+     "type": "Album"
+    },
+    {
+     "album": "創聖のアクエリオン",
+     "artist": "AKINO / AKINO",
+     "artist_ok": true,
+     "date": "2005-04-27",
+     "group_ok": true,
+     "group_score": 8,
+     "release_group": "4a551298-35df-3684-8e55-eccb09e2683d",
+     "secondary": [],
+     "title": "創聖のアクエリオン (Instrumental)",
+     "type": "Single"
+    },
+    {
+     "album": "創聖のアクエリオン",
+     "artist": "AKINO / AKINO",
+     "artist_ok": true,
+     "date": "2005-04-27",
+     "group_ok": true,
+     "group_score": 8,
+     "release_group": "4a551298-35df-3684-8e55-eccb09e2683d",
+     "secondary": [],
+     "title": "創聖のアクエリオン (little mix)",
+     "type": "Single"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": true,
+   "file": "assets/covers/38/3825e8ea4ce6.webp",
+   "key": "3825e8ea4ce61239",
+   "lang": "日语",
+   "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
+   "name": "創聖のアクエリオン",
+   "release_group": "4a551298-35df-3684-8e55-eccb09e2683d",
+   "source": "coverartarchive",
+   "source_url": "https://coverartarchive.org/release/3eeb2a9d-03fa-49fc-b33b-829118478577/5192693631.jpg",
    "status": "confirmed"
   },
   "388071a38adf2015": {
@@ -8667,6 +9605,75 @@
    "source_url": "https://coverartarchive.org/release/0135f938-b8ce-44a9-b6ad-397db913114f/6318734194.jpg",
    "status": "confirmed"
   },
+  "3ea5626eeacc80c4": {
+   "album": "",
+   "artist": "王力宏",
+   "candidates": [
+    {
+     "album": "心跳",
+     "artist": "王力宏 / 王力宏",
+     "artist_ok": true,
+     "date": "2008-12-25",
+     "group_ok": true,
+     "group_score": 7,
+     "release_group": "78a6cbab-17be-3795-aa69-fba8c3b10c13",
+     "secondary": [],
+     "title": "心跳",
+     "type": "Album"
+    },
+    {
+     "album": "The Free Show 2014",
+     "artist": "王力宏 / 王力宏",
+     "artist_ok": true,
+     "date": "2014",
+     "group_ok": false,
+     "group_score": 1,
+     "release_group": "36ce5055-67ef-4aec-8d72-57caaab5fce8",
+     "secondary": [
+      "Live"
+     ],
+     "title": "心跳",
+     "type": "Album"
+    },
+    {
+     "album": "心跳",
+     "artist": "王力宏 / Selina / 王力宏",
+     "artist_ok": true,
+     "date": "2008-12-25",
+     "group_ok": true,
+     "group_score": 7,
+     "release_group": "78a6cbab-17be-3795-aa69-fba8c3b10c13",
+     "secondary": [],
+     "title": "心跳",
+     "type": "Album"
+    },
+    {
+     "album": "火力全開",
+     "artist": "王力宏 / Selina / 王力宏",
+     "artist_ok": true,
+     "date": "2011-09-27",
+     "group_ok": false,
+     "group_score": 1,
+     "release_group": "7f67b217-773c-4fb6-a6bc-b65cfe9845fe",
+     "secondary": [
+      "Compilation"
+     ],
+     "title": "心跳",
+     "type": "Album"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "3ea5626eeacc80c4",
+   "lang": "中文",
+   "name": "心跳",
+   "note": "存在多个原唱版本，保留候选待人工确认",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "review"
+  },
   "3f5ccf5bc44f7b35": {
    "album": "半句再见",
    "artist": "孙燕姿",
@@ -8726,6 +9733,48 @@
    "source": "",
    "source_url": "",
    "status": "none"
+  },
+  "40856508d1272541": {
+   "album": "混入人类计划",
+   "artist": "ChiliChill",
+   "artist_match": "exact",
+   "candidates": [
+    {
+     "album": "混入人类计划",
+     "artist": "ChiliChill / ChiliChill",
+     "artist_ok": true,
+     "date": "2024-08-24",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "13d66a30-a16a-4c79-aba8-a1d58052dd79",
+     "secondary": [],
+     "title": "屑屑",
+     "type": "Album"
+    },
+    {
+     "album": "屑屑 (Studio LIve)",
+     "artist": "ChiliChill / ChiliChill",
+     "artist_ok": true,
+     "date": "2025-11-11",
+     "group_ok": false,
+     "group_score": 3,
+     "release_group": "9ab11d1b-65b4-4149-9716-e87bcdf1d796",
+     "secondary": [],
+     "title": "屑屑 (Studio Live)",
+     "type": "Single"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": true,
+   "file": "assets/covers/40/40856508d127.webp",
+   "key": "40856508d1272541",
+   "lang": "中文",
+   "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
+   "name": "屑屑",
+   "release_group": "13d66a30-a16a-4c79-aba8-a1d58052dd79",
+   "source": "coverartarchive",
+   "source_url": "https://coverartarchive.org/release/f68c9428-e356-4ade-addf-816131a08b59/42962470648.png",
+   "status": "confirmed"
   },
   "4111e9706ac67376": {
    "album": "",
@@ -9028,6 +10077,21 @@
    "key": "438522368bc8139b",
    "lang": "日语",
    "name": "Alice",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "none"
+  },
+  "438f8a2d51025db6": {
+   "album": "",
+   "artist": "RADWIMPS",
+   "candidates": [],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "438f8a2d51025db6",
+   "lang": "日语",
+   "name": "前前前世（Slow ver.）",
    "release_group": "",
    "source": "",
    "source_url": "",
@@ -9839,6 +10903,79 @@
    "source_url": "",
    "status": "none"
   },
+  "48df4ec9dcea4a58": {
+   "album": "Love Can 就是爱你演唱会",
+   "artist": "陶喆",
+   "candidates": [
+    {
+     "album": "Love Can 就是爱你演唱会",
+     "artist": "陶喆 / 陶喆",
+     "artist_ok": true,
+     "date": "2006-04-16",
+     "group_ok": false,
+     "group_score": 1,
+     "release_group": "8c7337ee-3a21-4041-a298-f754446ed33c",
+     "secondary": [
+      "Live"
+     ],
+     "title": "就是爱你",
+     "type": "Album"
+    },
+    {
+     "album": "Bring The Light In 欢迎光临台北演唱会",
+     "artist": "陶喆 / 陶喆",
+     "artist_ok": true,
+     "date": "2023-06-01",
+     "group_ok": false,
+     "group_score": 1,
+     "release_group": "771208ae-d59f-4e0f-a3da-5890db114ea3",
+     "secondary": [
+      "Live"
+     ],
+     "title": "就是爱你",
+     "type": "Album"
+    },
+    {
+     "album": "小人物狂想曲",
+     "artist": "陶喆 / 陶喆",
+     "artist_ok": true,
+     "date": "",
+     "group_ok": false,
+     "group_score": 2,
+     "release_group": "b9987a94-9c48-46cc-b4c5-75c249aea44c",
+     "secondary": [
+      "Live"
+     ],
+     "title": "就是爱你 (Live)",
+     "type": "Single"
+    },
+    {
+     "album": "Live Again 小人物狂想曲現場專輯",
+     "artist": "陶喆 / 陶喆",
+     "artist_ok": true,
+     "date": "2017-06-08",
+     "group_ok": false,
+     "group_score": -4,
+     "release_group": "5a69a07c-1f18-4b2b-863a-4fee5febb450",
+     "secondary": [
+      "Live"
+     ],
+     "title": "就是爱你 (Live)",
+     "type": "Album"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "48df4ec9dcea4a58",
+   "lang": "中文",
+   "name": "就是爱你",
+   "note": "原唱一致，但只有现场/精选/混音类发行，不作正式封面",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "review"
+  },
   "48e162f205a23391": {
    "album": "心中的日月",
    "artist": "王力宏",
@@ -10322,6 +11459,21 @@
    "source_url": "https://coverartarchive.org/release/36883a22-23cb-4c02-adf0-2c592aff0d56/17443870356.png",
    "status": "confirmed"
   },
+  "4c0330c7744cf637": {
+   "album": "",
+   "artist": "刘畅",
+   "candidates": [],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "4c0330c7744cf637",
+   "lang": "中文",
+   "name": "同一首歌",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "none"
+  },
   "4c3c3cab78360a4f": {
    "album": "",
    "artist": "Orangestar/IA",
@@ -10336,6 +11488,62 @@
    "source": "",
    "source_url": "",
    "status": "none"
+  },
+  "4ccda33895e0aa62": {
+   "album": "",
+   "artist": "毛华锋",
+   "candidates": [],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "4ccda33895e0aa62",
+   "lang": "中文",
+   "name": "奇迹再现",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "none"
+  },
+  "4ce7d7c8768e11f9": {
+   "album": "姐就是女王",
+   "artist": "王莎莎",
+   "candidates": [
+    {
+     "album": "姐就是女王",
+     "artist": "王莎莎 / 王莎莎",
+     "artist_ok": true,
+     "date": "2020-11-30",
+     "group_ok": true,
+     "group_score": 8,
+     "release_group": "0fca3e9d-ef7f-4e88-8c72-15558add6f69",
+     "secondary": [],
+     "title": "姐就是女王",
+     "type": "Single"
+    },
+    {
+     "album": "姐就是女王",
+     "artist": "王莎莎 / 王莎莎",
+     "artist_ok": true,
+     "date": "2020-11-30",
+     "group_ok": true,
+     "group_score": 8,
+     "release_group": "0fca3e9d-ef7f-4e88-8c72-15558add6f69",
+     "secondary": [],
+     "title": "姐就是女王 (伴奏)",
+     "type": "Single"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "4ce7d7c8768e11f9",
+   "lang": "中文",
+   "name": "姐就是女王",
+   "note": "MusicBrainz 命中但 Cover Art Archive 无封面",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "review"
   },
   "4d525b0918eed372": {
    "album": "",
@@ -10734,6 +11942,51 @@
    "source_url": "",
    "status": "review"
   },
+  "4fdf1a685f0ccb69": {
+   "album": "许嵩早期单曲集",
+   "artist": "许嵩",
+   "candidates": [
+    {
+     "album": "许嵩早期单曲集",
+     "artist": "许嵩 / 许嵩",
+     "artist_ok": true,
+     "date": "2007-06-02",
+     "group_ok": false,
+     "group_score": 1,
+     "release_group": "d5977285-d33f-42c1-9ee4-1ddb61922cc2",
+     "secondary": [
+      "Compilation"
+     ],
+     "title": "你若成风",
+     "type": "Album"
+    },
+    {
+     "album": "许嵩精选合辑",
+     "artist": "许嵩 / 许嵩",
+     "artist_ok": true,
+     "date": "2008-03-28",
+     "group_ok": false,
+     "group_score": 1,
+     "release_group": "9d6e3b6c-92d3-4ce8-8312-5acc7c6ab934",
+     "secondary": [
+      "Compilation"
+     ],
+     "title": "你若成风",
+     "type": "Album"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "4fdf1a685f0ccb69",
+   "lang": "中文",
+   "name": "你若成风",
+   "note": "原唱一致，但只有现场/精选/混音类发行，不作正式封面",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "review"
+  },
   "50291955026df180": {
    "album": "WHITE ALBUM",
    "artist": "平野綾",
@@ -11028,6 +12281,21 @@
    "key": "51702ede51c6c64c",
    "lang": "中文",
    "name": "倒带",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "none"
+  },
+  "5190f46309dd5bd6": {
+   "album": "",
+   "artist": "莫文蔚",
+   "candidates": [],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "5190f46309dd5bd6",
+   "lang": "中文",
+   "name": "如果没有你",
    "release_group": "",
    "source": "",
    "source_url": "",
@@ -11794,6 +13062,63 @@
    "source_url": "",
    "status": "none"
   },
+  "580623f71e52ae50": {
+   "album": "MIKIROKU",
+   "artist": "みきとP",
+   "artist_match": "exact",
+   "candidates": [
+    {
+     "album": "MIKIROKU",
+     "artist": "みきとP / みきとP",
+     "artist_ok": true,
+     "date": "2015-11-18",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "29eb5f4c-ab02-428d-b968-acb149b51837",
+     "secondary": [],
+     "title": "刹那プラス～Woody Arrange～",
+     "type": "Album"
+    },
+    {
+     "album": "MIKIROKU",
+     "artist": "みきとP / みきとP",
+     "artist_ok": true,
+     "date": "2015-11-18",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "29eb5f4c-ab02-428d-b968-acb149b51837",
+     "secondary": [],
+     "title": "刹那プラス～Woody Arrange～",
+     "type": "Album"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": true,
+   "file": "assets/covers/58/580623f71e52.webp",
+   "key": "580623f71e52ae50",
+   "lang": "日语",
+   "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
+   "name": "刹那プラス～Woody Arrange～",
+   "release_group": "29eb5f4c-ab02-428d-b968-acb149b51837",
+   "source": "coverartarchive",
+   "source_url": "https://coverartarchive.org/release/4bcd8c2f-2f8c-4722-ba78-250336bea797/28920063994.jpg",
+   "status": "confirmed"
+  },
+  "583e2ed5d4a34b46": {
+   "album": "",
+   "artist": "泠鸢yousa",
+   "candidates": [],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "583e2ed5d4a34b46",
+   "lang": "中文",
+   "name": "告辞",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "none"
+  },
   "58ab9a7dc0f92ed8": {
    "album": "",
    "artist": "みきとP/初音ミク",
@@ -11949,6 +13274,88 @@
    "release_group": "fc3953e8-c57d-4f32-bcbd-4c00ca78c85d",
    "source": "coverartarchive",
    "source_url": "https://coverartarchive.org/release/0dc738a0-8c30-4a45-9dd2-0ace47b9a832/26644049734.jpg",
+   "status": "confirmed"
+  },
+  "59c8fde427d5047b": {
+   "album": "Over the Rainbow",
+   "artist": "张韶涵",
+   "artist_match": "search-alias",
+   "candidates": [
+    {
+     "album": "國語經典101, Vol. 2",
+     "artist": "張韶涵 / 張韶涵",
+     "artist_ok": true,
+     "date": "2012",
+     "group_ok": false,
+     "group_score": 1,
+     "release_group": "61a8b8eb-fca0-485e-a6a9-d5ade1a0c5ad",
+     "secondary": [
+      "Compilation"
+     ],
+     "title": "寓言",
+     "type": "Album"
+    },
+    {
+     "album": "Over the Rainbow",
+     "artist": "張韶涵 / 張韶涵",
+     "artist_ok": true,
+     "date": "2004-03-03",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "6a7886c1-89bb-3512-96d2-12b307ba7356",
+     "secondary": [],
+     "title": "寓言",
+     "type": "Album"
+    },
+    {
+     "album": "Over the Rainbow",
+     "artist": "張韶涵 / 張韶涵",
+     "artist_ok": true,
+     "date": "2004-01-06",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "6a7886c1-89bb-3512-96d2-12b307ba7356",
+     "secondary": [],
+     "title": "寓言",
+     "type": "Album"
+    },
+    {
+     "album": "Forever Love 精選歌曲",
+     "artist": "張韶涵 / 張韶涵",
+     "artist_ok": true,
+     "date": "",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "077a9ceb-aebe-4b86-99b7-25612562a297",
+     "secondary": [],
+     "title": "寓言",
+     "type": "Album"
+    },
+    {
+     "album": "百變張韶涵 2007世界巡迴演唱會 台北場",
+     "artist": "張韶涵 / 張韶涵",
+     "artist_ok": true,
+     "date": "2007-08-03",
+     "group_ok": false,
+     "group_score": 1,
+     "release_group": "2a8b9d02-cfde-4c94-af61-761790312854",
+     "secondary": [
+      "Live"
+     ],
+     "title": "寓言",
+     "type": "Album"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": true,
+   "file": "assets/covers/59/59c8fde427d5.webp",
+   "key": "59c8fde427d5047b",
+   "lang": "中文",
+   "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
+   "name": "寓言",
+   "release_group": "6a7886c1-89bb-3512-96d2-12b307ba7356",
+   "source": "coverartarchive",
+   "source_url": "https://coverartarchive.org/release/19a5f085-e7e9-4bd5-83b6-93180311c85f/915686219.jpg",
    "status": "confirmed"
   },
   "5a924d900fa172e1": {
@@ -13436,6 +14843,36 @@
    "source_url": "",
    "status": "none"
   },
+  "63fb811ad0df5826": {
+   "album": "心要野",
+   "artist": "后海大鲨鱼",
+   "artist_match": "exact",
+   "candidates": [
+    {
+     "album": "心要野",
+     "artist": "后海大鲨鱼 / 后海大鲨鱼",
+     "artist_ok": true,
+     "date": "2016-03-09",
+     "group_ok": true,
+     "group_score": 7,
+     "release_group": "09c8f840-9c93-4089-b278-0bbb87bef3ed",
+     "secondary": [],
+     "title": "心要野",
+     "type": "Album"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": true,
+   "file": "assets/covers/63/63fb811ad0df.webp",
+   "key": "63fb811ad0df5826",
+   "lang": "中文",
+   "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
+   "name": "心要野",
+   "release_group": "09c8f840-9c93-4089-b278-0bbb87bef3ed",
+   "source": "coverartarchive",
+   "source_url": "https://coverartarchive.org/release/6c42a42a-e29e-492e-a4fe-3fa7f47ec222/33995981553.jpg",
+   "status": "confirmed"
+  },
   "643ad6e423596cbb": {
    "album": "",
    "artist": "孙燕姿",
@@ -13551,6 +14988,21 @@
    "key": "64c52fcf732169bf",
    "lang": "日语",
    "name": "金曜日のおはよう",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "none"
+  },
+  "6529eedb32ce2a2a": {
+   "album": "",
+   "artist": "By2",
+   "candidates": [],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "6529eedb32ce2a2a",
+   "lang": "中文",
+   "name": "带我离开",
    "release_group": "",
    "source": "",
    "source_url": "",
@@ -14274,6 +15726,37 @@
    "source_url": "https://coverartarchive.org/release/bf472803-58c5-333d-b2e2-5dae706b3835/5235025346.jpg",
    "status": "confirmed"
   },
+  "68f7f157eec81598": {
+   "album": "一起来看流星雨 电视剧原声带",
+   "artist": "魏晨",
+   "candidates": [
+    {
+     "album": "一起来看流星雨 电视剧原声带",
+     "artist": "魏晨 / 魏晨",
+     "artist_ok": true,
+     "date": "2009-08-08",
+     "group_ok": false,
+     "group_score": 1,
+     "release_group": "8239813b-b373-496e-8423-773f482771c4",
+     "secondary": [
+      "Soundtrack"
+     ],
+     "title": "分身情人",
+     "type": "Album"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "68f7f157eec81598",
+   "lang": "中文",
+   "name": "分身情人",
+   "note": "原唱一致，但只有现场/精选/混音类发行，不作正式封面",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "review"
+  },
   "69327d494b0721e3": {
    "album": "",
    "artist": "じん/IA",
@@ -14288,6 +15771,36 @@
    "source": "",
    "source_url": "",
    "status": "none"
+  },
+  "697f7fd7e14324ab": {
+   "album": "ハイファイ新書",
+   "artist": "相対性理論",
+   "artist_match": "exact",
+   "candidates": [
+    {
+     "album": "ハイファイ新書",
+     "artist": "相対性理論 / 相対性理論",
+     "artist_ok": true,
+     "date": "2009-01-07",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "3d84297b-e041-4517-8402-8ffe536123ef",
+     "secondary": [],
+     "title": "地獄先生",
+     "type": "Album"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": true,
+   "file": "assets/covers/69/697f7fd7e143.webp",
+   "key": "697f7fd7e14324ab",
+   "lang": "日语",
+   "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
+   "name": "地獄先生",
+   "release_group": "3d84297b-e041-4517-8402-8ffe536123ef",
+   "source": "coverartarchive",
+   "source_url": "https://coverartarchive.org/release/e0d872f8-73b8-4c29-adbe-7c2de1bd8c24/14299170322.jpg",
+   "status": "confirmed"
   },
   "69a4100745393373": {
    "album": "ユラレル",
@@ -14492,6 +16005,21 @@
    "source_url": "",
    "status": "none"
   },
+  "6b29a3e04e6dcafc": {
+   "album": "",
+   "artist": "小贱",
+   "candidates": [],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "6b29a3e04e6dcafc",
+   "lang": "中文",
+   "name": "当我唱起这首歌",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "none"
+  },
   "6b4965a0fc8647ea": {
    "album": "Call Me Maybe",
    "artist": "Carly Rae Jepsen",
@@ -14588,6 +16116,62 @@
    "source_url": "https://coverartarchive.org/release/d7c9689c-c077-4eaa-81cb-cc97012cd19d/9774892625.jpg",
    "status": "confirmed"
   },
+  "6b5c66df38b617c2": {
+   "album": "小小",
+   "artist": "容祖儿",
+   "artist_match": "search-alias",
+   "candidates": [
+    {
+     "album": "小小",
+     "artist": "容祖兒 / 容祖兒",
+     "artist_ok": true,
+     "date": "2007-07-06",
+     "group_ok": true,
+     "group_score": 7,
+     "release_group": "0adf1c12-a705-3965-9a62-e6ed8c4ce721",
+     "secondary": [],
+     "title": "小小",
+     "type": "Album"
+    },
+    {
+     "album": "小小",
+     "artist": "容祖兒 / 容祖兒",
+     "artist_ok": true,
+     "date": "2007-07-06",
+     "group_ok": true,
+     "group_score": 7,
+     "release_group": "0adf1c12-a705-3965-9a62-e6ed8c4ce721",
+     "secondary": [],
+     "title": "小小",
+     "type": "Album"
+    },
+    {
+     "album": "一百個我",
+     "artist": "容祖兒 / 容祖兒",
+     "artist_ok": true,
+     "date": "2016",
+     "group_ok": false,
+     "group_score": 1,
+     "release_group": "3d44a8fc-4147-4504-b26e-6c40f8e808c3",
+     "secondary": [
+      "Compilation"
+     ],
+     "title": "小小",
+     "type": "Album"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": true,
+   "file": "assets/covers/6b/6b5c66df38b6.webp",
+   "key": "6b5c66df38b617c2",
+   "lang": "中文",
+   "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
+   "name": "小小",
+   "release_group": "0adf1c12-a705-3965-9a62-e6ed8c4ce721",
+   "source": "coverartarchive",
+   "source_url": "https://coverartarchive.org/release/de8fc991-e132-44f1-b4f1-93371d070e0c/6327269512.jpg",
+   "status": "confirmed"
+  },
   "6bba29fc7cc822c5": {
    "album": "",
    "artist": "成海萌奈（夏川椎菜）",
@@ -14602,6 +16186,121 @@
    "source": "",
    "source_url": "",
    "status": "none"
+  },
+  "6bd8b2f5d99ade8c": {
+   "album": "第七感",
+   "artist": "张靓颖",
+   "artist_match": "exact",
+   "candidates": [
+    {
+     "album": "第七感",
+     "artist": "张靓颖 / 张靓颖",
+     "artist_ok": true,
+     "date": "2014",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "bcc0765d-3e92-45c0-9df7-2d124906b6b2",
+     "secondary": [],
+     "title": "微笑以后",
+     "type": "Album"
+    },
+    {
+     "album": "第七感",
+     "artist": "张靓颖 / 张靓颖",
+     "artist_ok": true,
+     "date": "2014-07-21",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "bcc0765d-3e92-45c0-9df7-2d124906b6b2",
+     "secondary": [],
+     "title": "微笑以后",
+     "type": "Album"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": true,
+   "file": "assets/covers/6b/6bd8b2f5d99a.webp",
+   "key": "6bd8b2f5d99ade8c",
+   "lang": "中文",
+   "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
+   "name": "微笑以后",
+   "release_group": "bcc0765d-3e92-45c0-9df7-2d124906b6b2",
+   "source": "coverartarchive",
+   "source_url": "https://coverartarchive.org/release/35cd53d0-a71f-481d-8af2-df9c45f2b4b5/32466369936.jpg",
+   "status": "confirmed"
+  },
+  "6c3ae7b5e9c0a7bf": {
+   "album": "我的三体之章北海传 原声音乐集",
+   "artist": "不才",
+   "candidates": [
+    {
+     "album": "我的三体之章北海传 原声音乐集",
+     "artist": "不才 / 不才",
+     "artist_ok": true,
+     "date": "2020-03-13",
+     "group_ok": false,
+     "group_score": 1,
+     "release_group": "c69d24e7-0554-400d-845d-87720fc0b7d6",
+     "secondary": [
+      "Soundtrack"
+     ],
+     "title": "夜航星（Night Voyager）",
+     "type": "Album"
+    },
+    {
+     "album": "我的三体之章北海传 原声音乐集",
+     "artist": "不才 / 不才",
+     "artist_ok": true,
+     "date": "2020-03-13",
+     "group_ok": false,
+     "group_score": 1,
+     "release_group": "c69d24e7-0554-400d-845d-87720fc0b7d6",
+     "secondary": [
+      "Soundtrack"
+     ],
+     "title": "夜航星（Night Voyager）（Instrumental）",
+     "type": "Album"
+    },
+    {
+     "album": "我的三体之章北海传 原声音乐集",
+     "artist": "不才 / 不才",
+     "artist_ok": true,
+     "date": "2020-03-13",
+     "group_ok": false,
+     "group_score": 1,
+     "release_group": "c69d24e7-0554-400d-845d-87720fc0b7d6",
+     "secondary": [
+      "Soundtrack"
+     ],
+     "title": "夜航星（Night Voyager）（TV Version）",
+     "type": "Album"
+    },
+    {
+     "album": "我的三体之章北海传 原声音乐集",
+     "artist": "不才 / 不才",
+     "artist_ok": true,
+     "date": "2020-03-13",
+     "group_ok": false,
+     "group_score": 1,
+     "release_group": "c69d24e7-0554-400d-845d-87720fc0b7d6",
+     "secondary": [
+      "Soundtrack"
+     ],
+     "title": "夜航星（Night Voyager）（伴奏）",
+     "type": "Album"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "6c3ae7b5e9c0a7bf",
+   "lang": "中文",
+   "name": "夜航星",
+   "note": "原唱一致，但只有现场/精选/混音类发行，不作正式封面",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "review"
   },
   "6c78ce817d025c0f": {
    "album": "小宇宙",
@@ -15502,6 +17201,67 @@
    "source_url": "https://coverartarchive.org/release/d4b0ddc0-6734-40d2-85be-33f87c615b85/25040701837.jpg",
    "status": "confirmed"
   },
+  "7125bd7c06131def": {
+   "album": "後會無期",
+   "artist": "邓紫棋",
+   "artist_match": "search-alias",
+   "candidates": [
+    {
+     "album": "後會無期",
+     "artist": "G.E.M. 鄧紫棋 / G.E.M. 鄧紫棋",
+     "artist_ok": true,
+     "date": "2014-11-13",
+     "group_ok": true,
+     "group_score": 2,
+     "release_group": "7903049d-11f2-470b-a239-b44f229367ff",
+     "secondary": [],
+     "title": "后会无期",
+     "type": "Single"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": true,
+   "file": "assets/covers/71/7125bd7c0613.webp",
+   "key": "7125bd7c06131def",
+   "lang": "中文",
+   "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
+   "name": "后会无期",
+   "release_group": "7903049d-11f2-470b-a239-b44f229367ff",
+   "source": "coverartarchive",
+   "source_url": "https://coverartarchive.org/release/4b8334b9-e1ce-4e90-8e1a-db0a1d8b8e00/41894183910.jpg",
+   "status": "confirmed"
+  },
+  "714885467abd7798": {
+   "album": "A Place in the Sun",
+   "artist": "H△G",
+   "candidates": [
+    {
+     "album": "A Place in the Sun",
+     "artist": "H△G / H△G",
+     "artist_ok": true,
+     "date": "2016-10-28",
+     "group_ok": false,
+     "group_score": 1,
+     "release_group": "ca43ec59-b714-4023-8f56-43300f9cdf80",
+     "secondary": [
+      "Compilation"
+     ],
+     "title": "六月の秘密基地",
+     "type": "Album"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "714885467abd7798",
+   "lang": "日语",
+   "name": "六月の秘密基地",
+   "note": "原唱一致，但只有现场/精选/混音类发行，不作正式封面",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "review"
+  },
   "71a81abb3645ddbb": {
    "album": "悪魔の子",
    "artist": "ヒグチアイ",
@@ -15899,6 +17659,60 @@
    "source_url": "",
    "status": "none"
   },
+  "746e3065033ad335": {
+   "album": "囍",
+   "artist": "葛东琪",
+   "artist_match": "exact",
+   "candidates": [
+    {
+     "album": "囍",
+     "artist": "葛东琪 / 葛东琪",
+     "artist_ok": true,
+     "date": "2018-08-21",
+     "group_ok": true,
+     "group_score": 8,
+     "release_group": "bc15ec12-11f6-4a51-b5dc-27e776cd7637",
+     "secondary": [],
+     "title": "囍",
+     "type": "Single"
+    },
+    {
+     "album": "硬地围炉夜·2019-2020 网易云音乐原创盛典 LIVE合辑",
+     "artist": "葛东琪 / 葛东琪",
+     "artist_ok": true,
+     "date": "2021-04-30",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "abee505b-eeab-4d28-a119-b72e88d50956",
+     "secondary": [],
+     "title": "囍（Chinese Wedding）（LIVE）",
+     "type": "Album"
+    },
+    {
+     "album": "囍",
+     "artist": "葛东琪 / 葛东琪",
+     "artist_ok": true,
+     "date": "2018-08-21",
+     "group_ok": true,
+     "group_score": 8,
+     "release_group": "bc15ec12-11f6-4a51-b5dc-27e776cd7637",
+     "secondary": [],
+     "title": "囍(伴奏)",
+     "type": "Single"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": true,
+   "file": "assets/covers/74/746e3065033a.webp",
+   "key": "746e3065033ad335",
+   "lang": "中文",
+   "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
+   "name": "囍",
+   "release_group": "bc15ec12-11f6-4a51-b5dc-27e776cd7637",
+   "source": "coverartarchive",
+   "source_url": "https://coverartarchive.org/release/ba8870ab-4233-4560-a373-d7e7a2d020e9/38022416850.jpg",
+   "status": "confirmed"
+  },
   "747733a1b2903686": {
    "album": "",
    "artist": "郑中基",
@@ -16116,6 +17930,21 @@
    "source_url": "https://coverartarchive.org/release/ca5ea15c-dd0c-48ea-991d-873056465ce0/45493333765-500.jpg",
    "status": "confirmed"
   },
+  "75188875fe3e8b66": {
+   "album": "",
+   "artist": "By2",
+   "candidates": [],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "75188875fe3e8b66",
+   "lang": "中文",
+   "name": "你并不懂我",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "none"
+  },
   "7532d75cc939dec2": {
    "album": "",
    "artist": "郑伊健（《风云》插曲）",
@@ -16131,6 +17960,63 @@
    "source_url": "",
    "status": "none"
   },
+  "757e06ae859e2ca5": {
+   "album": "告白×僕らのあしあと",
+   "artist": "supercell",
+   "artist_match": "exact",
+   "candidates": [
+    {
+     "album": "告白×僕らのあしあと",
+     "artist": "supercell / supercell",
+     "artist_ok": true,
+     "date": "2012-03-07",
+     "group_ok": true,
+     "group_score": 2,
+     "release_group": "a598f8b3-30dd-493f-88be-19549bea2531",
+     "secondary": [],
+     "title": "僕らのあしあと",
+     "type": "Single"
+    },
+    {
+     "album": "ノイタミナ10th Anniversary BEST mixed by DJ和",
+     "artist": "supercell / supercell",
+     "artist_ok": true,
+     "date": "2014",
+     "group_ok": false,
+     "group_score": -4,
+     "release_group": "1476e21e-e502-487f-8556-cb8dd1f8d28f",
+     "secondary": [
+      "Compilation",
+      "DJ-mix"
+     ],
+     "title": "僕らのあしあと",
+     "type": "Album"
+    },
+    {
+     "album": "告白×僕らのあしあと",
+     "artist": "supercell / supercell",
+     "artist_ok": true,
+     "date": "2012-03-07",
+     "group_ok": true,
+     "group_score": 2,
+     "release_group": "a598f8b3-30dd-493f-88be-19549bea2531",
+     "secondary": [],
+     "title": "僕らのあしあと -Instrumental-",
+     "type": "Single"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": true,
+   "file": "assets/covers/75/757e06ae859e.webp",
+   "key": "757e06ae859e2ca5",
+   "lang": "日语",
+   "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
+   "name": "僕らのあしあと",
+   "release_group": "a598f8b3-30dd-493f-88be-19549bea2531",
+   "source": "coverartarchive",
+   "source_url": "https://coverartarchive.org/release/34ac62cd-c104-4158-90b2-80cc38f11c76/28729320184.jpg",
+   "status": "confirmed"
+  },
   "7591391bae1352d7": {
    "album": "",
    "artist": "悠亚Yua、瑞娅Rhea、岁己Sui、米汀Nagisa",
@@ -16145,6 +18031,37 @@
    "source": "",
    "source_url": "",
    "status": "none"
+  },
+  "75a5275c3d435c22": {
+   "album": "是日救星演唱会Live",
+   "artist": "徐佳莹",
+   "candidates": [
+    {
+     "album": "是日救星演唱会Live",
+     "artist": "徐佳瑩 / 徐佳瑩",
+     "artist_ok": true,
+     "date": "",
+     "group_ok": false,
+     "group_score": 1,
+     "release_group": "f4f75aa9-d2b5-480f-a538-bedae3dc7562",
+     "secondary": [
+      "Compilation"
+     ],
+     "title": "寻人启事",
+     "type": "Album"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "75a5275c3d435c22",
+   "lang": "中文",
+   "name": "寻人启事",
+   "note": "原唱一致，但只有现场/精选/混音类发行，不作正式封面",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "review"
   },
   "75b1eafe8bb5c596": {
    "album": "ひかりふる",
@@ -17118,6 +19035,21 @@
    "source_url": "",
    "status": "none"
   },
+  "7e442e1385d12e7c": {
+   "album": "",
+   "artist": "西沢さんP/GUMI",
+   "candidates": [],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "7e442e1385d12e7c",
+   "lang": "日语",
+   "name": "君の彼女",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "none"
+  },
   "7e693362aba3e4aa": {
    "album": "80后的青春回忆",
    "artist": "阿杜",
@@ -17651,6 +19583,51 @@
    "source_url": "https://coverartarchive.org/release/62854beb-a037-41c7-8bdf-f5b1188441f0/30025776632.png",
    "status": "confirmed"
   },
+  "8067320d95be4cad": {
+   "album": "世界",
+   "artist": "逃跑计划",
+   "artist_match": "exact",
+   "candidates": [
+    {
+     "album": "世界",
+     "artist": "逃跑计划 / 逃跑计划",
+     "artist_ok": true,
+     "date": "2012-01-01",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "3177912c-9077-4a52-8054-550b9d87a67b",
+     "secondary": [],
+     "title": "夜空中最亮的星",
+     "type": "Album"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": true,
+   "file": "assets/covers/80/8067320d95be.webp",
+   "key": "8067320d95be4cad",
+   "lang": "中文",
+   "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
+   "name": "夜空中最亮的星",
+   "release_group": "3177912c-9077-4a52-8054-550b9d87a67b",
+   "source": "coverartarchive",
+   "source_url": "https://coverartarchive.org/release/9c1cf338-e1cf-40b7-b657-18179f2ed521/10644486537.jpg",
+   "status": "confirmed"
+  },
+  "809a8cda984edd16": {
+   "album": "",
+   "artist": "TFBOYS/嘻游记",
+   "candidates": [],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "809a8cda984edd16",
+   "lang": "中文",
+   "name": "剩下的盛夏",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "none"
+  },
   "8129bfff813ccd0c": {
    "album": "心惊胆战",
    "artist": "王菲",
@@ -17897,6 +19874,21 @@
    "source": "coverartarchive",
    "source_url": "https://coverartarchive.org/release/60b98e3b-a038-40b8-b17a-c0b1606c41a8/15190872902.jpg",
    "status": "confirmed"
+  },
+  "82f08dee56913db5": {
+   "album": "",
+   "artist": "周杰伦",
+   "candidates": [],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "82f08dee56913db5",
+   "lang": "中文",
+   "name": "听妈妈的话",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "none"
   },
   "82fd524d968e2060": {
    "album": "",
@@ -18167,6 +20159,174 @@
    "source_url": "",
    "status": "review"
   },
+  "83d542ea3d13ed39": {
+   "album": "在水一方",
+   "artist": "邓丽君",
+   "artist_match": "search-alias",
+   "candidates": [
+    {
+     "album": "在水一方",
+     "artist": "鄧麗君 / 鄧麗君",
+     "artist_ok": true,
+     "date": "1980",
+     "group_ok": true,
+     "group_score": 7,
+     "release_group": "df84a790-04fc-4419-8290-c0c16be42ddc",
+     "secondary": [],
+     "title": "在水一方",
+     "type": "Album"
+    },
+    {
+     "album": "鄧麗君15週年",
+     "artist": "鄧麗君 / 鄧麗君",
+     "artist_ok": true,
+     "date": "1983",
+     "group_ok": false,
+     "group_score": 1,
+     "release_group": "42a1e6df-91f8-3be6-971a-50f81b656137",
+     "secondary": [
+      "Compilation"
+     ],
+     "title": "在水一方",
+     "type": "Album"
+    },
+    {
+     "album": "永遠的情懷",
+     "artist": "鄧麗君 / 鄧麗君",
+     "artist_ok": true,
+     "date": "1991",
+     "group_ok": false,
+     "group_score": 1,
+     "release_group": "6a024dc6-02af-4277-b190-0cb58bc8cbe7",
+     "secondary": [
+      "Compilation"
+     ],
+     "title": "在水一方",
+     "type": "Album"
+    },
+    {
+     "album": "24K金藏集",
+     "artist": "鄧麗君 / 鄧麗君",
+     "artist_ok": true,
+     "date": "1994",
+     "group_ok": false,
+     "group_score": 1,
+     "release_group": "cf158ddc-74e2-4bb7-9c4b-b4683c7de181",
+     "secondary": [
+      "Compilation"
+     ],
+     "title": "在水一方",
+     "type": "Album"
+    },
+    {
+     "album": "寶麗金88極品音色系列：鄧麗君3",
+     "artist": "鄧麗君 / 鄧麗君",
+     "artist_ok": true,
+     "date": "1997",
+     "group_ok": false,
+     "group_score": 1,
+     "release_group": "1bb2aede-4c6d-400c-ae0f-8362a77cef1a",
+     "secondary": [
+      "Compilation"
+     ],
+     "title": "在水一方",
+     "type": "Album"
+    },
+    {
+     "album": "漫步人生3步曲",
+     "artist": "鄧麗君 / 鄧麗君",
+     "artist_ok": true,
+     "date": "1998",
+     "group_ok": false,
+     "group_score": 1,
+     "release_group": "1943b553-ff68-4b72-915d-2547d9fb1bf4",
+     "secondary": [
+      "Compilation"
+     ],
+     "title": "在水一方",
+     "type": "Album"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": true,
+   "file": "assets/covers/83/83d542ea3d13.webp",
+   "key": "83d542ea3d13ed39",
+   "lang": "中文",
+   "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
+   "name": "在水一方",
+   "release_group": "df84a790-04fc-4419-8290-c0c16be42ddc",
+   "source": "coverartarchive",
+   "source_url": "https://coverartarchive.org/release/2740f289-17bb-4394-bbed-5b9c3317f92a/23603114085.jpg",
+   "status": "confirmed"
+  },
+  "83dffa8e3ea83967": {
+   "album": "赵小雷",
+   "artist": "赵雷",
+   "artist_match": "exact",
+   "candidates": [
+    {
+     "album": "赵小雷",
+     "artist": "赵雷 / 赵雷",
+     "artist_ok": true,
+     "date": "2024-06-25",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "d16cac82-8471-4579-ba40-3ca547affd6c",
+     "secondary": [],
+     "title": "南方姑娘",
+     "type": "Album"
+    },
+    {
+     "album": "赵小雷",
+     "artist": "赵雷 / 赵雷",
+     "artist_ok": true,
+     "date": "2011-08-07",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "d16cac82-8471-4579-ba40-3ca547affd6c",
+     "secondary": [],
+     "title": "南方姑娘",
+     "type": "Album"
+    },
+    {
+     "album": "赵小雷",
+     "artist": "赵雷 / 赵雷",
+     "artist_ok": true,
+     "date": "2011",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "d16cac82-8471-4579-ba40-3ca547affd6c",
+     "secondary": [],
+     "title": "南方姑娘",
+     "type": "Album"
+    },
+    {
+     "album": "赵雷·专场",
+     "artist": "赵雷 / 赵雷",
+     "artist_ok": true,
+     "date": "",
+     "group_ok": false,
+     "group_score": 1,
+     "release_group": "1a90d024-d648-447d-afbd-4a555e514cac",
+     "secondary": [
+      "Live"
+     ],
+     "title": "南方姑娘 (Live)",
+     "type": "Album"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": true,
+   "file": "assets/covers/83/83dffa8e3ea8.webp",
+   "key": "83dffa8e3ea83967",
+   "lang": "中文",
+   "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
+   "name": "南方姑娘",
+   "release_group": "d16cac82-8471-4579-ba40-3ca547affd6c",
+   "source": "coverartarchive",
+   "source_url": "https://coverartarchive.org/release/abd26504-9d44-4b83-9cc1-18bedf64df1d/46496802397.jpg",
+   "status": "confirmed"
+  },
   "83ee98e8e49d0157": {
    "album": "爱情花园",
    "artist": "刘惜君",
@@ -18210,6 +20370,101 @@
    "source": "coverartarchive",
    "source_url": "https://coverartarchive.org/release/9fd77d1e-8b90-4fa9-89d2-616f59c91860/36627529820.jpg",
    "status": "confirmed"
+  },
+  "83fd7ca2985c998e": {
+   "album": "君に夢中",
+   "artist": "宇多田ヒカル",
+   "artist_match": "exact",
+   "candidates": [
+    {
+     "album": "君に夢中",
+     "artist": "宇多田ヒカル / 宇多田ヒカル",
+     "artist_ok": true,
+     "date": "2021-11-26",
+     "group_ok": true,
+     "group_score": 8,
+     "release_group": "6587c207-786b-4181-b340-4d947b7600c2",
+     "secondary": [],
+     "title": "君に夢中",
+     "type": "Single"
+    },
+    {
+     "album": "BADモード",
+     "artist": "宇多田ヒカル / 宇多田ヒカル",
+     "artist_ok": true,
+     "date": "2022-01-19",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "68cd3faf-6df2-451f-8e19-395269159076",
+     "secondary": [],
+     "title": "君に夢中",
+     "type": "Album"
+    },
+    {
+     "album": "HIKARU UTADA SCIENCE FICTION TOUR 2024",
+     "artist": "宇多田ヒカル / 宇多田ヒカル",
+     "artist_ok": true,
+     "date": "2024-12-11",
+     "group_ok": false,
+     "group_score": 1,
+     "release_group": "81f21054-78ac-4006-ab10-057db5a4ac83",
+     "secondary": [
+      "Live"
+     ],
+     "title": "君に夢中",
+     "type": "Album"
+    },
+    {
+     "album": "BADモード",
+     "artist": "宇多田ヒカル / 宇多田ヒカル",
+     "artist_ok": true,
+     "date": "2022-02-23",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "68cd3faf-6df2-451f-8e19-395269159076",
+     "secondary": [],
+     "title": "君に夢中",
+     "type": "Album"
+    },
+    {
+     "album": "BADモード",
+     "artist": "宇多田ヒカル / 宇多田ヒカル",
+     "artist_ok": true,
+     "date": "2022-02-23",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "68cd3faf-6df2-451f-8e19-395269159076",
+     "secondary": [],
+     "title": "君に夢中",
+     "type": "Album"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": true,
+   "file": "assets/covers/83/83fd7ca2985c.webp",
+   "key": "83fd7ca2985c998e",
+   "lang": "日语",
+   "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
+   "name": "君に夢中",
+   "release_group": "6587c207-786b-4181-b340-4d947b7600c2",
+   "source": "coverartarchive",
+   "source_url": "https://coverartarchive.org/release/9d009579-ad22-4352-83cb-7ee11885fa26/31043133197.jpg",
+   "status": "confirmed"
+  },
+  "840fe82fbc82366f": {
+   "album": "",
+   "artist": "张震岳",
+   "candidates": [],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "840fe82fbc82366f",
+   "lang": "中文",
+   "name": "小宇",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "none"
   },
   "846ca728213faceb": {
    "album": "Counting Stars",
@@ -18571,6 +20826,47 @@
    "source_url": "https://coverartarchive.org/release/508bb130-05b5-48c3-9916-d9d0991207c0/14461458292.jpg",
    "status": "confirmed"
   },
+  "864b4bd0ac83bd63": {
+   "album": "",
+   "artist": "Reol",
+   "candidates": [
+    {
+     "album": "Σ",
+     "artist": "REOL / REOL",
+     "artist_ok": true,
+     "date": "2016-10-19",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "9c05638a-0983-4560-a6c6-2c4498822afc",
+     "secondary": [],
+     "title": "宵々古今",
+     "type": "Album"
+    },
+    {
+     "album": "文明EP",
+     "artist": "Reol / Reol",
+     "artist_ok": true,
+     "date": "2019-03-20",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "6e816b6d-8985-4401-b016-94302ebee200",
+     "secondary": [],
+     "title": "宵々古今",
+     "type": "EP"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "864b4bd0ac83bd63",
+   "lang": "日语",
+   "name": "宵々古今",
+   "note": "存在多个原唱版本，保留候选待人工确认",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "review"
+  },
   "866ee80146c00436": {
    "album": "人間開花",
    "artist": "RADWIMPS",
@@ -18867,6 +21163,94 @@
    "source": "coverartarchive",
    "source_url": "https://coverartarchive.org/release/a212268d-ea6f-4387-b09e-c20353130bb4/34160461155.jpg",
    "status": "confirmed"
+  },
+  "88dfdcbebf495c0e": {
+   "album": "为心爱的人唱一首歌",
+   "artist": "杨丞琳",
+   "candidates": [
+    {
+     "album": "为心爱的人唱一首歌",
+     "artist": "楊丞琳 / 楊丞琳",
+     "artist_ok": true,
+     "date": "2008",
+     "group_ok": false,
+     "group_score": 0,
+     "release_group": "8eb795f5-b468-4b2c-a1f7-c38ffd5eab5b",
+     "secondary": [
+      "Compilation"
+     ],
+     "title": "带我走",
+     "type": ""
+    },
+    {
+     "album": "全城热卖 女人篇",
+     "artist": "楊丞琳 / 楊丞琳",
+     "artist_ok": true,
+     "date": "2009",
+     "group_ok": false,
+     "group_score": 0,
+     "release_group": "4343f66f-2083-4dc1-8df6-5ef975e4fce0",
+     "secondary": [
+      "Compilation"
+     ],
+     "title": "带我走",
+     "type": ""
+    },
+    {
+     "album": "歌手2024 第1期",
+     "artist": "楊丞琳 / 楊丞琳",
+     "artist_ok": false,
+     "date": "",
+     "group_ok": false,
+     "group_score": 1,
+     "release_group": "d771d86c-0f0a-4a3b-bebd-206109dab6b9",
+     "secondary": [
+      "Live"
+     ],
+     "title": "带我走 (live)",
+     "type": "Album"
+    },
+    {
+     "album": "歌手2024 第1期",
+     "artist": "楊丞琳 / 楊丞琳",
+     "artist_ok": false,
+     "date": "2024",
+     "group_ok": false,
+     "group_score": 1,
+     "release_group": "d771d86c-0f0a-4a3b-bebd-206109dab6b9",
+     "secondary": [
+      "Live"
+     ],
+     "title": "带我走 (live)",
+     "type": "Album"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "88dfdcbebf495c0e",
+   "lang": "中文",
+   "name": "带我走",
+   "note": "原唱一致，但只有现场/精选/混音类发行，不作正式封面",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "review"
+  },
+  "88e09f636a277004": {
+   "album": "",
+   "artist": "音阙诗听/赵方婧",
+   "candidates": [],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "88e09f636a277004",
+   "lang": "中文",
+   "name": "夜宴风波",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "none"
   },
   "88e4f852df44d2b2": {
    "album": "",
@@ -19457,6 +21841,50 @@
    "source_url": "https://coverartarchive.org/release/c69f3b0a-f112-4144-9ec1-5e061577ce07/13866715016-500.jpg",
    "status": "confirmed"
   },
+  "8ea8e828abd158d4": {
+   "album": "The One",
+   "artist": "张靓颖",
+   "artist_match": "exact",
+   "candidates": [
+    {
+     "album": "神雕侠侣",
+     "artist": "张靓颖 / 张靓颖",
+     "artist_ok": true,
+     "date": "2006",
+     "group_ok": false,
+     "group_score": 1,
+     "release_group": "489782fe-c281-3881-8e68-bdac92a27a54",
+     "secondary": [
+      "Soundtrack"
+     ],
+     "title": "天下无双",
+     "type": "Album"
+    },
+    {
+     "album": "The One",
+     "artist": "张靓颖 / 张靓颖",
+     "artist_ok": true,
+     "date": "2007-01-12",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "d1c78c02-e7cd-3d86-8e18-faca1f279bc8",
+     "secondary": [],
+     "title": "天下无双",
+     "type": "Album"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": true,
+   "file": "assets/covers/8e/8ea8e828abd1.webp",
+   "key": "8ea8e828abd158d4",
+   "lang": "中文",
+   "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
+   "name": "天下无双",
+   "release_group": "d1c78c02-e7cd-3d86-8e18-faca1f279bc8",
+   "source": "coverartarchive",
+   "source_url": "https://coverartarchive.org/release/78220212-8128-46f5-87f7-f56b3fe4c0ad/6169184105.jpg",
+   "status": "confirmed"
+  },
   "8eb665e45bba037f": {
    "album": "",
    "artist": "郁可唯",
@@ -19754,6 +22182,35 @@
    "source_url": "",
    "status": "none"
   },
+  "911beb4199df863a": {
+   "album": "颁奖的时候我要缺席",
+   "artist": "裘德",
+   "candidates": [
+    {
+     "album": "颁奖的时候我要缺席",
+     "artist": "裘德 / 裘德",
+     "artist_ok": true,
+     "date": "2019-12-20",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "7acc86c9-2f4a-4dfc-bf1f-08d1cdc32f45",
+     "secondary": [],
+     "title": "弟弟",
+     "type": "Album"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "911beb4199df863a",
+   "lang": "中文",
+   "name": "弟弟",
+   "note": "MusicBrainz 命中但 Cover Art Archive 无封面",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "review"
+  },
   "919c9b78385e106a": {
    "album": "You Belong With Me",
    "artist": "Taylor Swift",
@@ -19933,6 +22390,36 @@
    "source_url": "https://coverartarchive.org/release/66589f82-c2fb-4f68-9d78-9d9f57f0e312/2972671662-500.jpg",
    "status": "confirmed"
   },
+  "927ea14dbed2e693": {
+   "album": "喜羊羊与灰太狼",
+   "artist": "周笔畅",
+   "artist_match": "exact",
+   "candidates": [
+    {
+     "album": "喜羊羊与灰太狼",
+     "artist": "周笔畅 / 周笔畅",
+     "artist_ok": true,
+     "date": "2009-12-31",
+     "group_ok": true,
+     "group_score": 2,
+     "release_group": "5994df23-d4a1-4140-b6ac-67e838811665",
+     "secondary": [],
+     "title": "大家一起喜羊羊",
+     "type": "Single"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": true,
+   "file": "assets/covers/92/927ea14dbed2.webp",
+   "key": "927ea14dbed2e693",
+   "lang": "中文",
+   "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
+   "name": "大家一起喜羊羊",
+   "release_group": "5994df23-d4a1-4140-b6ac-67e838811665",
+   "source": "coverartarchive",
+   "source_url": "https://coverartarchive.org/release/1ad29108-4ee6-49fc-a38d-60e956a0bbaf/32549499891.jpg",
+   "status": "confirmed"
+  },
   "92a83d2fdbb4f8c2": {
    "album": "CLEAR",
    "artist": "坂本真綾",
@@ -20003,6 +22490,92 @@
    "source_url": "https://coverartarchive.org/release/aecd03f1-6409-4392-b1fb-5b874bb59641/18985066501.jpg",
    "status": "confirmed"
   },
+  "92b3f06f39a5b5b3": {
+   "album": "To Hebe",
+   "artist": "田馥甄",
+   "artist_match": "exact",
+   "candidates": [
+    {
+     "album": "To Hebe Live音樂會",
+     "artist": "田馥甄 / 田馥甄",
+     "artist_ok": true,
+     "date": "2010-12-03",
+     "group_ok": false,
+     "group_score": 1,
+     "release_group": "0dddff1a-9897-436f-9d7f-3a0e1d1602c5",
+     "secondary": [
+      "Live"
+     ],
+     "title": "寂寞寂寞就好",
+     "type": "Album"
+    },
+    {
+     "album": "2gether 4ever演唱會影音館",
+     "artist": "田馥甄 / 田馥甄",
+     "artist_ok": true,
+     "date": "2014-07-17",
+     "group_ok": false,
+     "group_score": 1,
+     "release_group": "9bd71002-54f3-4e54-99fe-96f8d0d48144",
+     "secondary": [
+      "Live"
+     ],
+     "title": "寂寞寂寞就好",
+     "type": "Album"
+    },
+    {
+     "album": "To Hebe",
+     "artist": "田馥甄 / 田馥甄",
+     "artist_ok": true,
+     "date": "2010",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "4b9b6e57-9653-4586-b996-fd459ba66907",
+     "secondary": [],
+     "title": "寂寞寂寞就好",
+     "type": "Album"
+    },
+    {
+     "album": "金曲100：第22屆流行音樂金曲獎得獎專輯",
+     "artist": "田馥甄 / 田馥甄",
+     "artist_ok": true,
+     "date": "2011-09-25",
+     "group_ok": false,
+     "group_score": 1,
+     "release_group": "6de231fc-47ff-44d4-93b9-9d12f051b217",
+     "secondary": [
+      "Compilation"
+     ],
+     "title": "寂寞寂寞就好",
+     "type": "Album"
+    },
+    {
+     "album": "IF only 如果 田馥甄巡迴演唱會",
+     "artist": "田馥甄 / 田馥甄",
+     "artist_ok": true,
+     "date": "2016-12-12",
+     "group_ok": false,
+     "group_score": 1,
+     "release_group": "8e92494f-480f-4f59-8237-6f2ae6812258",
+     "secondary": [
+      "Live"
+     ],
+     "title": "寂寞寂寞就好",
+     "type": "Album"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": true,
+   "file": "assets/covers/92/92b3f06f39a5.webp",
+   "key": "92b3f06f39a5b5b3",
+   "lang": "中文",
+   "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
+   "name": "寂寞寂寞就好",
+   "release_group": "4b9b6e57-9653-4586-b996-fd459ba66907",
+   "source": "coverartarchive",
+   "source_url": "https://coverartarchive.org/release/e1e8f229-c086-4fcb-97c6-d8df410a52b0/14965586596.jpg",
+   "status": "confirmed"
+  },
   "92fd4262755d84ed": {
    "album": "ドライフラワー",
    "artist": "優里",
@@ -20044,6 +22617,21 @@
    "source": "coverartarchive",
    "source_url": "https://coverartarchive.org/release/b0bef645-7873-4e75-a233-a766852c2840/41144288165-500.jpg",
    "status": "confirmed"
+  },
+  "9350d21f1392bab1": {
+   "album": "",
+   "artist": "Beyond（黄家驹）",
+   "candidates": [],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "9350d21f1392bab1",
+   "lang": "中文",
+   "name": "喜欢你",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "none"
   },
   "935e52f3f3d321d5": {
    "album": "",
@@ -20217,6 +22805,21 @@
    "source": "coverartarchive",
    "source_url": "https://coverartarchive.org/release/12810494-fede-42e1-8b52-891e5de16b94/37365910692.jpg",
    "status": "confirmed"
+  },
+  "940335e1a7afa3c6": {
+   "album": "",
+   "artist": "傘村トータ/猫村いろは/KAITO",
+   "candidates": [],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "940335e1a7afa3c6",
+   "lang": "日语",
+   "name": "小説 夏と罰 (上)",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "none"
   },
   "944d8f3b9ce7eb27": {
    "album": "",
@@ -20722,6 +23325,59 @@
    "source_url": "https://coverartarchive.org/release/fe211c84-d84f-4ecc-a7e8-ace1cf2df3e3/37674694143-500.jpg",
    "status": "confirmed"
   },
+  "969638a4394d6239": {
+   "album": "小三",
+   "artist": "冷漠",
+   "candidates": [
+    {
+     "album": "小三",
+     "artist": "冷漠 / 冷漠",
+     "artist_ok": true,
+     "date": "2010-09",
+     "group_ok": true,
+     "group_score": 7,
+     "release_group": "87fdb3f1-ba00-46c4-ab1d-abbf921488ce",
+     "secondary": [],
+     "title": "小三",
+     "type": "Album"
+    },
+    {
+     "album": "造物弄人",
+     "artist": "冷漠 / 冷漠",
+     "artist_ok": true,
+     "date": "",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "fed82cc7-4b6e-4ee4-bd87-a2a2c27a42df",
+     "secondary": [],
+     "title": "小三",
+     "type": "Album"
+    },
+    {
+     "album": "造物弄人",
+     "artist": "冷漠 / 冷漠",
+     "artist_ok": true,
+     "date": "",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "fed82cc7-4b6e-4ee4-bd87-a2a2c27a42df",
+     "secondary": [],
+     "title": "小三 (Dj版)",
+     "type": "Album"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "969638a4394d6239",
+   "lang": "中文",
+   "name": "小三",
+   "note": "MusicBrainz 命中但 Cover Art Archive 无封面",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "review"
+  },
   "969a154abbfc3251": {
    "album": "",
    "artist": "川瀬智子",
@@ -20820,6 +23476,21 @@
    "source_url": "https://coverartarchive.org/release/f1eddbab-f34e-470e-b840-5a5798427c96/38060622276.jpg",
    "status": "confirmed"
   },
+  "96cb7c443a8b83f3": {
+   "album": "",
+   "artist": "蝶々P/GUMI",
+   "candidates": [],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "96cb7c443a8b83f3",
+   "lang": "日语",
+   "name": "心做し",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "none"
+  },
   "9719d4b85a7bcc8a": {
    "album": "",
    "artist": "方大同",
@@ -20900,6 +23571,21 @@
    "source": "coverartarchive",
    "source_url": "https://coverartarchive.org/release/638e9507-af77-42bb-9656-8fef256b6622/42705628456-500.jpg",
    "status": "confirmed"
+  },
+  "9764c921c58eb1fe": {
+   "album": "",
+   "artist": "黄丽玲",
+   "candidates": [],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "9764c921c58eb1fe",
+   "lang": "中文",
+   "name": "失恋无罪",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "none"
   },
   "97b6d1861d0f05b8": {
    "album": "",
@@ -21154,6 +23840,35 @@
    "source": "",
    "source_url": "",
    "status": "none"
+  },
+  "9a0cc746a5f03aca": {
+   "album": "大东北我的家乡",
+   "artist": "何玉",
+   "candidates": [
+    {
+     "album": "大东北我的家乡",
+     "artist": "何玉 / 何玉",
+     "artist_ok": true,
+     "date": "2019-06-20",
+     "group_ok": true,
+     "group_score": 8,
+     "release_group": "f3271ef1-8135-45d8-9093-6a2c7161f186",
+     "secondary": [],
+     "title": "大东北我的家乡 (DJ何鹏版)",
+     "type": "Single"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "9a0cc746a5f03aca",
+   "lang": "中文",
+   "name": "大东北我的家乡",
+   "note": "MusicBrainz 命中但 Cover Art Archive 无封面",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "review"
   },
   "9a20ce795e8dfac6": {
    "album": "",
@@ -21483,6 +24198,36 @@
    "source_url": "",
    "status": "none"
   },
+  "9c80dd16ad3c91b4": {
+   "album": "迷藏",
+   "artist": "梁博",
+   "artist_match": "exact",
+   "candidates": [
+    {
+     "album": "迷藏",
+     "artist": "梁博 / 梁博",
+     "artist_ok": true,
+     "date": "2018-11-13",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "a0402eeb-3c3a-4864-9d7d-18326347aa57",
+     "secondary": [],
+     "title": "变了",
+     "type": "Album"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": true,
+   "file": "assets/covers/9c/9c80dd16ad3c.webp",
+   "key": "9c80dd16ad3c91b4",
+   "lang": "中文",
+   "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
+   "name": "变了",
+   "release_group": "a0402eeb-3c3a-4864-9d7d-18326347aa57",
+   "source": "coverartarchive",
+   "source_url": "https://coverartarchive.org/release/f82ec15e-994e-4e52-a3ce-ec480e2ae65c/33313321520.jpg",
+   "status": "confirmed"
+  },
   "9ca07e88b76909f2": {
    "album": "",
    "artist": "IU",
@@ -21618,6 +24363,37 @@
    "source_url": "https://coverartarchive.org/release/14a6a698-d093-4d35-b1ad-2010c86b2b09/13092802743-500.jpg",
    "status": "confirmed"
   },
+  "9e1a716cb34009cb": {
+   "album": "如愿",
+   "artist": "王菲",
+   "candidates": [
+    {
+     "album": "如愿",
+     "artist": "王菲 / 王菲",
+     "artist_ok": true,
+     "date": "2021-10-29",
+     "group_ok": false,
+     "group_score": 8,
+     "release_group": "27f6b007-f7b1-4178-a875-813e306a0ce3",
+     "secondary": [
+      "Soundtrack"
+     ],
+     "title": "如愿",
+     "type": "Single"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "9e1a716cb34009cb",
+   "lang": "中文",
+   "name": "如愿",
+   "note": "原唱一致，但只有现场/精选/混音类发行，不作正式封面",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "review"
+  },
   "9e3813a88838f213": {
    "album": "‘The ReVe Festival’ Finale",
    "artist": "Red Velvet",
@@ -21723,6 +24499,87 @@
    "source": "",
    "source_url": "",
    "status": "none"
+  },
+  "9fb7a568f34e67b7": {
+   "album": "光るなら",
+   "artist": "Goose house",
+   "artist_match": "exact",
+   "candidates": [
+    {
+     "album": "光るなら",
+     "artist": "Goose house / Goose house",
+     "artist_ok": true,
+     "date": "2014-11-19",
+     "group_ok": true,
+     "group_score": 8,
+     "release_group": "24afd985-0525-488a-b66c-fefeb3806b29",
+     "secondary": [],
+     "title": "光るなら",
+     "type": "Single"
+    },
+    {
+     "album": "光るなら",
+     "artist": "Goose house / Goose house",
+     "artist_ok": true,
+     "date": "2014-11-19",
+     "group_ok": true,
+     "group_score": 8,
+     "release_group": "24afd985-0525-488a-b66c-fefeb3806b29",
+     "secondary": [],
+     "title": "光るなら",
+     "type": "Single"
+    },
+    {
+     "album": "四月は君の嘘 BONUS DISC 1",
+     "artist": "Goose house / Goose house",
+     "artist_ok": true,
+     "date": "2015-02-25",
+     "group_ok": true,
+     "group_score": 2,
+     "release_group": "0b177ad2-60dd-4f70-9779-5901ed0d3ae8",
+     "secondary": [],
+     "title": "光るなら",
+     "type": "Single"
+    },
+    {
+     "album": "J-アニソン神曲祭り-パレード- [DJ和 in No.1胸熱MIX]",
+     "artist": "Goose house / Goose house",
+     "artist_ok": true,
+     "date": "2016-04-27",
+     "group_ok": false,
+     "group_score": -4,
+     "release_group": "12474e74-85f3-4154-9ced-ce31a01e7388",
+     "secondary": [
+      "Compilation",
+      "DJ-mix"
+     ],
+     "title": "光るなら",
+     "type": "Album"
+    },
+    {
+     "album": "光るなら",
+     "artist": "Goose house / Goose house",
+     "artist_ok": true,
+     "date": "2014-11-19",
+     "group_ok": true,
+     "group_score": 8,
+     "release_group": "24afd985-0525-488a-b66c-fefeb3806b29",
+     "secondary": [],
+     "title": "光るなら -instrumental-",
+     "type": "Single"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": true,
+   "file": "assets/covers/9f/9fb7a568f34e.webp",
+   "key": "9fb7a568f34e67b7",
+   "lang": "日语",
+   "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
+   "name": "光るなら",
+   "release_group": "24afd985-0525-488a-b66c-fefeb3806b29",
+   "source": "coverartarchive",
+   "source_url": "https://coverartarchive.org/release/1162f5b7-7b4c-4fa0-b1ec-f97ca6f2eb73/32039222150.jpg",
+   "status": "confirmed"
   },
   "9fdf7276a63d721c": {
    "album": "",
@@ -22101,6 +24958,21 @@
    "key": "a21df37a3b571b7e",
    "lang": "中文",
    "name": "爱你",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "none"
+  },
+  "a21e13e03cc2278b": {
+   "album": "",
+   "artist": "传统苏格兰民歌",
+   "candidates": [],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "a21e13e03cc2278b",
+   "lang": "中文",
+   "name": "友谊地久天长",
    "release_group": "",
    "source": "",
    "source_url": "",
@@ -22497,6 +25369,21 @@
    "source_url": "",
    "status": "none"
   },
+  "a3e8b516fa06f64d": {
+   "album": "",
+   "artist": "蔡健雅",
+   "candidates": [],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "a3e8b516fa06f64d",
+   "lang": "中文",
+   "name": "回留",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "none"
+  },
   "a56939421854104a": {
    "album": "",
    "artist": "ChiliChill",
@@ -22652,6 +25539,21 @@
    "source": "",
    "source_url": "",
    "status": "review"
+  },
+  "a5c137158a1bb703": {
+   "album": "",
+   "artist": "罗志祥",
+   "candidates": [],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "a5c137158a1bb703",
+   "lang": "中文",
+   "name": "小丑鱼",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "none"
   },
   "a5de90dfe3ef253f": {
    "album": "24",
@@ -23648,6 +26550,50 @@
    "source_url": "",
    "status": "review"
   },
+  "ab1d229179fb4330": {
+   "album": "無罪モラトリアム",
+   "artist": "椎名林檎",
+   "artist_match": "exact",
+   "candidates": [
+    {
+     "album": "無罪モラトリアム",
+     "artist": "椎名林檎 / 椎名林檎",
+     "artist_ok": true,
+     "date": "1999-02-24",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "923db16c-6620-3e44-ba00-a20745c6a957",
+     "secondary": [],
+     "title": "同じ夜",
+     "type": "Album"
+    },
+    {
+     "album": "モーラ",
+     "artist": "椎名林檎 / 椎名林檎",
+     "artist_ok": true,
+     "date": "2008-11-25",
+     "group_ok": false,
+     "group_score": 1,
+     "release_group": "ad982b50-e8a6-484a-82c4-a8b39d5ad0c5",
+     "secondary": [
+      "Compilation"
+     ],
+     "title": "同じ夜",
+     "type": "Album"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": true,
+   "file": "assets/covers/ab/ab1d229179fb.webp",
+   "key": "ab1d229179fb4330",
+   "lang": "日语",
+   "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
+   "name": "同じ夜",
+   "release_group": "923db16c-6620-3e44-ba00-a20745c6a957",
+   "source": "coverartarchive",
+   "source_url": "https://coverartarchive.org/release/5588dfca-c011-4f66-9899-dcaa5f4efed5/35637746472.png",
+   "status": "confirmed"
+  },
   "ab3ccffd7d7471c4": {
    "album": "",
    "artist": "ChiliChill",
@@ -23658,6 +26604,21 @@
    "key": "ab3ccffd7d7471c4",
    "lang": "中文",
    "name": "下等马",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "none"
+  },
+  "ab4045d6a743331e": {
+   "album": "",
+   "artist": "蔡依林/周杰伦",
+   "candidates": [],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "ab4045d6a743331e",
+   "lang": "中文",
+   "name": "布拉格广场",
    "release_group": "",
    "source": "",
    "source_url": "",
@@ -23834,6 +26795,21 @@
    "source": "coverartarchive",
    "source_url": "https://coverartarchive.org/release/cdf9904b-c6bb-4e91-ae07-3407e000dd82/26735250903-500.jpg",
    "status": "confirmed"
+  },
+  "ad18917e38db04d2": {
+   "album": "",
+   "artist": "黒うさP/初音ミク",
+   "candidates": [],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "ad18917e38db04d2",
+   "lang": "日语",
+   "name": "千本桜",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "none"
   },
   "ad6fe32270f6f7c3": {
    "album": "",
@@ -24306,6 +27282,22 @@
    "source": "",
    "source_url": "",
    "status": "review"
+  },
+  "b050a23513982b13": {
+   "album": "",
+   "artist": "阿肆",
+   "candidates": [],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "error": "请求失败: https://musicbrainz.org/ws/2/recording/?query=recording%3A%22%E5%B0%BD%E7%AE%A1%E5%A6%82%E6%AD%A4%EF%BC%8C%E8%BF%9",
+   "file": "",
+   "key": "b050a23513982b13",
+   "lang": "中文",
+   "name": "尽管如此，还是",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "none"
   },
   "b09a11510ce2f086": {
    "album": "",
@@ -25092,6 +28084,21 @@
    "source_url": "https://coverartarchive.org/release/513c8623-5c2d-4c11-86fd-a45eae16713e/32916049371.jpg",
    "status": "confirmed"
   },
+  "b6ee1575a3c9e688": {
+   "album": "",
+   "artist": "小旭音乐",
+   "candidates": [],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "b6ee1575a3c9e688",
+   "lang": "中文",
+   "name": "加油鸭",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "none"
+  },
   "b730d31107ce96d5": {
    "album": "君の知らない物語",
    "artist": "supercell",
@@ -25849,6 +28856,36 @@
    "source_url": "",
    "status": "review"
   },
+  "b9b45fde299f31a0": {
+   "album": "原來如此!!",
+   "artist": "邓福如",
+   "artist_match": "search-alias",
+   "candidates": [
+    {
+     "album": "原來如此!!",
+     "artist": "鄧福如 / 鄧福如",
+     "artist_ok": true,
+     "date": "2011",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "78ae707f-7481-4296-91ee-dd91f1881447",
+     "secondary": [],
+     "title": "如果有如果",
+     "type": "Album"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": true,
+   "file": "assets/covers/b9/b9b45fde299f.webp",
+   "key": "b9b45fde299f31a0",
+   "lang": "中文",
+   "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
+   "name": "如果有如果",
+   "release_group": "78ae707f-7481-4296-91ee-dd91f1881447",
+   "source": "coverartarchive",
+   "source_url": "https://coverartarchive.org/release/5580173d-111b-4062-a8d3-6118fd370f14/19443071606.jpg",
+   "status": "confirmed"
+  },
   "b9d4ed8318dd012d": {
    "album": "世界",
    "artist": "逃跑计划",
@@ -26092,6 +29129,64 @@
    "source_url": "",
    "status": "none"
   },
+  "bab50286a52a6550": {
+   "album": "最炫民族风",
+   "artist": "凤凰传奇",
+   "artist_match": "exact",
+   "candidates": [
+    {
+     "album": "最炫民族风",
+     "artist": "凤凰传奇 / 凤凰传奇",
+     "artist_ok": true,
+     "date": "2009-05-27",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "a7cf8e5e-a549-4f36-b85e-060b17bbea94",
+     "secondary": [],
+     "title": "全是爱",
+     "type": "Album"
+    },
+    {
+     "album": "我从草原来",
+     "artist": "凤凰传奇 / 凤凰传奇",
+     "artist_ok": true,
+     "date": "2010-09-30",
+     "group_ok": false,
+     "group_score": 1,
+     "release_group": "534ae083-26cd-4660-96e2-4ee02c50ed22",
+     "secondary": [
+      "Compilation"
+     ],
+     "title": "全是爱",
+     "type": "Album"
+    },
+    {
+     "album": "我从草原来",
+     "artist": "凤凰传奇 / 凤凰传奇",
+     "artist_ok": true,
+     "date": "2010-09",
+     "group_ok": false,
+     "group_score": 1,
+     "release_group": "534ae083-26cd-4660-96e2-4ee02c50ed22",
+     "secondary": [
+      "Compilation"
+     ],
+     "title": "全是爱",
+     "type": "Album"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": true,
+   "file": "assets/covers/ba/bab50286a52a.webp",
+   "key": "bab50286a52a6550",
+   "lang": "中文",
+   "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
+   "name": "全是爱",
+   "release_group": "a7cf8e5e-a549-4f36-b85e-060b17bbea94",
+   "source": "coverartarchive",
+   "source_url": "https://coverartarchive.org/release/837b2503-f4e8-4775-939e-cd8326fdfbca/44548141438.jpg",
+   "status": "confirmed"
+  },
   "babef6896003dead": {
    "album": "2022 bilibili夏日毕业歌会",
    "artist": "汪苏泷",
@@ -26182,6 +29277,50 @@
    "source": "",
    "source_url": "",
    "status": "none"
+  },
+  "bc5eef0e5472a8c0": {
+   "album": "",
+   "artist": "蝶々P/初音ミク",
+   "candidates": [],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "bc5eef0e5472a8c0",
+   "lang": "日语",
+   "name": "心拍数#0822",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "none"
+  },
+  "bd0939b0749d82ec": {
+   "album": "化身孤岛的鲸",
+   "artist": "周深",
+   "candidates": [
+    {
+     "album": "化身孤岛的鲸",
+     "artist": "周深 / 周深",
+     "artist_ok": true,
+     "date": "2020-07-25",
+     "group_ok": true,
+     "group_score": 8,
+     "release_group": "c3dc2efb-6b38-4fb0-8adb-e21318e9c831",
+     "secondary": [],
+     "title": "化身孤岛的鲸",
+     "type": "Single"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "bd0939b0749d82ec",
+   "lang": "中文",
+   "name": "化身孤岛的鲸",
+   "note": "MusicBrainz 命中但 Cover Art Archive 无封面",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "review"
   },
   "bd0c0f525fce8fab": {
    "album": "",
@@ -26630,6 +29769,21 @@
    "source_url": "",
    "status": "review"
   },
+  "c081b8fa655ef56f": {
+   "album": "",
+   "artist": "元若蓝",
+   "candidates": [],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "c081b8fa655ef56f",
+   "lang": "中文",
+   "name": "心愿便利贴",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "none"
+  },
   "c09f6580a71a798b": {
    "album": "(un)sentimental spica",
    "artist": "鎖那",
@@ -26786,6 +29940,21 @@
    "source": "coverartarchive",
    "source_url": "https://coverartarchive.org/release/91b67d5a-20c8-4546-b388-388167d28b5d/21931760444-500.jpg",
    "status": "confirmed"
+  },
+  "c266e4f0d42e9753": {
+   "album": "",
+   "artist": "青木月光/初音ミク",
+   "candidates": [],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "c266e4f0d42e9753",
+   "lang": "日语",
+   "name": "夢と葉桜",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "none"
   },
   "c2a81cb0e54a261d": {
    "album": "ぎゅっと。",
@@ -28485,6 +31654,22 @@
    "source_url": "https://coverartarchive.org/release/8ed1b320-5fb0-47c8-ad4c-d37079c61c1f/18105889396.jpg",
    "status": "confirmed"
   },
+  "ccf286807173202c": {
+   "album": "",
+   "artist": "王力宏",
+   "candidates": [],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "error": "请求失败: https://musicbrainz.org/ws/2/recording/?query=recording%3A%22%E5%BF%98%E6%88%91%22%20AND%20artist%3A%22%E7%8E%8B%E",
+   "file": "",
+   "key": "ccf286807173202c",
+   "lang": "中文",
+   "name": "忘我",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "none"
+  },
   "cd0ec4eb5833e2ef": {
    "album": "",
    "artist": "宝宝巴士",
@@ -28739,6 +31924,36 @@
    "source": "",
    "source_url": "",
    "status": "none"
+  },
+  "cf33134d4105624d": {
+   "album": "阿密特",
+   "artist": "张惠妹",
+   "artist_match": "search-alias",
+   "candidates": [
+    {
+     "album": "阿密特",
+     "artist": "張惠妹 / 張惠妹",
+     "artist_ok": true,
+     "date": "2009-07-05",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "af49663d-7c24-4c67-ae12-c154e84d53aa",
+     "secondary": [],
+     "title": "开门见山",
+     "type": "Album"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": true,
+   "file": "assets/covers/cf/cf33134d4105.webp",
+   "key": "cf33134d4105624d",
+   "lang": "中文",
+   "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
+   "name": "开门见山",
+   "release_group": "af49663d-7c24-4c67-ae12-c154e84d53aa",
+   "source": "coverartarchive",
+   "source_url": "https://coverartarchive.org/release/608ae5d1-9c15-43d1-9af4-476171e2ba3b/867689332.jpg",
+   "status": "confirmed"
   },
   "cf39a738667e7034": {
    "album": "",
@@ -29116,6 +32331,36 @@
    "source_url": "",
    "status": "none"
   },
+  "d179b9a653d0c90e": {
+   "album": "因你 而在 (Stories Untold)",
+   "artist": "林俊杰",
+   "artist_match": "exact",
+   "candidates": [
+    {
+     "album": "因你 而在 (Stories Untold)",
+     "artist": "林俊杰 / 林俊傑",
+     "artist_ok": true,
+     "date": "2013-03-12",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "ba8cde9b-466c-45f2-a3a9-701a08ea4b04",
+     "secondary": [],
+     "title": "修炼爱情",
+     "type": "Album"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": true,
+   "file": "assets/covers/d1/d179b9a653d0.webp",
+   "key": "d179b9a653d0c90e",
+   "lang": "中文",
+   "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
+   "name": "修炼爱情",
+   "release_group": "ba8cde9b-466c-45f2-a3a9-701a08ea4b04",
+   "source": "coverartarchive",
+   "source_url": "https://coverartarchive.org/release/4cc4dc1d-adef-4f41-b12e-b0ef11c9323b/25041356586.jpg",
+   "status": "confirmed"
+  },
   "d18f3d16ee55444c": {
    "album": "",
    "artist": "Orangestar/IA",
@@ -29159,6 +32404,93 @@
    "source": "",
    "source_url": "",
    "status": "review"
+  },
+  "d2354b7d444b21ac": {
+   "album": "",
+   "artist": "梁静茹",
+   "candidates": [],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "d2354b7d444b21ac",
+   "lang": "中文",
+   "name": "分手快乐",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "none"
+  },
+  "d2e5f1f1d693e1db": {
+   "album": "為愛而生",
+   "artist": "五月天",
+   "artist_match": "exact",
+   "candidates": [
+    {
+     "album": "離開地球表面",
+     "artist": "五月天 / 五月天",
+     "artist_ok": true,
+     "date": "2007",
+     "group_ok": false,
+     "group_score": 1,
+     "release_group": "aafc4212-1987-3f9b-ac7c-de5c3f78e873",
+     "secondary": [
+      "Live"
+     ],
+     "title": "天使",
+     "type": "Album"
+    },
+    {
+     "album": "為愛而生",
+     "artist": "五月天 / 五月天",
+     "artist_ok": true,
+     "date": "2006-12-29",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "86081778-3ba5-3ccf-a7ed-69864ebadb5b",
+     "secondary": [],
+     "title": "天使",
+     "type": "Album"
+    },
+    {
+     "album": "绝不放手",
+     "artist": "五月天 / 五月天",
+     "artist_ok": true,
+     "date": "2006",
+     "group_ok": false,
+     "group_score": 0,
+     "release_group": "b88b8f1c-c767-4d2b-9b31-77fcd4241ea3",
+     "secondary": [
+      "Compilation"
+     ],
+     "title": "天使",
+     "type": ""
+    },
+    {
+     "album": "「創造」小巨蛋DNA LIVE！！演唱會影音全紀錄",
+     "artist": "五月天 / 五月天",
+     "artist_ok": true,
+     "date": "2009-12-04",
+     "group_ok": false,
+     "group_score": -4,
+     "release_group": "2ff8ca51-0a20-4a98-9116-968878b9532a",
+     "secondary": [
+      "Live"
+     ],
+     "title": "天使",
+     "type": "Album"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": true,
+   "file": "assets/covers/d2/d2e5f1f1d693.webp",
+   "key": "d2e5f1f1d693e1db",
+   "lang": "中文",
+   "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
+   "name": "天使",
+   "release_group": "86081778-3ba5-3ccf-a7ed-69864ebadb5b",
+   "source": "coverartarchive",
+   "source_url": "https://coverartarchive.org/release/78647dec-9036-4553-9e0d-1410523a9633/18890771340.jpg",
+   "status": "confirmed"
   },
   "d39ebb5f70aac22c": {
    "album": "(黏黏)²",
@@ -29219,6 +32551,49 @@
    "source": "coverartarchive",
    "source_url": "https://coverartarchive.org/release/b3a5e6cf-3ce3-4877-90ae-4da323062df2/39428531643.jpg",
    "status": "confirmed"
+  },
+  "d4a163bd8d08db94": {
+   "album": "央视86版电视连续剧西游记原声音乐全集",
+   "artist": "吴静",
+   "candidates": [
+    {
+     "album": "央视86版电视连续剧西游记原声音乐全集",
+     "artist": "吴静 / 吴静",
+     "artist_ok": true,
+     "date": "2014-12-10",
+     "group_ok": false,
+     "group_score": 1,
+     "release_group": "bb417a79-0436-4be8-b054-8fd782523980",
+     "secondary": [
+      "Soundtrack"
+     ],
+     "title": "女儿情",
+     "type": "Album"
+    },
+    {
+     "album": "电视连续剧《西游记》原声歌曲",
+     "artist": "吴静 / 吴静",
+     "artist_ok": true,
+     "date": "",
+     "group_ok": false,
+     "group_score": 0,
+     "release_group": "3b00dad3-a9aa-4e16-b814-aad0e7ec4337",
+     "secondary": [],
+     "title": "女儿情",
+     "type": ""
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "d4a163bd8d08db94",
+   "lang": "中文",
+   "name": "女儿情",
+   "note": "原唱一致，但只有现场/精选/混音类发行，不作正式封面",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "review"
   },
   "d4ca5b16d5a500a1": {
    "album": "歌物語 -<物語>シリーズ主題歌集-",
@@ -29555,6 +32930,72 @@
    "source_url": "",
    "status": "review"
   },
+  "d77013579321107e": {
+   "album": "千年幸福論",
+   "artist": "amazarashi",
+   "artist_match": "exact",
+   "candidates": [
+    {
+     "album": "令和二年、雨天決行",
+     "artist": "amazarashi / amazarashi",
+     "artist_ok": true,
+     "date": "2020-12-16",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "ca59b97f-4909-4da7-aece-95d964f904b8",
+     "secondary": [],
+     "title": "古いSF映画",
+     "type": "EP"
+    },
+    {
+     "album": "千年幸福論",
+     "artist": "amazarashi / amazarashi",
+     "artist_ok": true,
+     "date": "2011-11-16",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "f5625796-e333-443c-ac09-9dc46fb151fe",
+     "secondary": [],
+     "title": "古いSF映画",
+     "type": "Album"
+    },
+    {
+     "album": "あまざらし 千分の一夜物語 スターライト",
+     "artist": "amazarashi / amazarashi",
+     "artist_ok": true,
+     "date": "2015-05-13",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "ac3abc66-525b-4443-9eac-152b9e5063f5",
+     "secondary": [],
+     "title": "古いSF映画",
+     "type": "Album"
+    },
+    {
+     "album": "あまざらし 千分の一夜物語 スターライト",
+     "artist": "amazarashi / amazarashi",
+     "artist_ok": true,
+     "date": "2015-05-13",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "ac3abc66-525b-4443-9eac-152b9e5063f5",
+     "secondary": [],
+     "title": "古いSF映画",
+     "type": "Album"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": true,
+   "file": "assets/covers/d7/d77013579321.webp",
+   "key": "d77013579321107e",
+   "lang": "日语",
+   "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
+   "name": "古いSF映画",
+   "release_group": "f5625796-e333-443c-ac09-9dc46fb151fe",
+   "source": "coverartarchive",
+   "source_url": "https://coverartarchive.org/release/9fa14f4f-9dab-4933-8361-f7037f1a3a69/37686696438.jpg",
+   "status": "confirmed"
+  },
   "d793c44d2c8e3bad": {
    "album": "",
    "artist": "梁咏琪",
@@ -29889,6 +33330,36 @@
    "release_group": "ba813933-361d-4bcd-8d94-8dcb8fcb29d8",
    "source": "coverartarchive",
    "source_url": "https://coverartarchive.org/release/4a7922e0-b976-4d75-98a9-bb16585e7b8e/41679894894.jpg",
+   "status": "confirmed"
+  },
+  "d9630fbfe2f09751": {
+   "album": "失戀陣線聯盟",
+   "artist": "草蜢",
+   "artist_match": "exact",
+   "candidates": [
+    {
+     "album": "失戀陣線聯盟",
+     "artist": "草蜢 / 草蜢",
+     "artist_ok": true,
+     "date": "1990-01-01",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "fec09f96-c180-405d-a03c-a27564773c72",
+     "secondary": [],
+     "title": "失恋阵线联盟",
+     "type": "Album"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": true,
+   "file": "assets/covers/d9/d9630fbfe2f0.webp",
+   "key": "d9630fbfe2f09751",
+   "lang": "中文",
+   "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
+   "name": "失恋阵线联盟",
+   "release_group": "fec09f96-c180-405d-a03c-a27564773c72",
+   "source": "coverartarchive",
+   "source_url": "https://coverartarchive.org/release/8f2b6584-aea3-4e47-a8df-a62705bf9af6/34267161992.jpg",
    "status": "confirmed"
   },
   "d96c52027d8f26c3": {
@@ -30236,6 +33707,49 @@
    "source_url": "https://coverartarchive.org/release/aa623b4f-f8f7-4639-ad3b-89ec2c3bb465/16247595624.jpg",
    "status": "confirmed"
   },
+  "db411d32a297a2bb": {
+   "album": "抖音新歌榜",
+   "artist": "邓紫棋",
+   "candidates": [
+    {
+     "album": "光年之外",
+     "artist": "G.E.M. 鄧紫棋 / G.E.M. 鄧紫棋",
+     "artist_ok": true,
+     "date": "2016-12-30",
+     "group_ok": false,
+     "group_score": 8,
+     "release_group": "3c261281-9b5c-4d20-974b-164bf9cb62e6",
+     "secondary": [
+      "Soundtrack"
+     ],
+     "title": "光年之外",
+     "type": "Single"
+    },
+    {
+     "album": "抖音新歌榜",
+     "artist": "G.E.M. 鄧紫棋 / G.E.M. 鄧紫棋",
+     "artist_ok": true,
+     "date": "",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "49c075d3-3f0e-4632-b42e-2dee011af465",
+     "secondary": [],
+     "title": "光年之外",
+     "type": "Album"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "db411d32a297a2bb",
+   "lang": "中文",
+   "name": "光年之外",
+   "note": "MusicBrainz 命中但 Cover Art Archive 无封面",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "review"
+  },
   "db5f2fe5991782c5": {
    "album": "",
    "artist": "邓紫棋",
@@ -30251,6 +33765,52 @@
    "source": "",
    "source_url": "",
    "status": "none"
+  },
+  "db7c8889c1c36c98": {
+   "album": "",
+   "artist": "バルーン/初音ミク",
+   "candidates": [],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "db7c8889c1c36c98",
+   "lang": "日语",
+   "name": "嘘つき",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "none"
+  },
+  "dba6f7e3ccda74ba": {
+   "album": "愛上你很快樂",
+   "artist": "高安",
+   "candidates": [
+    {
+     "album": "愛上你很快樂",
+     "artist": "高安 / 高安",
+     "artist_ok": true,
+     "date": "2009",
+     "group_ok": false,
+     "group_score": 0,
+     "release_group": "1f72bd26-489e-495a-971a-2bd26912ae8a",
+     "secondary": [
+      "Compilation"
+     ],
+     "title": "在心里从此永远有个你",
+     "type": ""
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "dba6f7e3ccda74ba",
+   "lang": "中文",
+   "name": "在心里从此永远有个你",
+   "note": "原唱一致，但只有现场/精选/混音类发行，不作正式封面",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "review"
   },
   "dca8bc6334ec1134": {
    "album": "",
@@ -30565,6 +34125,93 @@
    "source_url": "https://coverartarchive.org/release/39ca07ac-b1e8-4a76-83e3-fc0afaaa8333/34740423783.jpg",
    "status": "confirmed"
   },
+  "df91e565f331785f": {
+   "album": "KSL Online 2021 ~kaginado~",
+   "artist": "riya",
+   "candidates": [
+    {
+     "album": "KSL Online 2021 ~kaginado~",
+     "artist": "riya / riya",
+     "artist_ok": true,
+     "date": "",
+     "group_ok": false,
+     "group_score": 1,
+     "release_group": "d1d56573-abe2-4e04-8883-1fa3a2276463",
+     "secondary": [
+      "Live"
+     ],
+     "title": "小さなてのひら",
+     "type": "Album"
+    },
+    {
+     "album": "KeyBOX -for two decades-",
+     "artist": "riya / riya",
+     "artist_ok": true,
+     "date": "2019-09-20",
+     "group_ok": false,
+     "group_score": 1,
+     "release_group": "f6a7099f-9a30-406a-8be5-c507bca2906a",
+     "secondary": [
+      "Compilation"
+     ],
+     "title": "小さなてのひら",
+     "type": "Album"
+    },
+    {
+     "album": "CLANNAD ORIGINAL SOUNDTRACK",
+     "artist": "riya / riya",
+     "artist_ok": true,
+     "date": "2004-08-13",
+     "group_ok": false,
+     "group_score": -4,
+     "release_group": "71f4e5a2-6b44-3be8-9810-c827ee4563b7",
+     "secondary": [
+      "Soundtrack"
+     ],
+     "title": "小さなてのひら",
+     "type": "Album"
+    },
+    {
+     "album": "KeyBOX -for two decades-",
+     "artist": "riya / riya",
+     "artist_ok": true,
+     "date": "2019-09-20",
+     "group_ok": false,
+     "group_score": 1,
+     "release_group": "f6a7099f-9a30-406a-8be5-c507bca2906a",
+     "secondary": [
+      "Compilation"
+     ],
+     "title": "小さなてのひら (new seasons mix)",
+     "type": "Album"
+    },
+    {
+     "album": "CLANNAD ORIGINAL SOUNDTRACK",
+     "artist": "riya / riya",
+     "artist_ok": true,
+     "date": "2004-08-13",
+     "group_ok": false,
+     "group_score": -4,
+     "release_group": "71f4e5a2-6b44-3be8-9810-c827ee4563b7",
+     "secondary": [
+      "Soundtrack"
+     ],
+     "title": "小さなてのひら (off vocal ver.)",
+     "type": "Album"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "df91e565f331785f",
+   "lang": "日语",
+   "name": "小さなてのひら",
+   "note": "原唱一致，但只有现场/精选/混音类发行，不作正式封面",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "review"
+  },
   "df94ecffb780e2ab": {
    "album": "",
    "artist": "HoneyWorks/镜音リン",
@@ -30605,6 +34252,21 @@
    "key": "dfc55c48546b9d29",
    "lang": "中文",
    "name": "落雁",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "none"
+  },
+  "e078620bfdbd5736": {
+   "album": "",
+   "artist": "杨沛宜",
+   "candidates": [],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "e078620bfdbd5736",
+   "lang": "中文",
+   "name": "左手右手",
    "release_group": "",
    "source": "",
    "source_url": "",
@@ -31048,6 +34710,37 @@
    "source_url": "",
    "status": "none"
   },
+  "e62795acb57f01ac": {
+   "album": "吴尽的爱",
+   "artist": "吴宗宪",
+   "candidates": [
+    {
+     "album": "吴尽的爱",
+     "artist": "吳宗憲 / 吳宗憲",
+     "artist_ok": true,
+     "date": "2000-06-09",
+     "group_ok": false,
+     "group_score": 1,
+     "release_group": "85375081-5af0-452c-a5d0-7c7a0f7f46fb",
+     "secondary": [
+      "Compilation"
+     ],
+     "title": "你比从前快乐",
+     "type": "Album"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "e62795acb57f01ac",
+   "lang": "中文",
+   "name": "你比从前快乐",
+   "note": "原唱一致，但只有现场/精选/混音类发行，不作正式封面",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "review"
+  },
   "e651f3c658fbcf24": {
    "album": "",
    "artist": "ChiliChill",
@@ -31278,6 +34971,84 @@
    "release_group": "c61f9d6f-00ee-3eb7-a178-19d66be6b0c4",
    "source": "coverartarchive",
    "source_url": "https://coverartarchive.org/release/924ab47f-e61f-4450-911a-86f0a9e380d0/5639719093.jpg",
+   "status": "confirmed"
+  },
+  "e7d4c76299aa014d": {
+   "album": "季節は次々死んでいく",
+   "artist": "amazarashi",
+   "artist_match": "exact",
+   "candidates": [
+    {
+     "album": "季節は次々死んでいく",
+     "artist": "amazarashi / amazarashi",
+     "artist_ok": true,
+     "date": "2015-02-18",
+     "group_ok": true,
+     "group_score": 8,
+     "release_group": "b69f3c4f-3c6b-435e-8640-1385128eebec",
+     "secondary": [],
+     "title": "季節は次々死んでいく",
+     "type": "Single"
+    },
+    {
+     "album": "世界収束二一一六",
+     "artist": "amazarashi / amazarashi",
+     "artist_ok": true,
+     "date": "2016-02-24",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "2b61d37e-ac6e-45c1-9d49-b3fc7a1dbbce",
+     "secondary": [],
+     "title": "季節は次々死んでいく",
+     "type": "Album"
+    },
+    {
+     "album": "永遠市",
+     "artist": "amazarashi / amazarashi",
+     "artist_ok": true,
+     "date": "2023-10-25",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "087375c6-c338-4b86-8694-852480e72940",
+     "secondary": [],
+     "title": "季節は次々死んでいく",
+     "type": "Album"
+    },
+    {
+     "album": "あまざらし 千分の一夜物語 スターライト",
+     "artist": "amazarashi / amazarashi",
+     "artist_ok": true,
+     "date": "2015-05-13",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "ac3abc66-525b-4443-9eac-152b9e5063f5",
+     "secondary": [],
+     "title": "季節は次々死んでいく",
+     "type": "Album"
+    },
+    {
+     "album": "ゴースト",
+     "artist": "amazarashi / amazarashi",
+     "artist_ok": true,
+     "date": "2025-04-09",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "d64c8739-0d7a-4221-9713-7ce7861ab979",
+     "secondary": [],
+     "title": "季節は次々死んでいく",
+     "type": "Album"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": true,
+   "file": "assets/covers/e7/e7d4c76299aa.webp",
+   "key": "e7d4c76299aa014d",
+   "lang": "日语",
+   "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
+   "name": "季節は次々死んでいく",
+   "release_group": "b69f3c4f-3c6b-435e-8640-1385128eebec",
+   "source": "coverartarchive",
+   "source_url": "https://coverartarchive.org/release/fb0b92b8-aa04-4f59-bc57-bbc8c9a03180/12913374654.jpg",
    "status": "confirmed"
   },
   "e823c9ea607af5a7": {
@@ -31529,6 +35300,50 @@
    "release_group": "f770e6a7-6473-4511-b78c-a5f29c0d7738",
    "source": "coverartarchive",
    "source_url": "https://coverartarchive.org/release/f145c241-e660-43dd-b3d7-67ddeb1e4b12/27811219529.jpg",
+   "status": "confirmed"
+  },
+  "e8d0e72bcf164519": {
+   "album": "渡",
+   "artist": "薛之谦",
+   "artist_match": "exact",
+   "candidates": [
+    {
+     "album": "剧好听的歌 第1期",
+     "artist": "薛之谦 / 薛之谦",
+     "artist_ok": true,
+     "date": "2023-06-06",
+     "group_ok": false,
+     "group_score": 1,
+     "release_group": "ec1c8c02-2b46-45af-bcc8-96dc92b9a11a",
+     "secondary": [
+      "Live"
+     ],
+     "title": "像风一样",
+     "type": "Album"
+    },
+    {
+     "album": "渡",
+     "artist": "薛之谦 / 薛之谦",
+     "artist_ok": true,
+     "date": "",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "5e74e1cc-7ba0-4d10-9764-a6f0b848f745",
+     "secondary": [],
+     "title": "像风一样",
+     "type": "Album"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": true,
+   "file": "assets/covers/e8/e8d0e72bcf16.webp",
+   "key": "e8d0e72bcf164519",
+   "lang": "中文",
+   "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
+   "name": "像风一样",
+   "release_group": "5e74e1cc-7ba0-4d10-9764-a6f0b848f745",
+   "source": "coverartarchive",
+   "source_url": "https://coverartarchive.org/release/acf9ffe2-7203-478a-a725-0467eb42d404/21467850302.jpg",
    "status": "confirmed"
   },
   "e8d49b10ef0e35f4": {
@@ -32056,6 +35871,51 @@
    "source_url": "",
    "status": "none"
   },
+  "eb4805b9c9770859": {
+   "album": "情迷咖啡屋 心醉篇",
+   "artist": "张芸京",
+   "candidates": [
+    {
+     "album": "情迷咖啡屋 心醉篇",
+     "artist": "张芸京 / 張芸京",
+     "artist_ok": true,
+     "date": "2010",
+     "group_ok": false,
+     "group_score": 0,
+     "release_group": "d3ac8873-b164-41f5-961c-30daa73ef92f",
+     "secondary": [
+      "Compilation"
+     ],
+     "title": "偏爱",
+     "type": ""
+    },
+    {
+     "album": "愛上你很快樂",
+     "artist": "张芸京 / 張芸京",
+     "artist_ok": true,
+     "date": "2009",
+     "group_ok": false,
+     "group_score": 0,
+     "release_group": "1f72bd26-489e-495a-971a-2bd26912ae8a",
+     "secondary": [
+      "Compilation"
+     ],
+     "title": "偏爱",
+     "type": ""
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "eb4805b9c9770859",
+   "lang": "中文",
+   "name": "偏爱",
+   "note": "原唱一致，但只有现场/精选/混音类发行，不作正式封面",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "review"
+  },
   "eb6b3fcd793a68f9": {
    "album": "Six Feet Under",
    "artist": "Billie Eilish",
@@ -32138,6 +35998,92 @@
    "release_group": "10d7a36b-01e1-4c3c-a0b0-415f9965a3e4",
    "source": "coverartarchive",
    "source_url": "https://coverartarchive.org/release/a8d69460-83b0-43cf-81a3-19357611e619/30644230259.jpg",
+   "status": "confirmed"
+  },
+  "eb8f85a1fbf4e70c": {
+   "album": "似水流年",
+   "artist": "李健",
+   "artist_match": "exact",
+   "candidates": [
+    {
+     "album": "传奇",
+     "artist": "李健 / 李健",
+     "artist_ok": true,
+     "date": "2010",
+     "group_ok": false,
+     "group_score": 7,
+     "release_group": "5b42e9eb-c669-416e-bf2d-ebab124914ce",
+     "secondary": [
+      "Compilation"
+     ],
+     "title": "传奇",
+     "type": "Album"
+    },
+    {
+     "album": "似水流年",
+     "artist": "李健 / 李健",
+     "artist_ok": true,
+     "date": "",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "9ca61394-c327-4564-9090-7bca8b8a3bd9",
+     "secondary": [],
+     "title": "传奇",
+     "type": "Album"
+    },
+    {
+     "album": "传奇",
+     "artist": "李健 / 李健",
+     "artist_ok": true,
+     "date": "2010",
+     "group_ok": false,
+     "group_score": 7,
+     "release_group": "5b42e9eb-c669-416e-bf2d-ebab124914ce",
+     "secondary": [
+      "Compilation"
+     ],
+     "title": "传奇",
+     "type": "Album"
+    },
+    {
+     "album": "拾光",
+     "artist": "李健 / 李健",
+     "artist_ok": true,
+     "date": "2013-09-23",
+     "group_ok": false,
+     "group_score": 1,
+     "release_group": "cd2599b3-cce7-40f5-8bbd-ee9176f813a1",
+     "secondary": [
+      "Compilation"
+     ],
+     "title": "传奇",
+     "type": "Album"
+    },
+    {
+     "album": "万语千言",
+     "artist": "李健 / 李健",
+     "artist_ok": true,
+     "date": "2017-01",
+     "group_ok": false,
+     "group_score": 1,
+     "release_group": "7e2a0c88-1112-4524-9e7d-83b5ddf381e4",
+     "secondary": [
+      "Compilation"
+     ],
+     "title": "传奇",
+     "type": "Album"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": true,
+   "file": "assets/covers/eb/eb8f85a1fbf4.webp",
+   "key": "eb8f85a1fbf4e70c",
+   "lang": "中文",
+   "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
+   "name": "传奇",
+   "release_group": "9ca61394-c327-4564-9090-7bca8b8a3bd9",
+   "source": "coverartarchive",
+   "source_url": "https://coverartarchive.org/release/fa4e9949-9c18-41df-a45e-44c6759773ef/41430326437.jpg",
    "status": "confirmed"
   },
   "ebcf0bc38050a41b": {
@@ -32266,6 +36212,61 @@
    "source_url": "",
    "status": "none"
   },
+  "ec6b01a37a33c759": {
+   "album": "经典名歌",
+   "artist": "梁静茹",
+   "candidates": [
+    {
+     "album": "80后的青春回忆",
+     "artist": "梁靜茹 / 梁靜茹",
+     "artist_ok": true,
+     "date": "",
+     "group_ok": false,
+     "group_score": 1,
+     "release_group": "8bff38ae-3feb-4f20-af64-70c5d7512765",
+     "secondary": [
+      "Compilation"
+     ],
+     "title": "宁夏",
+     "type": "Album"
+    },
+    {
+     "album": "经典名歌",
+     "artist": "梁靜茹 / 梁靜茹",
+     "artist_ok": true,
+     "date": "",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "0ffeb45d-f7c0-4f7a-8863-e8a18190c995",
+     "secondary": [],
+     "title": "宁夏",
+     "type": "Album"
+    },
+    {
+     "album": "滚石 Super 2004-2005 新歌 精选 超选集",
+     "artist": "梁靜茹 / 梁靜茹",
+     "artist_ok": true,
+     "date": "",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "506a52a7-dc63-419e-ac1f-c35ca8606759",
+     "secondary": [],
+     "title": "宁夏",
+     "type": "Album"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "ec6b01a37a33c759",
+   "lang": "中文",
+   "name": "宁夏",
+   "note": "MusicBrainz 命中但 Cover Art Archive 无封面",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "review"
+  },
   "ec6f5980fcc581b3": {
    "album": "",
    "artist": "Adam Levine",
@@ -32360,6 +36361,76 @@
    "source": "",
    "source_url": "",
    "status": "review"
+  },
+  "ecdb595415db632d": {
+   "album": "校园民谣1",
+   "artist": "老狼",
+   "artist_match": "exact",
+   "candidates": [
+    {
+     "album": "校园民谣1",
+     "artist": "老狼 / 老狼",
+     "artist_ok": true,
+     "date": "1994-01-01",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "48e5b349-0803-43df-a0d5-74ad92da8be0",
+     "secondary": [],
+     "title": "同桌的你",
+     "type": "Album"
+    },
+    {
+     "album": "中华金碟",
+     "artist": "老狼 / 老狼",
+     "artist_ok": true,
+     "date": "1994",
+     "group_ok": false,
+     "group_score": 1,
+     "release_group": "25f25faa-922d-4f2f-af9f-7801c97ca864",
+     "secondary": [
+      "Compilation"
+     ],
+     "title": "同桌的你",
+     "type": "Album"
+    },
+    {
+     "album": "恋恋风尘",
+     "artist": "老狼 / 老狼",
+     "artist_ok": true,
+     "date": "1996-01-28",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "29518138-f4f3-3f98-9e32-cf2c34dd9c2c",
+     "secondary": [],
+     "title": "同桌的你",
+     "type": "Album"
+    },
+    {
+     "album": "校园民谣 珍藏版 (1993-2002)",
+     "artist": "老狼 / 老狼",
+     "artist_ok": true,
+     "date": "2003-10",
+     "group_ok": false,
+     "group_score": 1,
+     "release_group": "f12dfe0f-2357-490f-bbb5-2469cd0e4bfd",
+     "secondary": [
+      "Compilation"
+     ],
+     "title": "同桌的你",
+     "type": "Album"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": true,
+   "file": "assets/covers/ec/ecdb595415db.webp",
+   "key": "ecdb595415db632d",
+   "lang": "中文",
+   "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
+   "name": "同桌的你",
+   "release_group": "48e5b349-0803-43df-a0d5-74ad92da8be0",
+   "source": "coverartarchive",
+   "source_url": "https://coverartarchive.org/release/861c24af-2375-4774-8237-17758ead5f95/42732058914.jpg",
+   "status": "confirmed"
   },
   "ed17837f70b8d473": {
    "album": "Sleepless Nights",
@@ -32515,6 +36586,104 @@
    "release_group": "1686bccc-303c-4f98-8076-39b6ddc29f68",
    "source": "coverartarchive",
    "source_url": "https://coverartarchive.org/release/80d70223-ce1f-4781-ac78-9287ae19c6d4/46496921655-500.jpg",
+   "status": "confirmed"
+  },
+  "eddeb1c8f608eb49": {
+   "album": "我要飛-尋夢之途全紀錄",
+   "artist": "F.I.R.",
+   "artist_match": "exact",
+   "candidates": [
+    {
+     "album": "F.I.R.",
+     "artist": "F.I.R. / F.I.R.",
+     "artist_ok": true,
+     "date": "2004-04-23",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "76b1c5dc-14e3-35a8-a2ea-c31ed86de5b6",
+     "secondary": [],
+     "title": "你的微笑",
+     "type": "Album"
+    },
+    {
+     "album": "Believe (2004-2011 十年精選)",
+     "artist": "F.I.R. / F.I.R.",
+     "artist_ok": true,
+     "date": "2013-11-22",
+     "group_ok": false,
+     "group_score": 1,
+     "release_group": "fa62bf7e-5e48-4190-8519-504524e09d4f",
+     "secondary": [
+      "Compilation"
+     ],
+     "title": "你的微笑",
+     "type": "Album"
+    },
+    {
+     "album": "我要飛-尋夢之途全紀錄",
+     "artist": "F.I.R. / F.I.R.",
+     "artist_ok": true,
+     "date": "2004",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "e247682f-cfb0-35c3-a12c-cdb7ef625dfc",
+     "secondary": [],
+     "title": "你的微笑",
+     "type": "EP"
+    },
+    {
+     "album": "我要飛-尋夢之途全紀錄",
+     "artist": "F.I.R. / F.I.R.",
+     "artist_ok": true,
+     "date": "2004",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "e247682f-cfb0-35c3-a12c-cdb7ef625dfc",
+     "secondary": [],
+     "title": "你的微笑 (Demo 原創版)",
+     "type": "EP"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": true,
+   "file": "assets/covers/ed/eddeb1c8f608.webp",
+   "key": "eddeb1c8f608eb49",
+   "lang": "中文",
+   "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
+   "name": "你的微笑",
+   "release_group": "e247682f-cfb0-35c3-a12c-cdb7ef625dfc",
+   "source": "coverartarchive",
+   "source_url": "https://coverartarchive.org/release/f08d582e-eafb-45b0-977c-80fc3010637f/44797448779.jpg",
+   "status": "confirmed"
+  },
+  "ee148ab2022f79ee": {
+   "album": "你曾是少年",
+   "artist": "S.H.E",
+   "artist_match": "exact",
+   "candidates": [
+    {
+     "album": "你曾是少年",
+     "artist": "S.H.E / S.H.E",
+     "artist_ok": true,
+     "date": "2015-05-20",
+     "group_ok": true,
+     "group_score": 8,
+     "release_group": "2191afe3-f898-4f19-8e0a-145796a8fa1e",
+     "secondary": [],
+     "title": "你曾是少年",
+     "type": "Single"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": true,
+   "file": "assets/covers/ee/ee148ab2022f.webp",
+   "key": "ee148ab2022f79ee",
+   "lang": "中文",
+   "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
+   "name": "你曾是少年",
+   "release_group": "2191afe3-f898-4f19-8e0a-145796a8fa1e",
+   "source": "coverartarchive",
+   "source_url": "https://coverartarchive.org/release/fedb7eb9-8839-4610-bee0-4bb890c30bd1/40016373255.png",
    "status": "confirmed"
   },
   "eed7a4bb58508982": {
@@ -32792,6 +36961,21 @@
    "key": "f10df17c3a9840f9",
    "lang": "英文",
    "name": "We Don't Talk Anymore",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "none"
+  },
+  "f13cc00dd1cc2194": {
+   "album": "",
+   "artist": "ナユタン星人/初音ミク",
+   "candidates": [],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "f13cc00dd1cc2194",
+   "lang": "日语",
+   "name": "太陽系デスコ",
    "release_group": "",
    "source": "",
    "source_url": "",
@@ -33269,6 +37453,59 @@
    "source_url": "https://coverartarchive.org/release/f68c9428-e356-4ade-addf-816131a08b59/42962470648.png",
    "status": "confirmed"
   },
+  "f2e074a9ed805811": {
+   "album": "珍藏韩磊",
+   "artist": "韩磊",
+   "candidates": [
+    {
+     "album": "影视金曲精选集 帝王之声",
+     "artist": "韩磊 / 韩磊",
+     "artist_ok": true,
+     "date": "",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "9cde199b-1a3a-46d5-aca6-50a3aac5016b",
+     "secondary": [],
+     "title": "向天再借五百年",
+     "type": "Album"
+    },
+    {
+     "album": "珍藏韩磊",
+     "artist": "韩磊 / 韩磊",
+     "artist_ok": true,
+     "date": "2005-01-08",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "20905c3c-70d9-3680-b60a-337ea57ef72b",
+     "secondary": [],
+     "title": "向天再借五百年",
+     "type": "Album"
+    },
+    {
+     "album": "珍藏韩磊",
+     "artist": "韩磊 / 韩磊",
+     "artist_ok": true,
+     "date": "2005-01-08",
+     "group_ok": true,
+     "group_score": 1,
+     "release_group": "20905c3c-70d9-3680-b60a-337ea57ef72b",
+     "secondary": [],
+     "title": "向天再借五百年（伴奏版）",
+     "type": "Album"
+    }
+   ],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "f2e074a9ed805811",
+   "lang": "中文",
+   "name": "向天再借五百年",
+   "note": "MusicBrainz 命中但 Cover Art Archive 无封面",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "review"
+  },
   "f3828e2fa1ddeaac": {
    "album": "Someone Like You",
    "artist": "Adele",
@@ -33379,6 +37616,21 @@
    "key": "f3aa4927e5d719cc",
    "lang": "日语",
    "name": "月",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "none"
+  },
+  "f3c211e4de939e30": {
+   "album": "",
+   "artist": "草东没有派对",
+   "candidates": [],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "f3c211e4de939e30",
+   "lang": "中文",
+   "name": "大风吹",
    "release_group": "",
    "source": "",
    "source_url": "",
@@ -33537,6 +37789,21 @@
    "key": "f5a22c052e12dfcf",
    "lang": "日语",
    "name": "Tell Your World",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "none"
+  },
+  "f5a3b3e05e5ece44": {
+   "album": "",
+   "artist": "渡辺麻友",
+   "candidates": [],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "f5a3b3e05e5ece44",
+   "lang": "日语",
+   "name": "割れたリンゴ",
    "release_group": "",
    "source": "",
    "source_url": "",
@@ -34116,6 +38383,21 @@
    "source_url": "https://coverartarchive.org/release/33fe90b8-f8c9-494f-b102-660273a015d2/36045481447.jpg",
    "status": "confirmed"
   },
+  "fa0cdbd7e5b71d5a": {
+   "album": "",
+   "artist": "少年霜",
+   "candidates": [],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "fa0cdbd7e5b71d5a",
+   "lang": "中文",
+   "name": "帮主夫人",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "none"
+  },
   "fa4964273dcba1f1": {
    "album": "tune the rainbow",
    "artist": "坂本真綾",
@@ -34433,6 +38715,21 @@
    "source": "coverartarchive",
    "source_url": "https://coverartarchive.org/release/36883a22-23cb-4c02-adf0-2c592aff0d56/17443870356.png",
    "status": "confirmed"
+  },
+  "fd32c7bb9d28df0e": {
+   "album": "",
+   "artist": "相対性理論",
+   "candidates": [],
+   "checked": "2026-12-04",
+   "confirmed": false,
+   "file": "",
+   "key": "fd32c7bb9d28df0e",
+   "lang": "日语",
+   "name": "地狱先生",
+   "release_group": "",
+   "source": "",
+   "source_url": "",
+   "status": "none"
   },
   "fd64f503ab52bed8": {
    "album": "绝不放手",
