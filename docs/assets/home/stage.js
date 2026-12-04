@@ -1,0 +1,354 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   岁己SUI · 首页舞台（v5）
+   ───────────────────────────────────────────────────────────────────────────
+   一间没有灯的圆形档案库：四壁是唱片封面，岁己站在正中的台面上。
+   镜头由两件事驱动 —— 鼠标（视差）和滚动（推进）。
+
+   三条从音乐馆那边带过来的硬教训（不要重新踩）：
+     1. 贴图不许「先默认、后真实」。这里干脆只放**有真实封面**的歌，
+        封面没到之前格子是暗的（像没开灯的柜位），到了再整面墙从近到远亮起来。
+     2. 射线检测只对叶子 Mesh 有效（Group.raycast 是空实现）。本模块不做拾取，
+        交互全在 HTML 层，避免再踩一次。
+     3. 画面必须能停：滚出视口 / 标签页隐藏 / 减弱动效时一律停循环。
+
+   为什么全是 MeshBasicMaterial：封面是唯一的信息主体，必须原色输出。
+   打光、阴影、反射只会把封面弄脏 —— 这间屋子靠「雾」和「暗」建立纵深。
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+import * as THREE from '../museum/vendor/three.module.js';
+
+const FOG_COLOR = 0x0a0908;
+const TEX_SIZE = 256;
+
+function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+function lerp(a, b, t) { return a + (b - a) * t; }
+function easeInOut(t) { return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+function damp(cur, target, lambda, dt) { return cur + (target - cur) * (1 - Math.exp(-lambda * dt)); }
+
+/**
+ * @param {object} opts
+ * @param {HTMLCanvasElement} opts.canvas
+ * @param {{name:string, art:string}[]} opts.covers  只传有真实封面的歌
+ * @param {string} opts.heroSrc                      立绘
+ * @param {boolean} [opts.mobile]
+ * @param {boolean} [opts.reduced]                   减弱动效：不做常驻旋转
+ */
+export function createStage(opts) {
+  const canvas = opts.canvas;
+  const covers = opts.covers || [];
+  const mobile = !!opts.mobile;
+  const reduced = !!opts.reduced;
+
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({
+      canvas: canvas,
+      antialias: !mobile,
+      alpha: false,
+      powerPreference: 'high-performance',
+    });
+  } catch (e) {
+    return null;                       /* 调用方负责降级 */
+  }
+  renderer.setClearColor(FOG_COLOR, 1);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(FOG_COLOR, mobile ? 0.092 : 0.088);
+
+  const camera = new THREE.PerspectiveCamera(mobile ? 50 : 42, 1, 0.1, 60);
+  const CAM_Z0 = mobile ? 7.6 : 6.9;
+  const CAM_Z1 = mobile ? 3.0 : 1.9;
+  camera.position.set(0, 0.2, CAM_Z0);
+
+  /* ── 环形封面墙 ───────────────────────────────────────────────── */
+  const ROWS = mobile ? 5 : 6;
+  const COLS = mobile ? 14 : 22;
+  const R = mobile ? 8.2 : 9.6;
+  const step = (Math.PI * 2) / COLS;
+  const cw = (2 * Math.PI * R / COLS) * 0.86;      /* 封面边长 */
+  const rowGap = cw * 1.14;
+  const WALL_Y = 0.45;
+
+  const drum = new THREE.Group();
+  scene.add(drum);
+
+  const geo = new THREE.PlaneGeometry(cw, cw);
+  const slots = [];
+  const total = ROWS * COLS;
+  for (let i = 0; i < total; i++) {
+    const row = Math.floor(i / COLS);
+    const col = i % COLS;
+    /* 奇数行错半格：砖砌排布，视线不会沿着一条竖缝直穿到底 */
+    const a = col * step + (row % 2 ? step / 2 : 0);
+    const y = WALL_Y + (ROWS - 1) / 2 * rowGap - row * rowGap;
+    const mat = new THREE.MeshBasicMaterial({
+      color: 0xffffff, map: null, transparent: true, opacity: 0,
+      toneMapped: false, fog: true,
+    });
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(Math.sin(a) * R, y, Math.cos(a) * R);
+    m.rotation.y = a + Math.PI;         /* 正面朝向圆心（也就是朝向观众） */
+    m.renderOrder = 1;
+    drum.add(m);
+    slots.push({ mesh: m, mat: mat, angle: a, row: row, loaded: false, target: 0, cur: 0, delay: 0 });
+  }
+
+  /* ── 台面 ─────────────────────────────────────────────────────── */
+  /* 台面高度：必须落在镜头可见范围内。视口半高 ≈ tan(fov/2) × 距离 ≈ 2.44，
+     机位看向 y≈0.25，所以可见下沿约 -2.19；台面放 -2.45 时立绘的脚会被切掉。 */
+  const FLOOR_Y = -2.02;
+  const floorCanvas = document.createElement('canvas');
+  floorCanvas.width = floorCanvas.height = 256;
+  (function paintFloor() {
+    const c = floorCanvas.getContext('2d');
+    const g = c.createRadialGradient(128, 128, 4, 128, 128, 128);
+    g.addColorStop(0, 'rgba(201,167,108,.30)');
+    g.addColorStop(.28, 'rgba(201,167,108,.11)');
+    g.addColorStop(.7, 'rgba(201,167,108,.02)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = g; c.fillRect(0, 0, 256, 256);
+  })();
+  const floorTex = new THREE.CanvasTexture(floorCanvas);
+  floorTex.colorSpace = THREE.SRGBColorSpace;
+  const floor = new THREE.Mesh(
+    new THREE.CircleGeometry(R * 1.05, 64),
+    new THREE.MeshBasicMaterial({ map: floorTex, transparent: true, depthWrite: false, toneMapped: false })
+  );
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.y = FLOOR_Y;
+  floor.renderOrder = 0;
+  scene.add(floor);
+
+  /* ── 立绘 ─────────────────────────────────────────────────────── */
+  const HERO_H = mobile ? 3.5 : 3.9;
+  const heroMat = new THREE.MeshBasicMaterial({
+    transparent: true, opacity: 0, depthWrite: false, toneMapped: false, fog: false,
+  });
+  const hero = new THREE.Mesh(new THREE.PlaneGeometry(HERO_H * 0.5, HERO_H), heroMat);
+  hero.position.set(0, FLOOR_Y + HERO_H / 2, 0.55);
+  hero.renderOrder = 5;
+  scene.add(hero);
+
+  const loader = new THREE.TextureLoader();
+  let heroReady = false;
+  loader.load(opts.heroSrc, function (tex) {
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+    const img = tex.image;
+    const aspect = (img && img.width && img.height) ? img.width / img.height : 0.5;
+    hero.geometry.dispose();
+    hero.geometry = new THREE.PlaneGeometry(HERO_H * aspect, HERO_H);
+    heroMat.map = tex;
+    heroMat.needsUpdate = true;
+    heroReady = true;
+    heroTarget = 1;
+    wake();
+  }, undefined, function () { heroReady = false; });
+
+  /* ── 贴图：按「离镜头多远」排优先级，从正前方往两侧铺开 ─────────── */
+  let pending = 0;
+  const MAX_INFLIGHT = mobile ? 4 : 8;
+  const queue = [];
+  for (let i = 0; i < slots.length; i++) {
+    const c = covers[i % Math.max(1, covers.length)];
+    if (!c) continue;
+    /* 到镜头的角距离：0 = 正前方 */
+    const d = Math.abs(Math.atan2(Math.sin(slots[i].angle), Math.cos(slots[i].angle)));
+    queue.push({ slot: slots[i], src: c.art, d: d });
+  }
+  queue.sort(function (a, b) { return a.d - b.d; });
+  /* 亮起顺序：近的先亮，每一圈错开一点 */
+  queue.forEach(function (q, i) { q.slot.delay = i * 0.018; });
+
+  function pump() {
+    while (pending < MAX_INFLIGHT && queue.length) {
+      const job = queue.shift();
+      pending++;
+      loader.load(job.src, function (tex) {
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+        job.slot.mat.map = tex;
+        job.slot.mat.needsUpdate = true;
+        job.slot.loaded = true;
+        job.slot.target = 1;
+        pending--;
+        pump();
+        wake();
+      }, undefined, function () {
+        /* 坏图：这个柜位保持暗着，不换成别的图（换了就是「先默认后真实」） */
+        pending--;
+        pump();
+        wake();
+      });
+    }
+  }
+  pump();
+
+  /* ── 状态 ─────────────────────────────────────────────────────── */
+  let progress = 0;          /* 0..1，首页滚动进度（外部喂进来） */
+  let px = 0, py = 0;        /* 指针归一化 -1..1 */
+  let cx = 0, cy = 0;        /* 阻尼后的指针 */
+  let spin = 0;              /* 墙的常驻自转角 */
+  let heroTarget = 0, heroCur = 0;
+  let clock = 0;
+  let last = performance.now();
+  let loopOn = false;
+  let visible = true;
+  let disposed = false;
+  let renders = 0;
+  let elapsed = 0;
+
+  function renderFrame() {
+    const now = performance.now();
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    elapsed += dt;
+
+    if (!reduced) spin += dt * 0.035;
+
+    const e = easeInOut(clamp(progress, 0, 1));
+    cx = damp(cx, px, 5, dt);
+    cy = damp(cy, py, 5, dt);
+
+    drum.rotation.y = spin + e * 2.4 + cx * 0.16;
+
+    camera.position.z = lerp(CAM_Z0, CAM_Z1, e);
+    camera.position.x = cx * 0.55;
+    camera.position.y = lerp(0.2, 0.75, e) - cy * 0.28;
+    camera.lookAt(cx * 0.12, lerp(0.25, 0.55, e) - cy * 0.06, 0);
+
+    /* 封面淡入：到点才开始亮，亮起来之后不再变 */
+    for (let i = 0; i < slots.length; i++) {
+      const s = slots[i];
+      if (s.cur === s.target) continue;
+      if (s.target > 0 && elapsed < s.delay) continue;
+      s.cur = damp(s.cur, s.target, 4.2, dt);
+      if (Math.abs(s.cur - s.target) < 0.004) s.cur = s.target;
+      s.mat.opacity = s.cur * lerp(1, 0.55, e);
+    }
+
+    /* 立绘：滚动过半后淡出，把画面让给墙 */
+    heroCur = damp(heroCur, heroTarget, 3.2, dt);
+    heroMat.opacity = heroCur * (1 - clamp((progress - 0.52) / 0.38, 0, 1));
+    hero.position.y = FLOOR_Y + HERO_H / 2 + Math.sin(elapsed * 1.1) * 0.025;
+
+    renderer.render(scene, camera);
+    renders++;
+  }
+
+  function loop() { renderFrame(); }
+
+  function wake() {
+    if (disposed || !visible || loopOn) return;
+    loopOn = true;
+    last = performance.now();
+    renderer.setAnimationLoop(loop);
+  }
+  function sleep() {
+    if (!loopOn) return;
+    loopOn = false;
+    renderer.setAnimationLoop(null);
+  }
+
+  /* 减弱动效：只画静止的一帧，不常驻转 */
+  function paintOnce() {
+    if (disposed) return;
+    renderFrame();
+  }
+
+  function resize() {
+    if (disposed) return;
+    const w = canvas.clientWidth || canvas.width;
+    const h = canvas.clientHeight || canvas.height;
+    if (!w || !h) return;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 2));
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    if (reduced) paintOnce(); else wake();
+  }
+
+  /* ── 事件 ─────────────────────────────────────────────────────── */
+  function onPointer(ev) {
+    px = clamp((ev.clientX / window.innerWidth) * 2 - 1, -1, 1);
+    py = clamp((ev.clientY / window.innerHeight) * 2 - 1, -1, 1);
+    if (reduced) paintOnce();
+  }
+  function onVisibility() {
+    if (document.hidden) sleep(); else wake();
+  }
+  window.addEventListener('pointermove', onPointer, { passive: true });
+  document.addEventListener('visibilitychange', onVisibility);
+  window.addEventListener('resize', resize);
+
+  let io = null;
+  if (window.IntersectionObserver) {
+    io = new IntersectionObserver(function (entries) {
+      visible = entries[0].isIntersecting;
+      if (visible) { if (reduced) paintOnce(); else wake(); } else sleep();
+    }, { threshold: 0.01 });
+    io.observe(canvas);
+  }
+
+  resize();
+  if (reduced) paintOnce(); else wake();
+
+  /* ── 对外接口 ─────────────────────────────────────────────────── */
+  return {
+    /** 首页滚动进度 0..1（由视图层喂进来） */
+    setProgress: function (p) {
+      progress = clamp(p, 0, 1);
+      if (reduced) paintOnce();
+    },
+    /** 换一张立绘（失败保持原图） */
+    setHero: function (src) {
+      loader.load(src, function (tex) {
+        if (disposed) { tex.dispose(); return; }
+        tex.colorSpace = THREE.SRGBColorSpace;
+        const img = tex.image;
+        const aspect = (img && img.width && img.height) ? img.width / img.height : 0.5;
+        const old = heroMat.map;
+        heroMat.map = tex;
+        heroMat.needsUpdate = true;
+        hero.geometry.dispose();
+        hero.geometry = new THREE.PlaneGeometry(HERO_H * aspect, HERO_H);
+        if (old) old.dispose();
+        wake();
+      }, undefined, function () { /* 保持原图 */ });
+    },
+    debug: function () {
+      return {
+        slots: slots.length,
+        loaded: slots.filter(function (s) { return s.loaded; }).length,
+        lit: slots.filter(function (s) { return s.cur > 0.5; }).length,
+        renders: renders,
+        loopOn: loopOn,
+        visible: visible,
+        progress: progress,
+        camZ: +camera.position.z.toFixed(3),
+        heroReady: heroReady,
+        heroOpacity: +heroMat.opacity.toFixed(3),
+        texSize: TEX_SIZE,
+      };
+    },
+    destroy: function () {
+      if (disposed) return;
+      disposed = true;
+      sleep();
+      window.removeEventListener('pointermove', onPointer);
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('resize', resize);
+      if (io) io.disconnect();
+      slots.forEach(function (s) { if (s.mat.map) s.mat.map.dispose(); s.mat.dispose(); });
+      geo.dispose();
+      floorTex.dispose();
+      floor.geometry.dispose();
+      floor.material.dispose();
+      if (heroMat.map) heroMat.map.dispose();
+      heroMat.dispose();
+      hero.geometry.dispose();
+      renderer.dispose();
+    },
+  };
+}

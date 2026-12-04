@@ -38,6 +38,10 @@ HERO_ART = [
     'hero/hero-17.webp', 'hero/hero-18.webp', 'hero/hero-19.webp',
 ]
 
+# 首页舞台：ES 模块整目录发布到 docs/assets/home/，只在进入 #/ 时才 import。
+# three.js 运行时直接复用 assets/museum/vendor/（相对路径 import），不重复 vendor 一份。
+HOME_ASSETS = 'home'
+
 # 3D 音乐档案馆：ES 模块整目录发布到 docs/assets/museum/，只在进入 #/museum 时才 import。
 # three.js r171 运行时 vendor 在 assets/museum/vendor/ 里，模块内用相对路径 import，
 # 不依赖 importmap。
@@ -64,7 +68,7 @@ def payload_json(payload):
 def css_bundle():
     # museum.css 放最后：音乐馆是独立视觉版面，允许覆盖通用排版
     files = ['tokens.css', 'base.css', 'sui.css', 'layout.css', 'components.css',
-             'views.css', 'responsive.css', 'museum.css']
+             'views.css', 'responsive.css', 'home.css', 'museum.css']
     return '\n'.join(read_asset('css', f) for f in files)
 
 
@@ -107,6 +111,16 @@ def copy_museum_assets():
     for fn in ('three.module.js', 'three.core.js'):
         if not os.path.exists(os.path.join(src, 'vendor', fn)):
             print('WARN: 缺少 three 运行时 %s，音乐馆将降级为封面网格' % fn)
+
+
+def copy_home_assets():
+    """首页舞台模块整目录拷贝（stage.js；three.js 走 ../museum/vendor/ 相对路径）。"""
+    src = os.path.join(ASSETS_DIR, HOME_ASSETS)
+    if not os.path.isdir(src):
+        print('WARN: 缺少 assets/home/，首页将退化为 CSS 立绘')
+        return
+    shutil.copytree(src, os.path.join(DOCS_DIR, 'assets', HOME_ASSETS),
+                    dirs_exist_ok=True)
 
 
 def check_js_syntax(code):
@@ -165,5 +179,6 @@ def build():
         f.write(html)
     copy_static_assets()
     copy_museum_assets()
+    copy_home_assets()
     print('Written: %s (%.1f KB)' % (out, os.path.getsize(out) / 1024))
     return out

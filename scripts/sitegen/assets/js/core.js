@@ -201,8 +201,9 @@
     song:      { no: '',   en: 'TRACK RECORD', cn: '歌曲档案' },
     live:      { no: '',   en: 'STAGE LOG',    cn: '演出日档案' }
   };
-  function decoratePage(container, page) {
-    if (page === 'museum') return;
+  function decoratePage(container, page, view) {
+    /* 整屏版面（音乐馆、v5 首页）自己就是版面，不要版口行和水印 */
+    if (page === 'museum' || (view && view.bare)) return;
     container.insertAdjacentHTML('afterbegin',
       '<span class="sui-watermark" data-page="' + C.esc(page) + '" aria-hidden="true"></span>');
     var m = PAGE_META[page];
@@ -336,7 +337,7 @@
       C.lastBrowseRoute = currentRoute;
     }
     fn(parsed.params, container, parsed);
-    decoratePage(container, view.page || name);
+    decoratePage(container, view.page || name, view);
     C.hardenAutofill(container);   /* v3.7.13：浏览器自动填充/输入历史治理 */
     currentRoute = { name: name, params: parsed.params, sub: parsed.parts[1] || '' };
     firstRender = false;

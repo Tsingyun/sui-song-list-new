@@ -541,3 +541,23 @@ build_site.py ──► sitegen.builder.build()
     半露唱片）、`_v5e.py`（14 项：详情里点旁边专辑三维跟着切 / pointer 全被吞只靠 click /
     rAF 完全停摆仍立刻有反馈）。**测试取点铁律**：只点「中心在画布内」的格子 —— 中心在画布底边
     之下的那半张，点它露出来的部分命中的是上一行；软件渲染只有 ~7fps，相机回位要等 4 秒再取坐标。
+
+28. **首页舞台（v5 立）**：`#/` 是整屏版面，**不走 `.view` 的页宽与版口**——
+    `view-home.js` 注册时带 `bare: true`，`core.js` 的 `decoratePage()` 见到 `bare`
+    就不注入版口行与水印；`html.is-home` 负责把 `#view` 的 `max-width`/`padding` 清零，
+    离开首页时由 `C.onRoute` 清掉。**改首页时不要顺手给别的页面加 `bare`**。
+
+    三维部分在 `assets/home/stage.js`（ES 模块，进首页才 import；three.js 走
+    `../museum/vendor/three.module.js` 相对路径，不重复 vendor）。四条硬规矩：
+    · **封面只放有真实封面的歌**（`song.art`）。没贴图之前格子保持暗着，到货后
+      从正前方往两侧错峰亮起；**绝不做「先程序化封面、后换真实封面」** —— 那是
+      音乐馆踩过的闪烁根因。
+    · **舞台上的文字不用 `mix-blend-mode`**：叠在 WebGL 画布上会逼合成器每帧重新
+      混合整层。文字用实色 + 四周暗角保证可读。
+    · **钉住高度要减掉顶栏**：`.stage-pin` 是 `top: var(--head-h); height: calc(100vh - var(--head-h))`。
+      写成 `100vh` 会比视口高一截，底部按钮被挤出屏幕（v5 首版实测）。
+    · **横向溢出用 `overflow-x: clip` 不能用 `hidden`**：`hidden` 会让 body 变成滚动
+      容器，`position: sticky`（舞台钉住、数字卡堆叠）全部失效。
+    · **减弱动效 / WebGL 不可用都必须能兜底**：前者只画静止一帧、数字卡不堆叠；
+      后者 `createStage()` 返回 `null`，页面退化成 CSS 立绘 + 文字，链接一个不少。
+    回归：`qa/check_home_v5.py`（55 项，全部真实鼠标 / 键盘 / 滚动 / 触摸 / 媒体查询模拟）。

@@ -1,427 +1,438 @@
-/* ═══════ 视图：首页（v4 重做）═══════
-   版面逻辑：「封面」—— 一页只许一个巨型锚点（演出场次），立绘站在舞台黑场上。
-   纸面负责数据（数字图块 / 歌单 / 时间轴），黑场负责「她」。
+/* ═══════ 视图：首页（v5 · 整屏舞台）═══════
+   版面逻辑：首页不再是「一页内容」，而是一场**从门口走到档案库深处**的参观。
 
-   v4 相对 v3 的改动：
-     · 主视觉从纸面搬进舞台黑场（.plate），立绘在黑底上才立得住；
-     · 巨型锚点 = 演出场次（stats.days），用 --display 字族，一页只许一个；
-     · 最近演出的日期可点 → #/live/<日期>（v4 新增的场次维度）；
-     · 新增「随机一场演出」入口；
-     · 数字图块加「演出场次」并把可点的三项做成真链接（原来是 div + click，
-       键盘不可达、右键不能新标签页打开）。 */
+     00 舞台 STAGE      整屏三维：环形封面墙 + 立绘。滚动 = 镜头往前走。
+     01 数字 FIGURES    五张满屏卡片逐张叠起（sticky 堆叠），每张一个巨型数字。
+     02 场次 STAGES     最近演出的日期做成巨型排版行。
+     03 重逢 REUNION    断档时间轴。
+     04 金曲 HITS       Top 10，悬停亮出封面。
+     05 抽歌 BLIND BOX  收尾：抽一首 / 随机一场。
+
+   为什么这样切：老首页是「黑卡片 + 数字条 + 两栏列表」，信息都在，但没有一个
+   瞬间能让人记住。v5 的原则是**一屏只讲一件事**，并且让滚动本身成为叙事。
+
+   三维部分在 assets/home/stage.js，进入首页才 import（首屏零成本）；
+   WebGL 不可用时整屏退化成 CSS 立绘 + 文字，导航与全部链接照常可用。 */
 (function () {
   'use strict';
   var C = window.SUICore, D = window.SUIDomain;
   var esc = C.esc;
 
-  /* ── 首屏立绘轮换（沿用 v3.7.21 的实现）──────────────────────────
-     候选清单由构建器注入（window.SUI.heroArt，见 builder.py 的 HERO_ART），
-     清单顺序即切换顺序。
-       · 打开页面从「上次看过的那张的下一张」开始（首次访问随机），
-         之后按 5.6s 自动往后切一张，一轮走完自动回环；
-       · 悬停 / 聚焦控件时暂停，手动「上一张 / 下一张」后重新计时；
-       · 尊重 prefers-reduced-motion：不自动轮换（手动仍可用）；
-       · 坏图跳过并记入 broken，全部失败时显示占位图。 */
-  var HERO_ART_FALLBACK = 'assets/sui-fullbody.webp';
-  var HERO_ART_KEY = 'suiHeroArtIdx';
-  var HERO_INTERVAL = 5600;
+  var stage = null;          /* 三维舞台实例 */
+  var rafId = 0;
+  var scrollBound = false;
 
-  var heroTimer = null;
-  var heroIO = null;
-  function stopHeroTimer() {
-    if (heroTimer) { clearInterval(heroTimer); heroTimer = null; }
+  function reduced() {
+    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   }
-  /* 换页即停表并解绑观察器：视图重渲后由新的一次 render 重新起表 */
-  function teardownHero() {
-    stopHeroTimer();
-    if (heroIO) { heroIO.disconnect(); heroIO = null; }
-  }
-  C.onRoute(teardownHero);
+  function isNarrow() { return window.innerWidth <= 720; }
 
-  function heroArtList() {
-    var list = (window.SUI && window.SUI.heroArt) || [];
-    return list.length ? list : [HERO_ART_FALLBACK];
-  }
-
-  function rememberHeroIndex(i) {
-    try { sessionStorage.setItem(HERO_ART_KEY, String(i)); } catch (e) { /* 隐私模式忽略 */ }
-  }
-
-  function pickHeroArt() {
-    var list = heroArtList();
-    var last = -1;
-    try { last = parseInt(sessionStorage.getItem(HERO_ART_KEY), 10); } catch (e) { last = -1; }
-    if (isNaN(last) || last < 0 || last >= list.length) {
-      last = Math.floor(Math.random() * list.length);
-    }
-    var idx = list.length === 1 ? 0 : (last + 1) % list.length;
-    return { list: list, idx: idx, src: list[idx] };
-  }
-
-  function bindHeroCarousel(container, art) {
-    var fig = container.querySelector('.hero-figure');
-    if (!fig) return;
-    /* 控件挂在 figure 外面（.hero-stack 里）—— 舞台线要贴着人物脚下 */
-    var host = fig.closest('.hero-stack') || fig;
-    var img = fig.querySelector('img');
-    var ph = fig.querySelector('.hero-art-ph');
-    var prevBtn = host.querySelector('[data-hero-prev]');
-    var nextBtn = host.querySelector('[data-hero-next]');
-    var idxEl = host.querySelector('.hero-ctl-idx');
-    var list = art.list;
-    var i = art.idx;
-    var broken = {};
-    var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-
-    img.classList.add('hero-art');
-
-    function showPlaceholder(on) {
-      if (ph) ph.hidden = !on;
-      img.style.visibility = on ? 'hidden' : '';
-    }
-    function label() {
-      if (idxEl) idxEl.textContent = (i + 1) + ' / ' + list.length;
-    }
-    function markReady() { img.classList.add('is-ready'); }
-
-    /* 换一张：预加载成功再换上并淡入；坏图跳过；游标受理即更新 + gen 代次守卫 */
-    var gen = 0;
-    function goTo(target, animate) {
-      var my = ++gen;
-      var tries = 0;
-      var total = list.length;
-
-      function attempt() {
-        if (tries > total) { showPlaceholder(true); return; }
-        target = ((target % total) + total) % total;
-        if (broken[target]) { target += 1; tries += 1; return attempt(); }
-
-        i = target;
-        label();
-        rememberHeroIndex(i);
-
-        var src = list[target];
-        var pre = new Image();
-        pre.onload = function () {
-          if (my !== gen) return;
-          var apply = function () {
-            if (my !== gen) return;
-            img.src = src;
-            showPlaceholder(false);
-            markReady();
-            try { new Image().src = list[(target + 1) % total]; } catch (e) { /* 忽略 */ }
-          };
-          if (animate) setTimeout(apply, 180); else apply();
-        };
-        pre.onerror = function () {
-          broken[target] = true;
-          target += 1;
-          tries += 1;
-          attempt();
-        };
-        if (animate) img.classList.remove('is-ready');
-        pre.src = src;
-      }
-      attempt();
-    }
-
-    function startTimer() {
-      stopHeroTimer();
-      if (reduce || list.length < 2) return;
-      if (host.matches && host.matches(':hover')) return;
-      heroTimer = setInterval(function () {
-        if (document.hidden) return;
-        goTo(i + 1, true);
-      }, HERO_INTERVAL);
-    }
-
-    function manual(delta) {
-      goTo(i + delta, true);
-      startTimer();
-    }
-
-    if (prevBtn) prevBtn.addEventListener('click', function () { manual(-1); });
-    if (nextBtn) nextBtn.addEventListener('click', function () { manual(1); });
-    if (list.length < 2) {
-      if (prevBtn) prevBtn.hidden = true;
-      if (nextBtn) nextBtn.hidden = true;
-      if (idxEl) idxEl.hidden = true;
-    }
-
-    host.addEventListener('mouseenter', stopHeroTimer);
-    host.addEventListener('mouseleave', startTimer);
-    host.addEventListener('focusin', stopHeroTimer);
-    host.addEventListener('focusout', function (e) {
-      if (!host.contains(e.relatedTarget)) startTimer();
-    });
-
-    var fallback = list[0] || HERO_ART_FALLBACK;
-    var fellBack = false;
-    img.addEventListener('load', markReady);
-    img.addEventListener('error', function () {
-      if (!fellBack && img.getAttribute('src') !== fallback) {
-        fellBack = true;
-        img.setAttribute('src', fallback);
-        return;
-      }
-      showPlaceholder(true);
-    });
-    if (img.complete && img.naturalWidth) markReady();
-
-    label();
-    rememberHeroIndex(i);
-    startTimer();
-
-    if (window.IntersectionObserver) {
-      if (heroIO) heroIO.disconnect();
-      heroIO = new IntersectionObserver(function (entries) {
-        if (entries[0].isIntersecting) startTimer();
-        else stopHeroTimer();
-      }, { threshold: 0 });
-      heroIO.observe(host);
-    }
-  }
-
-  /* ── 盲盒歌曲池 ──────────────────────────────────────────────────
-     滚动带里循环经过的「池子」：从全部歌曲里随机抽一批。
-     滚动是纯 CSS 的（components.css 的 marquee），这里只给内容，不持有定时器。 */
-  var POOL_SIZE = 24;
-
-  function pickPool() {
-    var all = D.songs();
-    if (all.length <= POOL_SIZE) return all.slice();
-    var pool = [], seen = {}, i;
-    while (pool.length < POOL_SIZE) {
-      i = Math.floor(Math.random() * all.length);
-      if (!seen[i]) { seen[i] = 1; pool.push(all[i]); }
-    }
-    return pool;
-  }
-
-  /* 池子行：整块是装饰性滚动内容（外层 aria-hidden），不放链接 */
-  function poolRows(list) {
-    return list.map(function (s) {
-      return '<span class="marquee-row">' +
-        '<span class="mq-name">' + esc(s.name) + '</span>' +
-        '<span class="mq-meta">' + s.count + ' 次</span></span>';
-    }).join('');
-  }
-
-  /* ── 久别重逢 ────────────────────────────────────────────────────
-     隔了 2 年以上没唱、最近又重新登台的曲目。判定全在构建期
-     （datalayer.py 的 return_list），前端只渲染 —— 口径不要在这里重算。 */
-  function retDate(d) { return esc(String(d || '').replace(/-/g, '.')); }
-
-  function gapText(r) {
-    return r.years + ' 年' + (r.months ? ' ' + r.months + ' 个月' : '');
-  }
-
-  function returnsBlock() {
-    var R = (window.SUI.songs && window.SUI.songs.returns) || {};
-    var list = R.list || [];
-    if (!list.length) return '';
-
-    var best = R.best;
-    var bestHtml = '';
-    if (best) {
-      bestHtml = '<div class="ret-best">' +
-        '<div class="ret-best-kicker">断档之最 <span>THE LONGEST RETURN</span></div>' +
-        '<a class="ret-best-name" href="' + songHref(best.name) + '">' + esc(best.name) + '</a>' +
-        (best.artist ? '<span class="ret-best-artist">' + esc(best.artist) + '</span>' : '') +
-        '<span class="ret-best-gap">' + (best.gapDays ? best.gapDays + ' 天' : esc(gapText(best))) + '</span>' +
-        '<div class="ret-best-track">' +
-        '<span class="ret-date">' + retDate(best.prev) + '</span>' +
-        '<span class="ret-bar"><i class="ret-gap">' + esc(gapText(best)) + '</i></span>' +
-        '<span class="ret-arrow" aria-hidden="true">▸</span>' +
-        '<span class="ret-date ret-back">' + retDate(best.back) + '</span>' +
-        '</div></div>';
-    }
-
-    return '<section class="sec-returns">' +
-      '<div class="sec-head"><div class="sec-kicker">REUNION</div>' +
-      '<h2 class="sec-title">久别重逢 <span class="sec-sub">LONG-LOST RETURNS</span></h2></div>' +
-      bestHtml +
-      '<div class="ret-list">' + list.map(function (r, i) {
-        return '<article class="ret-row">' +
-          '<span class="ret-idx">' + (i + 1 < 10 ? '0' : '') + (i + 1) + '</span>' +
-          '<a class="ret-name" href="' + songHref(r.name) + '">' +
-          '<span class="nm">' + esc(r.name) + '</span>' +
-          (r.artist ? '<span class="tr">' + esc(r.artist) + '</span>' : '') +
-          '</a>' +
-          '<span class="ret-count">' + r.count + ' 次</span>' +
-          '<div class="ret-track">' +
-          '<span class="ret-date">' + retDate(r.prev) + '</span>' +
-          '<span class="ret-bar"><i class="ret-gap">' + esc(gapText(r)) + '</i></span>' +
-          '<span class="ret-arrow" aria-hidden="true">▸</span>' +
-          '<span class="ret-date ret-back">' + retDate(r.back) + '</span>' +
-          '</div></article>';
-      }).join('') + '</div>' +
-      '<p class="ret-note">距上次演唱 ' + (R.gapYears || 2) + ' 年以上，最近又重新登台 · 按复唱日期取最近 ' +
-      list.length + ' 首</p>' +
-      '</section>';
-  }
-
-  function render(params, container) {
-    var S = D.stats();
-    var span = S.first.slice(0, 7).replace('-', '.') + ' — ' + S.last.slice(0, 7).replace('-', '.');
-
-    /* 数字图块：可点的三项用真链接（quick 筛选），键盘可达、可新标签页打开 */
-    var figures = [
-      { n: S.performances, label: '演唱次数', href: null },
-      { n: S.days, label: '演出场次', href: C.buildHash('insights') },
-      { n: S.frequent, label: '常唱 (5+)', href: C.buildHash('songs', { quick: 'frequent' }) },
-      { n: S.occasional, label: '偶尔 (2-4)', href: C.buildHash('songs', { quick: 'occasional' }) },
-      { n: S.once, label: '仅唱一次', href: C.buildHash('songs', { quick: 'once' }) }
-    ];
-
-    /* 最近演出：日期可点进 #/live/<日期>，补齐「场次」维度 */
-    var recent = (window.SUI.songs.recent || []).map(function (day) {
-      return '<div class="recent-day">' +
-        '<a class="recent-date" href="' + C.buildHash('live', {}, day.date) + '">' +
-        '<span class="num">' + esc(day.date) + '</span>' +
-        '<span class="recent-go" aria-hidden="true">›</span></a>' +
-        '<div class="recent-songs">' + day.songs.map(function (n) {
-          return '<a href="' + C.buildHash('song', {}, encodeURIComponent(n)) + '">' + esc(n) + '</a>';
-        }).join('') + '</div></div>';
-    }).join('');
-
-    var top10 = D.songs().slice().sort(function (a, b) {
-      return b.count - a.count || a.name.localeCompare(b.name, 'zh');
-    }).slice(0, 10);
-
-    var pool = pickPool();
-    var heroArt = pickHeroArt();
-
-    container.innerHTML =
-      /* ── 主视觉：舞台黑场 ── */
-      '<section class="masthead plate">' +
-      '<div class="masthead-inner">' +
-      '<div class="masthead-main">' +
-      '<div class="masthead-kicker">SUI SONG ARCHIVE · 岁己演唱档案</div>' +
-      '<h1>岁己SUI <span class="thin">歌单档案</span></h1>' +
-      /* 巨型锚点：一页只许一个 —— 演出场次。数字用 --display（Oswald） */
-      '<div class="anchor">' +
-      '<span class="anchor-num">' + D.fmtInt(S.days) + '</span>' +
-      '<span class="anchor-label">场演出<br><i class="mono">' + esc(span) + '</i></span>' +
-      '</div>' +
-      '<div class="masthead-sub"><span>完整收录每一次演唱、每一首歌。</span></div>' +
-      '<div class="masthead-facts">' +
-      '<span><i class="sui-bird" aria-hidden="true"></i>银喉长尾山雀</span>' +
-      '<span>出道 2022.09.04</span>' +
-      '<span>生日 2.05</span>' +
-      '<a class="masthead-facts-link" href="' + C.buildHash('about') + '">角色档案 →</a>' +
-      socialLinks() +
-      '</div>' +
-      '<div class="masthead-actions">' +
-      '<button type="button" class="btn btn-primary" id="homeRandomLive">↻ 随机一场演出</button>' +
-      '<a class="btn btn-plate" href="' + C.buildHash('songs') + '">浏览全部歌曲 →</a>' +
-      '</div>' +
-      '</div>' +
-      '<div class="hero-stack">' +
-      '<figure class="hero-figure">' +
-      '<span class="hero-halo" aria-hidden="true"></span>' +
-      '<img src="' + esc(heroArt.src) + '" alt="岁己SUI" loading="eager" decoding="async">' +
-      '<div class="hero-art-ph" hidden><i class="sui-bird" aria-hidden="true"></i>' +
-      '<span>立绘加载失败</span></div>' +
-      '<figcaption><b>SUI</b><span>SINCE 2022.09</span></figcaption>' +
-      '</figure>' +
-      '<div class="hero-ctl">' +
-      '<button type="button" class="hero-ctl-btn" data-hero-prev aria-label="上一张立绘">‹</button>' +
-      '<span class="hero-ctl-idx mono" aria-live="polite">' + (heroArt.idx + 1) + ' / ' + heroArt.list.length + '</span>' +
-      '<button type="button" class="hero-ctl-btn" data-hero-next aria-label="下一张立绘">›</button>' +
-      '</div>' +
-      '</div>' +
-      '</div></section>' +
-
-      /* ── 数字图块 ── */
-      '<div class="figures">' + figures.map(function (f) {
-        var inner = '<div class="fig-num">' + D.fmtInt(f.n) + '</div>' +
-          '<div class="fig-label">' + f.label + '</div>';
-        return f.href
-          ? '<a class="fig clickable" href="' + f.href + '">' + inner + '</a>'
-          : '<div class="fig">' + inner + '</div>';
-      }).join('') + '</div>' +
-
-      '<div class="home-grid">' +
-      '<div class="home-col">' +
-      '<section><div class="sec-head"><div class="sec-kicker">LATEST</div>' +
-      '<h2 class="sec-title">最近演出 <span class="sec-sub">RECENT STAGES</span>' +
-      '<a class="sec-link" href="' + C.buildHash('insights') + '">全部场次 →</a></h2></div>' +
-      recent +
-      '</section>' +
-      returnsBlock() +
-      '</div>' +
-
-      '<section class="home-side"><div class="sec-head"><div class="sec-kicker">MOST SUNG</div>' +
-      '<h2 class="sec-title">常唱金曲 <a class="sec-link" href="' + C.buildHash('frequent') + '">全部 →</a></h2></div>' +
-      '<div class="rowlist">' + top10.map(function (s, i) {
-        return '<div class="rowrow compact is-top10"><span class="row-idx">' + (i + 1) + '</span>' +
-          '<a class="row-name" href="' + songHref(s) + '"><span class="nm">' + esc(s.name) + '</span></a>' +
-          '<span class="row-count" data-tier="frequent">' + s.count + '</span>' +
-          '<span class="row-last num">' + esc(s.last || '—') + '</span></div>';
-      }).join('') + '</div>' +
-
-      '<div class="blindbox">' +
-      '<div class="sec-head" style="margin-bottom:.8rem;"><div class="sec-kicker">BLIND BOX</div>' +
-      '<h2 class="sec-title" style="font-size:1.2rem;">盲盒抽歌 <a class="sec-link" href="' + C.buildHash('songs') + '">全部歌曲 →</a></h2></div>' +
-      '<div class="marquee marquee--y blindbox-pool" aria-hidden="true">' +
-      '<div class="marquee-track">' +
-      '<div class="marquee-group">' + poolRows(pool) + '</div>' +
-      '<div class="marquee-group">' + poolRows(pool) + '</div>' +
-      '</div></div>' +
-      '<div class="blindbox-foot">' +
-      '<button type="button" class="btn btn-primary btn-sm" id="homeBlindbox">抽一首</button>' +
-      '<span class="blindbox-hint">共 ' + D.fmtInt(S.total) + ' 首收录曲目 · 随机抽一首</span>' +
-      '</div></div>' +
-      '</section>' +
-      '</div>';
-
-    bindHeroCarousel(container, heroArt);
-    /* 首屏以下的内容滚到眼前再浮现；首屏 masthead 不参与，避免打开就闪 */
-    C.reveal(container, '.figures, .home-col > section, .home-side', 6);
-
-    /* 随机一场演出：跳到一个随机日期的 #/live（避开当前日期） */
-    var rl = container.querySelector('#homeRandomLive');
-    if (rl) rl.addEventListener('click', function () {
-      var day = D.randomDay(null);
-      if (day) C.go('live', {}, day);
-    });
-
-    /* 抽歌：复用顶栏那个盲盒，首页只提供入口 */
-    var draw = container.querySelector('#homeBlindbox');
-    if (draw) draw.addEventListener('click', function () {
-      if (C.openBlindbox) C.openBlindbox();
+  /* ── 滚动驱动：只写一个自定义属性 + 喂一次进度 ───────────────────
+     每帧最多一次样式写入；滚出首页后立即解绑，不给别的页面留负担。 */
+  function onScroll() {
+    if (rafId) return;
+    rafId = requestAnimationFrame(function () {
+      rafId = 0;
+      var hero = document.getElementById('homeStage');
+      if (!hero) return;
+      var r = hero.getBoundingClientRect();
+      var pin = hero.querySelector('.stage-pin');
+      var span = Math.max(1, r.height - (pin ? pin.offsetHeight : window.innerHeight));
+      var p = Math.min(1, Math.max(0, -r.top / span));
+      hero.style.setProperty('--p', p.toFixed(4));
+      if (stage) stage.setProgress(p);
     });
   }
+  function bindScroll() {
+    if (scrollBound) return;
+    scrollBound = true;
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    onScroll();
+  }
+  function unbindScroll() {
+    if (!scrollBound) return;
+    scrollBound = false;
+    window.removeEventListener('scroll', onScroll);
+    window.removeEventListener('resize', onScroll);
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+  }
 
-  /* ── 首屏社交入口 ───────────────────────────────────────────────
-     接在角色铭牌那一行末尾，像名片上「去哪找她」的联系方式。
-     图标全部内联、currentColor 线性描边，外链统一新标签页打开。 */
-  function socialLinks() {
-    var items = [
-      { href: 'https://live.bilibili.com/blanc/25788785', label: 'B站直播间', text: '直播',
-        icon: '<rect x="3" y="5" width="18" height="14" rx="2.4"/>' +
-              '<path d="M10.3 9.2l4.4 2.8-4.4 2.8z"/>' },
-      { href: 'https://space.bilibili.com/1954091502', label: 'B站主页', text: 'B站',
-        icon: '<rect x="3.2" y="7" width="17.6" height="12.5" rx="3"/>' +
-              '<path d="M7.5 3.6L10 7M16.5 3.6L14 7"/>' +
-              '<path d="M8.6 12.2v1.8M15.4 12.2v1.8"/>' },
-      { href: 'https://weibo.com/u/7785772638', label: '微博', text: '微博',
-        icon: '<path d="M2.6 12S6 6.8 12 6.8 21.4 12 21.4 12 18 17.2 12 17.2 2.6 12 2.6 12z"/>' +
-              '<circle cx="12" cy="12" r="2.6"/>' }
-    ];
-    return '<span class="masthead-social" aria-label="岁己SUI 的社交账号">' +
-      items.map(function (it) {
-        return '<a href="' + it.href + '" target="_blank" rel="noopener noreferrer"' +
-          ' title="' + esc(it.label) + '（新标签页打开）"' +
-          ' aria-label="' + esc(it.label) + '（新标签页打开）">' +
-          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"' +
-          ' stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + it.icon + '</svg>' +
-          '<span>' + esc(it.text) + '</span></a>';
-      }).join('') + '</span>';
+  function teardown() {
+    unbindScroll();
+    if (stage) { try { stage.destroy(); } catch (e) { /* 忽略 */ } stage = null; }
+    window.__homeStage = null;          /* 调试探针不留悬空引用 */
+    document.documentElement.classList.remove('is-home');
+  }
+  C.onRoute(teardown);
+  window.addEventListener('pagehide', teardown);
+
+  /* ── 数字滚动 ───────────────────────────────────────────────────
+     只在进入视口时跑一次；减弱动效时直接显示终值。 */
+  function countUp(el, to, dur) {
+    if (reduced()) { el.textContent = D.fmtInt(to); return; }
+    var t0 = performance.now();
+    (function tick(now) {
+      var k = Math.min(1, ((now || performance.now()) - t0) / dur);
+      var e = 1 - Math.pow(1 - k, 4);            /* outQuart */
+      el.textContent = D.fmtInt(Math.round(to * e));
+      if (k < 1) requestAnimationFrame(tick);
+    })();
   }
 
   function songHref(name) { return C.buildHash('song', {}, encodeURIComponent(name)); }
 
-  C.registerView('home', { render: render });
+  /* ── 00 舞台 ──────────────────────────────────────────────────── */
+  function stageSection(S, span) {
+    var art = (window.SUI.heroArt || [])[0] || 'assets/sui-fullbody.webp';
+    return '<section class="stage" id="homeStage" style="--p:0">' +
+      '<div class="stage-pin">' +
+      '<canvas class="stage-canvas" aria-hidden="true"></canvas>' +
+      '<div class="stage-fallback" aria-hidden="true">' +
+      '<img class="stage-fallback-art" src="' + esc(art) + '" alt="">' +
+      '</div>' +
+      '<div class="stage-vignette" aria-hidden="true"></div>' +
+
+      '<div class="stage-hud">' +
+      '<div class="hud-row hud-top">' +
+      '<span class="hud-code">ARCHIVE 01 <em>/ 09</em></span>' +
+      '<span class="hud-sep"></span>' +
+      '<span class="hud-en">COVER</span>' +
+      '<span class="hud-gap"></span>' +
+      '<span class="hud-stat"><b>' + D.fmtInt(S.total) + '</b> 首收录</span>' +
+      '<span class="hud-stat"><b>' + D.fmtInt(S.performances) + '</b> 次演唱</span>' +
+      '</div>' +
+
+      '<h1 class="stage-title" aria-label="岁己SUI 歌单档案">' +
+      '<span class="t-line t-a"><i>岁</i><i>己</i></span>' +
+      '<span class="t-line t-b"><i>S</i><i>U</i><i>I</i></span>' +
+      '<span class="t-sub">歌单档案</span>' +
+      '</h1>' +
+
+      '<div class="hud-row hud-bottom">' +
+      '<div class="stage-anchor">' +
+      '<span class="anchor-num" id="homeAnchor">' + D.fmtInt(S.days) + '</span>' +
+      '<span class="anchor-label">场演出<i class="mono">' + esc(span) + '</i></span>' +
+      '</div>' +
+      '<p class="stage-lede">完整收录每一次演唱、每一首歌。<br>' +
+      '从 2022 年 9 月的第一场，到昨天。</p>' +
+      '<div class="stage-actions">' +
+      '<button type="button" class="btn btn-primary btn-lg" id="homeRandomLive">↻ 随机一场演出</button>' +
+      '<a class="btn btn-plate btn-lg" href="' + C.buildHash('songs') + '">浏览全部歌曲 →</a>' +
+      '</div>' +
+      '</div>' +
+      '</div>' +
+
+      '<div class="stage-cue" aria-hidden="true"><span class="cue-bar"><i></i></span>向下滚动 · 走进档案库</div>' +
+      '</div></section>';
+  }
+
+  /* ── 巨型滚动带（纯装饰，aria-hidden）──────────────────────────
+     夹在舞台与数字之间：一行描边大字横着走，把「这站有多少东西」再喊一遍。 */
+  function bandSection(S) {
+    var items = [
+      'SUI SONG ARCHIVE',
+      D.fmtInt(S.total) + ' SONGS',
+      D.fmtInt(S.performances) + ' PERFORMANCES',
+      D.fmtInt(S.days) + ' STAGES',
+      'SINCE 2022.09'
+    ];
+    var row = items.map(function (t) {
+      return '<span>' + esc(t) + '</span><i>✦</i>';
+    }).join('');
+    return '<div class="band" aria-hidden="true"><div class="band-track">' +
+      '<div class="band-group">' + row + '</div>' +
+      '<div class="band-group">' + row + '</div>' +
+      '</div></div>';
+  }
+
+  /* ── 章节导航轨（固定在右侧）──────────────────────────────────
+     用 button 而不是 <a href="#…">：改 hash 会触发路由重渲，等于把页面换掉。 */
+  var CHAPTERS = [
+    { id: 'homeStage', no: '00', cn: '舞台' },
+    { id: 'ch-01', no: '01', cn: '数字' },
+    { id: 'ch-02', no: '02', cn: '场次' },
+    { id: 'ch-03', no: '03', cn: '重逢' },
+    { id: 'ch-04', no: '04', cn: '金曲' },
+    { id: 'ch-05', no: '05', cn: '抽歌' }
+  ];
+
+  function railSection() {
+    return '<nav class="ch-rail" aria-label="章节导航">' + CHAPTERS.map(function (c, i) {
+      return '<button type="button" class="rail-item' + (i === 0 ? ' is-on' : '') + '"' +
+        ' data-target="' + c.id + '"' + (i === 0 ? ' aria-current="true"' : '') + '>' +
+        '<i>' + c.no + '</i><b>' + c.cn + '</b><span class="rail-line"></span></button>';
+    }).join('') + '</nav>';
+  }
+
+  function bindRail(container) {
+    var rail = container.querySelector('.ch-rail');
+    if (!rail) return;
+    var items = Array.prototype.slice.call(rail.querySelectorAll('.rail-item'));
+    var head = document.querySelector('.site-head');
+    var headH = head ? head.getBoundingClientRect().height : 60;
+
+    items.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var el = document.getElementById(btn.dataset.target);
+        if (!el) return;
+        var y = el.id === 'homeStage' ? 0
+          : el.getBoundingClientRect().top + window.scrollY - headH + 1;
+        window.scrollTo({ top: y, behavior: reduced() ? 'auto' : 'smooth' });
+      });
+    });
+
+    if (!window.IntersectionObserver) return;
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        var id = en.target.id;
+        items.forEach(function (b) {
+          var on = b.dataset.target === id;
+          b.classList.toggle('is-on', on);
+          if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+        });
+        /* 舞台是黑场：轨在黑场上换成亮色字 */
+        rail.classList.toggle('on-plate', id === 'homeStage');
+      });
+    }, { rootMargin: '-45% 0px -50% 0px', threshold: 0 });
+    CHAPTERS.forEach(function (c) {
+      var el = document.getElementById(c.id);
+      if (el) io.observe(el);
+    });
+    rail.classList.add('on-plate');
+  }
+
+  /* ── 01 数字：五张满屏卡逐张叠起 ─────────────────────────────── */
+  function figuresSection(S) {
+    var cards = [
+      { n: S.performances, label: '演唱次数', en: 'PERFORMANCES', note: '每一首都算一次', href: null },
+      { n: S.days, label: '演出场次', en: 'STAGES', note: '有歌单记录的夜晚', href: C.buildHash('insights') },
+      { n: S.frequent, label: '常唱金曲', en: 'HITS · 5+', note: '唱过五次以上', href: C.buildHash('songs', { quick: 'frequent' }) },
+      { n: S.occasional, label: '偶尔唱唱', en: 'OCCASIONAL · 2–4', note: '两到四次', href: C.buildHash('songs', { quick: 'occasional' }) },
+      { n: S.once, label: '仅唱一次', en: 'ONCE', note: '只出现过一晚', href: C.buildHash('songs', { quick: 'once' }) }
+    ];
+    return '<section class="sec-figures" id="ch-01" aria-label="收录规模">' +
+      '<div class="sec-flag"><span class="flag-no">01</span><span class="flag-en">FIGURES</span>' +
+      '<span class="flag-cn">收录规模</span></div>' +
+      '<div class="stack">' + cards.map(function (c, i) {
+        var inner = '<span class="stack-idx">' + (i + 1 < 10 ? '0' : '') + (i + 1) + '</span>' +
+          '<span class="stack-num" data-count="' + c.n + '">' + D.fmtInt(c.n) + '</span>' +
+          '<span class="stack-foot">' +
+          '<span class="stack-meta"><b class="stack-label">' + c.label + '</b>' +
+          '<i class="stack-en">' + c.en + '</i>' +
+          '<span class="stack-note">' + c.note + '</span></span>' +
+          (c.href ? '<span class="stack-go" aria-hidden="true">查看 →</span>' : '') +
+          '</span>';
+        return c.href
+          ? '<a class="stack-card" href="' + c.href + '" style="--i:' + i + '">' + inner + '</a>'
+          : '<div class="stack-card" style="--i:' + i + '">' + inner + '</div>';
+      }).join('') + '</div></section>';
+  }
+
+  /* ── 02 最近演出 ─────────────────────────────────────────────── */
+  function stagesSection() {
+    var recent = window.SUI.songs.recent || [];
+    if (!recent.length) return '';
+    return '<section class="sec-stages" id="ch-02" aria-label="最近演出">' +
+      '<div class="sec-flag"><span class="flag-no">02</span><span class="flag-en">STAGES</span>' +
+      '<span class="flag-cn">最近演出</span>' +
+      '<a class="flag-link" href="' + C.buildHash('insights') + '">全部场次 →</a></div>' +
+      '<div class="stage-list">' + recent.map(function (day, i) {
+        var parts = day.date.split('-');
+        return '<a class="stage-row" href="' + C.buildHash('live', {}, day.date) + '">' +
+          '<span class="sr-idx">' + (i + 1 < 10 ? '0' : '') + (i + 1) + '</span>' +
+          '<span class="sr-date"><b>' + esc(parts[0]) + '</b>' +
+          '<i>' + esc(parts[1]) + '.' + esc(parts[2]) + '</i></span>' +
+          '<span class="sr-songs">' + day.songs.map(function (n) {
+            return '<span class="sr-song">' + esc(n) + '</span>';
+          }).join('') + '</span>' +
+          '<span class="sr-count"><b>' + day.songs.length + '</b> 首</span>' +
+          '<span class="sr-go" aria-hidden="true">→</span>' +
+          '</a>';
+      }).join('') + '</div></section>';
+  }
+
+  /* ── 03 久别重逢 ─────────────────────────────────────────────── */
+  function retDate(d) { return esc(String(d || '').replace(/-/g, '.')); }
+  function gapText(r) { return r.years + ' 年' + (r.months ? ' ' + r.months + ' 个月' : ''); }
+
+  function reunionSection() {
+    var R = (window.SUI.songs && window.SUI.songs.returns) || {};
+    var list = R.list || [];
+    if (!list.length) return '';
+    var best = R.best;
+
+    var bestHtml = '';
+    if (best) {
+      bestHtml = '<div class="reunion-best">' +
+        '<div class="rb-kicker">断档之最 <span>THE LONGEST RETURN</span></div>' +
+        '<a class="rb-name" href="' + songHref(best.name) + '">' + esc(best.name) + '</a>' +
+        (best.artist ? '<span class="rb-artist">' + esc(best.artist) + '</span>' : '') +
+        '<div class="rb-track">' +
+        '<span class="rb-date">' + retDate(best.prev) + '</span>' +
+        '<span class="rb-bar"><i class="rb-gap">' + esc(gapText(best)) + '</i></span>' +
+        '<span class="rb-date rb-back">' + retDate(best.back) + '</span>' +
+        '</div>' +
+        (best.gapDays ? '<div class="rb-days"><b>' + D.fmtInt(best.gapDays) + '</b> 天没有唱过</div>' : '') +
+        '</div>';
+    }
+
+    return '<section class="sec-reunion" id="ch-03" aria-label="久别重逢">' +
+      '<div class="sec-flag"><span class="flag-no">03</span><span class="flag-en">REUNION</span>' +
+      '<span class="flag-cn">久别重逢</span></div>' +
+      bestHtml +
+      '<div class="reunion-list">' + list.map(function (r, i) {
+        return '<a class="reunion-row" href="' + songHref(r.name) + '">' +
+          '<span class="rr-idx">' + (i + 1 < 10 ? '0' : '') + (i + 1) + '</span>' +
+          '<span class="rr-name"><b>' + esc(r.name) + '</b>' +
+          (r.artist ? '<i>' + esc(r.artist) + '</i>' : '') + '</span>' +
+          '<span class="rr-track">' +
+          '<span class="rr-date">' + retDate(r.prev) + '</span>' +
+          '<span class="rr-bar"><i class="rr-gap">' + esc(gapText(r)) + '</i></span>' +
+          '<span class="rr-date rr-back">' + retDate(r.back) + '</span>' +
+          '</span>' +
+          '<span class="rr-count">' + r.count + ' 次</span>' +
+          '</a>';
+      }).join('') + '</div>' +
+      '<p class="sec-note">距上次演唱 ' + (R.gapYears || 2) + ' 年以上、最近又重新登台的曲目 · 按复唱日期取最近 ' +
+      list.length + ' 首</p>' +
+      '</section>';
+  }
+
+  /* ── 04 常唱金曲 ─────────────────────────────────────────────── */
+  function hitsSection() {
+    var top = D.songs().slice().sort(function (a, b) {
+      return b.count - a.count || a.name.localeCompare(b.name, 'zh');
+    }).slice(0, 10);
+    return '<section class="sec-hits" id="ch-04" aria-label="常唱金曲">' +
+      '<div class="sec-flag"><span class="flag-no">04</span><span class="flag-en">HITS</span>' +
+      '<span class="flag-cn">常唱金曲</span>' +
+      '<a class="flag-link" href="' + C.buildHash('frequent') + '">全部 →</a></div>' +
+      '<div class="hit-list">' + top.map(function (s, i) {
+        return '<a class="hit-row" href="' + songHref(s.name) + '"' +
+          (s.art ? ' data-art="' + esc(s.art) + '"' : '') + '>' +
+          '<span class="hr-idx">' + (i + 1 < 10 ? '0' : '') + (i + 1) + '</span>' +
+          '<span class="hr-name"><b>' + esc(s.name) + '</b>' +
+          (s.artist ? '<i>' + esc(s.artist) + '</i>' : '') + '</span>' +
+          '<span class="hr-bar"><i style="--w:' + Math.round(s.count / top[0].count * 100) + '%"></i></span>' +
+          '<span class="hr-count"><b>' + s.count + '</b> 次</span>' +
+          '<span class="hr-last mono">' + esc(s.last || '—') + '</span>' +
+          '<span class="hr-art" aria-hidden="true"></span>' +
+          '</a>';
+      }).join('') + '</div></section>';
+  }
+
+  /* ── 05 收尾 ─────────────────────────────────────────────────── */
+  function outroSection(S) {
+    return '<section class="sec-outro" id="ch-05" aria-label="抽歌">' +
+      '<div class="outro-inner">' +
+      '<div class="outro-kicker">05 · BLIND BOX</div>' +
+      '<h2 class="outro-title">不知道听哪首？</h2>' +
+      '<p class="outro-lede">从 ' + D.fmtInt(S.total) + ' 首收录曲目里随机抽一首，或者直接跳进某一场演出的夜晚。</p>' +
+      '<div class="outro-actions">' +
+      '<button type="button" class="btn btn-primary btn-lg" id="homeBlindbox">抽一首</button>' +
+      '<button type="button" class="btn btn-plate btn-lg" id="homeRandomLive2">↻ 随机一场演出</button>' +
+      '<a class="btn btn-plate btn-lg" href="' + C.buildHash('about') + '">关于岁己 →</a>' +
+      '</div></div></section>';
+  }
+
+  /* ── 渲染 ─────────────────────────────────────────────────────── */
+  function render(params, container) {
+    var S = D.stats();
+    var span = S.first.slice(0, 7).replace('-', '.') + ' — ' + S.last.slice(0, 7).replace('-', '.');
+
+    document.documentElement.classList.add('is-home');
+
+    container.innerHTML =
+      stageSection(S, span) +
+      bandSection(S) +
+      figuresSection(S) +
+      stagesSection() +
+      reunionSection() +
+      hitsSection() +
+      outroSection(S) +
+      railSection();
+
+    bindScroll();
+    bindRail(container);
+    mountStage(container);
+
+    /* 数字卡：进入视口才滚数字 */
+    var nums = C.$$('[data-count]', container);
+    if (window.IntersectionObserver && !reduced()) {
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          if (!en.isIntersecting) return;
+          countUp(en.target, parseInt(en.target.dataset.count, 10) || 0, 1100);
+          io.unobserve(en.target);
+        });
+      }, { threshold: 0.4 });
+      nums.forEach(function (n) { io.observe(n); });
+    }
+
+    C.reveal(container, '.stack-card, .stage-row, .reunion-row, .hit-row, .outro-inner', 8);
+
+    /* 随机一场演出（两处入口） */
+    C.$$('#homeRandomLive, #homeRandomLive2', container).forEach(function (b) {
+      b.addEventListener('click', function () {
+        var day = D.randomDay(null);
+        if (day) C.go('live', {}, day);
+      });
+    });
+
+    var draw = container.querySelector('#homeBlindbox');
+    if (draw) draw.addEventListener('click', function () {
+      if (C.openBlindbox) C.openBlindbox();
+    });
+
+    /* 金曲行：悬停亮出封面（真实封面，没有就不亮） */
+    C.$$('.hit-row[data-art]', container).forEach(function (row) {
+      var holder = row.querySelector('.hr-art');
+      var img = null;
+      row.addEventListener('pointerenter', function () {
+        if (!img) {
+          img = new Image();
+          img.alt = '';
+          img.decoding = 'async';
+          img.src = row.dataset.art;
+          holder.appendChild(img);
+        }
+        row.classList.add('is-art');
+      });
+      row.addEventListener('pointerleave', function () { row.classList.remove('is-art'); });
+    });
+  }
+
+  /* ── 挂载三维舞台（失败就保持 CSS 兜底）───────────────────────── */
+  function mountStage(container) {
+    var canvas = container.querySelector('.stage-canvas');
+    var hero = container.querySelector('.stage-fallback-art');
+    if (!canvas) return;
+    var covers = D.songs().filter(function (s) { return !!s.art; })
+      .map(function (s) { return { name: s.name, art: s.art }; });
+    if (!covers.length) return;
+
+    import('./assets/home/stage.js').then(function (mod) {
+      if (!document.getElementById('homeStage')) return;   /* 已经换页了 */
+      try {
+        stage = mod.createStage({
+          canvas: canvas,
+          covers: covers,
+          heroSrc: hero ? hero.getAttribute('src') : 'assets/sui-fullbody.webp',
+          mobile: isNarrow(),
+          reduced: reduced(),
+        });
+      } catch (e) {
+        stage = null;
+      }
+      if (stage) {
+        container.querySelector('.stage').classList.add('is-3d');
+        window.__homeStage = stage;      /* 调试探针：只读 */
+        onScroll();
+      }
+    }).catch(function () { stage = null; });
+  }
+
+  C.registerView('home', { render: render, page: 'home', bare: true });
 })();

@@ -21,7 +21,8 @@ with sync_playwright() as p:
     rep.ok(pg.evaluate("() => performance.getEntriesByType('resource').filter(r => /pet/i.test(r.name)).length === 0"),
            '运行期没有任何 pet 资源请求')
     # 2. 版口与编号
-    rep.ok(pg.evaluate("() => !!document.querySelector('.page-code .pc-no')"), '首页有版口行')
+    rep.ok(pg.evaluate("() => !document.querySelector('.page-code')"), '首页是整屏版面，不注入版口行')
+    rep.ok(pg.evaluate("() => !!document.querySelector('.hud-code')"), '首页改用舞台 HUD 编号')
     sitelib.goto(pg, URL + '#/songs')
     pg.wait_for_timeout(500)
     code = pg.evaluate("() => document.querySelector('.page-code .pc-no').textContent.trim()")
