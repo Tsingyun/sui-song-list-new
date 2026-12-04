@@ -46,7 +46,11 @@ const CAM_RISE = 0.32;      // 机位略高，俯视一点点
 const FOG_COLOR = '#0b0a09';
 const ART_SIZE = 320;       // 封面贴图边长（程序化封面与真实封面同尺寸，锐度一致）
 const ART_CACHE_MAX = 110;  // 真实封面贴图缓存上限（320² RGBA + mip ≈ 0.55MB/张）
-const REPAINT_BUDGET = 8;   // 每帧最多重画几张程序化封面（真实封面命中缓存不计）
+const REPAINT_BUDGET = 12;  // 每帧最多重画几张程序化封面（真实封面命中缓存不计）
+const ART_CONCURRENCY = 6;  // 同时加载的真实封面数
+const DRAG_THRESHOLD = 10;  // 像素：按下后位移超过它才算拖动（6 太紧，手一抖点击就被吃掉）
+const DBL_MS = 600;         // 两次点击间隔在此之内算双击
+const DBL_PX = 24;          // 且两次落点相距不超过这么多像素
 
 function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
 function damp(current, target, lambda, dt) {
@@ -127,6 +131,8 @@ export function mountMuseum(host, options) {
   let aimTarget = new THREE.Vector3(0, 0, 0);
   let selected = 0, hovered = -1;
   let detailOpen = false;
+  let userSelected = false;        // 用户真的点过东西（没点过就不压暗其它唱片）
+  let strictArt = true;            // 开馆/换列表：等真封面；用户开始滚之后：先用程序化封面顶上
   let disposed = false;
   let swapAt = 0;                   // 换列表时「收架→上架」的中间时刻
   let lastTopRow = -1;
@@ -175,9 +181,12 @@ export function mountMuseum(host, options) {
   const edgeMat = new THREE.LineBasicMaterial({
     color: 0xd8cbb4, transparent: true, opacity: 0.13, depthWrite: false,
   });
-  /* 选中框：全站唯一的强调色，细线，不发光 */
-  const frameMat = new THREE.LineBasicMaterial({
-    color: 0xd9b36c, transparent: true, opacity: 0.95, depthWrite: false,
+  /* 选中框：全站唯一的强调色，不发光。
+     ⚠️ 不能用 LineSegments —— WebGL 的线宽恒为 1 个**设备像素**，在 2 倍屏上
+     只有半个 CSS 像素，几乎看不见（这是「点了像没反应」的视觉原因之一）。
+     改成有真实宽度的四根细条，任何分辨率下都一样清楚。 */
+  const frameMat = new THREE.MeshBasicMaterial({
+    color: 0xe2bd78, toneMapped: false, transparent: true, opacity: 0.96, depthWrite: false,
   });
   const shadowTex = makeContactShadow();
   const shadowMat = new THREE.MeshBasicMaterial({
@@ -189,8 +198,10 @@ export function mountMuseum(host, options) {
   const coverGeom = new THREE.PlaneGeometry(COVER, COVER);
   const spineGeom = new THREE.BoxGeometry(0.066, CASE_H - 0.006, CASE_D + 0.004);
   const edgeGeom = new THREE.EdgesGeometry(sleeveGeom);
-  const frameGeom = new THREE.EdgesGeometry(
-    new THREE.BoxGeometry(CASE_W + 0.03, CASE_H + 0.03, CASE_D + 0.02));
+  const FRAME_T = 0.018;                       // 选中框线宽（世界单位）
+  const FRAME_W = CASE_W + 0.06, FRAME_H = CASE_H + 0.06;
+  const frameBarH = new THREE.BoxGeometry(FRAME_W, FRAME_T, 0.012);
+  const frameBarV = new THREE.BoxGeometry(FRAME_T, FRAME_H, 0.012);
   const shadowGeom = new THREE.PlaneGeometry(CASE_W * 1.55, CASE_H * 1.4);
 
   const wall = new THREE.Group();
@@ -239,16 +250,27 @@ export function mountMuseum(host, options) {
     edges.renderOrder = 2;
     group.add(edges);
 
-    const frame = new THREE.LineSegments(frameGeom, frameMat);
-    frame.position.z = -CASE_D / 2 + 0.004;
-    frame.renderOrder = 3;
+    const frame = new THREE.Group();
+    const barTop = new THREE.Mesh(frameBarH, frameMat);
+    barTop.position.set(0, FRAME_H / 2, 0);
+    const barBottom = new THREE.Mesh(frameBarH, frameMat);
+    barBottom.position.set(0, -FRAME_H / 2, 0);
+    const barLeft = new THREE.Mesh(frameBarV, frameMat);
+    barLeft.position.set(-FRAME_W / 2, 0, 0);
+    const barRight = new THREE.Mesh(frameBarV, frameMat);
+    barRight.position.set(FRAME_W / 2, 0, 0);
+    [barTop, barBottom, barLeft, barRight].forEach(function (m) {
+      m.renderOrder = 3;
+      frame.add(m);
+    });
+    frame.position.z = 0.016;      // 压在封面（z=0.008）前面一点点
     frame.visible = false;
     group.add(frame);
 
     const cell = {
       group: group, sleeve: sleeve, coverMat: coverMat, spineMat: spineMat,
       frame: frame, shadow: shadow, canvas: cv, tex: tex,
-      mode: 'gen', artTex: null, artKey: '',
+      mode: 'gen', artTex: null, artKey: '', pendingArt: '', onScreen: false,
       songIndex: -1, slot: 0, col: 0, row: 0,
       fade: 0, want: 0, fadeDelay: 0, waitStart: 0,
       lift: 0, targetLift: 0, dim: 1, reveal: 1,
@@ -264,7 +286,7 @@ export function mountMuseum(host, options) {
      关键点是「换格子时贴图已经在内存里」。旧版是换上去之后才去加载，
      加载回来再换贴图 —— 滚动时每换一格就闪一次（实测一次滚动里闪 5 次）。 */
   const artLoader = new THREE.TextureLoader();
-  const stats = { paints: 0, artLoads: 0, disposes: 0 };
+  const stats = { paints: 0, artLoads: 0, swaps: 0, disposes: 0 };
 
   function downscale(img, size) {
     try {
@@ -325,7 +347,7 @@ export function mountMuseum(host, options) {
   }
 
   function pumpArt() {
-    while (artInflight < 4 && artQueue.length) {
+    while (artInflight < ART_CONCURRENCY && artQueue.length) {
       const job = artQueue.shift();
       artInflight++;
       artLoader.load(job.url, function (src) {
@@ -340,6 +362,7 @@ export function mountMuseum(host, options) {
         artCache.set(job.key, { tex: tex, used: tick });
         stats.artLoads++;
         trimArtCache();
+        swapPendingArt(job.key);
         wake();
         pumpArt();
       }, undefined, function () {
@@ -352,14 +375,39 @@ export function mountMuseum(host, options) {
     }
   }
 
-  /* 把视野附近（上下各多两行）的真实封面提前排进队列 */
+  /* 把视野附近（上下各多几行）的真实封面提前排进队列。
+     顺序按「离当前滚动位置的距离」排：先保证正在看的，其次才是远处的。
+     ⚠️ 这一步必须**滚动途中**也做。旧版只在循环完全停下时才预取，
+     于是连续滚动时新进视野的那一行永远没有缓存 → 格子先空着等图 →
+     图到了再淡入 = 用户看到的「闪」。 */
   function prefetchAround(base) {
-    const span = cols * (rows + 3);
-    const from = Math.max(0, base - cols * 2);
-    const to = Math.min(list.length, base + span);
-    for (let i = from; i < to; i++) {
-      const s = list[i];
+    const from = Math.max(0, base - cols * 3);
+    const to = Math.min(list.length, base + cols * (rows + 4));
+    const order = [];
+    for (let i = from; i < to; i++) order.push(i);
+    order.sort(function (a, b) { return Math.abs(a - base) - Math.abs(b - base); });
+    for (let k = 0; k < order.length; k++) {
+      const s = list[order[k]];
       if (s && s.art) requestArt(s.art, artKeyOf(s));
+    }
+  }
+
+  /* 真实封面到货：把还在等它的格子换上图。
+     **只在格子还没进到画面里时才换** —— 已经在屏内的格子保持原样，
+     屏内换图就是闪。宁可这一轮用程序化封面，也不让它在眼前跳一下。 */
+  function swapPendingArt(key) {
+    const e = cacheGet(key);
+    for (let i = 0; i < cellCount; i++) {
+      const c = cells[i];
+      if (c.pendingArt !== key) continue;
+      c.pendingArt = '';
+      if (!e || !e.tex || c.songIndex < 0 || c.artKey !== key) continue;
+      if (c.onScreen && c.fade > 0.05) continue;
+      c.coverMat.map = e.tex;
+      c.mode = 'art';
+      c.artTex = e.tex;
+      c.reveal = 1;
+      stats.swaps++;
     }
   }
 
@@ -379,8 +427,13 @@ export function mountMuseum(host, options) {
         cell.artTex = entry.tex;
         cell.reveal = 0;            // 轻微提亮过渡，避免硬切
       }
+      cell.pendingArt = '';
       return;
     }
+    /* 没有缓存：先用程序化封面顶上（同步画完，绝不留空洞），
+       并记下「这一格还在等真封面」。真封面到了以后由 swapPendingArt 决定
+       要不要换 —— 屏外就换，屏内不换。 */
+    cell.pendingArt = (song.art && !entry) ? cell.artKey : '';
     if (song.art) requestArt(song.art, cell.artKey);
     drawCover(cell.canvas, song, { size: ART_SIZE, serial: song.i + 1 });
     cell.tex.needsUpdate = true;    // 复用同一张 GL 纹理，只做一次 texSubImage
@@ -524,19 +577,22 @@ export function mountMuseum(host, options) {
         const entry = song.art ? cacheGet(artKeyOf(song)) : null;
         if (entry && entry.tex) {
           paintCell(cell, idx);                       // 已在缓存里：同步贴图，零闪烁
-        } else if (!song.art || entry || waited > 2.5) {
-          /* 没有真实封面 / 已确认加载失败 / 等太久了 → 用程序化封面兜底 */
+        } else if (!strictArt || !song.art || entry || waited > 2.5) {
+          /* 没有真实封面 / 已确认加载失败 / 等太久了 → 用程序化封面兜底。
+             strictArt=false（用户已经在滚了）时一律立刻画程序化封面，
+             绝不留空洞 —— 滚动中的空洞就是肉眼看到的「闪」。 */
           if (budget > 0 || cell.songIndex < 0) { budget--; paintCell(cell, idx); }
           cell.waitStart = 0;
         } else {
-          /* 有真实封面但还没到：这一格先空着（淡出状态），等图到了再淡入。
-             绝不能先摆程序化封面再换成真封面 —— 那就是「闪一下」。 */
+          /* 刚开馆 / 刚换列表：有真实封面但还没到 → 这一格先空着等图，
+             图到了再淡入。开场要的是真封面，不能拿程序化封面先顶着。 */
           if (!cell.waitStart) cell.waitStart = now;
           requestArt(song.art, artKeyOf(song));
         }
       } else if (!inRange && cell.songIndex >= 0 && cell.fade <= 0.012) {
         cell.songIndex = -1;
         cell.waitStart = 0;
+        cell.pendingArt = '';
       }
 
       /* 铁律：格子里显示的必须就是它该在的那首歌。
@@ -572,11 +628,14 @@ export function mountMuseum(host, options) {
       const y = ((vr - 1) / 2 - rel + frac) * ROW_GAP + yShift - WALL_DROP;
       const jitter = (cell.slot % 5) * 0.003 - 0.006;
       cell.group.position.set(xFor(idx), y, -cell.col * COL_DEPTH + cell.lift + jitter);
+      /* 这一格有没有进到画面里（swapPendingArt 靠它决定能不能屏外换图） */
+      cell.onScreen = Math.abs(y) < (vr / 2) * ROW_GAP + CASE_H / 2;
       cell.group.scale.setScalar(1 + cell.lift * 0.05);
       cell.group.rotation.y = isSel ? -WALL_YAW * 0.86 : 0;
       cell.shadow.scale.setScalar(1 + cell.lift * 0.3);
 
-      const wantDim = detailOpen && !isSel ? 0.36 : 1;
+      /* 选中后把其它唱片压暗一点：只靠一圈细框，在亮封面上不够明显 */
+      const wantDim = detailOpen ? (isSel ? 1 : 0.36) : (userSelected && !isSel ? 0.8 : 1);
       if (reduceMotion) cell.dim = wantDim;
       else if (cell.dim !== wantDim) {
         cell.dim = damp(cell.dim, wantDim, 8, dt);
@@ -680,22 +739,55 @@ export function mountMuseum(host, options) {
       idleFrames = 0;
       clock.getDelta();
       renderer.setAnimationLoop(renderLoop);
+      /* 立刻同步画一帧：点击/选中后的反馈不能等下一帧。
+         Edge 的「效率模式 / 睡眠标签页」会节流甚至暂停 requestAnimationFrame，
+         只靠 setAnimationLoop 的话，点了之后画面可能一直不更新 —— 表现就是「点不动」。 */
+      renderLoop();
+      startWatchdog();
+    } else if (loopOn && performance.now() - lastFrameAt > 100) {
+      /* 循环还开着，但上一帧已经是 100ms 以前 —— rAF 卡住了。不等它，自己补一帧。 */
+      renderLoop();
     }
+  }
+
+  /* rAF 看门狗：只要循环开着，就盯着「上一帧是什么时候画的」。
+     超过 150ms 没新帧（rAF 被节流/暂停/丢帧）就自己补一帧，动画不会被卡死。 */
+  let lastFrameAt = 0, watchdog = 0;
+  function startWatchdog() {
+    if (watchdog) return;
+    watchdog = setInterval(function () {
+      if (disposed || !loopOn) return;
+      if (performance.now() - lastFrameAt > 150) renderLoop();
+    }, 100);
+  }
+  function stopWatchdog() {
+    if (watchdog) { clearInterval(watchdog); watchdog = 0; }
   }
 
   function renderLoop() {
     if (disposed) return;
+    lastFrameAt = performance.now();
     const dt = Math.min(0.05, clock.getDelta());
     tick++;
 
     let moving = false;
     if (swapAt && performance.now() >= swapAt) { applySwap(); moving = true; }
     if (swapAt) moving = true;
+    const scrollBefore = scroll;
     if (reduceMotion) { scroll = scrollTarget; }
     else if (scroll !== scrollTarget) {
       scroll = damp(scroll, scrollTarget, 9, dt);
       if (Math.abs(scroll - scrollTarget) < 0.002) scroll = scrollTarget; else moving = true;
     }
+    /* 画面在滚：鼠标没动，但「悬停的那一张」已经不在光标下面了。
+       不清掉的话会有张唱片莫名其妙一直抬着/亮着，跟着内容一起滑走 —— 看着就像闪。 */
+    if (scroll !== scrollBefore && hovered !== -1) {
+      hovered = -1;
+      canvas.style.cursor = 'grab';
+    }
+    /* 滚动途中也要预取（只按「顶行变没变」触发，一行一次，不是每帧） */
+    const topNow = Math.floor(scroll / cols);
+    if (topNow !== lastTopRow) { lastTopRow = topNow; prefetchAround(topNow * cols); }
 
     updateAim();
     if (placeCamera(dt)) moving = true;
@@ -708,9 +800,6 @@ export function mountMuseum(host, options) {
     }
     if (moving || dirty) idleFrames = 0;
     else if (++idleFrames > 3) {
-      /* 停下来才补预取：滚动途中每帧都排一批加载，既抢带宽也抢主线程 */
-      const top = Math.floor(scroll / cols);
-      if (top !== lastTopRow) { lastTopRow = top; prefetchAround(top * cols); }
       loopOn = false;
       renderer.setAnimationLoop(null);
     }
@@ -719,9 +808,11 @@ export function mountMuseum(host, options) {
   /* ── 输入 ── */
   const ray = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
-  const DRAG_THRESHOLD = 6;         // 像素：超过才算拖动
   let pressing = false, dragMoved = false;
   let downX = 0, downY = 0, lastX = 0, lastY = 0;
+  let downIdx = -1;                 // 按下那一刻命中了谁（画面可能在 up 之前动过）
+  let lastPointerUpAt = -1e9;       // 最近一次 pointerup 的时刻（给 click 兜底去重用）
+  let lastClickIdx = -1, lastClickT = 0, lastClickX = 0, lastClickY = 0;
   let hoverRaf = 0, hoverX = 0, hoverY = 0;
 
   /* 射线检测：只把**叶子 Mesh**（每格的盒子）交给 Raycaster，并且不关递归。
@@ -754,6 +845,8 @@ export function mountMuseum(host, options) {
     if (ev.button !== undefined && ev.button !== 0) return;
     pressing = true; dragMoved = false;
     downX = lastX = ev.clientX; downY = lastY = ev.clientY;
+    downIdx = pick(ev.clientX, ev.clientY);
+    strictArt = false;
     try { canvas.setPointerCapture(ev.pointerId); } catch (e) { /* 忽略 */ }
   }
 
@@ -794,21 +887,78 @@ export function mountMuseum(host, options) {
   function onPointerUp(ev) {
     if (!pressing) return;
     pressing = false;
+    lastPointerUpAt = performance.now();
     try { canvas.releasePointerCapture(ev.pointerId); } catch (e) { /* 忽略 */ }
     canvas.style.cursor = hovered >= 0 ? 'pointer' : 'grab';
-    if (ev.type === 'pointercancel' || dragMoved) return;   // 拖动/被系统取消都不算点击
-    const idx = pick(ev.clientX, ev.clientY);
-    if (idx < 0) return;
-    /* 点击语义不依赖时间：
-         · 点没选中的那张 → 立即选中（不为了等双击而延迟响应）
-         · 点已经选中的那张 → 打开详情（双击必然落在这条上，手慢也照样能开）
-       旧版用「450ms 内点两次」判定双击，手慢一点就打不开。 */
+    if (ev.type === 'pointercancel') return;                // 被系统取消：什么都不算
+    if (dragMoved) {
+      /* 拖过之后只有「落点几乎回到起点」才仍然算点击（纯粹手抖） */
+      if (Math.abs(ev.clientX - downX) + Math.abs(ev.clientY - downY) > DBL_PX) return;
+    }
+    handleTap(ev.clientX, ev.clientY);
+  }
+
+  /* 一次「点中」的完整语义：pointerup / click / dblclick 三条路都走这里，
+     所以任何一条事件被浏览器吞掉，另外两条照样能选中和打开。 */
+  function handleTap(x, y) {
+    /* up 这一刻画面可能已经滚过去了，所以先按 up 的位置拾取，拾不到再退回
+       按下那一刻命中的那张 —— 否则「点的时候明明在这儿」就会点空。 */
+    let idx = pick(x, y);
+    if (idx < 0) idx = downIdx;
+    if (idx < 0) {
+      /* 点在空处：详情开着就关掉（最符合直觉），否则什么都不做 */
+      if (detailOpen && opts.onDismiss) opts.onDismiss();
+      return;
+    }
+    const now = performance.now();
+    const prevIdx = lastClickIdx;
+    const isDouble = prevIdx >= 0 && (now - lastClickT) <= DBL_MS &&
+      Math.abs(x - lastClickX) + Math.abs(y - lastClickY) <= DBL_PX;
+    lastClickIdx = idx; lastClickT = now;
+    lastClickX = x; lastClickY = y;
+
     if (detailOpen) {
-      if (idx !== selected && opts.onOpen) opts.onOpen(list[idx], idx);
+      if (idx !== selected) { select(idx, false); if (opts.onOpen) opts.onOpen(list[idx], idx); }
+      return;
+    }
+    /* 双击：打开的是**第一次点的那张**。第一次点击可能已经把墙带着滚了一点，
+       第二次落点下面已经换成别的唱片了 —— 按第二次的命中去开就永远开不对。 */
+    if (isDouble) {
+      const target = (prevIdx >= 0 && list[prevIdx]) ? prevIdx : idx;
+      select(target, false);
+      if (opts.onOpen) opts.onOpen(list[target], target);
       return;
     }
     if (idx === selected) { if (opts.onOpen) opts.onOpen(list[idx], idx); return; }
     select(idx, true);
+  }
+
+  /* click 兜底：pointer 事件被浏览器吞掉时（Edge 的某些模式、嵌入环境、
+     指针捕获失败），浏览器仍然会派发最朴素的 click。pointerup 刚处理过就跳过，
+     否则拖动结束时也会紧跟一个 click，会把拖动误判成点击。 */
+  function onClick(ev) {
+    if (pressing) return;
+    if (performance.now() - lastPointerUpAt <= 150) return;   // pointerup 已经处理过这一次
+    downIdx = -1;                                             // 别拿上一按的命中当兜底
+    handleTap(ev.clientX, ev.clientY);
+  }
+
+  /* 原生 dblclick 兜底：万一两次 pointerup 都被判成拖动，浏览器还是会把
+     dblclick 送过来，这里照样能开。 */
+  function onDblClick(ev) {
+    if (detailOpen) return;
+    const fresh = lastClickIdx >= 0 && (performance.now() - lastClickT) <= DBL_MS;
+    let target = fresh ? lastClickIdx : pick(ev.clientX, ev.clientY);
+    if (target < 0) target = pick(ev.clientX, ev.clientY);
+    if (target < 0 || !list[target]) return;
+    select(target, false);
+    if (opts.onOpen) opts.onOpen(list[target], target);
+  }
+
+  /* 指针捕获偶尔会失败（某些浏览器/嵌入环境），这时 pointerup 会落到别处。
+     在 window 捕获阶段再兜一层：只要还在按着，就由这里收尾。 */
+  function onWinPointerUp(ev) {
+    if (pressing) onPointerUp(ev);
   }
 
   function onPointerLeave() {
@@ -825,6 +975,7 @@ export function mountMuseum(host, options) {
     if (detailOpen) return;
     ev.preventDefault();
     const unit = ev.deltaMode === 1 ? 18 : ev.deltaMode === 2 ? 400 : 1;
+    strictArt = false;
     scrollTarget = clamp(scrollTarget + ev.deltaY * unit * 0.010, 0, maxScroll());
     wake();
   }
@@ -858,23 +1009,36 @@ export function mountMuseum(host, options) {
   canvas.addEventListener('pointerup', onPointerUp);
   canvas.addEventListener('pointercancel', onPointerUp);
   canvas.addEventListener('pointerleave', onPointerLeave);
+  canvas.addEventListener('click', onClick);
+  canvas.addEventListener('dblclick', onDblClick);
   canvas.addEventListener('wheel', onWheel, { passive: false });
+  window.addEventListener('pointerup', onWinPointerUp, true);
+  window.addEventListener('pointercancel', onWinPointerUp, true);
   window.addEventListener('keydown', onKey);
   canvas.style.cursor = 'grab';
 
   /* ── 选择 ── */
+  /* 只有这张唱片**没有完整出现在画面里**时才滚墙。
+     旧版按「行号是否在 topRow..topRow+span」判断，会把明明看得见的边缘行也滚走，
+     于是点一下整面墙滑一截，紧接着的第二下就点到了别的唱片上（双击打不开）。 */
   function ensureVisible(idx) {
     const row = Math.floor(idx / cols);
+    const vr = visibleRows();
     const topRow = Math.floor(scrollTarget / cols);
-    const span = Math.max(1, Math.floor(visibleRows()) - 1);
-    if (row < topRow) scrollTarget = row * cols;
-    else if (row > topRow + span) scrollTarget = (row - span) * cols;
+    const frac = (scrollTarget - topRow * cols) / cols;
+    const pad = (CASE_H / 2) / ROW_GAP;          // 唱片自身半高（换算成行）
+    const lo = pad - 0.5, hi = vr - 0.5 - pad;   // 行中心落在这个区间内 = 完整可见
+    const r = row - topRow - frac;
+    if (r < lo) scrollTarget += (lo - r) * cols;
+    else if (r > hi) scrollTarget -= (r - hi) * cols;
     scrollTarget = clamp(scrollTarget, 0, maxScroll());
   }
 
   function select(index, notify) {
     if (!list.length) return;
     selected = clamp(index, 0, list.length - 1);
+    userSelected = true;
+    strictArt = false;
     ensureVisible(selected);
     if (notify && opts.onSelect) opts.onSelect(list[selected], selected);
     wake();
@@ -885,6 +1049,7 @@ export function mountMuseum(host, options) {
     const animate = !(options && options.instant) && !reduceMotion && list.length > 0;
     list = (nextList || []).slice();
     selected = 0; hovered = -1; detailOpen = false;
+    userSelected = false; strictArt = true;
     scrollTarget = 0;
     if (!animate) {
       scroll = 0; swapAt = 0;
@@ -905,6 +1070,7 @@ export function mountMuseum(host, options) {
 
   function applySwap() {
     swapAt = 0;
+    strictArt = true; userSelected = false;
     scroll = 0; scrollTarget = 0;
     cells.forEach(function (c) {
       c.songIndex = -1;
@@ -917,6 +1083,7 @@ export function mountMuseum(host, options) {
   function focusSong(index) {
     if (!list.length) return;
     selected = clamp(index, 0, list.length - 1);
+    userSelected = true; strictArt = false;
     scrollTarget = clamp(Math.floor(selected / cols) * cols - cols * 2, 0, maxScroll());
     if (opts.onSelect) opts.onSelect(list[selected], selected);
     wake();
@@ -943,7 +1110,8 @@ export function mountMuseum(host, options) {
     browseAimX = solveAimX();
     if (changed) {
       scroll = 0; scrollTarget = 0;
-      cells.forEach(function (c) { c.songIndex = -1; c.fade = 0; c.fadeDelay = 0; });
+      strictArt = true; userSelected = false;
+      cells.forEach(function (c) { c.songIndex = -1; c.fade = 0; c.fadeDelay = 0; c.pendingArt = ''; });
     }
     scrollTarget = clamp(scrollTarget, 0, maxScroll());
     aimDist = baseDistance();
@@ -973,6 +1141,7 @@ export function mountMuseum(host, options) {
   function onVisibility() {
     if (document.hidden) {
       if (loopOn) { loopOn = false; renderer.setAnimationLoop(null); }
+      stopWatchdog();
     } else if (!disposed) { dirty = true; wake(); }
   }
   document.addEventListener('visibilitychange', onVisibility);
@@ -982,6 +1151,7 @@ export function mountMuseum(host, options) {
     focusSong: focusSong,
     select: select,
     scrollBy: function (dy) {
+      strictArt = false;
       scrollTarget = clamp(scrollTarget + dy, 0, maxScroll());
       wake();
     },
@@ -1021,6 +1191,9 @@ export function mountMuseum(host, options) {
         loopOn: loopOn,
         paints: stats.paints,
         artLoads: stats.artLoads,
+        swaps: stats.swaps,
+        strictArt: strictArt,
+        userSelected: userSelected,
         artCached: artCache.size,
         artInflight: artInflight,
         first: cells.slice(0, 8).map(function (c) {
@@ -1045,6 +1218,8 @@ export function mountMuseum(host, options) {
             lift: +c.lift.toFixed(3),
             fade: +c.fade.toFixed(2),
             mode: c.mode,
+            on: !!c.onScreen,
+            pend: !!c.pendingArt,
             name: (list[c.songIndex] || {}).name || null,
           };
         }),
@@ -1064,7 +1239,12 @@ export function mountMuseum(host, options) {
       canvas.removeEventListener('pointerup', onPointerUp);
       canvas.removeEventListener('pointercancel', onPointerUp);
       canvas.removeEventListener('pointerleave', onPointerLeave);
+      canvas.removeEventListener('click', onClick);
+      canvas.removeEventListener('dblclick', onDblClick);
       canvas.removeEventListener('wheel', onWheel);
+      stopWatchdog();
+      window.removeEventListener('pointerup', onWinPointerUp, true);
+      window.removeEventListener('pointercancel', onWinPointerUp, true);
 
       cells.forEach(function (c) { c.tex.dispose(); c.coverMat.dispose(); c.spineMat.dispose(); });
       artCache.forEach(function (e) { if (e.tex) e.tex.dispose(); });
@@ -1072,7 +1252,7 @@ export function mountMuseum(host, options) {
       artQueue.length = 0;
 
       sleeveGeom.dispose(); coverGeom.dispose(); spineGeom.dispose();
-      edgeGeom.dispose(); frameGeom.dispose(); shadowGeom.dispose();
+      edgeGeom.dispose(); frameBarH.dispose(); frameBarV.dispose(); shadowGeom.dispose();
       sleeveMat.dispose(); edgeMat.dispose(); frameMat.dispose();
       shadowMat.dispose(); shadowTex.dispose();
       backdrop.dispose();

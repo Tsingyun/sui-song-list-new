@@ -100,15 +100,11 @@ html.is-museum #suiPet { display: none !important; }
   z-index: 2;
 }
 
-/* 极淡的纸纹颗粒：给纯色底一点材质感，opacity 压得很低，不影响封面辨认 */
-.museum-grain {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: .07;
-  z-index: 3;
-  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
-  mix-blend-mode: overlay;
+/* 版本号：放在状态行最右，几乎看不见，但能一眼确认「我看到的是哪一版」 */
+.museum-ver {
+  padding-left: .9rem;
+  border-left: 1px solid var(--mu-line);
+  color: rgba(241, 235, 223, .2);
 }
 
 /* ─────────────── 顶栏 ─────────────── */
@@ -617,6 +613,7 @@ html.is-museum #suiPet { display: none !important; }
   .museum-stage { inset: 5.2rem 0 5.8rem 0; }
   .museum-title em { display: none; }
   .museum-hint { display: none; }
+  .museum-ver { border-left: 0; padding-left: 0; }
   .museum-status { bottom: 4.7rem; }
   .museum-tools { gap: .4rem; }
   .museum-search { height: 2rem; padding: 0 .6rem; }

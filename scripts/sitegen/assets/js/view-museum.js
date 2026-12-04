@@ -214,7 +214,6 @@
       '<section class="museum" aria-label="岁己SUI 3D 音乐档案馆">' +
         '<div class="museum-stage" id="muStage"></div>' +
         '<div class="museum-vignette" aria-hidden="true"></div>' +
-        '<div class="museum-grain" aria-hidden="true"></div>' +
 
         '<header class="museum-bar">' +
           '<div class="museum-id">' +
@@ -239,6 +238,7 @@
         '<div class="museum-status">' +
           '<span class="museum-count" aria-live="polite"></span>' +
           '<span class="museum-hint">滚轮或拖动浏览 · 单击选中 · 再点一次打开 · Esc 返回</span>' +
+          '<span class="museum-ver">v3.10.1</span>' +
         '</div>' +
 
         '<div class="museum-loading" id="muLoading">' +
@@ -462,6 +462,8 @@
               openDetail(song, index);
               countEl.textContent = list.length + ' 首';
             },
+            /* 点在空处（没点中任何唱片）时，详情开着就关掉 */
+            onDismiss: function () { closeDetail(); },
           });
           active.setList(list, { instant: true });
           window.__museum = active;   /* 调试探针：只读，便于验收脚本量相机参数 */

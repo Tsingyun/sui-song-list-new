@@ -3294,15 +3294,11 @@ html.is-museum #suiPet { display: none !important; }
   z-index: 2;
 }
 
-/* 极淡的纸纹颗粒：给纯色底一点材质感，opacity 压得很低，不影响封面辨认 */
-.museum-grain {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: .07;
-  z-index: 3;
-  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
-  mix-blend-mode: overlay;
+/* 版本号：放在状态行最右，几乎看不见，但能一眼确认「我看到的是哪一版」 */
+.museum-ver {
+  padding-left: .9rem;
+  border-left: 1px solid var(--mu-line);
+  color: rgba(241, 235, 223, .2);
 }
 
 /* ─────────────── 顶栏 ─────────────── */
@@ -3811,6 +3807,7 @@ html.is-museum #suiPet { display: none !important; }
   .museum-stage { inset: 5.2rem 0 5.8rem 0; }
   .museum-title em { display: none; }
   .museum-hint { display: none; }
+  .museum-ver { border-left: 0; padding-left: 0; }
   .museum-status { bottom: 4.7rem; }
   .museum-tools { gap: .4rem; }
   .museum-search { height: 2rem; padding: 0 .6rem; }
@@ -5236,7 +5233,7 @@ html.is-museum #suiPet { display: none !important; }
       '<div class="foot-col"><h4>SUI SONG ARCHIVE</h4>' +
       '<p class="foot-span">' + esc(S.first.slice(0, 7).replace('-', '.')) + ' — ' + esc(S.last.slice(0, 7).replace('-', '.')) + '</p>' +
       '<p>收录歌曲 ' + D.fmtInt(S.total) + ' 首 · 演唱 ' + D.fmtInt(S.performances) + ' 次 · 点歌 ' + D.fmtInt(R.total) + ' 次</p>' +
-      '<span class="foot-ver">界面版本 v3.10.0</span></div>' +
+      '<span class="foot-ver">界面版本 v3.10.1</span></div>' +
       '<div class="foot-col"><h4>数据来源</h4><ul>' +
       '<li><a href="https://www.suijisui.space" target="_blank" rel="noopener">suijisui.space</a>（PQL87/sui-song-list）</li>' +
       '<li><a href="#/requests">点歌统计（已并入本站）</a> · 源自直播间点歌记录</li>' +
@@ -7914,6 +7911,20 @@ html.is-museum #suiPet { display: none !important; }
   var esc = C.esc;
 
   var CHANGELOG = [
+    ['v3.10.1', '音乐档案馆再修一轮，都是真实浏览器/真实网络下才暴露的问题：' +
+     '①滚动闪烁的根因是「连续滚动时新进视野的那一行永远没有缓存封面」—— 预取原来只在画面完全静止时才做，' +
+     '于是那一行先空着等图、图到了再淡入；现在滚动途中按顶行变化持续预取（按离视线的远近排优先级），' +
+     '并且没缓存时立刻用原创排印封面顶上、绝不留空洞，真封面只在格子还没进画面时才换，屏内永不换图。' +
+     '②悬停状态原来不会随滚动失效，会有张唱片莫名一直抬着跟着内容滑走，现在滚动即失效。' +
+     '③点击：拖动判定从 6 像素放宽到 10 像素（手一抖点击就被吃掉）；按下时先记下命中的是谁，' +
+     '抬起时拾取失败就退回它；新增真正的双击判定（600 毫秒 / 24 像素）并以**第一次点的那张**为准 —— ' +
+     '第一次点击可能把墙带着滚了一点，第二次落点下面已经换成别的唱片了；' +
+     '另加原生 dblclick 与 window 捕获阶段 pointerup 两层兜底。' +
+     '④选中只在唱片没有完整出现在画面里时才滚墙（原来边缘行点一下整面墙就滑走）。' +
+     '⑤选中框从 WebGL 线段改成有真实宽度的四根细条：线宽恒为 1 个设备像素，2 倍屏上几乎看不见，' +
+     '这是「点了像没反应」的视觉原因；选中时其余唱片压暗到 80%。' +
+     '⑥详情打开时点别的唱片会同步切换选中（原来镜头还对着老的那张），点空白处关闭详情。' +
+     '⑦去掉叠在画布上的颗粒层：mix-blend-mode 会逼合成器每帧重新混合整层，是闪烁的另一个来源。'],
     ['v3.10.0', '音乐档案馆重写：修好「点不动」与「滚动闪烁」两个致命问题 —— ' +
      '射线检测改为打在盒子本体上（原来把格子组传给检测器、命中恒为零，悬停/单击/双击全部失效）；' +
      '封面贴图改为缓存 + 预取，不再「先摆默认封面再换成真封面」；' +
@@ -7977,7 +7988,7 @@ html.is-museum #suiPet { display: none !important; }
   function render(params, container) {
     container.innerHTML =
       '<div class="sec-head"><div class="sec-kicker">ABOUT</div>' +
-      '<h2 class="sec-title">关于本站 <span class="sec-sub">SUI SONG ARCHIVE v3.10.0</span></h2></div>' +
+      '<h2 class="sec-title">关于本站 <span class="sec-sub">SUI SONG ARCHIVE v3.10.1</span></h2></div>' +
 
       /* ── 角色档案：本站唯一的「岁己本人出场」板块，设定均取自官方资料 ── */
       '<section class="sui-profile">' +
@@ -8308,7 +8319,6 @@ html.is-museum #suiPet { display: none !important; }
       '<section class="museum" aria-label="岁己SUI 3D 音乐档案馆">' +
         '<div class="museum-stage" id="muStage"></div>' +
         '<div class="museum-vignette" aria-hidden="true"></div>' +
-        '<div class="museum-grain" aria-hidden="true"></div>' +
 
         '<header class="museum-bar">' +
           '<div class="museum-id">' +
@@ -8333,6 +8343,7 @@ html.is-museum #suiPet { display: none !important; }
         '<div class="museum-status">' +
           '<span class="museum-count" aria-live="polite"></span>' +
           '<span class="museum-hint">滚轮或拖动浏览 · 单击选中 · 再点一次打开 · Esc 返回</span>' +
+          '<span class="museum-ver">v3.10.1</span>' +
         '</div>' +
 
         '<div class="museum-loading" id="muLoading">' +
@@ -8556,6 +8567,8 @@ html.is-museum #suiPet { display: none !important; }
               openDetail(song, index);
               countEl.textContent = list.length + ' 首';
             },
+            /* 点在空处（没点中任何唱片）时，详情开着就关掉 */
+            onDismiss: function () { closeDetail(); },
           });
           active.setList(list, { instant: true });
           window.__museum = active;   /* 调试探针：只读，便于验收脚本量相机参数 */
