@@ -81,10 +81,10 @@ def js_bundle():
     # 且各视图在加载时就要能调用 window.SUIFx。
     # palette.js 必须在 page.js **之前**：page.js 构建歌曲表行节点时就要问
     # window.SUIMe（想听状态），拿不到就渲染不出「已加入」。
-    files = ['domain.js', 'core.js', 'fx.js', 'palette.js', 'page.js', 'components.js',
+    files = ['domain.js', 'core.js', 'fx.js', 'palette.js', 'card.js', 'page.js', 'components.js',
              'view-home.js', 'view-songs.js', 'view-song.js', 'view-live.js',
              'view-catalogs.js', 'view-insights.js', 'view-requests.js',
-             'view-about.js', 'view-me.js', 'view-museum.js', 'app.js']
+             'view-about.js', 'view-me.js', 'view-review.js', 'view-museum.js', 'app.js']
     return '\n'.join(read_asset('js', f) for f in files)
 
 

@@ -4,6 +4,9 @@
 > 工作副本：本机 WorkBuddy 工作区下的 `sui-song-list-next/`（分支 `redesign/v4`）
 > 基线：原仓库 `main` @ `899d1b1`（v3.10.1）。**本副本已移除 git remote，不会推送、不触发部署。**
 > 原则：先理解、再规划；一次只做一部分；每阶段可运行、可回退、可验收。
+>
+> **进度：S1–S8 全部完成。** 阶段标签 `s1` → `s2` → `v5-home` → `v5-s3-infra` → `v5-s3-pages`
+> → `v5-s4-insights` → `v5-s5-requests` → `v5-s6-about-museum` → `v5-s7-palette` → `v5-s8-review`。
 
 ---
 
@@ -27,13 +30,15 @@
 
 ```
 data/*.json ──► sitegen/datalayer.py（歌曲域）+ reqstats.py（点歌域）
-             ──► builder.py：skeleton.html + 8 个 CSS + 12 个 JS 内联 + window.SUI 数据注入
+             ──► builder.py：skeleton.html + 11 个 CSS + 20 个 JS 内联 + window.SUI 数据注入
              ──► docs/index.html（单文件 ~1.16 MB）+ docs/assets/（立绘 / 封面 / 音乐馆模块）
 ```
 
 - **零构建依赖**（纯 Python 标准库），GitHub Actions 直接可跑；前端零框架、零图表库。
-- hash 路由 + 视图注册表（`C.registerView`），9 个路由：home / songs / frequent / languages / artists / insights / requests / museum / about，外加 `#/song/<歌名>`。
-- 设计系统分层清晰：`tokens → base → sui（符号）→ layout → components → views → responsive → museum`。
+- hash 路由 + 视图注册表（`C.registerView`），11 个路由：home / songs / frequent / languages / artists /
+  insights / requests / museum / about / me / review，外加 `#/song/<歌名>` 与 `#/live/<日期>`。
+- 设计系统分层清晰：`tokens → base → sui（符号）→ layout → components → views → responsive →
+  home → stage（v5 内页舞台）→ palette（v5 检索/想听/队列/回顾/卡片）→ museum`。
 - 3D 音乐馆是独立 ES 模块（`assets/museum/`），按需 import，离开即销毁 WebGL。
 
 **结论：架构本身是健康的，不需要推倒。** v4 的工作重点是「换掉表现层 + 补齐产品能力」，数据层与构建链原样继承。
@@ -174,7 +179,7 @@ data/*.json ──► sitegen/datalayer.py（歌曲域）+ reqstats.py（点歌�
 | 2 | **全局快速检索（`/` 或 `⌘K`）**：一个面板搜歌 / 观众 / 日期 / 页面，键盘全程可用 | 5 个页面各一个搜索框 → 统一入口；重度用户的效率提升最大 | ✅ Stage 7 |
 | 3 | **我的档案（本地）**：想听清单 / 已听标记，localStorage 存储，可导出文本与图片 | 粉丝真正的使用动机是「挑歌听」；不需要登录，零后端成本 | ✅ Stage 7 |
 | 4 | **播放队列**：把录播片段加入队列，连续播放；播放器升级为迷你条 + 展开 | 现在只能一首一首点，听歌体验断裂 | ✅ Stage 7 |
-| 5 | **年度回顾 `#/review/<年份>`**：自动生成的年度精选（巨型数字 + 封面墙 + 榜单），可截图分享 | 每年一次的传播点；同时是「舞台黑场」最好的舞台 | ✅ Stage 8 |
+| 5 | **年度回顾 `#/review?y=<年份>`**：自动生成的年度精选（巨型数字 + 封面墙 + 榜单），可截图分享 | 每年一次的传播点；同时是「舞台黑场」最好的舞台 | ✅ Stage 8 |
 | 6 | **分享卡片**：歌曲 / 观众 / 年度生成图片（Canvas 自绘） | 现有 html2canvas 依赖 CDN 且纸墨版式难控；自绘可控 | ✅ Stage 8 |
 | 7 | **歌曲对比 / 同场次上下文**：详情页显示「同一场次还唱了什么」 | 提升探索性，成本低 | ✅ Stage 3 |
 | 8 | **键盘全覆盖 + 读屏可读**：点歌榜行、偏好卡、热力图、趋势图 | 现有大量 `div`+click，键盘用户寸步难行 | ✅ 贯穿各阶段 |
@@ -196,12 +201,12 @@ data/*.json ──► sitegen/datalayer.py（歌曲域）+ reqstats.py（点歌�
 | **S1 设计系统 + 外壳 + 清桌宠** | 新 tokens / 字体 / 网格 / 基础组件；顶栏、页脚、切页、弹层、播放器外观；**彻底移除桌宠**（含 three 运行时迁移到音乐馆）；修 1.4 的死代码与硬编码颜色入口 | 9 路由全部正常渲染；控制台零报错；无横向溢出；桌宠相关代码/资源为 0；浅深两主题截图 |
 | **S2 首页 + 演出日详情** | ✅ 已完成（`2d66b99`，tag `s2`）：v4 版首页 + 新增 `#/live/<日期>` | 首页真实交互实测通过；首屏 CLS ≈ 0；移动端单栏正常 |
 | **S2.5 首页推倒重做（v5 整屏舞台）** | ✅ 已完成：整屏 WebGL 舞台（环形封面墙 + 立绘，滚动驱动镜头）、巨型描边标题、巨型滚动带、五张 sticky 堆叠数字卡、巨型日期行、断档时间轴、悬停亮封面、章节导航轨 | `qa/check_home_v5.py` 55/55；WebGL 不可用 / 减弱动效 / 移动端全部有兜底 |
-| **S3 歌曲浏览 + 详情 + 目录页** | 歌曲列表（表格化 + 编号 + 悬停预览）、歌曲详情（时间轴重做 + 同场次上下文 + 封面）、常唱 / 语言 / 原唱三页 | 搜索/筛选/排序/分页/导出演示通过；详情页可分享 URL；修 `view-museum.js` 链接 Bug |
-| **S4 洞察** | 热力图 / 趋势 / 标签 / 原唱图表重做（配色走 token、读屏可读）；把 `#/live` 接入热力图 / 趋势图 / 时间轴等入口 | 图表在浅深主题都正确；演出日详情从 3 个入口可达；键盘可达 |
-| **S5 点歌页** | 8 大板块视觉重做；修监听器泄漏与整页重渲；键盘可用；PNG 导出改自绘 | 榜单 / 搜索 / 详情弹层 / 区间筛选 / 导出实测通过；监听器数量不增长 |
-| **S6 关于页 + 音乐馆** | 关于页（角色档案 + 画廊 + 更新日志外置为数据）；音乐馆融入双版面语言 | 音乐馆 99 项回归全绿；关于页视觉统一 |
-| **S7 新能力 A** | 全局快速检索面板、我的档案（收藏）、播放队列 | 三项新功能真实交互实测通过；localStorage 正确；刷新后状态保留 |
-| **S8 新能力 B + 收尾** | 年度回顾、分享卡片；全站响应式 / 可访问性 / 性能复核；文档（README / AGENTS / 更新日志） | 全量回归通过；三种视口无溢出；键盘可达；文档与实现一致 |
+| **S3 基础设施 + 歌曲浏览 / 详情 / 目录页** | ✅ 已完成（`c057809` tag `v5-s3-infra`；`2ec96d2` tag `v5-s3-pages`）：全站动效引擎 `fx.js` + 内页舞台版面 `stage.css`；歌曲列表（表格化 + 编号）、歌曲详情（时间轴重做 + 同场次上下文 + 封面）、常唱 / 语言 / 原唱三页；修 `view-museum.js` 链接 Bug | `qa/check_s3_pages.py` 73/73 |
+| **S4 洞察** | ✅ 已完成（`c221392` tag `v5-s4-insights`）：热力图 / 趋势 / 标签 / 原唱图表重做；`#/live` 接入热力图 / 趋势 / 时间轴入口；**表格改 FLIP 排序（只动 transform，先读后写）** | `qa/check_s4_insights.py` 78/78 |
+| **S5 点歌页** | ✅ 已完成（`946005f` tag `v5-s5-requests`）：九章版面 + 四张先锋表格；修监听器泄漏与整页重渲；键盘可用 | `qa/check_s5_requests.py` 82/82 |
+| **S6 关于页 + 音乐馆** | ✅ 已完成（`2a251be` tag `v5-s6-about-museum`）：关于页四章节 + 更新日志（默认 8 条 / 展开全部 40 条）；音乐馆 19 处 CSS 并入双版面（绯红取代黄铜、纸面档案卡、描边标题、分类编号） | `qa/check_s6_about.py` 73/73；音乐馆 v4 47/47 |
+| **S7 新能力 A** | ✅ 已完成（`9fc783f` tag `v5-s7-palette`）：⌘K 全局检索面板、我的档案（想听清单）、播放队列 | `qa/check_s7_palette.py` 80/80 |
+| **S8 新能力 B + 收尾** | ✅ 已完成（tag `v5-s8-review`）：`#/review?y=<年份>` 年度回顾六章节、Canvas 自绘分享卡片、全站可访问性 / 性能 / 响应式复核、文档同步 | `qa/check_s8_review.py` 59/59；`qa/check_s8_polish.py` 40/40 |
 
 ### 明确不做
 - 不改数据层口径（歌曲数、tier 阈值、点歌规则、热力图起点等业务规则全部保留）

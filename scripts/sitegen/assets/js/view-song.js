@@ -110,6 +110,7 @@
             ? { label: '▶ 播放最新录播', id: 'heroPlay', primary: true }
             : { label: '↗ 在B站搜索歌切', id: 'heroSearch', primary: true },
           { label: '复制歌曲信息', id: 'heroCopy' },
+          { label: '生成卡片', id: 'heroCard' },
           { label: '← 返回', id: 'songBack' }
         ]
       }) +
@@ -225,6 +226,12 @@
     container.querySelector('#heroCopy').addEventListener('click', function () {
       C.copy(C.songCopyText(song), '已复制歌曲信息');
     });
+    var heroCard = container.querySelector('#heroCard');
+    if (heroCard) {
+      heroCard.addEventListener('click', function () {
+        if (window.SUICard) window.SUICard.song(song);
+      });
+    }
     /* v3.7.11：返回上一页 —— 优先回到进入详情前的浏览页（保留其参数），
        直链打开时退回歌曲列表 */
     function goBack() {

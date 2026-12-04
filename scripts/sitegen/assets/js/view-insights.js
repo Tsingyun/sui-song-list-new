@@ -171,7 +171,10 @@
         },
         lede: '图表里的每一格、每一段，都是一次开口。<br>' +
           '点表头可以换一种排法，行会自己滑到新位置。',
-        actions: [{ label: '全部歌曲 →', href: C.buildHash('songs') }]
+        actions: [
+          { label: '年度回顾 →', href: C.buildHash('review') },
+          { label: '全部歌曲 →', href: C.buildHash('songs') }
+        ]
       }) +
 
       '<div class="pg-main">' +

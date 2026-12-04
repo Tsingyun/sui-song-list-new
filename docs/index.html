@@ -5165,9 +5165,224 @@ html.is-pal body { overflow: hidden; }
 .me-rm:hover { color: var(--accent); }
 .me-rm:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
 
+/* ═══════ 年度回顾 ═══════════════════════════════════════════════════════
+   全是纸面档案语言：线框分栏、硬边、绯红只标「之最」与当前。 */
+.rv-hl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  border-top: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+}
+.rv-card {
+  display: flex;
+  flex-direction: column;
+  gap: .9rem;
+  padding: 1.6rem 1.3rem 1.3rem;
+  border-right: 1px solid var(--line);
+  transition: background-color .25s var(--ease);
+}
+.rv-card:last-child { border-right: 0; }
+.rv-card:hover { background: rgba(var(--ink-rgb), .035); }
+.rv-card header {
+  display: flex;
+  align-items: baseline;
+  gap: .6rem;
+  font-family: var(--display);
+  font-size: var(--fs-xs);
+  letter-spacing: .2em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.rv-no { color: var(--accent); font-weight: 500; }
+.rv-cn { letter-spacing: .1em; }
+.rv-v {
+  font-family: var(--display);
+  font-size: clamp(1.5rem, 2.6vw, 2.2rem);
+  font-weight: 700;
+  line-height: 1.22;
+  color: var(--ink);
+  word-break: break-word;
+}
+.rv-card footer {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: auto;
+  font-size: var(--fs-sm);
+  color: var(--ink-3);
+}
+.rv-card footer em {
+  font-family: var(--mono);
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+
+/* 月度节奏：12 根柱，滚到眼前时自下而上生长 */
+.rv-months {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: .5rem;
+  align-items: end;
+  height: 268px;
+  padding-top: 1.2rem;
+  border-bottom: 1px solid var(--ink);
+}
+.rv-m {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: .4rem;
+  height: 100%;
+  min-width: 0;
+}
+.rv-m b {
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+}
+.rv-m i {
+  flex: 1;
+  width: 100%;
+  max-width: 46px;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(var(--ink-rgb), .05);
+}
+.rv-m i u {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--accent);
+  text-decoration: none;
+  transform: scaleY(0);
+  transform-origin: bottom;
+  transition: transform 1.1s var(--ease-expo);
+  transition-delay: calc(var(--i, 0) * 45ms);
+}
+/* 藏住的条件挂在 .fx-rv:not(.fx-in) 上：JS 没跑时柱子本来就得看得见 */
+.rv-months.fx-in .rv-m i u { transform: scaleY(var(--w, 0)); }
+.rv-m.is-zero i u { background: rgba(var(--ink-rgb), .16); }
+.rv-m span {
+  padding-bottom: .5rem;
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
+}
+
+/* 年度首唱：一张张线框小卡 */
+.rv-debuts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  border-top: 1px solid var(--ink);
+}
+.rv-debut {
+  display: flex;
+  flex-direction: column;
+  gap: .28rem;
+  min-width: 0;
+  padding: 1rem 1.1rem;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  transition: background-color .22s var(--ease), box-shadow .22s var(--ease);
+}
+.rv-debut:hover {
+  background: rgba(var(--ink-rgb), .04);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+.rv-debut:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
+.rv-debut b,
+.rv-debut span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rv-debut b { font-weight: 700; }
+.rv-debut span { font-size: var(--fs-sm); color: var(--ink-3); }
+.rv-debut em {
+  font-family: var(--mono);
+  font-style: normal;
+  font-size: var(--fs-xs);
+  color: var(--accent);
+}
+
+/* 年度点歌 */
+.rv-req { border-top: 1px solid var(--ink); }
+.rv-req-top {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 1.4rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.rv-req-top .rv-no {
+  font-family: var(--display);
+  font-size: var(--fs-xs);
+  letter-spacing: .2em;
+}
+.rv-req-top b {
+  font-family: var(--display);
+  font-size: clamp(1.6rem, 3vw, 2.4rem);
+  font-weight: 700;
+}
+.rv-req-top em {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+.rv-req-list { list-style: none; margin: 0; padding: 0; }
+.rv-req-list li {
+  display: grid;
+  grid-template-columns: 2.4rem minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 1rem;
+  padding: .7rem 0;
+  border-bottom: 1px solid var(--line-2);
+}
+.rv-req-list li span {
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+  color: var(--ink-3);
+}
+.rv-req-list li b {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rv-req-list li em {
+  font-family: var(--mono);
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+}
+.rv-req-note { margin: 1rem 0 0; font-size: var(--fs-sm); color: var(--ink-3); }
+.rv-none { margin: 0; padding: 2rem 0; color: var(--ink-3); }
+
+/* ═══════ 分享卡片预览 ═══════════════════════════════════════════════════ */
+.card-pop { display: flex; flex-direction: column; gap: 1rem; }
+.card-cv canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+}
+.card-act { display: flex; align-items: center; gap: 1rem; }
+.card-note {
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
+}
+
 /* ── 窄屏 ──────────────────────────────────────────────────────────────── */
 @media (max-width: 820px) {
-  /* 窄屏顶栏已经挤：检索按钮只留放大镜 */
+  /* 检索按钮只留放大镜 */
   .head-search span,
   .head-search kbd { display: none; }
   .head-search { padding: 0 .62rem; }
@@ -5189,6 +5404,16 @@ html.is-pal body { overflow: hidden; }
   .pal-item-sub { grid-column: 1 / -1; grid-row: 2; }
   /* 触屏没有键盘，快捷键提示整条拿掉，把高度让给结果 */
   .pal-foot { display: none; }
+
+  /* 窄屏：月度柱图保留 12 根但收窄间距；年度之最改单列 */
+  .rv-months { gap: .25rem; height: 220px; }
+  .rv-m b { font-size: .625rem; }
+  .rv-m span { font-size: .625rem; }
+  .rv-card { border-right: 0; border-bottom: 1px solid var(--line); }
+  .rv-card:last-child { border-bottom: 0; }
+  .rv-debuts { grid-template-columns: minmax(0, 1fr); }
+  .rv-debut { border-right: 0; }
+  .rv-req-top { flex-wrap: wrap; }
 }
 
 /* ── 减少动态效果 ──────────────────────────────────────────────────────── */
@@ -5198,6 +5423,9 @@ html.is-pal body { overflow: hidden; }
   .pal-item { animation: none; }
   .row-wish:hover, .row-wish:active { transform: none; }
   .player-qbtn:hover:not(:disabled) { transform: none; }
+  /* 月度柱图不做生长，直接就是最终高度 */
+  .rv-m i u { transition: none; }
+  .rv-months.fx-in .rv-m i u { transform: scaleY(var(--w, 0)); }
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -7860,6 +8088,271 @@ html.is-museum #backTop { display: none !important; }
 })();
 
 /* ═══════════════════════════════════════════════════════════════════════════
+   分享卡片（Canvas 自绘 → PNG）
+   ───────────────────────────────────────────────────────────────────────────
+   1080 × 1350（4:5，社交平台通用竖版）。全部用 Canvas 2D 画，不依赖任何
+   截图库：版式就是 v5 的「黑场 + 硬边细线 + 绯红/金色」。
+
+   两条约束：
+     · 不画封面。B站封面是跨域图，画进 canvas 会把画布染脏（tainted），
+       toBlob 直接抛 SecurityError —— 宁可纯排印，也不做一张导不出来的卡。
+     · 字体要等 document.fonts.ready：Google Fonts 是异步加载的，
+       画的时候还没就绪就会掉回系统字体，卡片上全是「另一个字体」。
+   ═══════════════════════════════════════════════════════════════════════════ */
+(function () {
+  'use strict';
+  var C = window.SUICore, D = window.SUIDomain;
+
+  var W = 1080, H = 1350, PAD = 84;
+
+  var INK = '#f1ede4';
+  var INK2 = 'rgba(241,237,228,.68)';
+  var INK3 = 'rgba(241,237,228,.42)';
+  var LINE = 'rgba(241,237,228,.16)';
+  var GOLD = '#c9a76c';
+  var ACCENT = '#d9544a';
+  var PLATE = '#121211';
+
+  var F_SANS = '"Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif';
+  var F_DISPLAY = 'Oswald, "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif';
+  var F_MONO = '"IBM Plex Mono", ui-monospace, Consolas, "Courier New", monospace';
+
+  function fontsReady() {
+    return (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
+  }
+
+  /* 文字放不下就缩字号，直到 min 为止（歌名长度差异很大） */
+  function fit(g, text, maxW, size, min, weight, family) {
+    var s = size;
+    while (s > min) {
+      g.font = weight + ' ' + s + 'px ' + family;
+      if (g.measureText(text).width <= maxW) break;
+      s -= 4;
+    }
+    g.font = weight + ' ' + s + 'px ' + family;
+    return s;
+  }
+
+  function line(g, x1, y, x2) {
+    g.fillStyle = LINE;
+    g.fillRect(x1, Math.round(y), x2 - x1, 1);
+  }
+
+  function plate(g) {
+    g.fillStyle = PLATE;
+    g.fillRect(0, 0, W, H);
+    /* 右上角一圈暖光：唯一目的是让巨型标题读得清，与内页页头同一手法 */
+    var rg = g.createRadialGradient(W * 0.88, 0, 0, W * 0.88, 0, W * 0.95);
+    rg.addColorStop(0, 'rgba(201,167,108,.18)');
+    rg.addColorStop(1, 'rgba(201,167,108,0)');
+    g.fillStyle = rg;
+    g.fillRect(0, 0, W, H);
+    /* 顶上一条绯红线：卡片的「当前」语义标记，与详情面板同一条 */
+    g.fillStyle = ACCENT;
+    g.fillRect(0, 0, W, 6);
+  }
+
+  function topBar(g, left, right) {
+    g.textBaseline = 'alphabetic';
+    g.textAlign = 'left';
+    g.font = '500 24px ' + F_DISPLAY;
+    g.fillStyle = GOLD;
+    g.fillText(left, PAD, PAD + 24);
+    if (right) {
+      g.textAlign = 'right';
+      g.fillStyle = INK3;
+      g.fillText(right, W - PAD, PAD + 24);
+      g.textAlign = 'left';
+    }
+    line(g, PAD, PAD + 52, W - PAD);
+  }
+
+  function foot(g) {
+    line(g, PAD, H - PAD - 46, W - PAD);
+    g.font = '500 22px ' + F_DISPLAY;
+    g.fillStyle = INK3;
+    g.textAlign = 'left';
+    g.fillText('岁己SUI · 歌单档案', PAD, H - PAD);
+    g.textAlign = 'right';
+    g.font = '400 20px ' + F_MONO;
+    g.fillText('suijisui.uk', W - PAD, H - PAD);
+    g.textAlign = 'left';
+  }
+
+  /* 一行线框分栏的指标 */
+  function metrics(g, y, items) {
+    var n = items.length;
+    var cw = (W - PAD * 2) / n;
+    line(g, PAD, y, W - PAD);
+    for (var i = 0; i < n; i++) {
+      var x = PAD + cw * i;
+      if (i) { g.fillStyle = LINE; g.fillRect(Math.round(x), y, 1, 118); }
+      g.font = '500 18px ' + F_DISPLAY;
+      g.fillStyle = INK3;
+      g.fillText(items[i].k, x + (i ? 24 : 0), y + 36);
+      g.font = '600 56px ' + F_DISPLAY;
+      g.fillStyle = INK;
+      g.fillText(items[i].v, x + (i ? 24 : 0), y + 96);
+    }
+    line(g, PAD, y + 118, W - PAD);
+  }
+
+  function drawYear(yd) {
+    var cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    var g = cv.getContext('2d');
+    plate(g);
+    topBar(g, 'YEAR IN REVIEW', yd.year);
+
+    /* 巨型描边年份 */
+    g.font = '600 250px ' + F_DISPLAY;
+    g.lineWidth = 3;
+    g.strokeStyle = 'rgba(241,237,228,.92)';
+    g.textBaseline = 'alphabetic';
+    g.strokeText(yd.year, PAD - 6, PAD + 300);
+
+    g.font = '900 76px ' + F_SANS;
+    g.fillStyle = INK;
+    g.fillText('年度回顾', PAD, PAD + 410);
+
+    /* 巨型锚点数字 */
+    var perf = D.fmtInt(yd.perf);
+    g.font = '600 230px ' + F_DISPLAY;
+    g.fillStyle = GOLD;
+    g.fillText(perf, PAD - 4, PAD + 690);
+    var pw = g.measureText(perf).width;
+    g.font = '500 34px ' + F_SANS;
+    g.fillStyle = INK2;
+    g.fillText('次演唱', PAD + pw + 18, PAD + 690);
+
+    metrics(g, PAD + 770, [
+      { k: 'LIVE DAYS', v: D.fmtInt(yd.dayCount) },
+      { k: 'DEBUTS', v: D.fmtInt(yd.debuts.length) },
+      { k: 'ARTISTS', v: D.fmtInt(yd.artistCount) },
+      { k: 'REQUESTS', v: D.fmtInt(yd.reqTotal) }
+    ]);
+
+    /* 唱得最多 */
+    if (yd.topSongs.length) {
+      var t = yd.topSongs[0];
+      var y = PAD + 960;
+      g.font = '500 20px ' + F_DISPLAY;
+      g.fillStyle = ACCENT;
+      g.fillText('MOST SUNG · 唱得最多', PAD, y);
+      fit(g, t.s.name, W - PAD * 2, 64, 32, '900', F_SANS);
+      g.fillStyle = INK;
+      g.fillText(t.s.name, PAD, y + 78);
+      g.font = '400 28px ' + F_SANS;
+      g.fillStyle = INK2;
+      g.fillText((t.s.artist || '—') + ' · ' + t.n + ' 次', PAD, y + 128);
+    }
+
+    foot(g);
+    return cv;
+  }
+
+  function drawSong(s) {
+    var cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    var g = cv.getContext('2d');
+    plate(g);
+    topBar(g, 'TRACK RECORD', 'SUI · ARCHIVE ' + ('0000' + (s.i + 1)).slice(-4));
+
+    g.font = '500 22px ' + F_DISPLAY;
+    g.fillStyle = ACCENT;
+    g.fillText('SONG · 歌曲档案', PAD, PAD + 150);
+
+    /* 歌名：两行以内自适应 */
+    fit(g, s.name, W - PAD * 2, 110, 44, '900', F_SANS);
+    g.fillStyle = INK;
+    var nameSize = parseInt(g.font.replace(/[^0-9]/g, ''), 10) || 110;
+    g.fillText(s.name, PAD, PAD + 150 + nameSize);
+
+    if (s.t) {
+      fit(g, s.t, W - PAD * 2, 40, 22, '400', F_SANS);
+      g.fillStyle = GOLD;
+      g.fillText(s.t, PAD, PAD + 150 + nameSize + 58);
+    }
+
+    var y2 = PAD + 470;
+    g.font = '500 20px ' + F_DISPLAY;
+    g.fillStyle = INK3;
+    g.fillText('ORIGINAL · 原唱', PAD, y2);
+    fit(g, s.artist || '—', W - PAD * 2, 60, 30, '700', F_SANS);
+    g.fillStyle = INK;
+    g.fillText(s.artist || '—', PAD, y2 + 68);
+
+    /* 巨型次数 */
+    g.font = '600 230px ' + F_DISPLAY;
+    g.fillStyle = GOLD;
+    var cnt = String(s.count || 0);
+    g.fillText(cnt, PAD - 4, PAD + 890);
+    var cw = g.measureText(cnt).width;
+    g.font = '500 34px ' + F_SANS;
+    g.fillStyle = INK2;
+    g.fillText('次演唱', PAD + cw + 18, PAD + 890);
+
+    metrics(g, PAD + 960, [
+      { k: 'LANGUAGE', v: s.lang || '—' },
+      { k: 'FIRST', v: (s.first || '—').replace(/-/g, '.') },
+      { k: 'LAST', v: (s.last || '—').replace(/-/g, '.') }
+    ]);
+
+    if (s.tags && s.tags.length) {
+      g.font = '400 24px ' + F_SANS;
+      g.fillStyle = INK3;
+      g.fillText(s.tags.slice(0, 6).join('  ·  '), PAD, PAD + 1140);
+    }
+
+    foot(g);
+    return cv;
+  }
+
+  function exportPng(cv, name) {
+    cv.toBlob(function (blob) {
+      if (!blob) { C.toast('卡片生成失败'); return; }
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+      C.toast('卡片已导出');
+    }, 'image/png');
+  }
+
+  function show(cv, name, title) {
+    var wrap = C.h(
+      '<div class="card-pop">' +
+        '<div class="card-cv"></div>' +
+        '<div class="card-act">' +
+          '<button type="button" class="btn btn-primary" id="cardDl">下载 PNG</button>' +
+          '<span class="card-note">1080 × 1350 · 4:5</span>' +
+        '</div>' +
+      '</div>');
+    wrap.querySelector('.card-cv').appendChild(cv);
+    C.openModal({ kicker: 'SHARE CARD', title: title, body: wrap });
+    wrap.querySelector('#cardDl').addEventListener('click', function () { exportPng(cv, name); });
+  }
+
+  function year(yd) {
+    fontsReady().then(function () {
+      show(drawYear(yd), 'sui-' + yd.year + '-review.png', yd.year + ' 年度回顾');
+    });
+  }
+
+  function song(s) {
+    fontsReady().then(function () {
+      show(drawSong(s), 'sui-song-' + (s.i + 1) + '.png', s.name);
+    });
+  }
+
+  window.SUICard = { year: year, song: song, drawYear: drawYear, drawSong: drawSong, W: W, H: H };
+})();
+
+/* ═══════════════════════════════════════════════════════════════════════════
    内页骨架 page.js（v5）
    ───────────────────────────────────────────────────────────────────────────
    每张内页都由同一套件拼出来，所以整站的语气是一致的：
@@ -9687,6 +10180,7 @@ html.is-museum #backTop { display: none !important; }
             ? { label: '▶ 播放最新录播', id: 'heroPlay', primary: true }
             : { label: '↗ 在B站搜索歌切', id: 'heroSearch', primary: true },
           { label: '复制歌曲信息', id: 'heroCopy' },
+          { label: '生成卡片', id: 'heroCard' },
           { label: '← 返回', id: 'songBack' }
         ]
       }) +
@@ -9802,6 +10296,12 @@ html.is-museum #backTop { display: none !important; }
     container.querySelector('#heroCopy').addEventListener('click', function () {
       C.copy(C.songCopyText(song), '已复制歌曲信息');
     });
+    var heroCard = container.querySelector('#heroCard');
+    if (heroCard) {
+      heroCard.addEventListener('click', function () {
+        if (window.SUICard) window.SUICard.song(song);
+      });
+    }
     /* v3.7.11：返回上一页 —— 优先回到进入详情前的浏览页（保留其参数），
        直链打开时退回歌曲列表 */
     function goBack() {
@@ -10692,7 +11192,10 @@ html.is-museum #backTop { display: none !important; }
         },
         lede: '图表里的每一格、每一段，都是一次开口。<br>' +
           '点表头可以换一种排法，行会自己滑到新位置。',
-        actions: [{ label: '全部歌曲 →', href: C.buildHash('songs') }]
+        actions: [
+          { label: '年度回顾 →', href: C.buildHash('review') },
+          { label: '全部歌曲 →', href: C.buildHash('songs') }
+        ]
       }) +
 
       '<div class="pg-main">' +
@@ -13134,6 +13637,356 @@ html.is-museum #backTop { display: none !important; }
   }
 
   C.registerView('me', { title: '我的档案', page: 'me', stage: true, render: render });
+})();
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   年度回顾（#/review/<年份>）
+   ───────────────────────────────────────────────────────────────────────────
+   全部数据从现有 payload 现算（逐日演唱记录 dates + 曲库 songs + 点歌 raw），
+   不新增任何需要人工维护的数据文件。
+
+   页面结构（v5 双版面）：
+     黑场页头（巨型年份）→ 01 年度数字 → 02 年度之最 → 03 月度节奏
+     → 04 年度歌单 → 05 年度首唱 → 06 年度点歌
+
+   性能：一年数据要扫一遍 1172 首歌的日期数组（约 3500 条），单次几毫秒。
+   按年份缓存（yearData 的 __yd），前后翻年不重算。
+   ═══════════════════════════════════════════════════════════════════════════ */
+(function () {
+  'use strict';
+  var C = window.SUICore, D = window.SUIDomain, P = window.SUIStage, FX = window.SUIFx;
+  var esc = C.esc;
+
+  var MONTHS = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'];
+
+  function years() {
+    var set = {};
+    D.dayList().forEach(function (d) { set[d.slice(0, 4)] = 1; });
+    return Object.keys(set).sort();
+  }
+
+  var __yd = {};
+  function yearData(year) {
+    /* 强制转字符串：下面的 `d.slice(0, 4) !== year` 是严格比较，
+       传数字进来的话每一个日期都会被判成「不是这一年」，整年数据全变 0。 */
+    year = String(year);
+    if (__yd[year]) return __yd[year];
+    var dates = D.dates();
+    var byName = {};
+    D.songs().forEach(function (s) { byName[s.name] = s; });
+
+    var perf = 0;
+    var days = {};            // 日期 → 当天演唱数
+    var songCount = {};       // 歌名 → 该年演唱数
+    var months = {};          // 1..12 → 演唱数
+    var debuts = [];          // 该年首唱的歌
+
+    Object.keys(dates).forEach(function (name) {
+      var list = dates[name] || [];
+      for (var i = 0; i < list.length; i++) {
+        var d = list[i];
+        if (!d || d.slice(0, 4) !== year) continue;
+        perf++;
+        days[d] = (days[d] || 0) + 1;
+        songCount[name] = (songCount[name] || 0) + 1;
+        var m = parseInt(d.slice(5, 7), 10);
+        if (m) months[m] = (months[m] || 0) + 1;
+      }
+      /* 年度首唱 = 这首歌历史上第一次演唱落在这一年 */
+      if (list.length) {
+        var first = list.slice().sort()[0];
+        if (first && first.slice(0, 4) === year && byName[name]) debuts.push(byName[name]);
+      }
+    });
+
+    var dayKeys = Object.keys(days).sort();
+    var topDay = null;
+    dayKeys.forEach(function (d) { if (!topDay || days[d] > days[topDay]) topDay = d; });
+
+    /* 最长连唱：连续自然日都有演唱 */
+    var streak = 0, best = 0, bestEnd = '';
+    for (var k = 0; k < dayKeys.length; k++) {
+      if (k === 0) { streak = 1; }
+      else {
+        var prev = new Date(dayKeys[k - 1] + 'T00:00:00');
+        var cur = new Date(dayKeys[k] + 'T00:00:00');
+        streak = ((cur - prev) / 86400000 === 1) ? streak + 1 : 1;
+      }
+      if (streak > best) { best = streak; bestEnd = dayKeys[k]; }
+    }
+
+    var topSongs = Object.keys(songCount)
+      .map(function (n) { return { s: byName[n], n: songCount[n] }; })
+      .filter(function (x) { return !!x.s; })
+      .sort(function (a, b) { return (b.n - a.n) || a.s.name.localeCompare(b.s.name, 'zh-Hans-CN'); });
+
+    var artists = {};
+    topSongs.forEach(function (x) { if (x.s.artist) artists[x.s.artist] = (artists[x.s.artist] || 0) + 1; });
+
+    var maxMonth = 0;
+    for (var mm = 1; mm <= 12; mm++) maxMonth = Math.max(maxMonth, months[mm] || 0);
+
+    /* 年度点歌 */
+    var raw = (D.requests() && D.requests().raw) || [];
+    var reqTotal = 0, aud = {};
+    raw.forEach(function (r) {
+      if (!r.d || r.d.slice(0, 4) !== year) return;
+      reqTotal++;
+      if (r.a) aud[r.a] = (aud[r.a] || 0) + 1;
+    });
+    var topAud = Object.keys(aud).sort(function (a, b) { return aud[b] - aud[a]; }).slice(0, 8)
+      .map(function (a) { return { name: a, n: aud[a] }; });
+
+    return (__yd[year] = {
+      year: year,
+      perf: perf,
+      dayCount: dayKeys.length,
+      first: dayKeys[0] || '',
+      last: dayKeys[dayKeys.length - 1] || '',
+      days: days,
+      topDay: topDay,
+      topDayN: topDay ? days[topDay] : 0,
+      streak: best,
+      streakEnd: bestEnd,
+      months: months,
+      maxMonth: maxMonth,
+      topSongs: topSongs,
+      debuts: debuts,
+      artistCount: Object.keys(artists).length,
+      reqTotal: reqTotal,
+      topAud: topAud,
+      reqAudCount: Object.keys(aud).length
+    });
+  }
+
+  /* ── 渲染 ─────────────────────────────────────────────────────────────── */
+  function kpiHtml(yd) {
+    var items = [
+      { k: 'PERFORMANCES', v: D.fmtInt(yd.perf), count: yd.perf, note: '次演唱' },
+      { k: 'LIVE DAYS', v: D.fmtInt(yd.dayCount), count: yd.dayCount, note: '场演出' },
+      { k: 'DEBUTS', v: D.fmtInt(yd.debuts.length), count: yd.debuts.length, note: '首新歌首唱' },
+      { k: 'ARTISTS', v: D.fmtInt(yd.artistCount), count: yd.artistCount, note: '位原唱' }
+    ];
+    return P.kpi(items);
+  }
+
+  function highlightsHtml(yd) {
+    var cards = [];
+    if (yd.topSongs.length) {
+      var t = yd.topSongs[0];
+      cards.push({ no: '01', k: 'MOST SUNG', cn: '唱得最多',
+        v: t.s.name, sub: t.s.artist || '—', num: t.n + ' 次' });
+    }
+    if (yd.topDay) {
+      cards.push({ no: '02', k: 'BUSIEST DAY', cn: '最忙的一天',
+        v: yd.topDay.replace(/-/g, '.'), sub: '单日演唱', num: yd.topDayN + ' 首' });
+    }
+    if (yd.streak > 1) {
+      cards.push({ no: '03', k: 'LONGEST STREAK', cn: '最长连唱',
+        v: yd.streak + ' 天', sub: '截至 ' + yd.streakEnd.replace(/-/g, '.'), num: '连续登台' });
+    }
+    cards.push({ no: '0' + (cards.length + 1), k: 'NEW SONGS', cn: '年度首唱',
+      v: yd.debuts.length + ' 首', sub: '第一次在直播间唱', num: '新歌' });
+
+    return '<div class="rv-hl">' + cards.map(function (c) {
+      return '<article class="rv-card">' +
+        '<header><span class="rv-no">' + c.no + '</span>' +
+        '<span class="rv-k">' + esc(c.k) + '</span>' +
+        '<span class="rv-cn">' + esc(c.cn) + '</span></header>' +
+        '<b class="rv-v">' + esc(c.v) + '</b>' +
+        '<footer><span>' + esc(c.sub) + '</span><em>' + esc(c.num) + '</em></footer>' +
+        '</article>';
+    }).join('') + '</div>';
+  }
+
+  function rhythmHtml(yd) {
+    var cells = [];
+    for (var m = 1; m <= 12; m++) {
+      var n = yd.months[m] || 0;
+      var w = yd.maxMonth ? (n / yd.maxMonth).toFixed(3) : 0;
+      cells.push('<div class="rv-m' + (n ? '' : ' is-zero') + '" style="--w:' + w + ';--i:' + (m - 1) + '">' +
+        '<b>' + n + '</b><i><u></u></i><span>' + MONTHS[m - 1] + '</span></div>');
+    }
+    return '<div class="rv-months" role="img" aria-label="' + yd.year + ' 年各月演唱次数">' +
+      cells.join('') + '</div>';
+  }
+
+  function topTableHtml(yd) {
+    var rows = yd.topSongs.slice(0, 30);
+    return '<div class="tbl-wrap"><table class="tbl" id="rvTable">' +
+      '<caption>TOP 30 · 按该年演唱次数</caption>' +
+      '<thead><tr>' +
+      '<th class="col-idx" aria-label="名次">#</th>' +
+      '<th class="col-name">歌名</th>' +
+      '<th class="col-artist">原唱</th>' +
+      '<th class="col-lang">语言</th>' +
+      '<th class="col-count">该年</th>' +
+      '<th class="col-date">累计</th>' +
+      '<th class="col-act" aria-label="想听与播放"></th>' +
+      '</tr></thead><tbody></tbody></table></div>';
+  }
+
+  function fillTop(yd) {
+    var table = document.getElementById('rvTable');
+    if (!table) return;
+    var tbody = table.tBodies[0];
+    var rows = yd.topSongs.slice(0, 30);
+    var max = rows.length ? rows[0].n : 1;
+    var Me = window.SUIMe;
+
+    FX.fill(tbody, rows, function (r) { return r.s.name; }, function (r) {
+      var s = r.s;
+      var tr = document.createElement('tr');
+      tr.dataset.song = s.name;
+      if (!table.classList.contains('fx-in')) tr.classList.add('fx-rv');
+      var on = Me && Me.has(s.name);
+      var bili = s.bili && s.bili.length;
+      var w = max > 0 ? (r.n / max).toFixed(3) : 0;
+      tr.innerHTML =
+        /* 名次格先留空：FX.fill 的 build 回调只给数据、不给位置（行节点会被缓存
+           复用，回调参数里的下标不可信），填完再按当前顺序统一写。 */
+        '<td class="c-idx col-idx"></td>' +
+        '<td class="c-name col-name"><a href="' + C.buildHash('song', {}, encodeURIComponent(s.name)) + '">' +
+        '<span class="nm">' + esc(s.name) + '</span></a>' +
+        (s.t ? '<span class="sub"><span class="tr">' + esc(s.t) + '</span></span>' : '') + '</td>' +
+        '<td class="col-artist">' + esc(s.artist || '—') + '</td>' +
+        '<td class="col-lang"><span class="lang-tag" data-lang="' + esc(s.lang) + '">' + esc(s.lang) + '</span></td>' +
+        '<td class="c-count col-count" data-v="' + r.n + '"><b class="num">' + r.n + '</b>' +
+        '<span class="tbar"><i style="--w:' + w + '"></i></span></td>' +
+        '<td class="c-date col-date" data-v="' + (s.count || 0) + '">' + (s.count || 0) + '</td>' +
+        '<td class="c-act col-act">' +
+        '<button type="button" class="row-wish' + (on ? ' is-on' : '') + '" data-wish="' + esc(s.name) + '" ' +
+        'aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="' +
+        (on ? '从想听清单移除 ' : '加入想听清单 ') + esc(s.name) + '">' + (on ? '♥' : '♡') + '</button>' +
+        '<button type="button" class="row-play' + (bili ? '' : ' is-search') + '" data-play="' + esc(s.name) + '" ' +
+        'aria-label="' + (bili ? '播放 ' : 'B站搜索 ') + esc(s.name) + '">' + (bili ? '▶' : '↗') + '</button></td>';
+      return tr;
+    });
+
+    for (var i = 0; i < tbody.rows.length; i++) {
+      var row = tbody.rows[i];
+      if (row.firstChild) row.firstChild.textContent = String(i + 1);
+      if (i < 24) row.style.setProperty('--fx-i', i);
+    }
+  }
+
+  function debutsHtml(yd) {
+    if (!yd.debuts.length) {
+      return '<p class="rv-none">这一年没有新歌首唱记录。</p>';
+    }
+    return '<div class="rv-debuts">' + yd.debuts.slice(0, 60).map(function (s, i) {
+      return '<a class="rv-debut" style="--i:' + Math.min(i, 30) + '" href="' +
+        C.buildHash('song', {}, encodeURIComponent(s.name)) + '">' +
+        '<b>' + esc(s.name) + '</b>' +
+        '<span>' + esc(s.artist || '—') + '</span>' +
+        '<em>' + esc((s.first || '').replace(/-/g, '.')) + '</em></a>';
+    }).join('') + '</div>';
+  }
+
+  function requestsHtml(yd) {
+    if (!yd.reqTotal) {
+      return '<p class="rv-none">这一年没有点歌记录。</p>';
+    }
+    return '<div class="rv-req">' +
+      '<div class="rv-req-top">' +
+      '<span class="rv-no">KING</span>' +
+      '<b>' + esc(yd.topAud[0] ? yd.topAud[0].name : '—') + '</b>' +
+      '<em>' + (yd.topAud[0] ? yd.topAud[0].n : 0) + ' 次</em>' +
+      '</div>' +
+      '<ol class="rv-req-list">' + yd.topAud.map(function (a, i) {
+        return '<li><span>' + (i + 1) + '</span><b>' + esc(a.name) + '</b><em>' + a.n + ' 次</em></li>';
+      }).join('') + '</ol>' +
+      '<p class="rv-req-note">' + D.fmtInt(yd.reqTotal) + ' 次点歌 · ' +
+      D.fmtInt(yd.reqAudCount) + ' 位观众</p>' +
+      '</div>';
+  }
+
+  function render(params, container) {
+    var all = years();
+    if (!all.length) {
+      container.innerHTML = '<div class="pg-main"><div class="me-empty"><p>还没有演出记录</p></div></div>';
+      return;
+    }
+    var year = all.indexOf(params.y) >= 0 ? params.y : all[all.length - 1];
+    var yd = yearData(year);
+    var i = all.indexOf(year);
+    var prev = i > 0 ? all[i - 1] : '';
+    var next = i < all.length - 1 ? all[i + 1] : '';
+
+    container.innerHTML =
+      P.head({
+        no: 'YEAR IN REVIEW',
+        kicker: year + ' · ANNUAL',
+        cn: year + ' 年度回顾',
+        en: 'YEAR IN REVIEW',
+        sub: '这一年，小岁唱了什么',
+        stats: [
+          { v: D.fmtInt(yd.dayCount), k: '场演出' },
+          { v: D.fmtInt(yd.debuts.length), k: '首新歌' }
+        ],
+        anchor: {
+          v: D.fmtInt(yd.perf), count: yd.perf, unit: '次演唱',
+          sub: (yd.first ? yd.first.replace(/-/g, '.') : '') + ' — ' + (yd.last ? yd.last.replace(/-/g, '.') : '')
+        },
+        lede: '把 ' + year + ' 年唱过的每一首都重新点一遍名。<br>' +
+          '数字全部从逐日演唱记录现算，不引用任何手工统计表。',
+        actions: [
+          { label: '生成年度卡片', id: 'rvCard', primary: true },
+          prev ? { label: '← ' + prev, href: C.buildHash('review', { y: prev }) } : null,
+          next ? { label: next + ' →', href: C.buildHash('review', { y: next }) } : null
+        ].filter(Boolean)
+      }) +
+      '<div class="pg-main">' +
+      '<section class="pg-sec" id="rv-num">' + P.sec('01', 'NUMBERS', '年度数字') + kpiHtml(yd) + '</section>' +
+      '<section class="pg-sec" id="rv-hl">' + P.sec('02', 'HIGHLIGHTS', '年度之最') + highlightsHtml(yd) + '</section>' +
+      '<section class="pg-sec" id="rv-rhythm">' + P.sec('03', 'RHYTHM', '月度节奏') + rhythmHtml(yd) + '</section>' +
+      '<section class="pg-sec" id="rv-top">' + P.sec('04', 'TOP SONGS', '年度歌单') + topTableHtml(yd) + '</section>' +
+      '<section class="pg-sec" id="rv-debut">' + P.sec('05', 'DEBUTS', '年度首唱') + debutsHtml(yd) + '</section>' +
+      '<section class="pg-sec" id="rv-req">' + P.sec('06', 'REQUESTS', '年度点歌') + requestsHtml(yd) + '</section>' +
+      '</div>';
+
+    fillTop(yd);
+
+    /* 表格里的播放按钮：把这份年度歌单塞进队列 */
+    var tbody = document.getElementById('rvTable').tBodies[0];
+    tbody.addEventListener('click', function (e) {
+      var play = e.target.closest('[data-play]');
+      if (!play) return;
+      e.preventDefault();
+      var song = D.findSong(play.dataset.play);
+      if (!song) return;
+      if (song.bili && song.bili.length) {
+        var batch = yd.topSongs.slice(0, 30).map(function (x) { return x.s; });
+        var at = batch.indexOf(song);
+        if (window.SUIQueue && batch.length > 1 && window.SUIQueue.set(batch, at < 0 ? 0 : at)) return;
+        C.openPlayer(song, 0);
+      } else {
+        C.openExternal('https://search.bilibili.com/all?keyword=' +
+          encodeURIComponent('岁己SUI ' + song.name + ' 歌切'));
+      }
+    });
+
+    var card = container.querySelector('#rvCard');
+    if (card) {
+      card.addEventListener('click', function () {
+        if (window.SUICard) window.SUICard.year(yd);
+      });
+    }
+
+    FX.countAll(container);
+    FX.revealTables(container);
+    FX.reveal(container, '.rv-months');
+    FX.reveal(container, '.rv-card, .rv-debut, .rv-req-top');
+  }
+
+  C.registerView('review', {
+    title: function (params) { return (params.y || '') + ' 年度回顾'; },
+    page: 'review',
+    stage: true,
+    render: render
+  });
+
+  window.SUIYear = { years: years, data: yearData };
 })();
 
 /* ═══════════════════════════════════════════════════════════════════════════

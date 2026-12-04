@@ -14,7 +14,87 @@
 
 ---
 
-## 视觉语言：场刊 / 档案簿
+## v5 整站重构（分支 `redesign/v4`，S1–S8 已全部完成）
+
+> 本副本已移除 git remote，**不推送、不触发部署、不动线上**；基线为 `main` @ `899d1b1`（v3.10.1）。
+> 总纲见 `REDESIGN_PLAN.md`，工程约束见 `AGENTS.md` §4 规则 28–34。
+
+v5 把 v3 的「场刊 / 档案簿」升级成 **「纸面档案 × 舞台黑场」双版面**：纸是基底、墨是内容，
+「舞台」是唯一允许发光的地方；两种版面交替出现，制造「密 → 空 → 密」的呼吸。
+**v3 的全部功能与数据口径原样保留**，本次只换表现层并补齐产品能力。
+
+### 签名元素
+
+- 整屏 WebGL 环形封面墙（首页）+ 巨型描边标题（实色行 + 描边行）
+- 巨型滚动带 `.band`、sticky 堆叠数字卡、章节导航轨 `.ch-rail`
+- 黑场页头 `.pg-head`：档案号 `ARCHIVE 03 / 09` + 中英页名 + 巨型锚点数字
+- **绯红是唯一强调色**（面积 ≤3%，语义固定 = 当前 / 选中 / 播放中）；金色只给「稀有 / 精选 / 之最」
+- 硬边细线（圆角 0–2px）；**封面是唯一彩色**，不做任何滤镜
+
+### 路由（11 个 + 两个详情页）
+
+| 路由 | 内容 |
+|---|---|
+| `#/` | 首页：整屏三维舞台 + 滚动叙事 |
+| `#/songs` | 全部歌曲（表格化 + 编号 + FLIP 排序） |
+| `#/frequent` / `#/languages` / `#/artists` | 常唱金曲 / 语言分类 / 原唱分类 |
+| `#/insights` | 数据洞察：热力图 / 月度趋势 / 标签分布 / 原唱排行 |
+| `#/requests` | 点歌统计：九章 + 四张先锋表格 |
+| `#/museum` | 3D 音乐档案馆（并入双版面语言） |
+| `#/about` | 关于：角色档案 + 画廊 + 更新日志 |
+| `#/me` | **新增** 我的档案：本地「想听清单」（localStorage，零后端） |
+| `#/review?y=<年份>` | **新增** 年度回顾：KPI 四格 / 年度之最 / 12 月节奏 / TOP 30 / 首唱 / 年度点歌 |
+| `#/song/<歌名>` | 歌曲档案（可分享 URL） |
+| `#/live/<日期>` | **新增** 演出日档案：当天歌单、点歌记录、录播入口 |
+
+档案号 `01–09` 只给九个「档案页」（首页 / 全部歌曲 / 常唱 / 语言 / 原唱 / 洞察 / 点歌 / 音乐馆 / 关于）；
+`#/me`（`PERSONAL · FILE`）、`#/review`（`YEAR IN REVIEW`）、`#/song`（`TRACK RECORD`）、
+`#/live`（`STAGE LOG`）刻意不进编号体系。
+
+### 新增基础设施
+
+| 文件 | 作用 |
+|---|---|
+| `assets/js/fx.js` | 全站动效引擎：单一 rAF 滚动引擎、FLIP 表格排序、数字滚动、滚动揭示 |
+| `assets/js/palette.js` | ⌘K / Ctrl+K 全局检索（歌 / 原唱 / 观众 / 演出日 / 页面）+ 想听清单 `window.SUIMe` + 播放队列 `window.SUIQueue` |
+| `assets/js/card.js` | Canvas 自绘分享卡片（1080×1350，歌曲 / 年度），`window.SUICard` |
+| `assets/js/view-me.js` / `view-review.js` | 上面两个新路由的视图 |
+| `assets/css/stage.css` | 内页舞台版面（黑场页头 / 巨型数字 / 先锋表格） |
+| `assets/css/palette.css` | 检索面板 / 想听 / 队列 / 年度回顾 / 分享卡片的样式 |
+
+### 数据洞察页的表格
+
+v5 表格是 **FLIP 排序**：行节点缓存复用（`tbody.__fxCache`）、只动 `transform`，
+排序时先读后写（不触发布局抖动），名次列在 fill 之后按当前顺序统一回填。
+
+### 性能（`qa/check_s8_polish.py` 实测）
+
+滚动 3 秒 181–182 帧（约 60fps）；反复换页 60 次 DOM 节点数不增长；关键帧动画不碰布局属性；
+390 / 820 / 1600 三视口零横向溢出；10 个路由 h1 唯一且无可访问性缺口。
+
+### 验收口径（每阶段必跑，全部真实鼠标 / 键盘 / 触摸事件）
+
+| 脚本 | 覆盖 | 项数 |
+|---|---|---|
+| `qa/smoke.py` | 全路由冒烟 | 120 |
+| `qa/check_home_v5.py` | 首页整屏舞台 | 55 |
+| `qa/check_live.py` | 演出日详情 | 21 |
+| `qa/check_s3_pages.py` | 歌曲浏览 / 详情 / 三页目录 | 73 |
+| `qa/check_s4_insights.py` | 数据洞察 | 78 |
+| `qa/check_s5_requests.py` | 点歌统计 | 82 |
+| `qa/check_s6_about.py` | 关于页 + 音乐馆 | 73 |
+| `qa/check_s7_palette.py` | 全局检索 / 我的档案 / 播放队列 | 80 |
+| `qa/check_s8_review.py` | 年度回顾 / 分享卡片 | 59 |
+| `qa/check_s8_polish.py` | 全站可访问性 / 性能 / 响应式收尾 | 40 |
+| `qa/verify_museum_v4.py` | 音乐馆真实事件回归 | 47 |
+| `qa/verify_museum_v5.py` / `v5c` / `v5d` / `v5e` | 音乐馆慢网 / 手抖 / 边缘 / rAF 停摆 | 21（其中 2 项为基线既有失败）/ 8 / 9 / 14 |
+
+**阶段标签**：`s1` → `s2` → `v5-home` → `v5-s3-infra` → `v5-s3-pages` → `v5-s4-insights`
+→ `v5-s5-requests` → `v5-s6-about-museum` → `v5-s7-palette` → `v5-s8-review`
+
+---
+
+## 视觉语言：场刊 / 档案簿（v3 基线，v5 之前的版面）
 
 v3.0 采用「演出场刊 / 唱片目录」式的编辑排版系统，与旧版 Vaporwave 视觉完全告别：
 
@@ -205,10 +285,13 @@ sui-song-list-new/
 │       └── assets/
 │           ├── skeleton.html                   页面骨架（含顶栏品牌位外链占位）
 │           ├── sui-*.webp / sui-bird.png       立绘与吉祥物素材（HERO_ART 候选图在此）
-│           ├── css/                            设计系统（tokens/base/layout/components/views/responsive）
-│           └── js/                             前端（domain/core/components/各视图/app）
+│           ├── css/                            设计系统（tokens/base/sui/layout/components/views/
+│           │                                   responsive/home/stage/palette/museum）
+│           ├── js/                             前端（domain/core/fx/palette/card/page/components/
+│           │                                   各视图/app）
+│           └── museum/ · home/                 3D 模块（three.js vendor + 封面生成 / 舞台）
 └── docs/                                     ← GitHub Pages 部署目录
-    ├── index.html                            ← 构建产物（单文件，~925KB）
+    ├── index.html                            ← 构建产物（单文件，~1.4MB）
     ├── assets/                               ← 立绘 / 光标 / 吉祥物等静态资源
     ├── CNAME                                  ← suijisui.uk
     └── screenshot.png

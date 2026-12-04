@@ -13,7 +13,8 @@
 - **线上地址**: https://suijisui.uk （镜像 https://tsingyun.github.io/sui-song-list-new/）
 - **部署**: GitHub Pages，从 `main` 分支 `docs/` 目录
 - **形态**: 单文件 HTML（~773KB），CSS/JS/数据全部内嵌，无运行时框架
-- **视觉**: 「场刊 / 档案簿」编辑风 —— 暖纸底、墨色、朱红强调、衬线标题 + 等宽数据字
+- **视觉**: v3 基线是「场刊 / 档案簿」编辑风；**v5（本分支 `redesign/v4`）已换成
+  「纸面档案 × 舞台黑场」双版面**，见 §4 规则 28–34 与 `REDESIGN_PLAN.md`
 - **数据规模**: 1,170 首歌 / 3,399 次演唱 / 905 首录播匹配 / 865 条点歌记录（2024-06 起）
 - **外部依赖**: 前端仅 Google Fonts CDN；XLSX 导出用 SheetJS CDN（点击时惰性加载）；无图表库
 
@@ -130,9 +131,12 @@ build_site.py ──► sitegen.builder.build()
   node 不在 PATH 上时只警告、不阻断（Actions 与无 node 机器都还能构建）
 - 输出确定性：数据里不含时间戳，重复构建 diff 稳定
 - JSON 注入时转义 `</`、U+2028/2029，防止提前闭合 script 标签
-- 前端源码按序拼接：`domain.js → core.js → components.js → view-*.js → app.js`
-  （domain = 纯函数域层；core = hash 路由/工具；components = 播放器/弹层/导出/页脚；
-  view-* = 八个视图；app = 启动）
+- 前端源码按序拼接（**顺序是硬约束，改之前先看规则 33**）：
+  `domain.js → core.js → fx.js → palette.js → card.js → page.js → components.js →
+  view-home/songs/song/live/catalogs/insights/requests/about/me/review/museum.js → app.js`
+  （domain = 纯函数域层；core = hash 路由/工具；fx = 动效引擎；palette = 检索/想听/队列；
+  card = Canvas 分享卡片；page = 表格页公用件；components = 播放器/弹层/导出/页脚；
+  view-* = 十一个视图；app = 启动）
 - **可配置常量集中在 `builder.py` 顶部**：`BILI_SPACE_URL`（左上角品牌位外链 → B站空间，
   骨架里是 `__BILI_SPACE_URL__` 占位）、`HERO_ART`（首页立绘轮换候选）。改这两处即可，
   不要散落硬编码到前端源码
@@ -561,3 +565,71 @@ build_site.py ──► sitegen.builder.build()
     · **减弱动效 / WebGL 不可用都必须能兜底**：前者只画静止一帧、数字卡不堆叠；
       后者 `createStage()` 返回 `null`，页面退化成 CSS 立绘 + 文字，链接一个不少。
     回归：`qa/check_home_v5.py`（55 项，全部真实鼠标 / 键盘 / 滚动 / 触摸 / 媒体查询模拟）。
+
+29. **内页舞台版面与动效引擎（v5 S3，`stage.css` + `fx.js`）**：视图注册时带 `stage: true`
+    即获得黑场页头 `.pg-head`（档案号 + 巨型描边标题 + 巨型锚点 + 导语 + 动作）。
+    `fx.js` 是**唯一的 rAF 滚动引擎** —— 新增滚动动效一律挂 `FX`，**不要再写第二个 `scroll`
+    监听或第二个 `requestAnimationFrame` 循环**。五条硬约束：
+    ① **先读后写**（批量读 rect / scrollY，再批量写 transform，杜绝 layout thrash）；
+    ② 滚动监听一律 `{ passive: true }`；③ 只动 `transform` / `opacity`，不碰
+    `width/height/top/left/margin`；④ 标签页隐藏（`document.hidden`）即停；
+    ⑤ 换页时回收 observer 与挂起任务（`C.onRoute` 里摘）。
+    **sticky / 裁切两条老坑仍在**：钉住高度必须 `top: var(--head-h); height: calc(100vh - var(--head-h))`；
+    横向裁切用 `overflow-x: clip`，**用 `hidden` 会让 body 变成滚动容器、sticky 全部失效**。
+    回归：`qa/check_s3_pages.py`（73 项）、`qa/check_s8_polish.py`（40 项，含滚动帧率与换页 DOM 不堆积）。
+
+30. **CSS 动画 / 优先级与 FLIP 的三处冲突（v5 踩过的坑）**：
+    ① **`animation-fill-mode` 必须用 `backwards` 不能用 `both`** —— CSS 动画层高于 inline style，
+       `to { transform: none }` 被 forwards 留住会**吃掉 FLIP 写进 `style.transform` 的
+       `translateY`**，表现为「排序后行不动 / 归位跳一下」。
+    ② **CSS 声明优先于 SVG presentation attribute**：`polyline` 上写 `fill="none"` 会被
+       `.chart-perf { fill: var(--accent) }` 覆盖 —— SVG 里要禁填充就写 `style="fill:none"` 或改类。
+    ③ **后加载的同特异性规则会覆盖档位色**：`.heat-cell { background }` 会盖掉 `views.css` 的
+       `.heat-l0..l7` —— 新增通用类时先查有没有同特异性的既有规则。
+    另：堆叠元素任何 `opacity < 1` 的瞬间都会让下层内容透上来；表格列宽由表头撑开
+    （`.tbl thead th { letter-spacing: .18em }` 让「最近点歌」四个字占 82px）；
+    窄屏表格若用 `overflow-x: auto` 容器，表头必须改 `position: static`。
+
+31. **监听器与节点守卫（v5 血泪）**：
+    ① **`#view` 是常驻节点** —— 监听器必须「替换式」绑定；`document.body.contains(container)`
+       **永远是 true**，不能拿来当「还在当前页」的守卫，要用 `C.currentRoute().name`。
+    ② **document 级监听必须模块级只绑一次** —— 写在 `render` 里每次重渲都再绑一个且从不卸载。
+    ③ **就地重画复用同一节点时事件绑定要加守卫**（`box.__suiRowsBound` / `__suiTipsBound`），
+       否则监听器叠加（点一次播两次）。
+    ④ `render()` 的返回值 `core.js` **并不消费**，所以卸载不能靠 `onExit`，走 `C.onRoute`
+       —— 它在每次渲染**之前**跑，正好在换页时把上一页的摘掉。
+    ⑤ 判断元素「可见」要查 `getBoundingClientRect().height > 0`：
+       `textContent` 会包含 `display:none` 的元素，`querySelectorAll` 也会数到 hidden 里的节点。
+
+32. **`FX.fill` 的 build 回调不传位置**：行节点会被缓存复用（`tbody.__fxCache`），回调的
+    第二参数（下标）**不可信**。名次这类依赖顺序的内容必须**先留空**，fill 之后遍历
+    `tbody.rows` 按当前顺序统一回填（年度回顾 TOP 30 的 `#` 列曾整列显示 `NaN`）。
+
+33. **S7 `palette.js` / S8 `card.js` 的硬约束**：
+    ① **bundle 顺序里 `palette.js` 必须在 `page.js` 之前** —— `page.js` 顶层读
+       `window.SUIMe` / `window.SUIQueue`，顺序反了整站表格页直接抛错。
+    ② 想听清单 localStorage key = `sui-wishlist`；变更时派发 `sui:wishlist` 自定义事件。
+       全站 `[data-wish]` 由 palette.js 的**文档级一次 click 委托**接管（内部 `stopPropagation`），
+       **不要再给单个按钮绑 click**。
+    ③ 检索面板**懒建**（首次 open 才建）、**只重画 `#palResults`**、输入框节点永不重建
+       （重建会打断 IME 与光标）；`html.is-pal` 锁滚动，关闭时还原焦点；
+       有 `.overlay:not(.closing)` 时 Esc 让给弹层。
+    ④ 播放队列**只收有 `bili` 的歌**并重新对齐下标 —— B站播放器是跨域 iframe，听不到「播完了」，
+       所以队列是手动的（`#playerPrev` / `#playerNext`）。
+    ⑤ `card.js` 用 Canvas 自绘分享卡：**不画封面** —— B站封面是跨域图，画进 canvas 会把画布
+       染脏（tainted），`toBlob` 直接抛 `SecurityError`，宁可纯排印也不做一张导不出来的卡；
+       画之前必须 `await document.fonts.ready`，否则 Google Fonts 还没就绪会掉回系统字体。
+    回归：`qa/check_s7_palette.py`（80 项）、`qa/check_s8_review.py`（59 项）。
+
+34. **v5 验收脚本清单（改动后按需复跑，全部真实鼠标 / 键盘 / 触摸事件）**：
+    `qa/smoke.py`（120）· `qa/check_home_v5.py`（55）· `qa/check_live.py`（21）·
+    `qa/check_s3_pages.py`（73）· `qa/check_s4_insights.py`（78）· `qa/check_s5_requests.py`（82）·
+    `qa/check_s6_about.py`（73）· `qa/check_s7_palette.py`（80）· `qa/check_s8_review.py`（59）·
+    `qa/check_s8_polish.py`（40）· `qa/verify_museum_v4.py`（47）·
+    `qa/verify_museum_v5.py`（21，**其中 2 项为基线既有失败**，已用 `git stash` 在未改动代码上复现）·
+    `v5c`（8）· `v5d`（9）· `v5e`（14）。测试支撑库 `qa/sitelib.py`
+    （`setup()` / `goto` / `settle` / `Report` / `hush_stdout` / `GL_ARGS`）。
+    **QA 断言自身的三条纪律**：① `js()` helper 是 `pg.evaluate('() => ' + expr)`，传 `() => {...}`
+    会变成返回函数，要写 IIFE；② 排序断言别用 Python `sorted()`（UTF-16 码元序）去比
+    JS `localeCompare('zh-Hans-CN')`（中文序），在页面里用 JS 自己比；③ 软件渲染（SwiftShader）
+    只有 ~7fps，涉及 WebGL 的断言时序敏感，失败先重跑两次再判定，别急着改站点。
