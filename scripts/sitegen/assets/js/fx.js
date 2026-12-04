@@ -148,6 +148,12 @@
     });
   };
 
+  /* 页面自己 new 出来的 observer 统一登记在这里，换页时一次断开。
+     不登记的后果：observer 回调里闭包握着已离开 DOM 的节点引用，
+     换十次页就攒十份旧 DOM，GC 收不掉。 */
+  var owned = [];
+  function own(o) { owned.push(o); return o; }
+
   /* ═══════ 2. 揭示：全站共用一个 IntersectionObserver ═══════════════════ */
   var io = null;
   function ensureIO() {
@@ -454,13 +460,13 @@
 
     if (reduced() || !window.IntersectionObserver) { tables.forEach(show); return; }
 
-    var o = new IntersectionObserver(function (entries) {
+    var o = own(new IntersectionObserver(function (entries) {
       for (var i = 0; i < entries.length; i++) {
         if (!entries[i].isIntersecting) continue;
         o.unobserve(entries[i].target);
         show(entries[i].target);
       }
-    }, { threshold: .05, rootMargin: '0px 0px -6% 0px' });
+    }, { threshold: .05, rootMargin: '0px 0px -6% 0px' }));
     tables.forEach(function (t) { o.observe(t); });
     /* 兜底：observer 没回调也不能把整张表永久藏住 */
     setTimeout(function () { tables.forEach(show); }, 6000);
@@ -472,6 +478,7 @@
     opts = opts || {};
     var shapes = C.$$('path, polyline', svg);
     if (!shapes.length) return;
+    var restore = [];
 
     var done = function () {
       shapes.forEach(function (s, i) {
@@ -481,28 +488,44 @@
           (i * (opts.stagger || 0)) + 'ms';
         s.style.strokeDashoffset = '0';
       });
+      /* 描完把虚线样式还回去（多留 80ms 余量，别在过渡末尾抢） */
+      restore.forEach(function (r) {
+        setTimeout(function () {
+          if (!r.s.isConnected) return;
+          r.s.style.transition = 'none';
+          r.s.style.strokeDasharray = r.dash;
+          r.s.style.strokeDashoffset = '0';
+        }, r.t);
+      });
     };
 
     if (reduced() || !window.IntersectionObserver) return;   /* 减弱动效：保持原样直接可见 */
 
-    shapes.forEach(function (s) {
+    /* 记住每条线原本的虚线样式（「新歌数」那条是 4 3 的虚线）。
+       描线期间必须把 dasharray 换成整段长度才能「从无到有」，
+       画完之后原样还回去 —— 不还的话虚线就永久变成实线了。 */
+    shapes.forEach(function (s, i) {
       var len = 0;
       try { len = s.getTotalLength(); } catch (e) { len = 0; }
       if (!len) return;
       s.__fxLen = len;
+      var dash = '';
+      try { dash = getComputedStyle(s).strokeDasharray || ''; } catch (e) { dash = ''; }
+      /* 面积图这类没有描边的形状：computed 值是 "none"，不必还原 */
+      if (dash && dash !== 'none') restore.push({ s: s, dash: dash, t: (opts.dur || 1300) + i * (opts.stagger || 0) + 80 });
       s.style.transition = 'none';
       s.style.strokeDasharray = len.toFixed(1);
       s.style.strokeDashoffset = len.toFixed(1);
     });
 
-    var o = new IntersectionObserver(function (entries) {
+    var o = own(new IntersectionObserver(function (entries) {
       for (var i = 0; i < entries.length; i++) {
         if (!entries[i].isIntersecting) continue;
         o.disconnect();
         void svg.getBoundingClientRect();     /* 提交起始态 */
         done();
       }
-    }, { threshold: .25 });
+    }, { threshold: .25 }));
     o.observe(svg);
     svg.__fxDrawIO = o;
   };
@@ -602,6 +625,10 @@
     counters.length = 0;
     if (io) { io.disconnect(); io = null; }
     if (countIO) { countIO.disconnect(); countIO = null; }
+    for (var i = 0; i < owned.length; i++) {
+      try { owned[i].disconnect(); } catch (e) { /* 已断开 */ }
+    }
+    owned.length = 0;
     if (!tasks.length) unbind();
   };
   C.onRoute(FX.reset);

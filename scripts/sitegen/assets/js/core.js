@@ -325,7 +325,7 @@
 
     container.classList.remove('view-out');
     container.innerHTML = '';
-    C.tip.hide();
+    C.tip.hide(true);        /* 换页立刻收，不留 140ms 尾巴（否则会挂在新页面上） */
     /* 版面类交给路由层统一开关（v5）：首页与内页都是满幅出血版面，
        .view 的页宽/内边距要取消。放在渲染前切，页面第一帧就是对的版式，
        不会出现「先窄后宽」的跳变。 */
@@ -463,10 +463,25 @@
     setTimeout(function () { el.remove(); }, 1800);
   };
 
-  var tipEl = null, tipHide = null;
+  /* ─────────── 全局悬浮提示 ───────────
+     提示框里可能有可点的东西（热力图当天的歌单、逐日演唱记录），
+     所以「指针移进提示框」必须能取消收起 —— 否则从触发元素往框里移的那一下
+     mouseout 就把它收掉了，框里的链接永远点不到。
+     实现：mouseenter 置位 tipHover 并取消待执行的收起；hide() 延后 140ms 再真正收，
+     给指针留出跨过缝隙的时间；tipHover 为真时一律不收。 */
+  var tipEl = null, tipHide = null, tipHover = false;
   C.tip = {
     show: function (html, x, y) {
       tipEl = tipEl || document.getElementById('globalTip');
+      if (!tipEl.__suiBound) {
+        tipEl.__suiBound = true;
+        tipEl.addEventListener('mouseenter', function () {
+          tipHover = true;
+          if (tipHide) { clearTimeout(tipHide); tipHide = null; }
+          tipEl.classList.add('show');
+        });
+        tipEl.addEventListener('mouseleave', function () { tipHover = false; C.tip.hide(); });
+      }
       if (tipHide) { clearTimeout(tipHide); tipHide = null; }
       tipEl.innerHTML = html;
       tipEl.hidden = false;
@@ -482,12 +497,18 @@
       void tipEl.offsetWidth;
       tipEl.classList.add('show');
     },
-    hide: function () {
-      if (tipHide) clearTimeout(tipHide);
-      if (tipEl) tipEl.classList.remove('show');
-      tipHide = setTimeout(function () { if (tipEl) tipEl.hidden = true; }, 120);
+    /* now=true：立刻收（换页 / 换页签重画时用，不留尾巴） */
+    hide: function (now) {
+      if (!tipEl || tipHover) return;
+      if (tipHide) { clearTimeout(tipHide); tipHide = null; }
+      var drop = function () {
+        if (tipHover) return;          /* 这 140ms 里指针进来了：作废这次收起 */
+        tipEl.classList.remove('show');
+        tipHide = setTimeout(function () { if (tipEl) tipEl.hidden = true; }, 120);
+      };
+      if (now) drop(); else tipHide = setTimeout(drop, 140);
     },
-    keep: function () { if (tipHide) clearTimeout(tipHide); }
+    keep: function () { if (tipHide) { clearTimeout(tipHide); tipHide = null; } }
   };
 
   /* 复制 */
