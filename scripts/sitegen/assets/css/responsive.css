@@ -6,6 +6,7 @@
      列会被内容顶开（实测列宽可从 331px 被顶到 1120px），
      窄屏下会偶发撑出横向滚动条。与本文件其它 grid 写法保持一致 */
   .home-grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
+  .live-grid { grid-template-columns: minmax(0, 1fr); }
   .song-detail-grid { grid-template-columns: minmax(0, 1fr); }
   .detail-side { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-5); align-items: start; }
   .req-cols, .req-grid-2, .about-cols { grid-template-columns: minmax(0, 1fr); }
@@ -45,12 +46,21 @@
 @media (max-width: 640px) {
   :root { --fs-2xl: 1.65rem; }
   .view { padding: var(--space-5) .9rem var(--space-7); }
-  .masthead { padding: var(--space-5) 0 var(--space-4); }
-  .masthead-inner { grid-template-columns: minmax(0, 1fr); gap: var(--space-5); }
-  .hero-figure { max-width: 230px; margin: 0 auto; }
-  .hero-watermark { width: 320px; height: 150px; top: -34px; right: -30px; opacity: .1; }
-  .hero-halo { width: 64px; height: 30px; top: -24px; }
+  /* v4：主视觉在窄屏收掉左右内边距，让黑场顶到版心边缘 */
+  .masthead { padding: var(--space-5) var(--space-4) var(--space-4); }
+  .masthead-inner { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+  /* 窄屏：立绘置顶并限高。
+     单列布局下如果立绘排在文字后面，它会被整块推到首屏之外 ——
+     黑场下半截只剩一片黑（v4 S2 实测：立绘 top=935 > 视口 844）。
+     「封面」的主角得先出现，所以 order 提到最前，高度压到 230px。 */
+  .hero-stack { order: -1; }
+  .hero-figure { height: 230px; width: 100%; max-width: 220px; margin: 0 auto; }
+  .hero-halo { width: 58px; height: 27px; top: 2px; }
   .hero-figure figcaption { display: none; }
+  .hero-ctl { margin-top: .35rem; }
+  .anchor { margin: var(--space-3) 0 var(--space-3); padding-bottom: var(--space-3); }
+  .anchor-num { font-size: clamp(3rem, 17vw, 4.5rem); }
+  .masthead-actions .btn { flex: 1 1 100%; justify-content: center; }
   .meta-line .who-sing { border-right: 0; padding-right: 0; }
   /* 盲盒池：窄屏只露两行（行高保持不变 —— 行高一变，位移 -50% 就对不齐了） */
   .blindbox-pool { --mq-h: 5rem; }

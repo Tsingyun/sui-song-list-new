@@ -184,6 +184,9 @@ def build_song_payload():
     all_dates = [d for ds in dates_map.values() for d in ds]
     stats['first'] = min(firsts + all_dates) if (firsts or all_dates) else ''
     stats['last'] = max(lasts + all_dates) if (lasts or all_dates) else ''
+    # 演出场次 = 有演唱记录的去重日期数（口径与热力图一致：日期表只来自 complete 文件）。
+    # v4 首页的巨型锚点用它 —— 前端不再自己数，避免两处口径漂移。
+    stats['days'] = len(set(all_dates))
 
     langs = Counter(s['lang'] for s in out_songs)
     tags = Counter(t for s in out_songs for t in s.get('tags', []))

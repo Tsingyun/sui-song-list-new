@@ -174,7 +174,7 @@
        直链打开时退回歌曲列表 */
     container.querySelector('#songBack').addEventListener('click', function () {
       var prev = C.lastBrowseRoute;
-      if (prev && prev.name && prev.name !== 'song') C.go(prev.name, prev.params);
+      if (prev && prev.name && prev.name !== 'song') C.go(prev.name, prev.params, prev.sub);
       else C.go('songs');
     });
     container.querySelector('#heroCopy').addEventListener('click', function () {

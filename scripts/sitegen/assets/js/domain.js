@@ -38,6 +38,70 @@
   };
   D.resetRank = function () { __rankMap = null; };
 
+  /* ---------- 演出日索引（v4 新增）----------
+     D.dates() 是「歌名 → 日期数组」，这里把它反成「日期 → 歌名数组」，
+     供首页「随机一场演出」与 #/live/<日期> 使用。
+     · 口径与构建期 datalayer.py 的 by_day 完全一致（同一个 dates_map 反过来），
+       前端不引入任何新判定；
+     · 惰性构建 + 缓存：1172 首歌、约 3000 条日期，反一次不到 1ms，
+       但每次都反会白烧 CPU，所以只算一次。 */
+  var __dayIndex = null;
+  D.dayIndex = function () {
+    if (__dayIndex) return __dayIndex;
+    var map = {}, dates = D.dates();
+    Object.keys(dates).forEach(function (name) {
+      (dates[name] || []).forEach(function (d) {
+        if (!d) return;
+        (map[d] = map[d] || []).push(name);
+      });
+    });
+    __dayIndex = map;
+    return __dayIndex;
+  };
+  D.resetDayIndex = function () { __dayIndex = null; };
+
+  /* 全部演出日（升序）。只有「有演唱记录」的日期才在里面。 */
+  D.dayList = function () { return Object.keys(D.dayIndex()).sort(); };
+
+  /* 某天的歌单（按歌名中文序，保证同一日期每次渲染顺序稳定）。 */
+  D.songsOnDay = function (date) {
+    var names = D.dayIndex()[date] || [];
+    return names.slice().sort(function (a, b) { return a.localeCompare(b, 'zh'); });
+  };
+
+  /* 某天的点歌记录（audience / song），来自 requests.raw。
+     raw 里的歌名可能与曲库标准名有出入（用户提交时的写法），
+     所以这里只原样返回，由调用方决定怎么展示。 */
+  D.requestsOnDay = function (date) {
+    var raw = (D.requests() && D.requests().raw) || [];
+    return raw.filter(function (r) { return r.d === date; });
+  };
+
+  /* 某天前后相邻的演出日（用于 live 页的「上一场 / 下一场」） */
+  D.neighborDays = function (date) {
+    var list = D.dayList(), i = list.indexOf(date);
+    if (i === -1) return { prev: null, next: null, index: -1, total: list.length };
+    return {
+      prev: i > 0 ? list[i - 1] : null,
+      next: i < list.length - 1 ? list[i + 1] : null,
+      index: i,
+      total: list.length
+    };
+  };
+
+  /* 随机一场演出日（避开当前日期，连点「换一场」不会原地打转） */
+  D.randomDay = function (notDate) {
+    var list = D.dayList();
+    if (!list.length) return null;
+    if (list.length === 1) return list[0];
+    var pick = list[Math.floor(Math.random() * list.length)];
+    var guard = 0;
+    while (pick === notDate && guard++ < 8) {
+      pick = list[Math.floor(Math.random() * list.length)];
+    }
+    return pick;
+  };
+
   /* ---------- 筛选 / 排序 ---------- */
   D.daysSince = function (dateStr) {
     if (!dateStr) return 99999;

@@ -15,6 +15,9 @@ _artwork_cache/
 _artwork_run.log
 
 
+# 验收截图（验证产物，不入库；需要时用 qa/ 下的脚本重拍）
+_shots/
+
 # OS files
 .DS_Store
 Thumbs.db

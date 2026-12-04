@@ -70,7 +70,7 @@ def css_bundle():
 
 def js_bundle():
     files = ['domain.js', 'core.js', 'components.js', 'view-home.js',
-             'view-songs.js', 'view-song.js', 'view-catalogs.js',
+             'view-songs.js', 'view-song.js', 'view-live.js', 'view-catalogs.js',
              'view-insights.js', 'view-requests.js', 'view-about.js',
              'view-museum.js', 'app.js']
     return '\n'.join(read_asset('js', f) for f in files)
