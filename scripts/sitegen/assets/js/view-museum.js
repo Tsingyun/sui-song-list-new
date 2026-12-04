@@ -171,25 +171,31 @@
 
     function paint() {
       var end = Math.min(list.length, shown + PAGE);
-      for (var i = shown; i < end; i++) {
-        var song = list[i];
+      var batch = [];
+      for (var i = shown; i < end; i++) batch.push({ song: list[i], idx: i });
+      shown = end;
+
+      /* 注意用 forEach 而不是 for + var：回调是异步的，var 声明会被整段循环共用，
+         48 张封面会全部闭包到最后一个 btn/song 上 —— 表现为「网格里只有最后一张有图，
+         其余全黑」，而且不报错，很难发现。 */
+      batch.forEach(function (item) {
+        var song = item.song;
         var btn = C.h('<button type="button" class="mu-fb-card">' +
           '<span class="mu-fb-art"></span>' +
           '<span class="mu-fb-name">' + C.esc(song.name) + '</span>' +
           '<span class="mu-fb-meta">' + C.esc(song.artist || '') + '</span></button>');
-        (function (s, k) {
-          btn.addEventListener('click', function () { onPick(s, k); });
-        })(song, i);
+        btn.addEventListener('click', function () { onPick(song, item.idx); });
         grid.appendChild(btn);
         loadCovers().then(function (m) {
+          var slot = btn.querySelector('.mu-fb-art');
+          if (!slot) return;
           var img = new Image();
           img.src = m.coverDataURL(song, 224, song.i + 1);
           img.alt = '';
           img.loading = 'lazy';
-          btn.querySelector('.mu-fb-art').appendChild(img);
+          slot.appendChild(img);
         });
-      }
-      shown = end;
+      });
       more.hidden = shown >= list.length;
     }
     more.addEventListener('click', paint);
