@@ -185,7 +185,7 @@
 
       var html = '';
       if (ranks) html += '<td class="c-idx col-idx">' + (rank <= 10 ? '<b>★</b>' : '') + rank + '</td>';
-      html += '<td class="c-name col-name">' +
+      html += '<td class="c-name col-name" data-last="' + esc(s.last || '—') + '">' +
         '<a href="' + C.buildHash('song', {}, encodeURIComponent(s.name)) + '">' +
         '<span class="nm">' + D.highlight(s.name, query) + '</span></a>' +
         (sub ? '<span class="sub">' + sub + '</span>' : '') + '</td>';
@@ -222,7 +222,21 @@
       tbody.__suiBound = true;
       tbody.addEventListener('click', function (e) {
         var play = e.target.closest('[data-play]');
-        if (!play) return;
+        if (!play) {
+          /* 整行可点：点标题、点空白、点原唱/次数格都进详情。
+             行内的按钮与链接保持自己的行为（想听按钮由 palette.js 的
+             document 级委托接管并已 stopPropagation，这里再兜一层）。 */
+          if (e.target.closest('button, a, input, select, [data-wish]')) return;
+          /* 正在拖选文字（复制歌名 / 原唱）时不算点击：数据站点里这很常见，
+             一拖就跳页会让人没法复制。 */
+          var sel = window.getSelection();
+          if (sel && String(sel).length > 0) return;
+          var tr = e.target.closest('tr[data-song]');
+          if (!tr || !tr.dataset.song) return;
+          e.preventDefault();
+          C.go('song', {}, encodeURIComponent(tr.dataset.song));
+          return;
+        }
         e.preventDefault();
         var song = D.findSong(play.dataset.play);
         if (!song) return;

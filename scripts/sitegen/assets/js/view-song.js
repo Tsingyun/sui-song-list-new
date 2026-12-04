@@ -50,14 +50,43 @@
         '<div class="timeline-strip">' + months + '</div></div>';
     }).join('');
 
-    var dateList = dates.length
-      ? '<div class="date-list">' + dates.map(function (d, i) {
-          var cls = 'num';
-          if (i === 0) cls += ' first';
-          if (i === dates.length - 1) cls += ' last';
-          return '<a class="' + cls + '" href="' + C.buildHash('live', {}, d) + '">' + esc(d) + '</a>';
-        }).join('') + '</div>'
-      : '<p style="font-size:var(--fs-md);color:var(--ink-3);">暂无逐日演唱记录（仅有次数统计）</p>';
+    /* 历史演出：**按年分组，年内从新到旧**。
+       旧版是两栏平铺「YYYY-MM-DD」：年份每行重复一遍、两栏又把顺序横向切断，
+       一屏看下去只觉日期在乱跳。现在年份只出现一次作为组头（带该年场次），
+       组内只写 MM-DD —— 年份是层级，不是每一行的前缀。 */
+    var dateList = '';
+    if (dates.length) {
+      var byYear = {};
+      dates.forEach(function (d) {
+        var y = d.slice(0, 4);
+        (byYear[y] = byYear[y] || []).push(d);
+      });
+      var firstEver = dates[0];
+      var lastEver = dates[dates.length - 1];
+      dateList = '<div class="date-list">' +
+        Object.keys(byYear).sort().reverse().map(function (y) {
+          var days = byYear[y].slice().reverse();
+          return '<section class="dy">' +
+            '<div class="dy-head">' +
+            '<span class="dy-year">' + y + '</span>' +
+            '<span class="dy-count">' + days.length + ' 场</span>' +
+            '<i class="dy-rule" aria-hidden="true"></i>' +
+            '</div><div class="dy-days">' +
+            days.map(function (d) {
+              var cls = 'dy-day num';
+              if (dates.length === 1) cls += ' is-single';
+              else if (d === lastEver) cls += ' is-last';
+              else if (d === firstEver) cls += ' is-first';
+              return '<a class="' + cls + '" href="' + C.buildHash('live', {}, d) +
+                '" title="' + esc(d) + '" aria-label="' + esc(d) + '">' +
+                d.slice(5) + '</a>';
+            }).join('') +
+            '</div></section>';
+        }).join('') + '</div>';
+    } else {
+      dateList = '<p style="font-size:var(--fs-md);color:var(--ink-3);">' +
+        '暂无逐日演唱记录（仅有次数统计）</p>';
+    }
 
     var clips = (song.bili || []).map(function (c, i) {
       return '<button type="button" class="clip-item" data-clip="' + i + '">' +
@@ -251,7 +280,7 @@
 
     /* 时间轴：滚动进视口时柱子一根根长出来 */
     FX.reveal(container, '.timeline-year', { cap: 8 });
-    FX.reveal(container, '.date-list .num', { cap: 12 });
+    FX.reveal(container, '.date-list .dy-day', { cap: 12 });
   }
 
   C.registerView('song', {

@@ -1,5 +1,22 @@
 /* ═══════ 响应式 ═══════ */
 
+/* 1440px 窗口在 125% 缩放（或 1280 屏）下，10 个导航标签就已经放不下了。
+   与其把内边距压到发皱，不如早点告诉用户「这里能横向滚」：
+   右缘一道渐隐 + 一条可拖的细滚动条。滚动条由 layout.css 的
+   scrollbar-width:none / ::-webkit-scrollbar{display:none} 全局藏掉了，
+   这里显式放出来（仍不占高度，布局不变）。 */
+@media (max-width: 1200px) {
+  .site-nav {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
+    -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 30px), transparent 100%);
+    mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 30px), transparent 100%);
+  }
+  .site-nav::-webkit-scrollbar { display: block; height: 4px; }
+  .site-nav::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 2px; }
+  .site-nav::-webkit-scrollbar-track { background: transparent; }
+}
+
 /* 平板及以下 */
 @media (max-width: 1024px) {
   /* minmax(0,1fr) 而非裸 1fr：裸 1fr 的最小值是 min-content，
@@ -37,7 +54,9 @@
   .req-head-figs .fig:nth-child(2n) { border-right: 0; }
   .req-head-figs .fig:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
   .site-foot-inner { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .date-list { columns: 1; }
+  .date-list { gap: .9rem; }
+  .dy-days { gap: .25rem; }
+  .dy-day { font-size: var(--fs-xs); padding: .18rem .4rem; }
   .detail-side { grid-template-columns: minmax(0, 1fr); }
 }
 

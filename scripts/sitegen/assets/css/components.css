@@ -257,7 +257,9 @@
 }
 .row-play {
   width: 34px; height: 34px;
-  display: grid; place-items: center;
+  /* 必须 inline-grid：block 级 grid 会独占一行，把 ♡ 与 ▶ 叠成上下两行 */
+  display: inline-grid; place-items: center;
+  vertical-align: middle;
   border: 1px solid var(--line-strong);
   color: var(--ink-2);
   font-size: .7rem;

@@ -152,16 +152,44 @@
 .timeline-strip .dot.zero { background: var(--line); min-height: 2px; opacity: .5; }
 .timeline-strip .m-label { font-family: var(--mono); font-size: 9px; color: var(--ink-3); margin-top: .3rem; }
 
-.date-list {
-  columns: 2;
-  column-gap: 2rem;
-  font-family: var(--mono);
-  font-size: var(--fs-sm);
+/* 历史演出：按年分组。
+   年份是组头（只出现一次，带该年场次），组内只写 MM-DD。
+   旧版用 CSS 两栏平铺完整日期：年份每行重复、两栏还把时间顺序横向切断，
+   一屏看下去像日期在乱跳。 */
+.date-list { display: grid; gap: 1.15rem; }
+.dy-head { display: flex; align-items: center; gap: .55rem; margin-bottom: .45rem; }
+.dy-year {
+  font-family: var(--display); font-size: var(--fs-lg);
+  color: var(--ink); letter-spacing: .06em;
+  font-variant-numeric: tabular-nums;
 }
-.date-list span { display: block; padding: .12rem 0; color: var(--ink-2); break-inside: avoid; }
-.date-list span.first { color: var(--accent-deep); }
-.date-list span.first::after { content: ' 初'; font-family: var(--sans); font-size: var(--fs-xs); }
-.date-list span.last::after { content: ' 最新'; font-family: var(--sans); font-size: var(--fs-xs); color: var(--ink); }
+.dy-count { font-size: var(--fs-xs); color: var(--ink-3); letter-spacing: .1em; white-space: nowrap; }
+.dy-rule { flex: 1; height: 1px; background: var(--line); }
+.dy-days { display: flex; flex-wrap: wrap; gap: .3rem; }
+.dy-day {
+  display: inline-flex; align-items: center; gap: .34em;
+  padding: .2rem .5rem;
+  border: 1px solid var(--line-2);
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  text-decoration: none;
+  transition: color var(--dur), border-color var(--dur), background var(--dur);
+}
+.dy-day:hover, .dy-day:focus-visible {
+  color: var(--paper); background: var(--ink); border-color: var(--ink);
+}
+.dy-day:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* 三个徽记语义固定：最新 / 初唱 / 只有一场 */
+.dy-day.is-last { border-color: var(--accent); color: var(--accent); }
+.dy-day.is-last::after,
+.dy-day.is-first::after,
+.dy-day.is-single::after {
+  font-family: var(--sans); font-size: .625rem; letter-spacing: .06em; color: currentColor; opacity: .85;
+}
+.dy-day.is-last::after { content: '最新'; }
+.dy-day.is-first::after { content: '初唱'; }
+.dy-day.is-first { border-style: dashed; }
+.dy-day.is-single::after { content: '唯一一场'; }
 
 /* 录播片段 */
 .clip-list { border-top: 1px solid var(--line); min-width: 0; }

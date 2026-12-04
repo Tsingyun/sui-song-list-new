@@ -633,3 +633,22 @@ build_site.py ──► sitegen.builder.build()
     会变成返回函数，要写 IIFE；② 排序断言别用 Python `sorted()`（UTF-16 码元序）去比
     JS `localeCompare('zh-Hans-CN')`（中文序），在页面里用 JS 自己比；③ 软件渲染（SwiftShader）
     只有 ~7fps，涉及 WebGL 的断言时序敏感，失败先重跑两次再判定，别急着改站点。
+
+35. **封面双源与列表交互契约（2026-12-05 固化）**：
+    ① **封面两个源，口径都是准确优先**：`scripts/fetch_artwork.py`（MusicBrainz + Cover Art
+       Archive）为第一源，`scripts/fetch_artwork_itunes.py`（Apple Music / iTunes）只补第一源
+       补不到的。第二源的确认条件见 README「本轮改动」；最容易踩的三个错配是
+       **版本变体**（重唱 / 现场 / rerecord / first take）、**精选辑**、**群星合辑**，
+       分别用「括号噪声正则」「精选辑正则 + 曲目数 > 18」「collectionArtistName 必须是本人」
+       拦住；同一首命中多张专辑时取**最早发行的非精选发行**。华语歌查询与比较都要先
+       简→繁（opencc），否则「林俊杰 / 林俊傑」永远对不上。产物规格必须与第一源一致
+       （640px / 补 (16,18,23) 底 / WebP q82 / `assets/covers/<前2位>/<12位slug>.webp`）。
+       两源都不得覆盖 `confirmed` 记录（除非 `--force`）。
+    ② **歌曲列表整行可点**（`page.js` 表体委托）：行内 `button/a/[data-wish]` 保持自己的行为；
+       有文字选区（拖选复制）时**不跳页**；`tr[data-song]` 的 `cursor` 是 pointer。
+       新增列时不要把可点区域做成 `<a>` 之外的第二套跳转。
+    ③ **`♡` 与 `▶` 必须左右并排**：`.row-play` 是 `inline-grid`（block 级 grid 会独占一行），
+       操作列 `.col-act` 桌面 5.2rem / ≤820 4.2rem，两键等高等大。
+    ④ **历史演出按年分组**：年份是组头（`.dy` / `.dy-year`），**不要给组头挂 `.num`** ——
+       `.num` 是日期芯片的类，挂上去会让「逐日揭示」与既有 QA 的 `.date-list .num`
+       选择器错位（这条踩过一次：`qa/check_s3_pages.py` 直接超时）。

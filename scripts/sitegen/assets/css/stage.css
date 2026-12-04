@@ -398,7 +398,20 @@ html.is-stage .page-code { display: none; }
 .pg-plate .tbl .c-date { color: var(--plate-ink-2); }
 .tbl .c-bar { width: 24%; min-width: 8rem; }
 .tbl .c-tag { white-space: nowrap; }
-.tbl .c-act { width: 3rem; text-align: right; }
+.tbl .c-act { width: 5.2rem; text-align: right; white-space: nowrap; }
+/* 两个键等高等大，左右并排；3rem 的老宽度塞不下 26+34px，只能折成上下两行 */
+.tbl .c-act .row-wish,
+.tbl .c-act .row-play { width: 30px; height: 30px; }
+.tbl .c-act .row-wish { margin-right: .3rem; }
+/* 整行可点 → 光标要诚实地告诉用户「这里能点」 */
+.tbl tbody tr[data-song] { cursor: pointer; }
+/* 按下的一瞬给一点背景加深：整行可点时，鼠标需要「按到了」的即时反馈，
+   否则点空白格会有半秒的「我是不是点错了」的犹豫。 */
+.tbl tbody tr[data-song]:active td { background: rgba(var(--ink-rgb), .075); }
+.pg-plate .tbl tbody tr[data-song]:active td { background: rgba(var(--plate-ink-rgb), .1); }
+/* 行内自己可点的按钮不改光标语义 */
+.tbl tbody tr[data-song] .row-wish,
+.tbl tbody tr[data-song] .row-play { cursor: pointer; }
 /* 次数列：数字在上、内联条形在下 —— 一列同时给出「多少」与「相对多少」 */
 .tbl .c-count { width: 9rem; text-align: right; white-space: nowrap; }
 .tbl .c-count b {
@@ -766,6 +779,16 @@ html.is-stage .page-code { display: none; }
 .fx-split i { font-style: normal; display: inline-block; white-space: pre; }
 
 /* ═══════ 响应式 ═══════════════════════════════════════════════════════ */
+
+/* 821–1100：页头导语会被「巨型锚点 + 4 个动作键」挤成 1–2 字一行的窄柱。
+   1440 屏在 150% 缩放下（布局视口 960）正落在这一档，实测「你不知道的故事」
+   会被拆成三行、每行两个字。给它一个不可再压的最小宽度，
+   动作键整行换到下一行 —— 导语是内容，按钮是工具，内容优先。 */
+@media (max-width: 1100px) {
+  .pgh-lede { flex: 1 1 18rem; min-width: 14rem; }
+  .pgh-actions { flex: 1 1 100%; }
+}
+
 @media (max-width: 1024px) {
   .mbar { grid-template-columns: 2.4rem minmax(0, 1fr) minmax(5rem, 26%) 5rem; gap: var(--space-3); }
   .tbl .c-bar { width: 18%; min-width: 6rem; }
@@ -785,6 +808,11 @@ html.is-stage .page-code { display: none; }
   .tbl-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
   .tbl thead th { position: static; }
   .tbl .c-count { width: 6.5rem; }
+  /* 窄屏两个键收到 26px / 操作列 4.2rem：桌面那套 30px + 5.2rem
+     在 820px 以下会把歌名压到只剩 4 个字一行。 */
+  .tbl .c-act { width: 4.2rem; }
+  .tbl .c-act .row-wish, .tbl .c-act .row-play { width: 26px; height: 26px; }
+  .tbl .c-act .row-wish { margin-right: .25rem; }
   .mbar { grid-template-columns: 2.2rem minmax(0, 1fr) 4.6rem; }
   .mbar .tbar { display: none; }
   .ins-tab { padding-right: 1rem; margin-right: 1rem; }
@@ -809,10 +837,26 @@ html.is-stage .page-code { display: none; }
   .kpi > div { padding: 1rem .8rem; }
   .kpi b { font-size: clamp(1.6rem, 8vw, 2.2rem); }
   .tbl thead th, .tbl tbody td { padding: .65rem .5rem; }
-  .tbl .col-idx { width: 2.2rem; }
-  .tbl .c-count { width: 5rem; }
+  .tbl .col-idx { width: 2rem; }
+  /* 手机只有 390px：歌名 / 次数 / 最近演唱 / 操作 四列抢位置，
+     歌名被挤成三行（每个词一断）。把「最近演唱」整列收起来，
+     日期挪到歌名下面一行 —— 信息没丢，层级反而清楚了：
+     歌名是第一层，译名/标签/日期是第二层。 */
+  .tbl .col-date { display: none; }
+  .tbl .c-name::after {
+    content: attr(data-last);
+    display: block;
+    margin-top: .18rem;
+    font-family: var(--mono);
+    font-size: var(--fs-xs);
+    font-weight: 400;
+    color: var(--ink-3);
+    letter-spacing: .02em;
+  }
+  .pg-plate .tbl .c-name::after { color: var(--plate-ink-3); }
+  .tbl .c-count { width: 3.6rem; }
   .tbl .c-count b { font-size: var(--fs-base); }
-  .tbl .col-date { font-size: var(--fs-xs); }
+  .tbl .c-count .tbar { display: none; }
   .tbl .c-name .sub { font-size: var(--fs-xs); }
 }
 
