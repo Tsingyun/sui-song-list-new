@@ -27,6 +27,20 @@
     return String(Math.floor((d - start) / 86400000) + 1).padStart(3, '0');
   }
 
+  /* 演出日 → 本场舞台形象。
+     确定性取模（date 的字符码累加），不用 Math.random / sessionStorage：
+     同一场刷新、分享、前进后退都必须还是同一个人，否则「本场」就成了随机贴图。
+     清单由 builder.py 的 LIVE_ART 注入（window.SUI.liveArt），前端不写死文件名。 */
+  function pickLiveArt(date) {
+    var list = (window.SUI && window.SUI.liveArt) || [];
+    if (!list.length || !date) return null;
+    var h = 0;
+    for (var i = 0; i < date.length; i++) h = (h * 31 + date.charCodeAt(i)) >>> 0;
+    var src = list[h % list.length];
+    var no = (/(\d+)/.exec(src.split('/').pop()) || [])[1];
+    return { src: src, no: no ? 'ART.' + no : 'STAGE' };
+  }
+
   function render(params, container, parsed) {
     var date = decodeURIComponent(parsed.parts[1] || '');
     var names = D.songsOnDay(date);
@@ -39,6 +53,7 @@
     }
 
     var songs = names.map(function (n) { return D.findSong(n); }).filter(Boolean);
+    var liveArt = pickLiveArt(date);
 
     /* 当天点歌记录：audience → 歌名。raw 里的歌名是用户提交时的写法，
        与曲库标准名可能有出入，所以这里按「原始写法」展示并标注能否对上曲库。 */
@@ -169,6 +184,15 @@
       (nav.prev ? '<a class="btn btn-ghost btn-sm" href="' + C.buildHash('live', {}, nav.prev) + '">← ' + esc(nav.prev) + '</a>' : '') +
       (nav.next ? '<a class="btn btn-ghost btn-sm" href="' + C.buildHash('live', {}, nav.next) + '">' + esc(nav.next) + ' →</a>' : '') +
       '</div>' +
+      /* 本场舞台形象（v5.2）：右栏最底一格，贴页底。
+         为什么按日期取图而不是随机：这一格要「与本场内容绑定」——
+         同一天刷新 / 分享出去永远是同一张，不会翻页就换人。
+         素材从透明底立绘里筛（builder.py 的 LIVE_ART），是竖幅海报裁切，
+         底边用 mask 渐隐，半身立绘不会被硬切一刀。 */
+      (liveArt ? '<figure class="lv-art">' +
+        '<img src="' + esc(liveArt.src) + '" alt="" aria-hidden="true" loading="lazy" decoding="async">' +
+        '<figcaption><span>本场 · 舞台形象</span><i class="mono">' + esc(liveArt.no) + '</i></figcaption>' +
+        '</figure>' : '') +
       '</aside></div></div>';
 
     /* 当天歌单表：行节点缓存，播放按钮与点歌人都在行里 */

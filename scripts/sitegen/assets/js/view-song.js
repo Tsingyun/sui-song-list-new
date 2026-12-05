@@ -184,8 +184,14 @@
       var artAlt = (album && album !== song.name)
         ? '原曲专辑《' + album + '》封面'
         : '《' + song.name + '》原曲封面';
+      /* 封套已在右栏（v5.2）：展台自上而下是
+           [ALBUM COVER 小标] → [封面] → [专辑名 / 原唱 / 注解 / 来源] → [四项字段]
+         以前这一块横铺在页首（封套 | 展签 | 字段三栏）。搬到右栏后，
+         封面成了「立着的展品」，左边整列留给时间轴与历史演出；
+         四格字段仍跟着封面走 —— 它们是这张唱片的档案数字，不是页头的装饰。 */
       artBlock =
-        '<section class="pg-album" data-anchor="album">' +
+        '<section class="side-album" data-anchor="album">' +
+        '<p class="alb-flag"><span>ALBUM COVER</span><i>原曲专辑封面</i></p>' +
         '<figure class="alb-cover">' +
         '<button type="button" class="alb-hit" id="albZoom" aria-label="放大查看封面：' + esc(album || song.name) + '">' +
         '<img class="alb-img" src="' + esc(song.art) + '" alt="' + esc(artAlt) + '"' +
@@ -194,8 +200,10 @@
         '</button>' +
         '</figure>' +
         '<div class="alb-side">' +
-        '<p class="alb-flag"><span>ALBUM COVER</span><i>原曲专辑封面</i></p>' +
-        (album ? '<h2 class="alb-name">' + esc(album) + '</h2>' : '') +
+        /* 有 7% 的封面记录没有专辑名（多为单曲）。展签不能没有标题 ——
+           退回「《歌名》」，至少标清楚这张封面属于哪首。 */
+        '<h2 class="alb-name' + (album ? '' : ' is-track') + '">' +
+          esc(album || '《' + song.name + '》') + '</h2>' +
         '<p class="alb-by"><b>' + (song.artist
           ? '<a class="il" href="' + C.buildHash('songs', { artist: song.artist }) + '" title="看 ' +
             esc(song.artist) + ' 的全部歌曲">' + esc(song.artist) + '</a>'
@@ -243,10 +251,15 @@
       '<div class="crumbs"><button type="button" class="back-btn" id="songBack2" aria-label="返回上一页">← 返回</button>' +
       '<a href="' + C.buildHash('songs') + '">SONGS</a> / #' + (rank || '—') + '</div>' +
 
-      /* 有封面 → 封套 + 展签 + 字段竖排；没有封面 → 退回原来的横条指标 */
-      (artBlock || P.kpi(kpis)) +
+      /* 有封面 → 封面已搬进右栏（见 aside 首块），页首不再重复一张；
+         没有封面才在这里铺回横条指标（不渲染空壳，见规则 39⑥） */
+      (artBlock ? '' : P.kpi(kpis)) +
 
       '<div class="song-detail-grid">' +
+      /* 唱片展台（右栏）：DOM 上排在网格第一位，桌面靠 grid 定位落在第 2 列第 1 行，
+         手机单列时它自然成为页首的第一块 —— 不用复制一份给移动端。
+         位置规则见 views.css 的 .song-detail-grid。 */
+      artBlock +
       /* 左列拆成三个可锚定的区块（v5.1）：
          上面的「演唱次数 / 有记录场次」要能精确落到其中一块并高亮，
          所以每块有自己的 data-anchor；它们原本是同一个 <section>，

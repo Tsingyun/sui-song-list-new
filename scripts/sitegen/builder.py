@@ -41,6 +41,18 @@ HERO_ART = [
     'hero/hero-19.webp', 'hero/hero-20.webp', 'hero/hero-21.webp',
 ]
 
+# 演出日详情页右栏的「本场舞台形象」候选（v5.2）。
+# 筛选口径（都是从 HERO_ART 的透明底立绘里挑的，不再单独拷贝资源）：
+#   · 单人竖构图、四肢完整、四周无文字水印；
+#   · 构图重心在上半身 —— 这一格是「竖幅海报 + 底边渐隐」，会被裁到 3:4，
+#     太靠下的人物（例如只到脚的那种）裁完只剩一条腿；
+#   · 深色服装优先：这一格落在纸面右下角，浅色衣服会和纸底糊在一起。
+# 前端按演出日取（同一日期永远同一张，见 view-live.js 的 liveArtFor）。
+LIVE_ART = [
+    'hero/hero-02.webp', 'hero/hero-05.webp', 'hero/hero-08.webp',
+    'hero/hero-14.webp', 'hero/hero-18.webp', 'hero/hero-21.webp',
+]
+
 # 首页舞台：ES 模块整目录发布到 docs/assets/home/，只在进入 #/ 时才 import。
 # three.js 运行时直接复用 assets/museum/vendor/（相对路径 import），不重复 vendor 一份。
 HOME_ASSETS = 'home'
@@ -51,7 +63,7 @@ HOME_ASSETS = 'home'
 MUSEUM_ASSETS = 'museum'
 
 # 界面版本号：唯一来源。页脚与关于页都读它（构建时把 __SITE_VERSION__ 替换掉）。
-SITE_VERSION = 'v5.0.0'
+SITE_VERSION = 'v5.2.0'
 
 
 def read_asset(*parts):
@@ -98,7 +110,7 @@ def copy_static_assets():
     for fn in ['logo.png', 'sui-avatar.webp', 'sui-chibi.webp', 'sui-portrait.webp',
                'sui-fullbody.webp', 'sui-short.webp', 'sui-bird.png', 'sui-cursor.png',
                'sui-gallery-ribbon.webp', 'sui-gallery-smile.webp',
-               'sui-gallery-heart.webp', 'sui-gallery-star.webp'] + HERO_ART:
+               'sui-gallery-heart.webp', 'sui-gallery-star.webp'] + HERO_ART + LIVE_ART:
         src = os.path.join(ASSETS_DIR, fn)
         if os.path.exists(src):
             dst = os.path.join(out_dir, fn)
@@ -172,7 +184,8 @@ def build():
     check_js_syntax(js)          # 先验后写：语法坏了宁可不出产物
     payload = {'songs': datalayer.build_song_payload(),
                'requests': reqstats.build_request_payload(),
-               'heroArt': ['assets/' + fn for fn in HERO_ART]}
+               'heroArt': ['assets/' + fn for fn in HERO_ART],
+               'liveArt': ['assets/' + fn for fn in LIVE_ART]}
 
     with open(os.path.join(ASSETS_DIR, 'logo.png'), 'rb') as f:
         logo_uri = 'data:image/png;base64,' + base64.b64encode(f.read()).decode()

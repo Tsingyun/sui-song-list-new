@@ -26,7 +26,8 @@ def dbg(pg):
         sub: q('.pgh-title .t-sub') ? q('.pgh-title .t-sub').textContent.trim() : null,
         anchor: q('.pgh-num') ? q('.pgh-num').textContent.trim() : null,
         anchorUnit: q('.pgh-unit') ? q('.pgh-unit').textContent.trim() : null,
-        kpi: [...document.querySelectorAll('.kpi > div')].map(e => ({
+        /* v5.1 起可跳转的格子是 <a>（整格链接），两种都要认 */
+        kpi: [...document.querySelectorAll('.kpi > div, .kpi > a')].map(e => ({
           k: e.querySelector('span').textContent.trim(),
           v: e.querySelector('b').textContent.trim()
         })),

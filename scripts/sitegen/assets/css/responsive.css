@@ -23,18 +23,21 @@
      列会被内容顶开（实测列宽可从 331px 被顶到 1120px），
      窄屏下会偶发撑出横向滚动条。与本文件其它 grid 写法保持一致 */
   .live-grid { grid-template-columns: minmax(0, 1fr); }
-  .song-detail-grid { grid-template-columns: minmax(0, 1fr); }
-  /* 详情页封套：三列等比收窄（300/1fr/322 → 200/1fr/260），
-     200px 在 1.5x 屏是 300，仍小于 640 源图，不糊。
-     ⚠️ 这里必须写成 .pg-main .pg-album：本文件在 bundle 里排在 stage.css
-     之前，裸类名会被 stage.css 的同名规则盖掉（实测 390 宽下仍是三列、
-     横向溢出到 689px）。 */
-  .pg-main .pg-album {
-    grid-template-columns: 200px minmax(0, 1fr) 260px;
-    gap: 1.5rem;
-  }
-  .pg-main .alb-cover { width: 200px; }
-  .pg-main .alb-name { font-size: 1.55rem; }
+  .song-detail-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+  /* 单列后取消三块的显式定位：按 DOM 顺序排（展台 → 左列 → 侧栏），
+     展台就成了页首第一块 —— 手机用户第一眼看到封面，与改版前一致。 */
+  .song-detail-grid > .side-album,
+  .song-detail-grid > .sd-col,
+  .song-detail-grid > .detail-side { grid-column: auto; grid-row: auto; }
+  /* 详情页右栏展台：1024 以下右栏变成两列网格里的一格（宽度约 40%），
+     封面收 240 —— 240×2=480，仍小于 640 源图，不糊。
+     ⚠️ 必须写成 .pg-main .side-album .alb-cover：本文件在 bundle 里排在
+     stage.css 之前，与 stage.css 同特异性的选择器会被后者盖掉
+     （v5.0 就踩过：390 宽下裸类名仍是三列、横向溢出到 689px）。 */
+  .pg-main .side-album .alb-cover { width: min(100%, 240px); }
+  /* 单列后展台会横铺满版心（754px），而封面只有 240 —— 展签的字拉得比封面
+     宽三倍，读起来像两张不相干的表。整块封到 520，保持在「一块展签」的尺度。 */
+  .pg-main .side-album { max-width: 520px; }
   .detail-side { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-5); align-items: start; }
   .req-cols, .req-grid-2, .about-cols { grid-template-columns: minmax(0, 1fr); }
   /* 角色档案：照片变窄，给设定表让位 */
@@ -79,21 +82,12 @@
   /* 速览卡：窄屏收窄卡片宽度，滚动机制本身不受影响 */
   .req-brief-card { flex-basis: 216px; }
 
-  /* 详情页封套：手机改成「上图下文」的展签，
-     宽度封顶 200px（3x 屏 600px，仍在 640 源图之内） */
-  .pg-main .pg-album {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 1.1rem;
-    align-items: start;
-  }
-  .pg-main .alb-cover { width: clamp(140px, 44vw, 200px); }
-  .pg-main .alb-note { max-width: none; }
-  .pg-main .alb-name { font-size: 1.45rem; }
-  /* 单列时四行字段是「自上而下」排的，不再是均分 300px 的等高格，
-     行高改由 padding 撑开（默认的 grid-auto-rows:1fr 会把行压到 26px） */
-  .pg-main .alb-stats { grid-auto-rows: auto; align-self: start; }
-  .pg-main .alb-stats > div { padding: .62rem .1rem; }
-  .pg-main .alb-stats b { font-size: 1.55rem; }
+  /* 详情页右栏展台：手机单列，封面宽封顶 200px（3x 屏 600，仍在 640 源图内） */
+  .pg-main .side-album .alb-cover { width: clamp(150px, 52vw, 200px); }
+  .pg-main .side-album .alb-name { font-size: 1.35rem; }
+  /* 字段表的行高改由 padding 撑（窄栏里 grid-auto-rows:1fr 会把行压到 26px） */
+  .pg-main .side-album .alb-stats > :is(div, a) { padding: .6rem .1rem; }
+  .pg-main .side-album .alb-stats b { font-size: 1.35rem; }
 
   /* 顶栏折叠：品牌 + 横滚导航 + 收纳更多入口 */
   .head-actions { display: none; }

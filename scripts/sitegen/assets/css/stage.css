@@ -189,30 +189,31 @@ a.pgh-anchor:active .pgh-num { opacity: .82; }
   color: var(--plate-ink-3);
 }
 
-/* ═══════ 歌曲详情：原曲专辑封面 =「唱片封套 + 展签 + 字段表」 ═══════════
-   这块以前是页头下面一条 22vh 的通栏横带：640 的方图被 width:100% 拉到
-   1440 宽，再 object-fit:cover 只留中间 199px —— 封面上印的专辑名被横向
-   拉变形、还只剩半截，看上去「意义不明」。两个毛病同一个根：把方图当横幅用。
-
-   现在按它本来的形状摆（正方形），落在纸面开篇、面包屑之下：
-     [300 封套] [ALBUM COVER 小标 / 专辑名 / 原唱 / 来源说明] [四项字段竖排]
-   右边那列是把原来的指标条收进来了 —— 页头已经有过一次巨型次数，再横着
-   铺一条四格既重复、又把封面挤成左边孤零零一块；竖排成字段表正好把这一行
-   填满，视觉重心也回到封面。
-
-   ⚠️ 改尺寸时守住一条：封套显示宽 × 设备像素比 ≤ 640。超过就是拿小图放大
-   充数，也就是这次要修的那个毛病。灯箱里同样按 640 源尺寸封顶。 */
-.pg-album {
-  display: grid;
-  grid-template-columns: 300px minmax(0, 1fr) 322px;
-  gap: clamp(1.6rem, 3.4vw, 3rem);
-  align-items: start;
-  padding-top: var(--space-5);
+/* ═══════ 歌曲详情右栏：唱片展台（v5.2） ═══════════
+   历史（别重犯）：
+     v4 是页头下面一条 22vh 通栏横带 —— 640 的方图被拉到 1440 宽、cover 只留
+       中间 199px，专辑名被横向拉变形，认不出是哪张唱片（把方图当横幅用）。
+     v5.0 改成纸面开篇的三栏「封套 | 展签 | 字段表」，符合封套本形。
+     v5.2 起**整块搬进右栏**：用户要的是「右侧展示专辑图片」，而且左列本来就
+       是时间轴 / 历史演出 / 同原唱的长内容，右栏空着大段空气。
+     现在右栏自上而下（窄、竖、像展台上立着一张唱片）：
+       [ALBUM COVER 小标] [封面 300] [专辑名 / 原唱 / 注解 / 来源] [四项字段]
+     ⚠️ 两条不能破：
+       · 封套显示宽 × 设备像素比 ≤ 640（源图就是 640）：桌面 300×2=600、
+         1024 收 240×2=480、手机 200×3=600。
+       · 「演唱次数 / 有记录场次」仍然是同页跳转入口（data-jump），
+         搬位置不改行为；四格整行可点，悬停有底色 + ↗（见 base.css）。
+   灯箱仍按 640 源尺寸封顶，见下方 `.alb-zoom`。 */
+.side-album {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
   padding-bottom: var(--space-5);
-  /* 底边线：右侧本来就有大片空气（展签字数不够铺满），
-     没有收边线时读作「内容没做完」，有线才读作「版面留白」。 */
+  /* 底边线收口：这一块是右栏的第一件「展品」，下面接着标签 / 点歌人，
+     没有线时读作一整段，有线才读作「展台结束」。 */
   border-bottom: 1px solid var(--ink);
 }
+.side-album .alb-cover { width: min(100%, 300px); }
 
 
 .alb-cover {
@@ -383,6 +384,24 @@ a.pgh-anchor:active .pgh-num { opacity: .82; }
   color: var(--ink-3);
   white-space: nowrap;
 }
+
+/* 右栏里的字段表：高度由内容决定，不再「与封套等高、四行均分」。
+   行高靠上下 padding 撑；数字与注脚各收一档字号 —— 340px 的栏里
+   「演唱次数 · 14 · 常唱」三列并排才不折行。 */
+.side-album .alb-stats {
+  grid-auto-rows: auto;
+  align-self: auto;
+  margin-top: var(--space-5);
+}
+.side-album .alb-stats > :is(div, a) { padding: .58rem .1rem; gap: .5rem; }
+.side-album .alb-stats b { font-size: 1.45rem; min-width: 2.9rem; }
+.side-album .alb-stats i { min-width: 4.6rem; }
+/* 展签的专辑名在窄栏里收一档：clamp 的上限 2.3rem 是给整版宽度的。
+   margin-top 是必须的 —— 封套自带投影，标题贴上去会像压在封面上。 */
+.side-album .alb-name { font-size: clamp(1.25rem, 1.6vw, 1.55rem); margin-top: .95rem; }
+/* 没有专辑名的单曲退回「《歌名》」，用斜体区分「这不是专辑标题」 */
+.side-album .alb-name.is-track { font-style: italic; }
+.side-album .alb-note { max-width: none; }
 
 /* ── 灯箱：图按源尺寸 640 封顶 ──
    两个上限缺一不可：

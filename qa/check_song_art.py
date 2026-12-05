@@ -1,12 +1,15 @@
 # -*- coding: utf-8 -*-
-"""歌曲详情页封面验收：封套形状、分辨率上限、三栏几何、灯箱、无封面回退。
+"""详情页视觉素材验收：右栏唱片展台（歌曲页）+ 本场立绘（演出日页）。
 
-这轮改动的风险点：
-  · 封套一旦被拉伸/裁切，又会退回「横条里露一条」的老样子；
+v5.2 起两页的右栏各有一件「实体」：
+  · 歌曲页：封套 + 展签 + 四项字段，竖排在右栏顶部（原来横铺在页首）；
+  · 演出日页：右栏最底一格放本场立绘，底边渐隐融进纸面。
+风险点（每条都对应一个断言）：
+  · 封套被拉伸/裁切 → 又会退回「横条里露一条」的老样子；
   · 显示宽超过源图（640）就是拿小图放大 —— 用户抱怨的正是这个；
-  · 三栏（封套 / 展签 / 字段表）如果顶部或底部不齐，整块会散；
-  · 灯箱若把图拉过 640，等于把「糊」搬到弹层里；
-  · 没有封面的 326 首要能干净地退回原来的指标条，不能空出个洞。
+  · 搬到右栏后若没落位，会跑到左列或页底；
+  · 手机上若按 DOM 顺序排，封面必须仍在页首（不能掉到历史演出后面）；
+  · 立绘若硬切/被裁，会出现「半截人」；若定位错，会压住点歌记录。
 所以这里断几何数值与 DOM 事实，不看渲染图。
 """
 import os
@@ -18,42 +21,80 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sitelib
 from playwright.sync_api import sync_playwright
 
-R = sitelib.Report('详情页封面')
+R = sitelib.Report('右栏视觉素材（展台 + 立绘）')
 sitelib.hush_stdout()
 URL, SRV = sitelib.setup()
 
 SRC_MAX = 640        # 产物规格：docs/assets/covers 全是 640×640 WebP
 
-
-def open_song(pg, name, settle=1200):
-    sitelib.goto(pg, URL + '#/song/' + urllib.parse.quote(name))
-    pg.wait_for_timeout(settle)
-
-
+# 一项把「展台」的三块纵向位置、栏位、尺寸一次测全
 GEO = """() => {
-  const a = document.querySelector('.pg-album');
-  if (!a) return {missing: true, kpi: !!document.querySelector('.pg-main > .kpi'),
-                  band: !!document.querySelector('.pg-art-band'),
+  const a = document.querySelector('.side-album');
+  const grid = document.querySelector('.song-detail-grid');
+  const col = document.querySelector('.sd-col');
+  if (!a) return {missing: true,
+                  kpi: !!document.querySelector('.pg-main > .kpi'),
+                  grid: !!grid,
                   scrollW: document.documentElement.scrollWidth,
                   clientW: document.documentElement.clientWidth};
   const cv = a.querySelector('.alb-cover');
   const img = a.querySelector('.alb-img');
   const st = a.querySelector('.alb-stats');
   const nm = a.querySelector('.alb-name');
+  const flag = a.querySelector('.alb-flag');
+  const by = a.querySelector('.alb-by');
+  const note = a.querySelector('.alb-note');
   const cr = cv.getBoundingClientRect();
+  const ar = a.getBoundingClientRect();
   const sr = st ? st.getBoundingClientRect() : null;
+  const nr = nm ? nm.getBoundingClientRect() : null;
+  const cw = col ? col.getBoundingClientRect() : null;
   return {
     w: Math.round(cr.width), h: Math.round(cr.height),
     top: Math.round(cr.top), bottom: Math.round(cr.bottom),
+    boxTop: Math.round(ar.top), boxLeft: Math.round(ar.left), boxW: Math.round(ar.width),
+    colRight: cw ? Math.round(cw.right) : null, colTop: cw ? Math.round(cw.top) : null,
     statsTop: sr ? Math.round(sr.top) : null,
-    statsBottom: sr ? Math.round(sr.bottom) : null,
+    nameTop: nr ? Math.round(nr.top) : null,
+    nameW: nr ? Math.round(nr.width) : null,
+    flagTop: flag ? Math.round(flag.getBoundingClientRect().top) : null,
+    byTop: by ? Math.round(by.getBoundingClientRect().top) : null,
+    noteTop: note ? Math.round(note.getBoundingClientRect().top) : null,
     rows: st ? st.children.length : 0,
     natural: img ? [img.naturalWidth, img.naturalHeight] : null,
     alt: img ? (img.getAttribute('alt') || '') : '',
     album: nm ? nm.textContent.trim() : '',
+    col2: getComputedStyle(a).gridColumnStart,
     dpr: window.devicePixelRatio,
     kpi: !!document.querySelector('.pg-main > .kpi'),
-    band: !!document.querySelector('.pg-art-band'),
+    oldBlock: !!document.querySelector('.pg-album'),
+    scrollW: document.documentElement.scrollWidth,
+    clientW: document.documentElement.clientWidth
+  };
+}"""
+
+LIVE = """() => {
+  const f = document.querySelector('.lv-art');
+  if (!f) return {missing: true, scrollW: document.documentElement.scrollWidth,
+                  clientW: document.documentElement.clientWidth};
+  const im = f.querySelector('img');
+  const cs = getComputedStyle(im);
+  const r = f.getBoundingClientRect();
+  const ir = im.getBoundingClientRect();
+  const aside = f.closest('.detail-side').getBoundingClientRect();
+  const reqs = f.previousElementSibling ? f.previousElementSibling.getBoundingClientRect() : null;
+  return {
+    box: [Math.round(r.width), Math.round(r.height)],
+    img: [Math.round(ir.width), Math.round(ir.height)],
+    natural: [im.naturalWidth, im.naturalHeight],
+    src: im.getAttribute('src'),
+    mask: cs.webkitMaskImage || cs.maskImage,
+    fit: cs.objectFit,
+    ratio: +(ir.width / ir.height).toFixed(2),
+    asideBottom: Math.round(aside.bottom),
+    figBottom: Math.round(r.bottom),
+    prevBottom: reqs ? Math.round(reqs.bottom) : null,
+    cap: (f.querySelector('figcaption') || {}).textContent || '',
     scrollW: document.documentElement.scrollWidth,
     clientW: document.documentElement.clientWidth
   };
@@ -62,27 +103,46 @@ GEO = """() => {
 NAME = '君の知らない物語'
 LONG = '开往春天的地铁'
 NOART = '愛言葉'
+LIVE1 = '2025-10-28'
+LIVE2 = '2026-12-02'
+
+
+def open_song(pg, name, settle=1000):
+    sitelib.goto(pg, URL + '#/song/' + urllib.parse.quote(name))
+    pg.wait_for_timeout(settle)
+
+
+def open_live(pg, date, settle=900):
+    sitelib.goto(pg, URL + '#/live/' + date)
+    pg.wait_for_timeout(settle)
+
 
 with sync_playwright() as p:
     b = p.chromium.launch(args=sitelib.GL_ARGS)
 
-    # ══ A 桌面：形状 / 分辨率 / 三栏对齐 ═══════════════════════════════
+    # ══ A 桌面：右栏落位 / 形状 / 分辨率 / 展签顺序 ═════════════════════
     pg = b.new_context(viewport={'width': 1440, 'height': 900}, device_scale_factor=2).new_page()
     errs = []
     pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
     open_song(pg, NAME)
     d = pg.evaluate(GEO)
 
-    R.ok(not d.get('missing'), '有封面的歌渲染出 .pg-album')
+    R.ok(not d.get('missing'), '有封面的歌渲染出 .side-album')
+    R.ok(d.get('col2') == '2', '展台落在网格第 2 列（实测 %s）' % d.get('col2'))
+    R.ok(d['boxLeft'] >= d['colRight'], '展台整体在左列右侧（%d ≥ %d）' % (d['boxLeft'], d['colRight']))
+    R.ok(abs(d['boxTop'] - d['colTop']) <= 2, '展台与左列顶部齐平（%d / %d）' % (d['boxTop'], d['colTop']))
     R.ok(d['w'] == d['h'], '封套是正方形（%d×%d）' % (d['w'], d['h']))
     R.ok(d['w'] == 300, '桌面封套宽 300（实测 %d）' % d['w'])
     R.ok(d['natural'] == [SRC_MAX, SRC_MAX], '源图 %d×%d' % tuple(d['natural']))
     R.ok(d['w'] * d['dpr'] <= SRC_MAX,
          '显示宽 × DPR ≤ 源图宽（%d×%g = %d ≤ %d）' % (d['w'], d['dpr'], d['w'] * d['dpr'], SRC_MAX))
-    R.ok(abs(d['top'] - d['statsTop']) <= 2,
-         '封套与字段表顶部齐平（%d / %d）' % (d['top'], d['statsTop']))
-    R.ok(abs(d['bottom'] - d['statsBottom']) <= 2,
-         '封套与字段表底边齐平（%d / %d）' % (d['bottom'], d['statsBottom']))
+    R.ok(d['w'] <= d['boxW'], '封套不撑出右栏（%d ≤ %d）' % (d['w'], d['boxW']))
+    # 纵向顺序：小标 → 封套 → 专辑名 → 原唱 → 注解 → 字段表
+    R.ok(d['flagTop'] < d['top'], '「ALBUM COVER」小标在封套上方')
+    R.ok(d['nameTop'] >= d['bottom'] - 2, '专辑名在封套下方（%d ≥ %d）' % (d['nameTop'], d['bottom']))
+    R.ok(d['byTop'] >= d['nameTop'], '原唱在专辑名下方')
+    R.ok(d['noteTop'] >= d['byTop'], '注解在原唱下方')
+    R.ok(d['statsTop'] >= d['noteTop'], '字段表在注解下方')
     R.ok(d['rows'] == 4, '字段表四行（实测 %d）' % d['rows'])
     R.ok(d['alt'].strip() != '', '封面 img 有 alt（可访问性）', d['alt'][:24])
     R.ok(d['album'] == NAME, '展签写出了专辑名', d['album'])
@@ -92,11 +152,10 @@ with sync_playwright() as p:
     }""")
     R.ok('Cover Art Archive' in src_line or 'Apple Music' in src_line,
          '展签标出藏品来源', src_line[:36])
-    R.ok(not d['band'], '页头下方不再有旧的横条 .pg-art-band')
-    R.ok(not d['kpi'], '有封面时不再重复铺横条指标')
+    R.ok(not d['oldBlock'], '页首不再有旧的整版 .pg-album 块')
+    R.ok(not d['kpi'], '有封面时页首不重复铺横条指标')
     R.ok(d['scrollW'] == d['clientW'], '桌面无横向溢出（%d / %d）' % (d['scrollW'], d['clientW']))
 
-    # 封面文件真的能取到（产物存在且不是空壳）
     src = pg.evaluate("() => document.querySelector('.alb-img').currentSrc")
     try:
         code = urllib.request.urlopen(src, timeout=10).getcode()
@@ -104,7 +163,7 @@ with sync_playwright() as p:
         code = str(e)[:40]
     R.ok(code == 200, '封面图可访问（%s）' % src.split('/index.html')[-1][:60], str(code))
 
-    # ══ B 灯箱：1:1 像素，不超采样 ════════════════════════════════════
+    # ══ B 灯箱：1:1 像素，不超采样（v5.1 行为不变） ════════════════════
     pg.click('#albZoom')
     pg.wait_for_timeout(700)
     z = pg.evaluate("""() => {
@@ -130,26 +189,31 @@ with sync_playwright() as p:
     pg.wait_for_timeout(400)
     R.ok(pg.evaluate("() => !document.querySelector('.alb-modal')"), 'ESC 能关闭灯箱')
 
-    # ══ C 长专辑名不许撑破 ════════════════════════════════════════════
+    # ══ C 长专辑名：在 340 栏里折行而不是撑破 ══════════════════════════
     open_song(pg, LONG)
     dl = pg.evaluate(GEO)
-    R.ok(not dl.get('missing'), '长专辑名的歌也有封套')
+    R.ok(not dl.get('missing'), '长专辑名的歌也有展台')
     R.ok(dl['scrollW'] == dl['clientW'],
          '长专辑名不撑出横向滚动（%d / %d）' % (dl['scrollW'], dl['clientW']))
+    R.ok(dl['nameW'] <= dl['boxW'] + 1, '专辑名不撑出栏宽（%d ≤ %d）' % (dl['nameW'], dl['boxW']))
     R.ok(dl['album'].strip() != '', '长专辑名完整写出', dl['album'][:30])
-    R.ok(abs(dl['bottom'] - dl['statsBottom']) <= 2,
-         '长专辑名下封套仍与字段表齐底（%d / %d）' % (dl['bottom'], dl['statsBottom']))
 
-    # ══ D 无封面：干净退回指标条 ═════════════════════════════════════
+    # ══ D 无封面：右栏不出现空壳，页首退回横条指标 ═════════════════════
     open_song(pg, NOART, settle=900)
     dn = pg.evaluate(GEO)
-    R.ok(dn.get('missing') is True, '没有封面时不渲染空壳 .pg-album')
+    R.ok(dn.get('missing') is True, '没有封面时不渲染空壳 .side-album')
     R.ok(dn['kpi'] is True, '没有封面时退回横条指标（.pg-main > .kpi）')
-    R.ok(not dn['band'], '无封面也不出现旧横条')
+    R.ok(dn['scrollW'] == dn['clientW'], '无封面也无横向溢出')
+    dom_order = pg.evaluate("""() => {
+      const g = document.querySelector('.song-detail-grid');
+      return g ? Array.from(g.children).map(e => e.className.split(' ')[0]) : [];
+    }""")
+    R.ok(dom_order == ['sd-col', 'detail-side'],
+         '无封面时网格只有左列 + 侧栏', ' / '.join(dom_order))
 
-    # ══ E 平板 / 手机：等比收窄、无溢出 ═══════════════════════════════
-    for tag, vp, dsf, want_max in (('平板 820', {'width': 820, 'height': 1180}, 2, 640),
-                                   ('手机 390', {'width': 390, 'height': 844}, 3, 640)):
+    # ══ E 平板 / 手机：不超采样、无溢出、手机封面仍在页首 ══════════════
+    for tag, vp, dsf in (('平板 820', {'width': 820, 'height': 1180}, 2),
+                         ('手机 390', {'width': 390, 'height': 844}, 3)):
         pp = b.new_context(viewport=vp, device_scale_factor=dsf).new_page()
         pe = []
         pp.on('console', lambda m: pe.append(m.text) if m.type == 'error' else None)
@@ -160,10 +224,58 @@ with sync_playwright() as p:
         R.ok(dm['scrollW'] == dm['clientW'],
              '%s 无横向溢出（%d / %d）' % (tag, dm['scrollW'], dm['clientW']))
         R.ok(dm['w'] == dm['h'], '%s 封套仍是正方形（%d×%d）' % (tag, dm['w'], dm['h']))
+        off = pp.evaluate("""() => {
+          const a = document.querySelector('.side-album').getBoundingClientRect();
+          const c = document.querySelector('.sd-col').getBoundingClientRect();
+          return {aTop: Math.round(a.top + scrollY), cTop: Math.round(c.top + scrollY)};
+        }""")
+        R.ok(off['aTop'] < off['cTop'], '%s 封套在时间轴之前（%d < %d）' % (tag, off['aTop'], off['cTop']))
         if tag.startswith('手机'):
             R.ok(dm['w'] <= 200, '手机封套 ≤ 200（实测 %d）' % dm['w'])
-            R.ok(dm['statsTop'] > dm['bottom'], '手机改成上图下文（字段表在封套下方）')
+            R.ok(dm['statsTop'] > dm['bottom'], '手机字段表在封套下方')
         R.ok(pe == [], '%s 控制台零报错' % tag, str(pe[:2]))
+        pp.close()
+
+    # ══ F 演出日：右栏最底一格立绘 ═════════════════════════════════════
+    open_live(pg, LIVE1)
+    lv = pg.evaluate(LIVE)
+    R.ok(not lv.get('missing'), '演出日渲染出 .lv-art 立绘')
+    if not lv.get('missing'):
+        R.ok(lv['natural'][0] > 0 and lv['natural'][1] > 0,
+             '立绘真的加载出来了（%d×%d）' % tuple(lv['natural']))
+        R.ok(abs(lv['ratio'] - 0.75) <= 0.03, '立绘是 3:4 竖幅（实测 %.2f）' % lv['ratio'])
+        R.ok(lv['fit'] == 'cover', '立绘用 cover 裁切（不拉伸变形）', lv['fit'])
+        R.ok('gradient' in (lv['mask'] or ''), '立绘底边有渐隐遮罩（不硬切）', (lv['mask'] or '')[:40])
+        R.ok(lv['prevBottom'] is None or lv['figBottom'] > lv['prevBottom'],
+             '立绘在点歌记录之后（不重叠）')
+        R.ok(abs(lv['figBottom'] - lv['asideBottom']) <= 2,
+             '立绘贴住右栏底边（%d / %d）' % (lv['figBottom'], lv['asideBottom']))
+        R.ok('本场' in lv['cap'], '立绘有展签说明', lv['cap'].replace('\n', ' ')[:24])
+        R.ok(lv['scrollW'] == lv['clientW'],
+             '桌面演出日无横向溢出（%d / %d）' % (lv['scrollW'], lv['clientW']))
+
+        # 同一日期刷新后必须是同一张（「本场」不能是随机贴图）
+        open_live(pg, LIVE1)
+        lv2 = pg.evaluate(LIVE)
+        R.ok(lv2['src'] == lv['src'], '同一日期刷新仍是同一张立绘', lv['src'])
+        # 不同日期应当换人（确定性取模，不是固定一张）
+        open_live(pg, LIVE2)
+        lv3 = pg.evaluate(LIVE)
+        R.ok(lv3.get('src') and lv3['src'] != lv['src'],
+             '不同演出日换一张立绘（%s / %s）' % (lv['src'].split('/')[-1], lv3['src'].split('/')[-1]))
+
+    for tag, vp, dsf in (('平板 820', {'width': 820, 'height': 1180}, 2),
+                         ('手机 390', {'width': 390, 'height': 844}, 3)):
+        pp = b.new_context(viewport=vp, device_scale_factor=dsf).new_page()
+        pe = []
+        pp.on('console', lambda m: pe.append(m.text) if m.type == 'error' else None)
+        open_live(pp, LIVE1)
+        lm = pp.evaluate(LIVE)
+        R.ok(lm.get('src') == lv.get('src'), '%s 立绘与桌面同源（日期确定）' % tag)
+        R.ok(lm['box'][0] <= 401, '%s 立绘不横行铺满（宽 %d ≤ 400）' % (tag, lm['box'][0]))
+        R.ok(lm['scrollW'] == lm['clientW'],
+             '%s 演出日无横向溢出（%d / %d）' % (tag, lm['scrollW'], lm['clientW']))
+        R.ok(pe == [], '%s 演出日控制台零报错' % tag, str(pe[:2]))
         pp.close()
 
     R.ok(errs == [], '桌面控制台零报错', str(errs[:2]))
