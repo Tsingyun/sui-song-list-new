@@ -294,7 +294,9 @@ with sync_playwright() as p:
         isStage: document.documentElement.classList.contains('is-stage'),
         title: q('.pgh-title') ? q('.pgh-title').getAttribute('aria-label') : null,
         anchor: q('.pgh-num') ? q('.pgh-num').textContent : null,
-        kpi: document.querySelectorAll('.kpi > div').length,
+        /* 四项指标：有原曲封面时收在封套右侧的竖排字段表（.alb-stats），
+           没有封面时仍是横条指标条（.kpi）。两者互斥，不会重复计数。 */
+        kpi: document.querySelectorAll('.alb-stats > div, .pg-main > .kpi > div').length,
         timeline: document.querySelectorAll('.timeline-year').length,
         dates: document.querySelectorAll('.date-list .num').length,
         rel: document.querySelectorAll('#relTable tbody tr').length,
@@ -309,7 +311,7 @@ with sync_playwright() as p:
     }""")
     rep.ok(sd['isStage'], '歌曲详情是 v5 舞台版面')
     rep.ok(sd['title'] and sd['title'].startswith('流沙'), '巨型标题是歌名', str(sd['title']))
-    rep.ok(sd['kpi'] == 4, '指标条四格', str(sd['kpi']))
+    rep.ok(sd['kpi'] == 4, '四项指标都在（封套字段表或横条指标条）', str(sd['kpi']))
     rep.ok(sd['timeline'] >= 1, '年度时间轴在', 'years=%d' % sd['timeline'])
     rep.ok(sd['dates'] >= 1, '逐日演出记录在（且可点进 live 页）', 'dates=%d' % sd['dates'])
     rep.ok(sd['links'] == 2, '外部链接两条（网易云 / B站）', str(sd['links']))

@@ -177,19 +177,217 @@ html.is-stage .page-code { display: none; }
   color: var(--plate-ink-3);
 }
 
-/* 歌曲详情：封面横幅夹在页头与正文之间，纸面上的一条窄带 */
-.pg-art-band {
-  background: var(--plate-2);
-  border-bottom: 1px solid var(--plate-line);
+/* ═══════ 歌曲详情：原曲专辑封面 =「唱片封套 + 展签 + 字段表」 ═══════════
+   这块以前是页头下面一条 22vh 的通栏横带：640 的方图被 width:100% 拉到
+   1440 宽，再 object-fit:cover 只留中间 199px —— 封面上印的专辑名被横向
+   拉变形、还只剩半截，看上去「意义不明」。两个毛病同一个根：把方图当横幅用。
+
+   现在按它本来的形状摆（正方形），落在纸面开篇、面包屑之下：
+     [300 封套] [ALBUM COVER 小标 / 专辑名 / 原唱 / 来源说明] [四项字段竖排]
+   右边那列是把原来的指标条收进来了 —— 页头已经有过一次巨型次数，再横着
+   铺一条四格既重复、又把封面挤成左边孤零零一块；竖排成字段表正好把这一行
+   填满，视觉重心也回到封面。
+
+   ⚠️ 改尺寸时守住一条：封套显示宽 × 设备像素比 ≤ 640。超过就是拿小图放大
+   充数，也就是这次要修的那个毛病。灯箱里同样按 640 源尺寸封顶。 */
+.pg-album {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr) 322px;
+  gap: clamp(1.6rem, 3.4vw, 3rem);
+  align-items: start;
+  padding-top: var(--space-5);
+  padding-bottom: var(--space-5);
+  /* 底边线：右侧本来就有大片空气（展签字数不够铺满），
+     没有收边线时读作「内容没做完」，有线才读作「版面留白」。 */
+  border-bottom: 1px solid var(--ink);
+}
+
+
+.alb-cover {
+  margin: 0;
+  width: 300px;
+  aspect-ratio: 1 / 1;
+  background: var(--plate);
+  border: 1px solid var(--ink);
+  /* 顶光的浅落影：封套像浮在纸面上，而不是贴纸 */
+  box-shadow: 0 1px 0 rgba(var(--paper-rgb), .9),
+              0 26px 46px -30px rgba(var(--shade-rgb), .55);
   overflow: hidden;
 }
-.pg-art-band img {
-  width: 100%;
-  max-height: 22vh;
-  object-fit: cover;
-  object-position: center 30%;
-  opacity: .9;
+.alb-hit {
   display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  position: relative;
+  cursor: zoom-in;
+}
+.alb-hit:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.alb-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform .8s var(--ease-expo);
+}
+.alb-hit:hover .alb-img { transform: scale(1.035); }
+
+/* 角标：只在悬停/聚焦时浮出来，平时不挡封面 */
+.alb-tip {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  padding: .34rem .6rem;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--display);
+  font-size: var(--fs-xs);
+  letter-spacing: .12em;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity .3s var(--ease), transform .3s var(--ease);
+  pointer-events: none;
+}
+.alb-hit:hover .alb-tip,
+.alb-hit:focus-visible .alb-tip { opacity: 1; transform: none; }
+
+/* ── 展签 ──
+   贴顶排列（不做 space-between）：注解如果贴到封套底边，会和它上面那句
+   原唱拉出 100px 空白、读成两块不相干的东西。留在下方的那段空白交给
+   整块的底边线去收，观感是「留白」而不是「断开的第二段」。 */
+.alb-side {
+  min-width: 0;
+  align-self: start;
+}
+.alb-flag {
+  display: flex;
+  align-items: baseline;
+  gap: .7rem;
+  margin: 0 0 .85rem;
+  font-family: var(--display);
+  font-size: var(--fs-xs);
+  letter-spacing: .18em;
+  color: var(--ink-3);
+}
+.alb-flag span { color: var(--ink); }
+.alb-flag i {
+  font-style: normal;
+  font-family: var(--sans);
+  letter-spacing: .02em;
+}
+.alb-name {
+  margin: 0 0 .75rem;
+  font-family: var(--display);
+  font-size: clamp(1.5rem, 2.5vw, 2.3rem);
+  line-height: 1.16;
+  letter-spacing: -.01em;
+  overflow-wrap: anywhere;
+}
+.alb-by {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  margin: 0 0 1.1rem;
+  font-size: var(--fs-md);
+  color: var(--ink-2);
+}
+.alb-by b { font-weight: 700; color: var(--ink); }
+.alb-by i {
+  font-style: normal;
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  letter-spacing: .12em;
+  color: var(--ink-3);
+  border: 1px solid var(--line-strong);
+  padding: .06rem .38rem;
+}
+.alb-note {
+  margin: 0;
+  max-width: 44ch;
+  padding-left: 1rem;
+  border-left: 1px solid var(--line);
+  font-size: var(--fs-sm);
+  line-height: 1.85;
+  color: var(--ink-3);
+}
+
+/* 藏品出处：档案站的展签本来就该写这一行（也让「这张图哪来的」可查） */
+.alb-src {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  margin: .75rem 0 0 1rem;
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  letter-spacing: .04em;
+  color: var(--ink-3);
+}
+.alb-src span {
+  font-family: var(--sans);
+  letter-spacing: .1em;
+  padding-right: .55rem;
+  border-right: 1px solid var(--line);
+}
+
+/* ── 字段表：原来的 kpi 收成竖排，与左侧封套等高（四行均分 300px） ── */
+.alb-stats {
+  display: grid;
+  grid-auto-rows: 1fr;
+  align-self: stretch;
+  border-top: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+}
+.alb-stats > div {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  padding: 0 .1rem;
+  border-bottom: 1px solid var(--line);
+}
+.alb-stats > div:last-child { border-bottom: 0; }
+.alb-stats span {
+  flex: 1;
+  font-family: var(--display);
+  font-size: var(--fs-xs);
+  letter-spacing: .14em;
+  color: var(--ink-3);
+}
+.alb-stats b {
+  font-family: var(--display);
+  font-size: 1.9rem;
+  line-height: 1;
+  letter-spacing: -.01em;
+  min-width: 3.6rem;
+  text-align: right;
+}
+.alb-stats i {
+  flex: none;
+  min-width: 5.2rem;
+  text-align: right;
+  font-style: normal;
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+/* ── 灯箱：图按源尺寸 640 封顶 ──
+   两个上限缺一不可：
+     · max-width 640  = 源图真像素，超过就是拿小图放大；
+     · max-height 跟视口走 —— 弹层本体上限是 min(86vh, 720px, calc(100vh - 2·顶栏 - 1rem))，
+       900 高视口下留给图的空间约 620px。只封宽不封高的话，640 的图会把标题栏顶出去、
+       灯箱一打开就要滚动。620 显示 640 的图是 0.97 倍，肉眼无差。 */
+.modal.alb-modal { width: min(684px, 100%); }
+.alb-zoom { margin: 0; }
+.alb-zoom img {
+  display: block;
+  margin: 0 auto;
+  width: auto;
+  height: auto;
+  max-width: min(640px, 100%);
+  max-height: min(640px, calc(100vh - 280px));
+  border: 1px solid var(--ink);
 }
 
 /* 内页正文里的面包屑：页头已经有巨型标题，这里只留一条细导航 */

@@ -623,7 +623,7 @@ build_site.py ──► sitegen.builder.build()
 
 34. **v5 验收脚本清单（改动后按需复跑，全部真实鼠标 / 键盘 / 触摸事件）**：
     `qa/smoke.py`（120）· `qa/check_home_v5.py`（55）· `qa/check_home_hero.py`（19）·
-    `qa/check_home_figs.py`（25）· `qa/check_live.py`（21）·
+    `qa/check_home_figs.py`（25）· `qa/check_song_art.py`（40）· `qa/check_live.py`（21）·
     `qa/check_s3_pages.py`（73）· `qa/check_s4_insights.py`（78）· `qa/check_s5_requests.py`（83）·
     `qa/check_s6_about.py`（73）· `qa/check_s7_palette.py`（80）· `qa/check_s8_review.py`（59）·
     `qa/check_s8_polish.py`（40）· `qa/verify_museum_v4.py`（47）·
@@ -726,3 +726,32 @@ build_site.py ──► sitegen.builder.build()
        改由 `figCount(i)` 逐张触发；没接管的环境仍走原来的视口判据。
     ⑨ 验收 `qa/check_home_figs.py`（25 项），断言基于**布局事实**（是否正好停在 sticky top、
        露出条是否 1.6rem），不要用 pager 自己的目标值验证它自己。
+
+39. **详情页原曲封面按「唱片封套」摆，不许当横幅用（2026-12-05 固化）**：
+    实现在 `view-song.js` 的 `artBlock` + `stage.css` 的 `.pg-album` 一组。
+    ① **方图必须按正方形放**：封套 300×300（1024 收 200、640 以下 172~200），
+       `object-fit: cover` 只是因为源图本来就是 1:1（`fetch_artwork.py` 会补底成正方形）。
+       旧写法 `width:100% + max-height:22vh + object-fit:cover` 会把 640 的方图拉到
+       1440×199 —— 封面上的标题被横向拉变形、只剩中间一条，这是上一版「意义不明」的全部原因。
+    ② **分辨率铁律：封套显示宽 × 设备像素比 ≤ 640**（源图规格 `THUMB = 640`）。
+       桌面 300×2=600、平板 200×2=400、手机 172×3=516。想放大封套先去提源图，
+       只改 CSS 就等于把小图放大 —— 用户抱怨的正是这个。灯箱同样封顶
+       `min(640px, calc(100vh - 280px))`，**两个上限缺一不可**：只封宽不封高，
+       640 的图会把弹层标题栏顶出去、打开就要滚动（实测 900 高视口可用高度约 620）。
+    ③ **三栏要对齐到底**：封套 / 展签 / 字段表顶边齐平、底边齐平（±2px）。
+       字段表是原来横条 `kpi` 收成的竖排（`.alb-stats`），`grid-auto-rows: 1fr` 让它均分
+       封套的高度；640 以下改单列时要把 `grid-auto-rows` 退回 `auto`，否则四行被压成 26px。
+    ④ **整块必须有底边线**：展签字数不够铺满版心，右边必然留空气；没收边线读作「没做完」，
+       有线才读作「留白」。同理展签贴顶排（不做 `space-between`）—— 注解贴底会和上面的
+       原唱拉出 100px 空白、读成不相干的两块。
+    ⑤ **`responsive.css` 在 bundle 里排在 `stage.css` 之前**，裸类名会被盖掉。
+       这块的断点必须写成 `.pg-main .pg-album` / `.pg-main .alb-cover` 提特异性
+       （实测 390 宽下裸类名仍是三列、横向溢出到 689px）。
+    ⑥ 无封面（`status != confirmed`，326 首）**不渲染空壳**，退回 `.pg-main > .kpi`。
+       展签里的专辑名与出处来自 `datalayer.py` 注入的 `song.album` / `song.artSrc`
+       （只取 confirmed 记录的 `album` / `source`，`source` 前端映射成
+       `Cover Art Archive` / `Apple Music`），`review` 仍然不展示 —— 准确性优先于覆盖率。
+    ⑦ 验收 `qa/check_song_art.py`（40 项）：封套正方形、显示宽×DPR 不超源图、三栏顶/底齐平、
+       灯箱 1:1 不滚动、长专辑名不撑破（用 `开往春天的地铁` 这种 30 字符专辑名测）、
+       三视口零横向溢出、无封面歌（`愛言葉`）正确回退。`check_s3_pages.py` 的「指标条四格」
+       已改成同时认 `.alb-stats > div` 与 `.pg-main > .kpi > div`。

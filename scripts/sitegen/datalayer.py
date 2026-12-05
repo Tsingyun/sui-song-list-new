@@ -70,10 +70,13 @@ def load_json(name):
 
 
 def load_artwork_map():
-    """已确认的封面映射：{ (歌名, 原唱): 'assets/covers/xx/yy.webp' }。
+    """已确认的封面映射：{ (歌名, 原唱): {'file': ..., 'album': ...} }。
 
     只有 status=confirmed 且文件真的落盘了才用；候选（review）一律不用 ——
     封面准确性优先于覆盖率，拿不准的交给默认封面。
+
+    album 一并带出来：详情页把封面当「唱片封套」展示，旁边要写它是哪张专辑，
+    否则一张没有名字的方图放在纸面上，看的人不知道它在说什么。
     """
     try:
         doc = load_json('song_artwork.json')
@@ -86,7 +89,11 @@ def load_artwork_map():
         rel = rec['file']
         if not os.path.exists(os.path.join(PROJECT_ROOT, 'docs', rel.replace('/', os.sep))):
             continue
-        out[(rec.get('name', ''), rec.get('artist', ''))] = rel
+        out[(rec.get('name', ''), rec.get('artist', ''))] = {
+            'file': rel,
+            'album': (rec.get('album') or '').strip(),
+            'src': (rec.get('source') or '').strip(),
+        }
     return out
 
 
@@ -153,7 +160,12 @@ def build_song_payload():
             song['tags'] = tags
         art = artwork.get((name, s.get('artist', '') or ''))
         if art:
-            song['art'] = art          # 已确认的原曲封面（相对 docs/ 的路径）
+            # 已确认的原曲封面（相对 docs/ 的路径）+ 它属于哪张专辑
+            song['art'] = art['file']
+            if art.get('album'):
+                song['album'] = art['album']
+            if art.get('src'):
+                song['artSrc'] = art['src']
         clips = bili_map.get(norm_tilde(name))
         if clips:
             song['bili'] = [

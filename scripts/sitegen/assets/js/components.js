@@ -7,11 +7,13 @@
   /* ═══════ 弹层框架 ═══════ */
   var modalStack = [];
   C.openModal = function (opts) {
-    // opts: {kicker, title, body (Node|string), wide, onClose}
+    // opts: {kicker, title, body (Node|string), wide, cls, onClose}
+    //   cls 是附加在 .modal 上的修饰类（宽度/内部排版），wide 只是它的兼容旧写法
     var root = document.getElementById('modalRoot');
     var overlay = C.h(
       '<div class="overlay" role="dialog" aria-modal="true">' +
-      '<div class="modal' + (opts.wide ? ' wide' : '') + '">' +
+      '<div class="modal' + (opts.wide ? ' wide' : '') +
+      (opts.cls ? ' ' + esc(opts.cls) : '') + '">' +
       '<div class="modal-head">' +
       (opts.kicker ? '<span class="modal-kicker">' + esc(opts.kicker) + '</span>' : '') +
       '<h3>' + esc(opts.title || '') + '</h3>' +

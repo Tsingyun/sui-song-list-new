@@ -2,8 +2,9 @@
    歌曲是本站核心实体。详情页给每首歌一个可分享的 URL：
    #/song/<encodeURIComponent(歌名)>
 
-   v5：整页换成「黑场页头（歌名做成巨型描边标题 + 巨型次数锚点 + 封面）」
-   + 纸面档案（指标条 / 时间轴 / 逐日记录 / 录播 / 同原唱）。
+   v5：整页换成「黑场页头（歌名做成巨型描边标题 + 巨型次数锚点）」
+   + 纸面档案（原曲封套 / 指标字段 / 时间轴 / 逐日记录 / 录播 / 同原唱）。
+   封面按唱片封套的本来形状摆（正方形 300），旁边是展签，不再是页头下的一条横带。
    功能一个不少：返回、播放、复制、标签、外链、按热度相邻导航。 */
 (function () {
   'use strict';
@@ -121,6 +122,54 @@
       '<br><span class="pgh-tags">' + esc(song.lang) + ' · ' + D.tierName(song.count) +
       ' · 热度 #' + (rank || '—') + '</span>';
 
+    /* 原曲专辑封面 —— 纸面开篇的「实物」。
+       以前是页头下面一条 22vh 横带：640 的方图被 width:100% 拉到 1440 宽，
+       再 object-fit:cover 只露中间 199px 一条，封面上的标题被横向拉变形、
+       整张图认不出是哪张专辑。现在恢复封套的本来形状（正方形）并按展签摆：
+         [封套 300] [ALBUM COVER 小标 / 专辑名 / 原唱 / 来源说明] [四项字段竖排]
+       右边那列是把原来的 kpi 指标条收进来 —— 页头已经有过一次巨型次数，
+       再横着铺一条四格既重复、又把封面挤成孤零零的左边一块。竖排成字段表
+       刚好把这一行填满，重心也回到封面。尺寸上限 300px 是算过的：源图 640，
+       2x 屏正好 1:1；灯箱也封顶 640，任何状态下都不拿小图放大充数。 */
+    var album = (song.album || '').trim();
+    /* 来源名映射：档案站标藏品出处，也让「这张图哪来的」可查 */
+    var ART_SRC = { coverartarchive: 'Cover Art Archive', itunes: 'Apple Music' };
+    var artSrc = ART_SRC[song.artSrc] || '';
+    var kpis = [
+      { k: '演唱次数', v: String(song.count), count: song.count, note: D.tierName(song.count) },
+      { k: '有记录场次', v: String(dates.length || song.count), count: dates.length || song.count, note: dates.length ? '逐日可查' : '仅次数' },
+      { k: '跨越年数', v: String(years.length), count: years.length, note: years.length ? years[0] + '—' + years[years.length - 1] : '' },
+      { k: '热度排名', v: '#' + (rank || '—'), note: '按演唱次数' }
+    ];
+    var artBlock = '';
+    if (song.art) {
+      var artAlt = (album && album !== song.name)
+        ? '原曲专辑《' + album + '》封面'
+        : '《' + song.name + '》原曲封面';
+      artBlock =
+        '<section class="pg-album">' +
+        '<figure class="alb-cover">' +
+        '<button type="button" class="alb-hit" id="albZoom" aria-label="放大查看封面：' + esc(album || song.name) + '">' +
+        '<img class="alb-img" src="' + esc(song.art) + '" alt="' + esc(artAlt) + '"' +
+        ' width="640" height="640" decoding="async">' +
+        '<span class="alb-tip" aria-hidden="true">放大</span>' +
+        '</button>' +
+        '</figure>' +
+        '<div class="alb-side">' +
+        '<p class="alb-flag"><span>ALBUM COVER</span><i>原曲专辑封面</i></p>' +
+        (album ? '<h2 class="alb-name">' + esc(album) + '</h2>' : '') +
+        '<p class="alb-by"><b>' + esc(song.artist || '未知原唱') + '</b><i>原唱</i></p>' +
+        '<p class="alb-note">封面取自原曲专辑；岁己在直播里唱的可能是翻唱或音综版本，与封面这张不是同一个录音。</p>' +
+        (artSrc ? '<p class="alb-src"><span>来源</span>' + esc(artSrc) + '</p>' : '') +
+        '</div>' +
+        '<div class="alb-stats">' + kpis.map(function (it) {
+          return '<div><span>' + esc(it.k) + '</span>' +
+            '<b' + (it.count != null ? ' data-count="' + it.count + '"' : '') + '>' + esc(it.v) + '</b>' +
+            (it.note ? '<i>' + esc(it.note) + '</i>' : '') + '</div>';
+        }).join('') + '</div>' +
+        '</section>';
+    }
+
     container.innerHTML =
       P.head({
         no: 'TRACK RECORD',
@@ -143,18 +192,12 @@
           { label: '← 返回', id: 'songBack' }
         ]
       }) +
-      (song.art ? '<div class="pg-art-band"><img src="' + esc(song.art) + '" alt="" loading="lazy" decoding="async"></div>' : '') +
-
       '<div class="pg-main">' +
       '<div class="crumbs"><button type="button" class="back-btn" id="songBack2" aria-label="返回上一页">← 返回</button>' +
       '<a href="' + C.buildHash('songs') + '">SONGS</a> / #' + (rank || '—') + '</div>' +
 
-      P.kpi([
-        { k: '演唱次数', v: String(song.count), count: song.count, note: D.tierName(song.count) },
-        { k: '有记录场次', v: String(dates.length || song.count), count: dates.length || song.count, note: dates.length ? '逐日可查' : '仅次数统计' },
-        { k: '跨越年数', v: String(years.length), count: years.length, note: years.length ? years[0] + ' — ' + years[years.length - 1] : '' },
-        { k: '热度排名', v: '#' + (rank || '—'), note: '按演唱次数' }
-      ]) +
+      /* 有封面 → 封套 + 展签 + 字段竖排；没有封面 → 退回原来的横条指标 */
+      (artBlock || P.kpi(kpis)) +
 
       '<div class="song-detail-grid">' +
       '<section>' +
@@ -240,6 +283,24 @@
         th.addEventListener('click', go);
         th.addEventListener('keydown', function (e) {
           if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); }
+        });
+      });
+    }
+
+    /* 封套点开看大图：灯箱宽度跟着源走了 —— 图按 640 原尺寸封顶，
+       所以「放大」放的是真像素，不是把小图拉大。
+       原唱写进 kicker、专辑名写进标题，弹层里只留一张图：
+       900 高视口下 640 的图 + 标题栏刚好不触发滚动。 */
+    var albZoom = container.querySelector('#albZoom');
+    if (albZoom && song.art) {
+      albZoom.addEventListener('click', function () {
+        C.openModal({
+          kicker: 'ALBUM COVER · ' + (song.artist || '未知原唱'),
+          title: album || song.name,
+          cls: 'alb-modal',
+          body: '<figure class="alb-zoom">' +
+            '<img src="' + esc(song.art) + '" alt="' + esc(artAlt) + '" width="640" height="640" decoding="async">' +
+            '</figure>'
         });
       });
     }
