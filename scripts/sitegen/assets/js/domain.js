@@ -125,6 +125,13 @@
         .sort(function (a, b) { return D.daysSince(b.last) - D.daysSince(a.last); });
     }
     if (state.lang && state.lang !== 'all') list = list.filter(function (s) { return s.lang === state.lang; });
+    /* 精确按原唱筛（v5.1）：URL 参数 artist。
+       为什么不复用 q：q 是全文模糊匹配（歌名 / 译名 / 原唱 / 别名都命中），
+       点「ヨルシカ」会连带搜出歌名里带这三个字的别的歌 ——
+       「看这位原唱的全部歌曲」必须精确等于，不能是「顺便搜到」。 */
+    if (state.artist && state.artist !== 'all') {
+      list = list.filter(function (s) { return (s.artist || '') === state.artist; });
+    }
     if (state.tag && state.tag !== 'all') {
       list = list.filter(function (s) { return s.tags && s.tags.indexOf(state.tag) !== -1; });
     }

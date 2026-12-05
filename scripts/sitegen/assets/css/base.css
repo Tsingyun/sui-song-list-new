@@ -209,8 +209,130 @@ img, svg, iframe { display: block; max-width: 100%; }
   to { opacity: 1; transform: none; filter: none; }
 }
 
+/* ─────────── 站内可点文字（v5.1 全站统一） ───────────
+   问题不在「没有链接」，而在「看不出哪里能点」：原唱、点歌人、场次、
+   数字都只是文字，和旁边的正文长得一样，用户只能靠猜。
+   这里给所有「纯文字形态的可点内容」一个统一类 .il：
+     · 一条很淡的下划线 = 可点，不抢正文的层次；
+     · 悬停 → 绯红 + 线变实变粗，这是全站统一的「可点」色彩语言；
+     · 按下 → 一层极淡的绯红底（不位移，内联元素 transform 无效）；
+     · 键盘 → 2px 绯红描边，offset 2px，压在相邻文字外面。
+
+   为什么用 text-decoration 而不是 border-bottom：
+     前者跟基线走、自带 underline-offset，字号变化时不会忽高忽低；
+     后者会占一行高度，在表格密集的行里把行距顶开。
+   颜色 .3 是实测出来的：.22 在米白纸上几乎看不见（截图验证过），
+   .45 又会让整张表格像「每条都划了线」。 */
+.il {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: rgba(var(--ink-rgb), .3);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  border-radius: 1px;
+  transition: color .18s var(--ease), text-decoration-color .18s var(--ease),
+              background-color .18s var(--ease);
+}
+.il:hover {
+  color: var(--accent-deep);
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+}
+.il:active { background-color: rgba(var(--accent-rgb), .12); }
+.il:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* 黑场（.pg-plate / 舞台页头）里的可点文字：
+   深底上绯红不够亮，改用金色 —— 与 .flag-link 在黑场的处理一致 */
+.pg-plate .il { text-decoration-color: rgba(var(--plate-ink-rgb), .32); }
+.pg-plate .il:hover { color: var(--gold); text-decoration-color: var(--gold); }
+/* 舞台黑场页头（.pg-head）不是 .pg-plate，必须单独给一份：
+   页头里的原唱、语言、档次、巨型次数、右上角统计都是可点的，
+   而纸面的深色下划线在深底上等于没有，悬停的绯红也不够亮 —— 这里统一走金色。 */
+.pg-head .il { text-decoration-color: rgba(var(--plate-ink-rgb), .34); }
+.pg-head .il:hover { color: var(--gold); text-decoration-color: var(--gold); }
+.pg-head .il:active { background-color: rgba(var(--gold-rgb), .14); }
+
+/* 表格里改用点线：一屏 50 行、每行三四个可点词，
+   实线会让整张表看起来像「填满了横线」；点线只提示「这里能进」。 */
+.tbl .il { text-decoration-style: dotted; text-decoration-color: rgba(var(--ink-rgb), .42); }
+.tbl .il:hover { text-decoration-style: solid; }
+.pg-plate .tbl .il { text-decoration-color: rgba(var(--plate-ink-rgb), .45); }
+
+/* 触屏没有 hover，可点性只能靠「够大」来保证：
+   内联链接上下各撑 4px（用负 margin 抵消，不改变行高与断行）。 */
+@media (pointer: coarse) {
+  .il { padding: .28em 0; margin: -.28em 0; }
+}
+
+/* ─────────── 「跳到这里」的高亮 ───────────
+   同一页内的跳转（演唱次数 → 时间轴）落点必须有一次短促的回应，
+   否则画面只是滚了一下，用户不确定自己到了哪。
+   用 inset 描边 + 一层极淡底色，1.8s 收干净，不改变布局、不留痕迹。 */
+@keyframes jumpFlash {
+  0%   { box-shadow: inset 3px 0 0 rgba(var(--accent-rgb), 0), inset 0 0 0 2px rgba(var(--accent-rgb), 0);
+         background-color: rgba(var(--accent-rgb), 0); }
+  /* 前 60% 保持接近满强度：1.8s 的动画如果只在开头闪一下，
+     用户滚到位时（缓动收尾约 600~900ms）看到的已经是残影。
+     左侧 3px 的实条 + 整圈细描边，两个一起才在浅色纸面上站得住。 */
+  8%   { box-shadow: inset 3px 0 0 rgba(var(--accent-rgb), .9), inset 0 0 0 2px rgba(var(--accent-rgb), .85);
+         background-color: rgba(var(--accent-rgb), .07); }
+  60%  { box-shadow: inset 3px 0 0 rgba(var(--accent-rgb), .8), inset 0 0 0 2px rgba(var(--accent-rgb), .55);
+         background-color: rgba(var(--accent-rgb), .05); }
+  100% { box-shadow: inset 3px 0 0 rgba(var(--accent-rgb), 0), inset 0 0 0 2px rgba(var(--accent-rgb), 0);
+         background-color: rgba(var(--accent-rgb), 0); }
+}
+.is-flash { animation: jumpFlash 1.9s var(--ease) both; }
+/* 可锚定的区块：原生 scrollIntoView / 键盘聚焦时都要给顶栏让位 */
+[data-anchor] { scroll-margin-top: calc(var(--head-h) + 1.2rem); }
+
+/* 可点的指标格（.kpi / .alb-stats）：
+   整格是链接，悬停时数字转绯红 + 右下角浮出一个很小的 ↗。
+   箭头只是「这里能点」的补强，不作为语义（链接本身已有 href）。 */
+.kpi > a,
+.alb-stats > a {
+  position: relative;
+  display: block;
+  color: inherit;
+  transition: background-color .2s var(--ease);
+}
+.alb-stats > a { display: flex; }
+.kpi > a b,
+.alb-stats > a b { transition: color .2s var(--ease); }
+.kpi > a:hover b,
+.alb-stats > a:hover b { color: var(--accent-deep); }
+.kpi > a:active b,
+.alb-stats > a:active b { color: var(--accent); }
+.kpi > a::after,
+.alb-stats > a::after {
+  content: "↗";
+  position: absolute;
+  right: .5rem;
+  bottom: .45rem;
+  font-family: var(--mono);
+  font-size: .65rem;
+  color: var(--accent);
+  opacity: 0;
+  transform: translate(-2px, 2px);
+  transition: opacity .2s var(--ease), transform .2s var(--ease);
+  pointer-events: none;
+}
+.kpi > a:hover::after,
+.alb-stats > a:hover::after { opacity: .9; transform: none; }
+/* 触屏没有 hover：整格链接的「可点」提示不能只在悬停时出现，
+   否则手机上这四格和下面那行纯文字长得一样。常留一个淡的 ↗。 */
+@media (pointer: coarse) {
+  .kpi > a::after,
+  .alb-stats > a::after { opacity: .45; transform: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
   html { scroll-behavior: auto; }
   .press-in { animation: none !important; opacity: 1 !important; transform: none !important; filter: none !important; }
+  /* 减弱动效下把「跳转高亮」换成静态描边：动画被压成 0.01ms 后
+     等于什么都没发生，用户会以为跳转失败了。类名仍然 1.8s 后移除。 */
+  .is-flash {
+    animation: none !important;
+    box-shadow: inset 3px 0 0 rgba(var(--accent-rgb), .8), inset 0 0 0 2px rgba(var(--accent-rgb), .6);
+    background-color: rgba(var(--accent-rgb), .05);
+  }
 }

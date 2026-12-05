@@ -755,3 +755,39 @@ build_site.py ──► sitegen.builder.build()
        灯箱 1:1 不滚动、长专辑名不撑破（用 `开往春天的地铁` 这种 30 字符专辑名测）、
        三视口零横向溢出、无封面歌（`愛言葉`）正确回退。`check_s3_pages.py` 的「指标条四格」
        已改成同时认 `.alb-stats > div` 与 `.pg-main > .kpi > div`。
+
+40. **站内跳转与「可点」样式（v5.1，2026-12-05 固化）**：
+    目标：凡是「有明确关联目标」的内容（原唱 / 语言 / 档次 / 场次 / 日期 / 月份 / 标签 /
+    点歌人 / 数字统计）都要能点，且**看得出能点**。实现在 `core.js` 的 `jumpTo` /
+    `jumpWithin` / `flash` / `scrollY` + 全站捕获阶段 `data-jump` 委托。
+    ① **同页跳转绝不改 hash**：改 hash 会触发路由重渲（整页闪一下 + 回顶部 + 再滚下来）。
+       同页一律 `data-jump="<锚点名>"`，由 `document` 捕获阶段 `preventDefault` 后交给
+       `C.jumpWithin()`；跨页才用 `href="#/…"`。
+    ② **落点现读顶栏**：`top = rect.top + scrollY − --head-h − 16`。`--head-h` 窄屏会变
+       （390 下 70 上下、桌面 78），写死常数在窄屏会偏十几像素。
+    ③ **`html{scroll-behavior:smooth}` 会吃掉 `behavior:'auto'`**：要「立刻到位」必须
+       临时把 CSS 值设成 `auto`（`C.scrollY` / `scrollTopInstant` 同一手法），否则
+       `?at=` 深链会从顶部一路平滑滚过去，看起来像加载慢。
+    ④ **`?at=<anchor>` 是可分享锚点**，由 `finishRender()` 统一处理（首次进入 + 切页都走），
+       等 `document.fonts.ready` + 300ms 兜底再定位 —— Web 字体换上来后页头变高，早定位偏几十像素。
+    ⑤ **深链参数只摘自己那两个键**：`?aud=` / `?song=` 打开弹层后从 params 里删掉 aud/song、
+       **其余原样保留**。用「重建 {kind,m}」的写法会把用户带来的参数改掉（地址栏变
+       `#/requests?kind=month&m=2026-12`，踩过一次）。
+    ⑥ **高亮必须闪得住**：`.is-flash` + `@keyframes jumpFlash` 1.9s，关键帧 8% 满强度、
+       60% 仍留 .8/.55。只在开头闪一下等于没有（滚动缓动收尾约 900ms，那时已淡成残影）。
+       重复点同一入口要**先摘类 → `void offsetWidth` → 再挂**，否则第二次不重放。
+    ⑦ **`.il` 是唯一的「纯文字可点」样式**（`base.css`）。新增可点文字**必须复用它**，
+       不要再写一套 hover。三条细节：用 `text-decoration` 不用 `border-bottom`（跟基线走、
+       不占行高）；表格内改点线（一屏 50 行实线会像「填满横线」）；黑场 / 舞台页头改金色。
+       整格链接（`.kpi > a` / `.alb-stats > a`）走「悬停底色 + 右下角 ↗」，触屏常留 .45 的 ↗。
+    ⑧ **原唱筛选是 `?artist=` 精确匹配**，不是 `?q=` 模糊搜 —— 后者会带出翻唱、同名歌、
+       以及歌名里含这几个字的别的曲子。`D.querySongs` 的 `artist` 项、`view-songs.js` 的
+       state / syncUrl / 「当前范围」条三处要同步加，缺一处就会出现「点了但筛选没生效」。
+    ⑨ **不做假入口**：页面上没有对应区块就不给入口。演出日页的「累计演唱 / 首唱」至今不可点，
+       就是因为没有可去的地方 —— 假入口比没有入口更坏。
+    ⑩ **滚动带 / marquee 里有链接必须 `:hover` 暂停动画**，否则滑着点不中。
+    ⑪ 验收 `qa/check_links.py`（105 项，三视口）：落点贴顶栏 ±12px、`.is-flash` 真的挂上
+       且 1.9s 后摘除、`?at=` 直进可复现、`?aud=` 弹层打开且地址栏不残留、`?artist=` 命中数
+       与档案一致、`.il` 计算样式为 `underline`、**所有站内 hash 链接的路由都在白名单里**、
+       四类页面零横向溢出、零 console 报错。**新增路由要同步 `ROUTES_OK`**（漏 `#/review`
+       会把正常链接报成死链）。

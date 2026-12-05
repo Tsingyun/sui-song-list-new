@@ -137,6 +137,18 @@ html.is-stage .page-code { display: none; }
   animation-delay: 180ms;
 }
 .pgh-anchor { display: flex; align-items: flex-end; gap: .8rem; flex-shrink: 0; }
+/* 可点的巨型次数（v5.1）：数字保持原样，可点的暗示放在旁边的小字上 ——
+   把 underline 加在整块上会让几十 px 高的数字底下横一道，很难看。 */
+a.pgh-anchor { color: inherit; }
+a.pgh-anchor .pgh-unit {
+  text-decoration: underline;
+  text-decoration-color: rgba(var(--plate-ink-rgb), .32);
+  text-underline-offset: 3px;
+  transition: color .18s var(--ease), text-decoration-color .18s var(--ease);
+}
+a.pgh-anchor:hover .pgh-unit { color: var(--gold); text-decoration-color: var(--gold); }
+a.pgh-anchor:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
+a.pgh-anchor:active .pgh-num { opacity: .82; }
 .pgh-num {
   font-family: var(--display);
   font-weight: 600;
@@ -339,14 +351,14 @@ html.is-stage .page-code { display: none; }
   border-top: 1px solid var(--ink);
   border-bottom: 1px solid var(--ink);
 }
-.alb-stats > div {
+.alb-stats > :is(div, a) {
   display: flex;
   align-items: center;
   gap: .6rem;
   padding: 0 .1rem;
   border-bottom: 1px solid var(--line);
 }
-.alb-stats > div:last-child { border-bottom: 0; }
+.alb-stats > :is(div, a):last-child { border-bottom: 0; }
 .alb-stats span {
   flex: 1;
   font-family: var(--display);
@@ -431,15 +443,15 @@ html.is-stage .page-code { display: none; }
   border-bottom: 1px solid var(--ink);
 }
 .pg-plate .kpi { border-color: var(--plate-line); }
-.kpi > div {
+.kpi > :is(div, a) {
   padding: 1.35rem 1.2rem;
   border-right: 1px solid var(--line);
   transition: background-color .25s var(--ease);
 }
-.kpi > div:last-child { border-right: 0; }
-.kpi > div:hover { background: rgba(var(--ink-rgb), .035); }
-.pg-plate .kpi > div { border-right-color: var(--plate-line); }
-.pg-plate .kpi > div:hover { background: rgba(var(--plate-ink-rgb), .05); }
+.kpi > :is(div, a):last-child { border-right: 0; }
+.kpi > :is(div, a):hover { background: rgba(var(--ink-rgb), .035); }
+.pg-plate .kpi > :is(div, a) { border-right-color: var(--plate-line); }
+.pg-plate .kpi > :is(div, a):hover { background: rgba(var(--plate-ink-rgb), .05); }
 .kpi span {
   display: block;
   font-family: var(--display);
@@ -692,6 +704,34 @@ html.is-stage .page-code { display: none; }
   font-size: var(--fs-sm);
   color: var(--ink-3);
 }
+
+/* 「当前范围」条（v5.1）：从表格 / 详情页点原唱、语言、标签跳进来时，
+   列表会变短。没有这行，用户会以为曲库只有这些、或者以为筛选坏了。
+   左边说「只看什么」，右边给一键清除，清除后立即回到全部。 */
+.scope-bar {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  flex-wrap: wrap;
+  margin: 0 0 var(--space-3);
+  padding: .55rem .85rem;
+  border: 1px solid var(--line-strong);
+  border-left: 3px solid var(--accent);
+  background: rgba(var(--accent-rgb), .045);
+  font-size: var(--fs-md);
+}
+.scope-bar[hidden] { display: none; }
+.scope-bar .nm { font-weight: 700; }
+.scope-x {
+  margin-left: auto;
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+  border-bottom: 1px solid transparent;
+  transition: color .18s var(--ease), border-color .18s var(--ease);
+}
+.scope-x:hover { color: var(--accent-deep); border-bottom-color: var(--accent); }
+.scope-x:active { background: rgba(var(--accent-rgb), .12); }
+@media (pointer: coarse) { .scope-x { padding: .35em 0; } }
 
 /* ═══════ 指标条行（横向条形排行）══════════════════════════════════════ */
 .mbar {
@@ -1003,8 +1043,8 @@ html.is-stage .page-code { display: none; }
   .pgh-title .t-line { font-size: clamp(2.4rem, 12vw, 4.6rem); }
   .pgh-title .t-stroke { font-size: clamp(1.7rem, 8vw, 3rem); }
   .kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .kpi > div { border-bottom: 1px solid var(--line); }
-  .kpi > div:nth-child(2n) { border-right: 0; }
+  .kpi > :is(div, a) { border-bottom: 1px solid var(--line); }
+  .kpi > :is(div, a):nth-child(2n) { border-right: 0; }
   /* 窄屏：把次要列收掉；实在放不下时表格自己在容器里横向滚。
      表头在这里必须是 static —— 横向滚动容器会成为 sticky 的最近滚动祖先，
      钉在容器顶而不是视口顶，等于没钉（窄屏本来也不需要粘顶）。 */
@@ -1038,7 +1078,7 @@ html.is-stage .page-code { display: none; }
   .pgh-num { font-size: clamp(2.6rem, 15vw, 4rem); }
   .pgh-actions { width: 100%; }
   .pgh-actions .btn { flex: 1 1 100%; justify-content: center; }
-  .kpi > div { padding: 1rem .8rem; }
+  .kpi > :is(div, a) { padding: 1rem .8rem; }
   .kpi b { font-size: clamp(1.6rem, 8vw, 2.2rem); }
   .tbl thead th, .tbl tbody td { padding: .65rem .5rem; }
   .tbl .col-idx { width: 2rem; }

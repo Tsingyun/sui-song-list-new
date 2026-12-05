@@ -434,10 +434,132 @@ img, svg, iframe { display: block; max-width: 100%; }
   to { opacity: 1; transform: none; filter: none; }
 }
 
+/* ─────────── 站内可点文字（v5.1 全站统一） ───────────
+   问题不在「没有链接」，而在「看不出哪里能点」：原唱、点歌人、场次、
+   数字都只是文字，和旁边的正文长得一样，用户只能靠猜。
+   这里给所有「纯文字形态的可点内容」一个统一类 .il：
+     · 一条很淡的下划线 = 可点，不抢正文的层次；
+     · 悬停 → 绯红 + 线变实变粗，这是全站统一的「可点」色彩语言；
+     · 按下 → 一层极淡的绯红底（不位移，内联元素 transform 无效）；
+     · 键盘 → 2px 绯红描边，offset 2px，压在相邻文字外面。
+
+   为什么用 text-decoration 而不是 border-bottom：
+     前者跟基线走、自带 underline-offset，字号变化时不会忽高忽低；
+     后者会占一行高度，在表格密集的行里把行距顶开。
+   颜色 .3 是实测出来的：.22 在米白纸上几乎看不见（截图验证过），
+   .45 又会让整张表格像「每条都划了线」。 */
+.il {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: rgba(var(--ink-rgb), .3);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  border-radius: 1px;
+  transition: color .18s var(--ease), text-decoration-color .18s var(--ease),
+              background-color .18s var(--ease);
+}
+.il:hover {
+  color: var(--accent-deep);
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+}
+.il:active { background-color: rgba(var(--accent-rgb), .12); }
+.il:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* 黑场（.pg-plate / 舞台页头）里的可点文字：
+   深底上绯红不够亮，改用金色 —— 与 .flag-link 在黑场的处理一致 */
+.pg-plate .il { text-decoration-color: rgba(var(--plate-ink-rgb), .32); }
+.pg-plate .il:hover { color: var(--gold); text-decoration-color: var(--gold); }
+/* 舞台黑场页头（.pg-head）不是 .pg-plate，必须单独给一份：
+   页头里的原唱、语言、档次、巨型次数、右上角统计都是可点的，
+   而纸面的深色下划线在深底上等于没有，悬停的绯红也不够亮 —— 这里统一走金色。 */
+.pg-head .il { text-decoration-color: rgba(var(--plate-ink-rgb), .34); }
+.pg-head .il:hover { color: var(--gold); text-decoration-color: var(--gold); }
+.pg-head .il:active { background-color: rgba(var(--gold-rgb), .14); }
+
+/* 表格里改用点线：一屏 50 行、每行三四个可点词，
+   实线会让整张表看起来像「填满了横线」；点线只提示「这里能进」。 */
+.tbl .il { text-decoration-style: dotted; text-decoration-color: rgba(var(--ink-rgb), .42); }
+.tbl .il:hover { text-decoration-style: solid; }
+.pg-plate .tbl .il { text-decoration-color: rgba(var(--plate-ink-rgb), .45); }
+
+/* 触屏没有 hover，可点性只能靠「够大」来保证：
+   内联链接上下各撑 4px（用负 margin 抵消，不改变行高与断行）。 */
+@media (pointer: coarse) {
+  .il { padding: .28em 0; margin: -.28em 0; }
+}
+
+/* ─────────── 「跳到这里」的高亮 ───────────
+   同一页内的跳转（演唱次数 → 时间轴）落点必须有一次短促的回应，
+   否则画面只是滚了一下，用户不确定自己到了哪。
+   用 inset 描边 + 一层极淡底色，1.8s 收干净，不改变布局、不留痕迹。 */
+@keyframes jumpFlash {
+  0%   { box-shadow: inset 3px 0 0 rgba(var(--accent-rgb), 0), inset 0 0 0 2px rgba(var(--accent-rgb), 0);
+         background-color: rgba(var(--accent-rgb), 0); }
+  /* 前 60% 保持接近满强度：1.8s 的动画如果只在开头闪一下，
+     用户滚到位时（缓动收尾约 600~900ms）看到的已经是残影。
+     左侧 3px 的实条 + 整圈细描边，两个一起才在浅色纸面上站得住。 */
+  8%   { box-shadow: inset 3px 0 0 rgba(var(--accent-rgb), .9), inset 0 0 0 2px rgba(var(--accent-rgb), .85);
+         background-color: rgba(var(--accent-rgb), .07); }
+  60%  { box-shadow: inset 3px 0 0 rgba(var(--accent-rgb), .8), inset 0 0 0 2px rgba(var(--accent-rgb), .55);
+         background-color: rgba(var(--accent-rgb), .05); }
+  100% { box-shadow: inset 3px 0 0 rgba(var(--accent-rgb), 0), inset 0 0 0 2px rgba(var(--accent-rgb), 0);
+         background-color: rgba(var(--accent-rgb), 0); }
+}
+.is-flash { animation: jumpFlash 1.9s var(--ease) both; }
+/* 可锚定的区块：原生 scrollIntoView / 键盘聚焦时都要给顶栏让位 */
+[data-anchor] { scroll-margin-top: calc(var(--head-h) + 1.2rem); }
+
+/* 可点的指标格（.kpi / .alb-stats）：
+   整格是链接，悬停时数字转绯红 + 右下角浮出一个很小的 ↗。
+   箭头只是「这里能点」的补强，不作为语义（链接本身已有 href）。 */
+.kpi > a,
+.alb-stats > a {
+  position: relative;
+  display: block;
+  color: inherit;
+  transition: background-color .2s var(--ease);
+}
+.alb-stats > a { display: flex; }
+.kpi > a b,
+.alb-stats > a b { transition: color .2s var(--ease); }
+.kpi > a:hover b,
+.alb-stats > a:hover b { color: var(--accent-deep); }
+.kpi > a:active b,
+.alb-stats > a:active b { color: var(--accent); }
+.kpi > a::after,
+.alb-stats > a::after {
+  content: "↗";
+  position: absolute;
+  right: .5rem;
+  bottom: .45rem;
+  font-family: var(--mono);
+  font-size: .65rem;
+  color: var(--accent);
+  opacity: 0;
+  transform: translate(-2px, 2px);
+  transition: opacity .2s var(--ease), transform .2s var(--ease);
+  pointer-events: none;
+}
+.kpi > a:hover::after,
+.alb-stats > a:hover::after { opacity: .9; transform: none; }
+/* 触屏没有 hover：整格链接的「可点」提示不能只在悬停时出现，
+   否则手机上这四格和下面那行纯文字长得一样。常留一个淡的 ↗。 */
+@media (pointer: coarse) {
+  .kpi > a::after,
+  .alb-stats > a::after { opacity: .45; transform: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
   html { scroll-behavior: auto; }
   .press-in { animation: none !important; opacity: 1 !important; transform: none !important; filter: none !important; }
+  /* 减弱动效下把「跳转高亮」换成静态描边：动画被压成 0.01ms 后
+     等于什么都没发生，用户会以为跳转失败了。类名仍然 1.8s 后移除。 */
+  .is-flash {
+    animation: none !important;
+    box-shadow: inset 3px 0 0 rgba(var(--accent-rgb), .8), inset 0 0 0 2px rgba(var(--accent-rgb), .6);
+    background-color: rgba(var(--accent-rgb), .05);
+  }
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -1170,6 +1292,24 @@ html.theme-shifting .tip {
   white-space: nowrap;
 }
 
+/* 徽标形态的链接（v5.1）：语言 / 标签在表格里现在是入口，不是装饰。
+   保留徽标形状（它们本来就是「标签」），只补可点反馈：
+   悬停 → 描边/底色向绯红走；按下 → 一层绯红底；键盘 → 同 .il 的描边。
+   触屏没有 hover，把上下各撑 5px —— 徽标本身只有 1.2em 高，
+   手指点 1.2em 的目标非常容易点空。 */
+a.lang-tag, a.tag-tag {
+  transition: color .18s var(--ease), border-color .18s var(--ease),
+              background-color .18s var(--ease);
+}
+a.lang-tag:hover { color: var(--accent-deep); border-color: var(--accent); background: rgba(var(--accent-rgb), .07); }
+a.tag-tag:hover { color: var(--ink); background: rgba(var(--ink-rgb), .12); }
+a.lang-tag:active, a.tag-tag:active { background: rgba(var(--accent-rgb), .16); }
+a.lang-tag:focus-visible, a.tag-tag:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pg-plate a.lang-tag:hover, .pg-plate a.tag-tag:hover { color: var(--gold); border-color: rgba(var(--gold-rgb, 201,167,108), .6); }
+@media (pointer: coarse) {
+  a.lang-tag, a.tag-tag { padding-block: .3em; }
+}
+
 /* 歌曲列表 —— 索引式清单（表格优先于卡片） */
 .rowlist { border-top: 1px solid var(--ink); }
 .rowrow {
@@ -1718,6 +1858,10 @@ html.theme-shifting .tip {
   padding-right: var(--mq-gap, .75rem);   /* 补齐「组与组之间」的间距 */
 }
 @keyframes marquee-x { to { transform: translateX(-50%); } }
+/* 滚动带里有可点内容时，指针一进来必须停住（v5.1）。
+   以 52s 一圈、每屏 1~2 秒的速度，移动中的链接根本点不中 ——
+   用户看到的只是「点了没反应」。触屏没有 hover，规则不会生效。 */
+.marquee:hover .marquee-track { animation-play-state: paused; }
 
 /* ── 垂直版：一列固定行高的行 ── */
 .marquee--y { height: var(--mq-h, 7.5rem); }
@@ -2051,6 +2195,48 @@ html.theme-shifting .tip {
 .side-h .mono { color: var(--ink-3); font-size: var(--fs-sm); font-weight: 400; }
 .side-empty { font-size: var(--fs-md); color: var(--ink-3); line-height: 1.7; }
 .side-note { font-size: var(--fs-xs); color: var(--ink-3); line-height: 1.6; margin-bottom: .5rem; }
+
+/* ── 详情页左列：三个可锚定的区块（v5.1） ──
+   拆开只为让「演唱次数 / 有记录场次 / 同原唱」各有精确落点。
+   间距仍由 .sec-flag 自带，这里不引入新的 margin —— 版面必须和拆之前一致。 */
+.sd-col, .sd-sec { min-width: 0; }
+
+/* ── 点歌人清单（歌曲详情页侧栏） ──
+   三列：名字（可长，省略号收住）/ 次数 / 最后一次日期。
+   整行是 <a>，所以悬停反馈必须覆盖行而不是只覆盖名字 ——
+   否则一行里只有名字那一小段「看起来能点」，右侧的次数像是另一块。 */
+.aud-list { border-top: 1px solid var(--line); }
+.aud-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 2.2rem 5.4rem;
+  gap: .5rem;
+  align-items: baseline;
+  padding: .48rem .1rem;
+  border-bottom: 1px solid var(--line);
+  color: inherit;
+  font-size: var(--fs-md);
+  transition: background-color .18s var(--ease), color .18s var(--ease);
+}
+.aud-row .nm {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-decoration-color: rgba(var(--ink-rgb), .4);
+  text-underline-offset: 3px;
+}
+.aud-row:hover .nm { text-decoration-style: solid; text-decoration-color: var(--accent); }
+.aud-row .ct { text-align: right; font-weight: 600; }
+.aud-row .dt { text-align: right; font-size: var(--fs-xs); color: var(--ink-3); }
+.aud-row:hover { color: var(--accent-deep); background: rgba(var(--ink-rgb), .035); }
+.aud-row:hover .dt { color: var(--accent-deep); }
+.aud-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.aud-row:active { background: rgba(var(--accent-rgb), .1); }
+@media (pointer: coarse) {
+  /* 触屏：行高从 ~30px 撑到 ~42px，手指才点得准 */
+  .aud-row { padding-block: .72rem; }
+}
 /* live 页的录播条目：多一列「实际投稿日期」，非精确匹配时一眼能看出来 */
 .clip-item .clip-when {
   font-family: var(--mono);
@@ -2478,6 +2664,17 @@ html.theme-shifting .tip {
 .req-song-row .mono { font-size: var(--fs-sm); color: var(--ink-3); white-space: nowrap; }
 .req-song-row .cnt { color: var(--ink-2); }
 .req-song-row[data-aud], .req-song-row[data-song] { cursor: pointer; }
+/* 歌名行本身是链接时（观众档案 / 歌曲档案里的清单）：
+   整行宽 1fr + auto + auto，点哪都算，不要求精确点到歌名两个字 */
+a.req-song-row { color: inherit; transition: background-color .18s var(--ease); }
+a.req-song-row:hover { background: rgba(var(--ink-rgb), .04); }
+a.req-song-row:hover .nm { color: var(--accent-deep); }
+a.req-song-row:active { background: rgba(var(--accent-rgb), .1); }
+a.req-song-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+@media (pointer: coarse) {
+  /* 触屏：.32rem 的行高只有 ~24px，点歌名经常点空 */
+  .req-song-row { padding-block: .55rem; }
+}
 .req-song-row[data-aud]:hover .nm, .req-song-row[data-song]:hover .nm { color: var(--accent-deep); }
 .req-streak { margin-top: .3rem; }
 .req-streak-sum { cursor: pointer; font-size: var(--fs-md); }
@@ -3871,6 +4068,18 @@ html.is-stage .page-code { display: none; }
   animation-delay: 180ms;
 }
 .pgh-anchor { display: flex; align-items: flex-end; gap: .8rem; flex-shrink: 0; }
+/* 可点的巨型次数（v5.1）：数字保持原样，可点的暗示放在旁边的小字上 ——
+   把 underline 加在整块上会让几十 px 高的数字底下横一道，很难看。 */
+a.pgh-anchor { color: inherit; }
+a.pgh-anchor .pgh-unit {
+  text-decoration: underline;
+  text-decoration-color: rgba(var(--plate-ink-rgb), .32);
+  text-underline-offset: 3px;
+  transition: color .18s var(--ease), text-decoration-color .18s var(--ease);
+}
+a.pgh-anchor:hover .pgh-unit { color: var(--gold); text-decoration-color: var(--gold); }
+a.pgh-anchor:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
+a.pgh-anchor:active .pgh-num { opacity: .82; }
 .pgh-num {
   font-family: var(--display);
   font-weight: 600;
@@ -4073,14 +4282,14 @@ html.is-stage .page-code { display: none; }
   border-top: 1px solid var(--ink);
   border-bottom: 1px solid var(--ink);
 }
-.alb-stats > div {
+.alb-stats > :is(div, a) {
   display: flex;
   align-items: center;
   gap: .6rem;
   padding: 0 .1rem;
   border-bottom: 1px solid var(--line);
 }
-.alb-stats > div:last-child { border-bottom: 0; }
+.alb-stats > :is(div, a):last-child { border-bottom: 0; }
 .alb-stats span {
   flex: 1;
   font-family: var(--display);
@@ -4165,15 +4374,15 @@ html.is-stage .page-code { display: none; }
   border-bottom: 1px solid var(--ink);
 }
 .pg-plate .kpi { border-color: var(--plate-line); }
-.kpi > div {
+.kpi > :is(div, a) {
   padding: 1.35rem 1.2rem;
   border-right: 1px solid var(--line);
   transition: background-color .25s var(--ease);
 }
-.kpi > div:last-child { border-right: 0; }
-.kpi > div:hover { background: rgba(var(--ink-rgb), .035); }
-.pg-plate .kpi > div { border-right-color: var(--plate-line); }
-.pg-plate .kpi > div:hover { background: rgba(var(--plate-ink-rgb), .05); }
+.kpi > :is(div, a):last-child { border-right: 0; }
+.kpi > :is(div, a):hover { background: rgba(var(--ink-rgb), .035); }
+.pg-plate .kpi > :is(div, a) { border-right-color: var(--plate-line); }
+.pg-plate .kpi > :is(div, a):hover { background: rgba(var(--plate-ink-rgb), .05); }
 .kpi span {
   display: block;
   font-family: var(--display);
@@ -4426,6 +4635,34 @@ html.is-stage .page-code { display: none; }
   font-size: var(--fs-sm);
   color: var(--ink-3);
 }
+
+/* 「当前范围」条（v5.1）：从表格 / 详情页点原唱、语言、标签跳进来时，
+   列表会变短。没有这行，用户会以为曲库只有这些、或者以为筛选坏了。
+   左边说「只看什么」，右边给一键清除，清除后立即回到全部。 */
+.scope-bar {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  flex-wrap: wrap;
+  margin: 0 0 var(--space-3);
+  padding: .55rem .85rem;
+  border: 1px solid var(--line-strong);
+  border-left: 3px solid var(--accent);
+  background: rgba(var(--accent-rgb), .045);
+  font-size: var(--fs-md);
+}
+.scope-bar[hidden] { display: none; }
+.scope-bar .nm { font-weight: 700; }
+.scope-x {
+  margin-left: auto;
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+  border-bottom: 1px solid transparent;
+  transition: color .18s var(--ease), border-color .18s var(--ease);
+}
+.scope-x:hover { color: var(--accent-deep); border-bottom-color: var(--accent); }
+.scope-x:active { background: rgba(var(--accent-rgb), .12); }
+@media (pointer: coarse) { .scope-x { padding: .35em 0; } }
 
 /* ═══════ 指标条行（横向条形排行）══════════════════════════════════════ */
 .mbar {
@@ -4737,8 +4974,8 @@ html.is-stage .page-code { display: none; }
   .pgh-title .t-line { font-size: clamp(2.4rem, 12vw, 4.6rem); }
   .pgh-title .t-stroke { font-size: clamp(1.7rem, 8vw, 3rem); }
   .kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .kpi > div { border-bottom: 1px solid var(--line); }
-  .kpi > div:nth-child(2n) { border-right: 0; }
+  .kpi > :is(div, a) { border-bottom: 1px solid var(--line); }
+  .kpi > :is(div, a):nth-child(2n) { border-right: 0; }
   /* 窄屏：把次要列收掉；实在放不下时表格自己在容器里横向滚。
      表头在这里必须是 static —— 横向滚动容器会成为 sticky 的最近滚动祖先，
      钉在容器顶而不是视口顶，等于没钉（窄屏本来也不需要粘顶）。 */
@@ -4772,7 +5009,7 @@ html.is-stage .page-code { display: none; }
   .pgh-num { font-size: clamp(2.6rem, 15vw, 4rem); }
   .pgh-actions { width: 100%; }
   .pgh-actions .btn { flex: 1 1 100%; justify-content: center; }
-  .kpi > div { padding: 1rem .8rem; }
+  .kpi > :is(div, a) { padding: 1rem .8rem; }
   .kpi b { font-size: clamp(1.6rem, 8vw, 2.2rem); }
   .tbl thead th, .tbl tbody td { padding: .65rem .5rem; }
   .tbl .col-idx { width: 2rem; }
@@ -6738,6 +6975,13 @@ html.is-museum #backTop { display: none !important; }
         .sort(function (a, b) { return D.daysSince(b.last) - D.daysSince(a.last); });
     }
     if (state.lang && state.lang !== 'all') list = list.filter(function (s) { return s.lang === state.lang; });
+    /* 精确按原唱筛（v5.1）：URL 参数 artist。
+       为什么不复用 q：q 是全文模糊匹配（歌名 / 译名 / 原唱 / 别名都命中），
+       点「ヨルシカ」会连带搜出歌名里带这三个字的别的歌 ——
+       「看这位原唱的全部歌曲」必须精确等于，不能是「顺便搜到」。 */
+    if (state.artist && state.artist !== 'all') {
+      list = list.filter(function (s) { return (s.artist || '') === state.artist; });
+    }
     if (state.tag && state.tag !== 'all') {
       list = list.filter(function (s) { return s.tags && s.tags.indexOf(state.tag) !== -1; });
     }
@@ -7207,6 +7451,27 @@ html.is-museum #backTop { display: none !important; }
         document.getElementById(parsed.params._anchor);
       if (anchor) anchor.scrollIntoView({ block: 'start' });
     }
+
+    /* 可分享的区块锚点：#/song/xxx?at=timeline。
+       首次进入与「从别的页带着 at 进来」都走这里：瞬时落位 + 高亮一次。
+       为什么要等字体：Web 字体换上来后页头会变高，早量一次会偏几十像素；
+       fonts.ready 与 300ms 兜底互相竞赛，用 once 保证只定位一次。 */
+    if (parsed.params.at) {
+      (function () {
+        var el = container.querySelector('[data-anchor="' + parsed.params.at + '"]');
+        if (!el) return;
+        var done = false;
+        var run = function () {
+          if (done) return;
+          done = true;
+          C.jumpTo(el, { instant: true });
+        };
+        if (document.fonts && document.fonts.ready) {
+          document.fonts.ready.then(function () { setTimeout(run, 0); });
+        }
+        setTimeout(run, 300);
+      })();
+    }
   }
 
   function renderCurrent(instant) {
@@ -7244,7 +7509,95 @@ html.is-museum #backTop { display: none !important; }
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
+  /* ─────────── 站内跳转：滚到区块 + 短暂高亮（v5.1） ───────────
+     全站「数字 / 人名 / 标签」都做成可点，落点分两类：
+       ① 同一个页面里的某一块（演唱次数 → 下方时间轴）→ C.jumpTo()
+       ② 另一个页面 / 筛选结果（原唱 → 该原唱的全部歌）→ 普通 href
+     第 ① 类不能走 hash 路由：改 hash 会把整页重渲一遍，
+     用户看到的是一次闪烁 + 回到顶部，完全违背「定位到那块内容」的本意。
+     所以同一页内的跳转一律 preventDefault + 就地滚动。
+
+     `?at=<anchor>` 是可分享的锚点（复制地址给别人，打开就停在那块并高亮）。
+     区块只需写 data-anchor="xxx"，路由层在两个渲染路径（首次进入 / 切页）统一处理。 */
+
+  /* 顶栏高度现读：CSS 变量在窄屏会变，写死会算错落点 */
+  function headHeight() {
+    var v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--head-h'));
+    return isFinite(v) && v > 0 ? v : 60;
+  }
+
+  /* 瞬时 vs 平滑滚动。
+     ⚠️ html 上有 scroll-behavior:smooth，behavior:'auto' 仍会按 CSS 平滑，
+     要「立刻到位」必须临时把 CSS 值也设成 auto（与 scrollTopInstant 同一手法）。 */
+  function scrollY(top, smooth) {
+    top = Math.max(0, Math.round(top));
+    if (smooth) { window.scrollTo({ top: top, behavior: 'smooth' }); return; }
+    var root = document.documentElement, prev = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, top);
+    root.style.scrollBehavior = prev;
+  }
+
+  /* 短暂高亮：加一次 .is-flash，动画自己跑完。
+     重复点同一个入口时必须能重新触发 —— 先摘类、强制 reflow、再挂上。 */
+  C.flash = function (el, ms) {
+    if (!el) return;
+    el.classList.remove('is-flash');
+    void el.offsetWidth;
+    el.classList.add('is-flash');
+    clearTimeout(el.__flashTimer);
+    el.__flashTimer = setTimeout(function () {
+      el.classList.remove('is-flash');
+    }, ms || 1800);
+  };
+
+  /* 滚到元素（或 [data-anchor] 选择器）并高亮。
+     opts: { instant, flash:false, gap } —— gap 是落点再往上的额外空隙 */
+  C.jumpTo = function (target, opts) {
+    opts = opts || {};
+    var el = typeof target === 'string'
+      ? (target.charAt(0) === '[' || target.charAt(0) === '#' || target.charAt(0) === '.'
+        ? document.querySelector(target) : document.querySelector('[data-anchor="' + target + '"]'))
+      : target;
+    if (!el) return false;
+    var gap = opts.gap == null ? 16 : opts.gap;
+    var top = el.getBoundingClientRect().top + window.scrollY - headHeight() - gap;
+    scrollY(top, !opts.instant && !prefersReduced());
+    if (opts.flash !== false) C.flash(el);
+    return true;
+  };
+
+  /* 同一页内的锚点跳转（不重渲页面，只改地址栏）。
+     调用方传路由名与当前 params，把 at 一起 replaceQuiet 进去。 */
+  C.jumpWithin = function (routeName, params, sub, anchor, opts) {
+    if (!C.jumpTo(anchor, opts)) return false;
+    var next = {}, has = false;
+    Object.keys(params || {}).forEach(function (k) { next[k] = params[k]; });
+    if (next.at !== anchor) { next.at = anchor; has = true; }
+    if (has) C.replaceQuiet(routeName, next, sub);
+    return true;
+  };
+
   C.currentRoute = function () { return currentRoute; };
+
+  /* ─────────── 全站 [data-jump]：同页锚点跳转（v5.1） ───────────
+     任何元素写 data-jump="timeline" 就能跳到同页 [data-anchor="timeline"]。
+     为什么不用普通 href：
+       · 走 hash 路由会把整页重渲一遍（闪一下 + 回顶部），
+         「点演唱次数看下面的时间轴」就变成了「点一下页面重新加载」；
+       · 写死 href="?at=…" 又会触发真正的页面导航（本站是 hash 路由）。
+     所以统一在捕获阶段接管 + preventDefault，顺便把 ?at= 写回地址栏，
+     复制出去的地址就能直接定位到那一块。
+     捕获阶段是必须的：冒泡阶段拦不住已经排队的默认跳转。 */
+  document.addEventListener('click', function (e) {
+    var el = e.target && e.target.closest ? e.target.closest('[data-jump]') : null;
+    if (!el) return;
+    var anchor = el.getAttribute('data-jump');
+    if (!anchor) return;
+    e.preventDefault();
+    var r = currentRoute || { name: 'home', params: {}, sub: '' };
+    C.jumpWithin(r.name, r.params, r.sub, anchor);
+  }, true);
 
   /* ---------- 异步按钮加载态（v3.8.0） ----------
      统一「禁用 + spinner + aria-busy + 文案」四件事。纯文字按钮用它最省事；
@@ -8779,11 +9132,18 @@ html.is-museum #backTop { display: none !important; }
   }
 
   /* ── 页头 ────────────────────────────────────────────────────────────
-     o: { no, kicker, cn, en, sub, stats:[{v,k}], anchor:{v,unit,sub,count},
-          lede(HTML), actions:[{label,href|id,primary}] } */
+     o: { no, kicker, cn, en, sub, stats:[{v,k,href|jump}], anchor:{v,unit,sub,count,jump},
+          lede(HTML), actions:[{label,href|id,primary}] }
+     stats / anchor 可以带 href（跨页）或 jump（同页锚点，见 core.js 的 data-jump）。 */
   P.head = function (o) {
+    function cell(cls, node, s) {
+      if (s.href) return '<a class="' + cls + '" href="' + esc(s.href) + '">' + node + '</a>';
+      if (s.jump) return '<a class="' + cls + ' il" href="#" data-jump="' + esc(s.jump) +
+        '" title="跳到' + esc(s.jumpLabel || '对应区块') + '">' + node + '</a>';
+      return '<span class="' + cls + '">' + node + '</span>';
+    }
     var stats = (o.stats || []).map(function (s) {
-      return '<span class="pgh-stat"><b>' + esc(s.v) + '</b>' + esc(s.k) + '</span>';
+      return cell('pgh-stat', '<b>' + esc(s.v) + '</b>' + esc(s.k), s);
     }).join('');
 
     var actions = (o.actions || []).map(function (a) {
@@ -8795,6 +9155,21 @@ html.is-museum #backTop { display: none !important; }
 
     var cnSize = fitSize(o.cn || '', 9.6, '7.6rem', '1.6rem');
     var enSize = fitSize(o.en || '', 5.6, '5rem', '1.1rem');
+
+    var anchorHtml = '';
+    if (o.anchor) {
+      var an = o.anchor;
+      var numInner = '<span class="pgh-num"' +
+        (an.count != null ? ' data-count="' + an.count + '"' : '') + '>' +
+        esc(an.v) + '</span><span class="pgh-unit">' + esc(an.unit || '') +
+        (an.sub ? '<i>' + esc(an.sub) + '</i>' : '') + '</span>';
+      if (an.href) anchorHtml = '<a class="pgh-anchor" href="' + esc(an.href) + '">' + numInner + '</a>';
+      /* 巨型次数本身不能带下划线（几十 px 高的数字被划一道会很怪），
+         可点的暗示放在旁边那行「次演唱 / 常唱 · #6」上，见 stage.css。 */
+      else if (an.jump) anchorHtml = '<a class="pgh-anchor" href="#" data-jump="' + esc(an.jump) +
+        '" title="跳到' + esc(an.jumpLabel || '对应区块') + '">' + numInner + '</a>';
+      else anchorHtml = '<div class="pgh-anchor">' + numInner + '</div>';
+    }
 
     return '<header class="pg-head">' +
       '<div class="pg-head-in">' +
@@ -8810,23 +9185,25 @@ html.is-museum #backTop { display: none !important; }
       (o.sub ? '<span class="t-sub">' + esc(o.sub) + '</span>' : '') +
       '</h1>' +
       '<div class="pgh-bottom">' +
-      (o.anchor
-        ? '<div class="pgh-anchor"><span class="pgh-num"' +
-          (o.anchor.count != null ? ' data-count="' + o.anchor.count + '"' : '') + '>' +
-          esc(o.anchor.v) + '</span><span class="pgh-unit">' + esc(o.anchor.unit || '') +
-          (o.anchor.sub ? '<i>' + esc(o.anchor.sub) + '</i>' : '') + '</span></div>'
-        : '') +
+      anchorHtml +
       (o.lede ? '<p class="pgh-lede">' + o.lede + '</p>' : '') +
       (actions ? '<div class="pgh-actions">' + actions + '</div>' : '') +
       '</div></div></header>';
   };
 
-  /* ── 指标条 ────────────────────────────────────────────────────────── */
+  /* ── 指标条 ──────────────────────────────────────────────────────────
+     每格可以带 href（跳到别的页面 / 筛选结果）或 jump（同页锚点）。
+     整格是链接而不是只给数字加链接：24px 高的数字旁边还有标签与小注，
+     只让数字可点会让一半人去点标签、然后以为「没反应」。 */
   P.kpi = function (items) {
     return '<div class="kpi">' + items.map(function (it) {
-      return '<div><span>' + esc(it.k) + '</span>' +
+      var inner = '<span>' + esc(it.k) + '</span>' +
         '<b' + (it.count != null ? ' data-count="' + it.count + '"' : '') + '>' + esc(it.v) + '</b>' +
-        (it.note ? '<i>' + esc(it.note) + '</i>' : '') + '</div>';
+        (it.note ? '<i>' + esc(it.note) + '</i>' : '');
+      if (it.href) return '<a href="' + esc(it.href) + '" title="' + esc(it.title || it.k) + '">' + inner + '</a>';
+      if (it.jump) return '<a href="#" data-jump="' + esc(it.jump) + '" title="跳到' +
+        esc(it.title || '对应区块') + '">' + inner + '</a>';
+      return '<div>' + inner + '</div>';
     }).join('') + '</div>';
   };
 
@@ -8909,8 +9286,15 @@ html.is-museum #backTop { display: none !important; }
       if (!table.classList.contains('fx-in')) tr.classList.add('fx-rv');
       var rank = ranks ? ranks[s.name] : null;
       var bili = s.bili && s.bili.length;
+      /* 标签 / 原唱 / 语言都是「能去哪儿」的入口：
+         标签 → 该标签的曲目、原唱 → 该原唱的全部歌、语言 → 该语种的曲目。
+         以前它们是纯文本，用户只能自己猜。表格里这三种保留徽标形状
+         （它们本来就长得像标签），悬停与焦点用与 .il 同一套颜色规则。 */
       var tags = s.tags && s.tags.length
-        ? s.tags.map(function (t) { return '<span class="tag-tag">' + esc(t) + '</span>'; }).join('')
+        ? s.tags.map(function (t) {
+            return '<a class="tag-tag" href="' + C.buildHash('songs', { tag: t }) +
+              '" title="看所有「' + esc(t) + '」标签的歌">' + esc(t) + '</a>';
+          }).join('')
         : '';
       var sub = [s.t ? '<span class="tr">' + D.highlight(s.t, query) + '</span>' : '', tags]
         .filter(Boolean).join('');
@@ -8922,13 +9306,25 @@ html.is-museum #backTop { display: none !important; }
         '<a href="' + C.buildHash('song', {}, encodeURIComponent(s.name)) + '">' +
         '<span class="nm">' + D.highlight(s.name, query) + '</span></a>' +
         (sub ? '<span class="sub">' + sub + '</span>' : '') + '</td>';
-      html += '<td class="col-artist">' + D.highlight(s.artist || '—', query) + '</td>';
-      if (o.lang !== false) html += '<td class="col-lang"><span class="lang-tag" data-lang="' + esc(s.lang) + '">' + esc(s.lang) + '</span></td>';
+      html += '<td class="col-artist">' + (s.artist
+        ? '<a class="il" href="' + C.buildHash('songs', { artist: s.artist }) +
+          '" title="看 ' + esc(s.artist) + ' 的全部歌曲">' + D.highlight(s.artist, query) + '</a>'
+        : '—') + '</td>';
+      if (o.lang !== false) html += '<td class="col-lang"><a class="lang-tag" data-lang="' +
+        esc(s.lang) + '" href="' + C.buildHash('songs', { lang: s.lang }) +
+        '" title="看全部' + esc(s.lang) + '歌曲">' + esc(s.lang) + '</a></td>';
       html += '<td class="c-count col-count" data-v="' + s.count + '">' +
         '<b class="num">' + s.count + '</b>' +
         '<span class="tbar"><i style="--w:' + w + '"></i></span></td>';
+      /* 「最近演唱」是通往那一场演出的入口（v5.1）：
+         整行点击进「这首歌」，这一格点击进「那场演出」—— 两个不同的目的地，
+         所以日期必须是独立链接（单元格里只放 a，不再包整行的点击）。
+         鼠标悬停仍由 [data-song-dates] 接管，列出全部演唱记录。 */
       html += '<td class="c-date col-date" data-v="' + esc(s.last || '') + '" data-song-dates="' + esc(s.name) + '">' +
-        esc(s.last || '—') + '</td>';
+        (s.last
+          ? '<a class="il num" href="' + C.buildHash('live', {}, s.last) + '" title="看 ' +
+            esc(s.last) + ' 那一场的歌单">' + esc(s.last) + '</a>'
+          : '—') + '</td>';
       html += '<td class="c-act col-act">' +
         '<button type="button" class="row-wish' + (Me && Me.has(s.name) ? ' is-on' : '') + '" ' +
         'data-wish="' + esc(s.name) + '" aria-pressed="' + (Me && Me.has(s.name) ? 'true' : 'false') + '" ' +
@@ -9306,10 +9702,18 @@ html.is-museum #backTop { display: none !important; }
         ' · 演唱 ' + picked.count + ' 次';
       var actions = result.querySelector('.rnd-actions');
       actions.innerHTML = '';
+      /* 抽到之后必须能「往深里走」（v5.1）：只看一个歌名 + 播放，
+         用户没有下一步。加一个到歌曲档案的入口，闭环才算完整。 */
+      var more = C.h('<button type="button" class="btn">看歌曲档案 →</button>');
+      more.addEventListener('click', function () {
+        api.close();
+        C.go('song', {}, encodeURIComponent(picked.name));
+      });
       if (picked.bili && picked.bili.length) {
         var play = C.h('<button type="button" class="btn btn-primary">▶ 播放这首歌</button>');
         play.addEventListener('click', function () { api.close(); C.openPlayer(picked, 0); });
         actions.appendChild(play);
+        actions.appendChild(more);
       } else {
         var search = C.h('<button type="button" class="btn">↗ 在B站搜索</button>');
         search.addEventListener('click', function () {
@@ -9317,6 +9721,7 @@ html.is-museum #backTop { display: none !important; }
             encodeURIComponent('岁己SUI ' + picked.name + ' 歌切'));
         });
         actions.appendChild(search);
+        actions.appendChild(more);
       }
     }
 
@@ -10463,6 +10868,7 @@ html.is-museum #backTop { display: none !important; }
       q: params.q || '',
       lang: params.lang || 'all',
       tag: params.tag || 'all',
+      artist: params.artist || '',        /* 精确按原唱筛（v5.1）：从表格 / 详情页点原唱进来 */
       quick: params.quick || 'all',
       sort: params.sort || 'count-desc',
       page: Math.max(1, parseInt(params.page, 10) || 1)
@@ -10501,6 +10907,12 @@ html.is-museum #backTop { display: none !important; }
       '</select>' +
       '<div class="export-wrap"><button type="button" class="btn btn-ghost export-btn">导出 ▾</button></div>' +
       '<span class="tbl-meta" id="songMeta"></span>' +
+      '</div>' +
+      /* 「你现在只看谁」：从原唱 / 表格里跳进来时，列表变短了必须说清原因。
+         没有这行的话，用户会以为「曲库只有这几首」或者「筛选坏了」。 */
+      '<div class="scope-bar" id="songScope" hidden>' +
+      '<span>只看原唱 <b class="nm" id="songScopeName"></b> 的歌</span>' +
+      '<button type="button" class="scope-x" id="songScopeClear">✕ 清除原唱筛选</button>' +
       '</div>' +
       '<div class="toolbar"><div class="chipbar" id="quickChips">' + QUICKS.map(function (q) {
         return '<button type="button" class="chip' + (state.quick === q[0] ? ' active' : '') + '" data-quick="' + q[0] + '">' + q[1] + '</button>';
@@ -10541,11 +10953,29 @@ html.is-museum #backTop { display: none !important; }
 
     function syncUrl() {
       C.replaceQuiet('songs', {
-        q: state.q, lang: state.lang, tag: state.tag,
+        q: state.q, lang: state.lang, tag: state.tag, artist: state.artist,
         quick: state.quick, sort: state.sort === 'count-desc' ? '' : state.sort,
         page: state.page
       });
     }
+
+    /* 范围条：只反映 state.artist，不参与搜索/排序的重画（那些只动表体） */
+    var scopeBox = container.querySelector('#songScope');
+    var scopeName = container.querySelector('#songScopeName');
+    function paintScope() {
+      if (!scopeBox) return;
+      scopeBox.hidden = !state.artist;
+      if (scopeName) scopeName.textContent = state.artist || '';
+    }
+    paintScope();
+    var scopeClear = container.querySelector('#songScopeClear');
+    if (scopeClear) scopeClear.addEventListener('click', function () {
+      state.artist = '';
+      state.page = 1;
+      paintScope();
+      drawList();
+      syncUrl();
+    });
 
     drawList();
     P.mount(container);
@@ -10847,6 +11277,22 @@ html.is-museum #backTop { display: none !important; }
       return s.artist && s.artist === song.artist && s.name !== song.name;
     }).sort(function (a, b) { return b.count - a.count; }).slice(0, 8);
 
+    /* 点歌人（v5.1）：这首歌被谁点过、各点了几次、最后一次是哪天。
+       数据来自 requests.raw —— 与演出日页同一份、同一口径（按标准歌名精确对）。
+       不在构建期新增字段：一次全表扫描，页面只算一次。
+       raw 里是观众提交时的写法，和标准名对不上的一律不算 —— 宁缺毋滥，
+       宁可少列一个人，也不把「另一首歌的点歌」算到这首头上。 */
+    var reqAuds = {}, reqTotal = 0;
+    ((D.requests() && D.requests().raw) || []).forEach(function (r) {
+      if (r.s !== song.name) return;
+      reqTotal++;
+      var a = reqAuds[r.a] || (reqAuds[r.a] = { n: r.a, c: 0, last: '' });
+      a.c++;
+      if (r.d > a.last) a.last = r.d;
+    });
+    var reqList = Object.keys(reqAuds).map(function (k) { return reqAuds[k]; })
+      .sort(function (a, b) { return b.c - a.c || (a.n < b.n ? -1 : 1); });
+
     /* 首末场与跨度（dates 升序，缺逐日记录时退回统计值） */
     var firstDate = dates[0] || song.first || '';
     var lastDate = dates[dates.length - 1] || song.last || '';
@@ -10862,10 +11308,20 @@ html.is-museum #backTop { display: none !important; }
     var prev = myIdx > 0 ? byRank[myIdx - 1] : null;
     var next = myIdx > -1 && myIdx < byRank.length - 1 ? byRank[myIdx + 1] : null;
 
-    var lede = '<span class="pgh-artist">' + esc(song.artist || '未知原唱') + '</span>' +
+    /* 页头这三行字里藏着三个能去的地方（v5.1）：
+       原唱 → 该原唱的全部歌曲；语言 → 该语种的筛选结果；常唱/偶尔/稀有 → 对应次数档。
+       以前它们是纯文本，用户读完只知道「是什么」，不知道「还能往里走」。 */
+    var quickKey = song.count >= 5 ? 'frequent' : (song.count >= 2 ? 'occasional' : 'once');
+    var lede = (song.artist
+      ? '<a class="il pgh-artist" href="' + C.buildHash('songs', { artist: song.artist }) +
+        '" title="看 ' + esc(song.artist) + ' 的全部歌曲">' + esc(song.artist) + '</a>'
+      : '<span class="pgh-artist">未知原唱</span>') +
       (song.t ? ' <span class="pgh-tr">' + esc(song.t) + '</span>' : '') +
-      '<br><span class="pgh-tags">' + esc(song.lang) + ' · ' + D.tierName(song.count) +
-      ' · 热度 #' + (rank || '—') + '</span>';
+      '<br><span class="pgh-tags">' +
+      '<a class="il" href="' + C.buildHash('songs', { lang: song.lang }) + '" title="看全部' +
+      esc(song.lang) + '歌曲">' + esc(song.lang) + '</a> · ' +
+      '<a class="il" href="' + C.buildHash('songs', { quick: quickKey }) + '" title="看同一档次的歌">' +
+      D.tierName(song.count) + '</a> · 热度 #' + (rank || '—') + '</span>';
 
     /* 原曲专辑封面 —— 纸面开篇的「实物」。
        以前是页头下面一条 22vh 横带：640 的方图被 width:100% 拉到 1440 宽，
@@ -10880,11 +11336,23 @@ html.is-museum #backTop { display: none !important; }
     /* 来源名映射：档案站标藏品出处，也让「这张图哪来的」可查 */
     var ART_SRC = { coverartarchive: 'Cover Art Archive', itunes: 'Apple Music' };
     var artSrc = ART_SRC[song.artSrc] || '';
+    /* 四项都不是终点了（v5.1）：
+       演唱次数 → 下方的演出时间轴（用户最先想看的「都什么时候唱的」）；
+       有记录场次 → 历史演出（逐日清单）；跨越年数 → 时间轴；
+       热度排名 → 全部歌曲里按次数排序的第 N 名那一页（跨页，所以用 href）。
+       同页三个用 data-jump（不重渲页面，见 core.js 的捕获阶段委托）。 */
+    var rankPage = rank ? Math.max(1, Math.ceil(rank / 50)) : 1;
     var kpis = [
-      { k: '演唱次数', v: String(song.count), count: song.count, note: D.tierName(song.count) },
-      { k: '有记录场次', v: String(dates.length || song.count), count: dates.length || song.count, note: dates.length ? '逐日可查' : '仅次数' },
-      { k: '跨越年数', v: String(years.length), count: years.length, note: years.length ? years[0] + '—' + years[years.length - 1] : '' },
-      { k: '热度排名', v: '#' + (rank || '—'), note: '按演唱次数' }
+      { k: '演唱次数', v: String(song.count), count: song.count, note: D.tierName(song.count),
+        jump: 'timeline', title: '跳到下方的演出时间轴' },
+      { k: '有记录场次', v: String(dates.length || song.count), count: dates.length || song.count,
+        note: dates.length ? '逐日可查' : '仅次数', jump: 'history', title: '跳到历史演出的逐日清单' },
+      { k: '跨越年数', v: String(years.length), count: years.length,
+        note: years.length ? years[0] + '—' + years[years.length - 1] : '',
+        jump: 'timeline', title: '跳到演出时间轴' },
+      { k: '热度排名', v: '#' + (rank || '—'), note: '按演唱次数',
+        href: rank ? C.buildHash('songs', { page: rankPage }) : '',
+        title: rank ? '看全部歌曲第 ' + rankPage + ' 页（这首排第 ' + rank + '）' : '' }
     ];
     var artBlock = '';
     if (song.art) {
@@ -10892,7 +11360,7 @@ html.is-museum #backTop { display: none !important; }
         ? '原曲专辑《' + album + '》封面'
         : '《' + song.name + '》原曲封面';
       artBlock =
-        '<section class="pg-album">' +
+        '<section class="pg-album" data-anchor="album">' +
         '<figure class="alb-cover">' +
         '<button type="button" class="alb-hit" id="albZoom" aria-label="放大查看封面：' + esc(album || song.name) + '">' +
         '<img class="alb-img" src="' + esc(song.art) + '" alt="' + esc(artAlt) + '"' +
@@ -10903,14 +11371,21 @@ html.is-museum #backTop { display: none !important; }
         '<div class="alb-side">' +
         '<p class="alb-flag"><span>ALBUM COVER</span><i>原曲专辑封面</i></p>' +
         (album ? '<h2 class="alb-name">' + esc(album) + '</h2>' : '') +
-        '<p class="alb-by"><b>' + esc(song.artist || '未知原唱') + '</b><i>原唱</i></p>' +
+        '<p class="alb-by"><b>' + (song.artist
+          ? '<a class="il" href="' + C.buildHash('songs', { artist: song.artist }) + '" title="看 ' +
+            esc(song.artist) + ' 的全部歌曲">' + esc(song.artist) + '</a>'
+          : '未知原唱') + '</b><i>原唱</i></p>' +
         '<p class="alb-note">封面取自原曲专辑；岁己在直播里唱的可能是翻唱或音综版本，与封面这张不是同一个录音。</p>' +
         (artSrc ? '<p class="alb-src"><span>来源</span>' + esc(artSrc) + '</p>' : '') +
         '</div>' +
         '<div class="alb-stats">' + kpis.map(function (it) {
-          return '<div><span>' + esc(it.k) + '</span>' +
+          var inner = '<span>' + esc(it.k) + '</span>' +
             '<b' + (it.count != null ? ' data-count="' + it.count + '"' : '') + '>' + esc(it.v) + '</b>' +
-            (it.note ? '<i>' + esc(it.note) + '</i>' : '') + '</div>';
+            (it.note ? '<i>' + esc(it.note) + '</i>' : '');
+          if (it.href) return '<a href="' + esc(it.href) + '" title="' + esc(it.title || it.k) + '">' + inner + '</a>';
+          if (it.jump) return '<a href="#" data-jump="' + esc(it.jump) + '" title="' +
+            esc(it.title || '跳到对应区块') + '">' + inner + '</a>';
+          return '<div>' + inner + '</div>';
         }).join('') + '</div>' +
         '</section>';
     }
@@ -10923,10 +11398,12 @@ html.is-museum #backTop { display: none !important; }
         en: 'TRACK RECORD',
         sub: firstDate ? esc(firstDate.slice(0, 7).replace('-', '.')) + ' — ' + esc(lastDate.slice(0, 7).replace('-', '.')) : '',
         stats: [
-          { v: String(dates.length || song.count), k: '场有记录' },
-          { v: String(years.length), k: '个年份' }
+          { v: String(dates.length || song.count), k: '场有记录', jump: 'history', jumpLabel: '历史演出' },
+          { v: String(years.length), k: '个年份', jump: 'timeline', jumpLabel: '演出时间轴' }
         ],
-        anchor: { v: String(song.count), count: song.count, unit: '次演唱', sub: D.tierName(song.count) + ' · #' + (rank || '—') },
+        anchor: { v: String(song.count), count: song.count, unit: '次演唱',
+          sub: D.tierName(song.count) + ' · #' + (rank || '—'),
+          jump: 'timeline', jumpLabel: '演出时间轴' },
         lede: lede,
         actions: [
           clips
@@ -10945,31 +11422,66 @@ html.is-museum #backTop { display: none !important; }
       (artBlock || P.kpi(kpis)) +
 
       '<div class="song-detail-grid">' +
-      '<section>' +
-      P.sec('01', 'TIMELINE', '演出时间轴') +
+      /* 左列拆成三个可锚定的区块（v5.1）：
+         上面的「演唱次数 / 有记录场次」要能精确落到其中一块并高亮，
+         所以每块有自己的 data-anchor；它们原本是同一个 <section>，
+         整体锚定会把「时间轴」和「历史演出」滚成一件事。 */
+      '<div class="sd-col">' +
+
+      '<section class="sd-sec" data-anchor="timeline">' +
+      P.sec('01', 'TIMELINE', '演出时间轴',
+        '<span class="flag-link">' + years.length + ' 个年份 · ' + (dates.length || song.count) + ' 次</span>') +
       '<div class="timeline">' + (timeline || '<p style="color:var(--ink-3);font-size:var(--fs-md);">暂无数据</p>') + '</div>' +
-      /* 岁己注脚：把时间轴读成「一个跨度」，而不是一堆日期 */
+      /* 岁己注脚：把时间轴读成「一个跨度」，而不是一堆日期。
+         两个日期本身就是入口 —— 点进去看那一场还唱了什么。 */
       P.note(dates.length
-        ? '最早唱于 <b class="num">' + esc(firstDate) + '</b>，最近一次 <b class="num">' + esc(lastDate) + '</b>' +
+        ? '最早唱于 <a class="il num" href="' + C.buildHash('live', {}, firstDate) + '" title="看 ' +
+          esc(firstDate) + ' 那一场的歌单">' + esc(firstDate) + '</a>，最近一次 ' +
+          '<a class="il num" href="' + C.buildHash('live', {}, lastDate) + '" title="看 ' +
+          esc(lastDate) + ' 那一场的歌单">' + esc(lastDate) + '</a>' +
           (spanDays > 0 ? ' —— 前后隔了 <b class="num">' + spanDays + '</b> 天。' : '。')
         : '这首还没有逐日演唱记录，只有次数统计。') +
+      '</section>' +
 
+      '<section class="sd-sec" data-anchor="history">' +
       P.sec('02', 'HISTORY', '历史演出', '<span class="flag-link">' + dates.length + ' 场</span>') +
       dateList +
+      '</section>' +
 
       (related.length
-        ? P.sec('03', 'RELATED', '同原唱歌曲') +
+        ? '<section class="sd-sec" data-anchor="related">' +
+          P.sec('03', 'RELATED', '同原唱歌曲') +
           P.songTable({ id: 'relTable', rank: true, lang: false, sort: 'count-desc',
-            caption: 'SAME ORIGINAL ARTIST' })
+            caption: 'SAME ORIGINAL ARTIST' }) +
+          '</section>'
         : '') +
-      '</section>' +
+      '</div>' +
 
       '<aside class="detail-side">' +
       (song.tags && song.tags.length
         ? '<div><h3 class="side-h">分类标签</h3><div class="tags-wrap">' +
           song.tags.map(function (t) {
-            return '<a class="tag-tag" href="' + C.buildHash('songs', { tag: t }) + '">' + esc(t) + '</a>';
+            return '<a class="tag-tag" href="' + C.buildHash('songs', { tag: t }) +
+              '" title="看所有「' + esc(t) + '」标签的歌">' + esc(t) + '</a>';
           }).join('') + '</div></div>' : '') +
+
+      /* 点歌人（v5.1）：点名字 → 点歌统计页并直接打开这位观众的档案。
+         以前这里什么都没有：歌曲页只记录「被唱了几次」，
+         但每次演唱背后都有一个人点了它，那层关系在站内是断的。 */
+      (reqList.length
+        ? '<div data-anchor="reqs"><h3 class="side-h">点歌人 <span class="mono">' + reqList.length + '</span></h3>' +
+          '<p class="side-note">累计被点 <b class="num">' + reqTotal + '</b> 次；点名字看 TA 的全部点歌。</p>' +
+          '<div class="aud-list">' + reqList.slice(0, 12).map(function (a) {
+            return '<a class="aud-row" href="' + C.buildHash('requests', { aud: a.n }) +
+              '" title="打开 ' + esc(a.n) + ' 的点歌档案">' +
+              '<span class="nm">' + esc(a.n) + '</span>' +
+              '<span class="ct num">' + a.c + '</span>' +
+              '<span class="dt mono">' + esc(a.last) + '</span></a>';
+          }).join('') + '</div>' +
+          (reqList.length > 12
+            ? '<p class="side-note">…另有 ' + (reqList.length - 12) + ' 位点过这首歌</p>' : '') +
+          '</div>'
+        : '') +
 
       (clips
         ? '<div><h3 class="side-h">录播片段 <span class="mono">' + (song.bili || []).length + '</span></h3>' +
@@ -11200,15 +11712,21 @@ html.is-museum #backTop { display: none !important; }
       '<div class="crumbs"><button type="button" class="back-btn" id="liveBack2" aria-label="返回上一页">← 返回</button>' +
       '<a href="' + C.buildHash('home') + '">COVER</a> / 第 ' + (nav.index + 1) + ' 场 / 共 ' + nav.total + ' 场</div>' +
 
+      /* 指标格的落点（v5.1）：歌单 → 下面的歌单表；点歌记录 → 侧栏的点歌清单。
+         「累计演唱」「首唱」在当前页没有对应区块，保持不可点 ——
+         给一个假入口比不给更糟（点了没反应会让人以为页面坏了）。 */
       P.kpi([
-        { k: '当天歌单', v: String(songs.length), count: songs.length, note: 'TRACKS' },
+        { k: '当天歌单', v: String(songs.length), count: songs.length, note: 'TRACKS',
+          jump: 'setlist', title: '跳到当天歌单' },
         { k: '累计演唱', v: String(totalCount), count: totalCount, note: '这些歌的总次数' },
-        { k: '点歌记录', v: String(reqs.length), count: reqs.length, note: reqs.length ? '来自观众' : '这场没有点歌记录' },
+        { k: '点歌记录', v: String(reqs.length), count: reqs.length,
+          note: reqs.length ? '来自观众' : '这场没有点歌记录',
+          jump: reqs.length ? 'reqs' : '', title: '跳到点歌记录' },
         { k: '首唱', v: String(newSongs.length), count: newSongs.length, note: newSongs.length ? '这一天首次登台' : '无' }
       ]) +
 
       '<div class="live-grid">' +
-      '<section>' +
+      '<section id="liveSetlist" data-anchor="setlist">' +
       P.sec('01', 'SETLIST', '当天歌单', '<span class="flag-link">' + songs.length + ' TRACKS</span>') +
       '<div class="tbl-wrap"><table class="tbl" id="liveTable">' +
       '<thead><tr>' +
@@ -11225,7 +11743,7 @@ html.is-museum #backTop { display: none !important; }
 
       '<aside class="detail-side">' +
       (clips.length
-        ? '<div><h3 class="side-h">当天录播 <span class="mono">' + clips.length + '</span></h3>' +
+        ? '<div data-anchor="clips"><h3 class="side-h">当天录播 <span class="mono">' + clips.length + '</span></h3>' +
           (exactCount < clips.length
             ? '<p class="side-note">其中 ' + (clips.length - exactCount) + ' 段是演出日次日/前一日投稿的，' +
               '已标出实际日期。</p>'
@@ -11243,11 +11761,13 @@ html.is-museum #backTop { display: none !important; }
           '可以从歌名进详情页看该曲的全部录播。</p></div>') +
 
       (reqs.length
-        ? '<div><h3 class="side-h">点歌记录 <span class="mono">' + reqs.length + '</span></h3>' +
+        ? '<div data-anchor="reqs"><h3 class="side-h">点歌记录 <span class="mono">' + reqs.length + '</span></h3>' +
           '<div class="live-reqs">' + reqs.map(function (r) {
             var hit = D.findSong(r.s);
             return '<div class="live-req">' +
-              '<span class="who">' + esc(r.a) + '</span>' +
+              /* 点歌人也是入口（v5.1）：一路点下去是「这场 → 谁点的 → TA 还点过什么」 */
+              '<a class="who il" href="' + C.buildHash('requests', { aud: r.a }) +
+              '" title="打开 ' + esc(r.a) + ' 的点歌档案">' + esc(r.a) + '</a>' +
               (hit
                 ? '<a class="what" href="' + C.buildHash('song', {}, encodeURIComponent(hit.name)) + '">' + esc(r.s) + '</a>'
                 : '<span class="what is-raw" title="曲库中没有同名条目，按提交时的写法原样保留">' + esc(r.s) + '</span>') +
@@ -11275,10 +11795,16 @@ html.is-museum #backTop { display: none !important; }
         '<td class="c-name col-name"><a href="' + C.buildHash('song', {}, encodeURIComponent(s.name)) + '">' +
         '<span class="nm">' + esc(s.name) + '</span></a>' +
         (s.t ? '<span class="sub"><span class="tr">' + esc(s.t) + '</span></span>' : '') + '</td>' +
-        '<td class="col-artist">' + esc(s.artist || '—') + '</td>' +
+        '<td class="col-artist">' + (s.artist
+          ? '<a class="il" href="' + C.buildHash('songs', { artist: s.artist }) +
+            '" title="看 ' + esc(s.artist) + ' 的全部歌曲">' + esc(s.artist) + '</a>'
+          : '—') + '</td>' +
         '<td class="c-count col-count" data-v="' + s.count + '"><b class="num">' + s.count + '</b></td>' +
         '<td class="col-tag">' + (who.length
-          ? '<span class="live-who" title="点歌：' + esc(who.join('、')) + '">' + esc(who.join('、')) + '</span>'
+          ? '<span class="live-who" title="点歌：' + esc(who.join('、')) + '">' +
+            who.map(function (w) {
+              return '<a class="il" href="' + C.buildHash('requests', { aud: w }) + '">' + esc(w) + '</a>';
+            }).join('、') + '</span>'
           : '<span class="live-who is-self">自选</span>') + '</td>' +
         '<td class="c-act col-act"><button type="button" class="row-play' + (bili ? '' : ' is-search') +
         '" data-play="' + esc(s.name) + '" aria-label="' + (bili ? '播放 ' : 'B站搜索 ') + esc(s.name) + '">' +
@@ -11771,7 +12297,8 @@ html.is-museum #backTop { display: none !important; }
     var api = C.openModal({ kicker: 'ARTIST · 原唱', title: name, body: body });
     api.body.querySelector('.ac-all').addEventListener('click', function () {
       api.close();
-      C.go('songs', { q: name });
+      /* 精确按原唱筛，不再用 q —— 模糊搜索会把「歌名里带这几个字」的别的歌也算进来 */
+      C.go('songs', { artist: name });
     });
     /* 点具体歌：先关卡片再进详情，避免返回时卡片还在 */
     api.body.querySelectorAll('.ac-song').forEach(function (el) {
@@ -12371,7 +12898,10 @@ html.is-museum #backTop { display: none !important; }
     return data.map(function (r, i) {
       return '<tr class="fx-rv">' +
         '<td class="c-idx col-idx">' + P.pad2(i + 1) + '</td>' +
-        '<td class="c-name col-name"><span class="nm">' + r.m.replace('-', '.') + '</span></td>' +
+        /* 月份是入口（v5.1）：那个月的点歌榜 / 最近点歌都在点歌统计页，参数已经支持 */
+        '<td class="c-name col-name"><a class="tag-link" href="' +
+        C.buildHash('requests', { kind: 'month', m: r.m }) + '" title="看 ' + r.m +
+        ' 的点歌榜与当月点歌">' + r.m.replace('-', '.') + '</a></td>' +
         '<td class="c-count col-count" data-v="' + r.perf + '"><b class="num">' + r.perf + '</b>' +
         '<span class="tbar"><i style="--w:' + (r.perf / maxPerf).toFixed(3) + '"></i></span></td>' +
         '<td class="c-count col-count" data-v="' + r.newest + '"><b class="num">' + r.newest + '</b>' +
@@ -12441,7 +12971,7 @@ html.is-museum #backTop { display: none !important; }
         var avg = a.songs ? a.perf / a.songs : 0;
         return '<tr class="fx-rv" data-artist="' + esc(a.name) + '">' +
           '<td class="c-idx col-idx">' + (i < 10 ? '<b>★</b>' : '') + P.pad2(i + 1) + '</td>' +
-          '<td class="c-name col-name"><a class="tag-link" href="' + C.buildHash('songs', { q: a.name }) + '">' +
+          '<td class="c-name col-name"><a class="tag-link" href="' + C.buildHash('songs', { artist: a.name }) + '" title="看 ' + esc(a.name) + ' 的全部歌曲">' +
           '<span class="nm">' + esc(a.name) + '</span></a></td>' +
           '<td class="c-count col-count" data-v="' + a.perf + '"><b class="num">' + D.fmtInt(a.perf) + '</b>' +
           '<span class="tbar"><i style="--w:' + (a.perf / maxPerf).toFixed(3) + '"></i></span></td>' +
@@ -12706,6 +13236,28 @@ html.is-museum #backTop { display: none !important; }
     FX.revealTables(container);
     FX.reveal(container, '.req-pref-card, .req-ach, .req-king, .req-cooc-item, .hbar');
     celebrateOnView(container);
+
+    /* 深链（v5.1）：?aud=<观众> / ?song=<歌名>
+       从歌曲详情的「点歌人」、演出日档案等地方跳进来，落地就应该直接打开
+       那位观众 / 那首歌的档案，而不是把人扔在九章节长页面的顶部、让 TA 自己找。
+       打开后把参数从地址栏清掉：不清的话，关掉弹层刷新一次又会弹回来，
+       用户会以为这个弹层关不掉；而分享出去的原始链接仍然带着参数，照样能直达。 */
+    var deep = params.aud || params.song;
+    if (deep) {
+      window.setTimeout(function () {
+        if (params.aud) openAudience(params.aud, ctx);
+        else openSong(params.song);
+        /* 只摘掉 aud / song，其余参数（榜单类型、周期、搜索词）原样保留 ——
+           用户从别的页带过来的 kind=year 不该被这次清理顺手改掉。
+           replaceQuiet 只改地址栏与路由状态，不重画页面 —— 弹层里点「相近观众」
+           再打开下一个，不会被这次清理打断。 */
+        var keep = {};
+        Object.keys(params).forEach(function (k) {
+          if (k !== 'aud' && k !== 'song') keep[k] = params[k];
+        });
+        C.replaceQuiet('requests', keep);
+      }, 280);
+    }
   }
 
   /* ═════════════════════════ 表格骨架 ═════════════════════════ */
@@ -13013,7 +13565,7 @@ html.is-museum #backTop { display: none !important; }
              其余行零占位，三行左边缘天然对齐。 */
           return '<span class="rb-item' + (i === 0 ? ' is-1' : '') + '">' +
             '<span class="rb-rk" title="累计点歌第 ' + (i + 1) + ' 名">' + pad2(i + 1) + '</span>' +
-            '<b>' + esc(r.n) + '</b>' +
+            '<b><a class="il" href="' + C.buildHash('requests', { aud: r.n }) + '">' + esc(r.n) + '</a></b>' +
             '<span class="rb-num">' + r.c + '</span>' +
             '<span class="rb-sub">次</span>' +
             (i === 0 ? '<span class="rb-crown rb-crown-end" aria-hidden="true" title="点歌之王">👑</span>' : '') +
@@ -13030,7 +13582,8 @@ html.is-museum #backTop { display: none !important; }
       cards.push({
         label: '🕘 最近点歌',
         body: recent.map(function (r) {
-          return '<span class="rb-item"><b>' + esc(r.n) + '</b>' +
+          return '<span class="rb-item"><b><a class="il" href="' +
+            C.buildHash('requests', { aud: r.n }) + '">' + esc(r.n) + '</a></b>' +
             '<span class="rb-sub">' + esc(agoLabel(r.d)) + '</span></span>';
         }).join('')
       });
@@ -13039,7 +13592,8 @@ html.is-museum #backTop { display: none !important; }
     cards.push({
       label: '♪ 常点歌曲',
       body: R.boards.song.slice(0, 3).map(function (s) {
-        return '<span class="rb-item"><b>' + esc(s.n) + '</b>' +
+        return '<span class="rb-item"><b><a class="il" href="' +
+          C.buildHash('song', {}, encodeURIComponent(s.n)) + '">' + esc(s.n) + '</a></b>' +
           '<span class="rb-num">' + s.c + '</span><span class="rb-sub">次</span></span>';
       }).join('')
     });
@@ -13067,10 +13621,14 @@ html.is-museum #backTop { display: none !important; }
         '<div class="req-brief-head">' + c.label + '</div>' +
         '<div class="req-brief-body">' + c.body + '</div></div>';
     }).join('');
+    /* 复制份只为无缝滚动存在，读屏与键盘都不该走进去：
+       aria-hidden 对链接不阻止 Tab，得单独把 tabindex 关掉，
+       否则键盘用户在页面里会撞进一串「看不见的链接」。 */
+    var dup = one.replace(/<a /g, '<a tabindex="-1" ');
     return '<div class="marquee req-brief">' +
       '<div class="marquee-track">' +
       '<div class="marquee-group">' + one + '</div>' +
-      '<div class="marquee-group" aria-hidden="true">' + one + '</div>' +
+      '<div class="marquee-group" aria-hidden="true">' + dup + '</div>' +
       '</div></div>';
   }
 
@@ -13080,7 +13638,10 @@ html.is-museum #backTop { display: none !important; }
     if (!edges.length) return '';
     return '<div class="req-sub"><div class="req-sub-kicker">常被一起点</div>' +
       '<div class="req-cooc">' + edges.map(function (e) {
-        return '<span class="req-cooc-item"><b>' + esc(e.a) + '</b><i>×</i><b>' + esc(e.b) + '</b>' +
+        return '<span class="req-cooc-item">' +
+          '<b><a class="il" href="' + C.buildHash('song', {}, encodeURIComponent(e.a)) + '">' + esc(e.a) + '</a></b>' +
+          '<i>×</i>' +
+          '<b><a class="il" href="' + C.buildHash('song', {}, encodeURIComponent(e.b)) + '">' + esc(e.b) + '</a></b>' +
           '<em>' + e.w + '</em></span>';
       }).join('') + '</div>' +
       '<p class="sec-note">同一批观众共同点过的歌曲组合（数字 = 共同点过这两首歌的观众数）</p></div>';
@@ -13457,10 +14018,17 @@ html.is-museum #backTop { display: none !important; }
     var biliHref = uid ? 'https://space.bilibili.com/' + uid
       : 'https://search.bilibili.com/upuser?keyword=' + encodeURIComponent(name);
 
+    /* 观众档案里的歌名是入口（v5.1）：看完「TA 点过这些歌」，
+       下一步自然是「这首歌本身唱过几次」。对不上曲库的写法保持纯文本。 */
     var songRowHtml = function (s, withCount) {
-      return '<div class="req-song-row"><span class="nm">' + esc(s.n) + '</span>' +
+      var hit = D.findSong(s.n);
+      var inner = '<span class="nm">' + esc(s.n) + '</span>' +
         '<span class="mono">' + esc(s.d) + '</span>' +
-        (withCount ? '<span class="cnt mono">' + s.c + ' 次</span>' : '') + '</div>';
+        (withCount ? '<span class="cnt mono">' + s.c + ' 次</span>' : '');
+      return hit
+        ? '<a class="req-song-row is-link" href="' + C.buildHash('song', {}, encodeURIComponent(hit.name)) +
+          '" title="看《' + esc(hit.name) + '》的歌曲档案">' + inner + '</a>'
+        : '<div class="req-song-row" title="曲库里没有同名条目">' + inner + '</div>';
     };
     var bodyHtml = '<div>' +
       '<p class="req-detail-count">共点歌 <b class="mono">' + count + '</b> 次 · Lv.' + level + '</p>' +
@@ -13662,6 +14230,10 @@ html.is-museum #backTop { display: none !important; }
           '<span class="cnt mono">' + a.c + ' 次</span></div>';
       }).join('') +
       '<div class="req-detail-actions">' +
+      /* 闭环（v5.1）：点歌页里看到一首歌，下一步必然是「这首歌的档案」。
+         以前只有 B站搜索 —— 站内明明有更完整的详情页却不给入口。 */
+      '<a class="btn btn-sm btn-primary" href="' + C.buildHash('song', {}, encodeURIComponent(name)) +
+      '">看歌曲档案 →</a>' +
       '<a class="btn btn-sm" target="_blank" rel="noopener" href="https://search.bilibili.com/all?keyword=' +
       encodeURIComponent('岁己SUI ' + name + ' 歌切') + '">在B站搜歌切 ↗</a>' +
       '<button type="button" class="btn btn-sm btn-ghost" id="songCopy">复制歌名</button>' +
@@ -14073,7 +14645,7 @@ html.is-museum #backTop { display: none !important; }
           v: D.fmtInt(S.days), count: S.days, unit: '场演出',
           sub: S.first.slice(0, 7).replace('-', '.') + ' — ' + S.last.slice(0, 7).replace('-', '.')
         },
-        lede: '为虚拟主播<a href="https://space.bilibili.com/1954091502" target="_blank" rel="noopener">岁己SUI</a>建立的完整歌单档案。<br>' +
+        lede: '为虚拟主播<a class="il" href="https://space.bilibili.com/1954091502" target="_blank" rel="noopener">岁己SUI</a>建立的完整歌单档案。<br>' +
           '收录每一次演唱、每一首歌的演出历史与 B站录播片段，并集成了 2024 年 6 月以来的点歌互动数据。',
         actions: [
           { label: '项目源码 ↗', href: 'https://github.com/Tsingyun/sui-song-list-new' },
@@ -14143,13 +14715,13 @@ html.is-museum #backTop { display: none !important; }
       P.sec('03', 'COLOPHON', '版权页') +
       '<div class="about-cols"><div class="about-block">' +
       '<h3>这是什么</h3>' +
-      '<p>为虚拟主播<a href="https://space.bilibili.com/1954091502" target="_blank" rel="noopener">岁己SUI</a>建立的完整歌单档案：' +
+      '<p>为虚拟主播<a class="il" href="https://space.bilibili.com/1954091502" target="_blank" rel="noopener">岁己SUI</a>建立的完整歌单档案：' +
       '收录每一次演唱、每一首歌的演出历史与B站录播片段，并集成了 2024 年 6 月以来的点歌互动数据。' +
       '本站为 v3.0 全新重制版 —— 数据与功能继承自历代版本，页面结构、视觉系统与交互完全重新设计。</p>' +
 
       '<h3>数据来源</h3>' +
       '<ul>' +
-      '<li>歌曲基础数据：<a href="https://www.suijisui.space" target="_blank" rel="noopener">suijisui.space</a>（GitHub: <a href="https://github.com/PQL87/sui-song-list" target="_blank" rel="noopener">PQL87/sui-song-list</a>）</li>' +
+      '<li>歌曲基础数据：<a class="il" href="https://www.suijisui.space" target="_blank" rel="noopener">suijisui.space</a>（GitHub: <a class="il" href="https://github.com/PQL87/sui-song-list" target="_blank" rel="noopener">PQL87/sui-song-list</a>）</li>' +
       '<li>演唱日期：suijisui.space + 本地统计表（2024-06 起以本地表为准）</li>' +
       '<li>录播片段：岁己SUI 的 B站投稿合集（标题归一化多策略匹配）</li>' +
       '<li>点歌数据：直播间点歌记录（原 sui-song-stats 项目，2026-09 已完整并入本站「点歌统计」）</li>' +
@@ -14174,7 +14746,7 @@ html.is-museum #backTop { display: none !important; }
       '<h3>链接</h3>' +
       '<div class="link-list">' +
       '<a href="#/requests">点歌统计<span class="mono">REQUESTS</span></a>' +
-      '<a href="https://space.bilibili.com/1954091502" target="_blank" rel="noopener">岁己SUI 的 B站主页<span class="mono">BILIBILI</span></a>' +
+      '<a class="il" href="https://space.bilibili.com/1954091502" target="_blank" rel="noopener">岁己SUI 的 B站主页<span class="mono">BILIBILI</span></a>' +
       '<a href="https://github.com/Tsingyun/sui-song-list-new" target="_blank" rel="noopener">项目源码<span class="mono">GITHUB</span></a>' +
       '<a href="https://github.com/Tsingyun/sui-song-list-new/issues/new?labels=contribution,song-data" target="_blank" rel="noopener">提交歌曲补充<span class="mono">ISSUE</span></a>' +
       '</div>' +
@@ -14311,7 +14883,7 @@ html.is-museum #backTop { display: none !important; }
           ? P.songTable({ id: 'meTable', rank: false, caption: 'WISHLIST · 点击表头排序' })
           : '<div class="me-empty"><p>清单还是空的</p>' +
             '<span>在歌曲表或歌曲详情里点一下 ♡，歌就会收进这里。</span>' +
-            '<a class="btn btn-lg btn-primary" href="#/songs">去逛歌曲</a></div>') +
+            '<a class="btn btn-lg btn-primary" href="' + C.buildHash('songs') + '">去逛歌曲</a></div>') +
         '</section></div>';
     }
 

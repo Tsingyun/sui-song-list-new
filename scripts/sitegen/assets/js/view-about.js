@@ -130,7 +130,7 @@
           v: D.fmtInt(S.days), count: S.days, unit: '场演出',
           sub: S.first.slice(0, 7).replace('-', '.') + ' — ' + S.last.slice(0, 7).replace('-', '.')
         },
-        lede: '为虚拟主播<a href="https://space.bilibili.com/1954091502" target="_blank" rel="noopener">岁己SUI</a>建立的完整歌单档案。<br>' +
+        lede: '为虚拟主播<a class="il" href="https://space.bilibili.com/1954091502" target="_blank" rel="noopener">岁己SUI</a>建立的完整歌单档案。<br>' +
           '收录每一次演唱、每一首歌的演出历史与 B站录播片段，并集成了 2024 年 6 月以来的点歌互动数据。',
         actions: [
           { label: '项目源码 ↗', href: 'https://github.com/Tsingyun/sui-song-list-new' },
@@ -200,13 +200,13 @@
       P.sec('03', 'COLOPHON', '版权页') +
       '<div class="about-cols"><div class="about-block">' +
       '<h3>这是什么</h3>' +
-      '<p>为虚拟主播<a href="https://space.bilibili.com/1954091502" target="_blank" rel="noopener">岁己SUI</a>建立的完整歌单档案：' +
+      '<p>为虚拟主播<a class="il" href="https://space.bilibili.com/1954091502" target="_blank" rel="noopener">岁己SUI</a>建立的完整歌单档案：' +
       '收录每一次演唱、每一首歌的演出历史与B站录播片段，并集成了 2024 年 6 月以来的点歌互动数据。' +
       '本站为 v3.0 全新重制版 —— 数据与功能继承自历代版本，页面结构、视觉系统与交互完全重新设计。</p>' +
 
       '<h3>数据来源</h3>' +
       '<ul>' +
-      '<li>歌曲基础数据：<a href="https://www.suijisui.space" target="_blank" rel="noopener">suijisui.space</a>（GitHub: <a href="https://github.com/PQL87/sui-song-list" target="_blank" rel="noopener">PQL87/sui-song-list</a>）</li>' +
+      '<li>歌曲基础数据：<a class="il" href="https://www.suijisui.space" target="_blank" rel="noopener">suijisui.space</a>（GitHub: <a class="il" href="https://github.com/PQL87/sui-song-list" target="_blank" rel="noopener">PQL87/sui-song-list</a>）</li>' +
       '<li>演唱日期：suijisui.space + 本地统计表（2024-06 起以本地表为准）</li>' +
       '<li>录播片段：岁己SUI 的 B站投稿合集（标题归一化多策略匹配）</li>' +
       '<li>点歌数据：直播间点歌记录（原 sui-song-stats 项目，2026-09 已完整并入本站「点歌统计」）</li>' +
@@ -231,7 +231,7 @@
       '<h3>链接</h3>' +
       '<div class="link-list">' +
       '<a href="#/requests">点歌统计<span class="mono">REQUESTS</span></a>' +
-      '<a href="https://space.bilibili.com/1954091502" target="_blank" rel="noopener">岁己SUI 的 B站主页<span class="mono">BILIBILI</span></a>' +
+      '<a class="il" href="https://space.bilibili.com/1954091502" target="_blank" rel="noopener">岁己SUI 的 B站主页<span class="mono">BILIBILI</span></a>' +
       '<a href="https://github.com/Tsingyun/sui-song-list-new" target="_blank" rel="noopener">项目源码<span class="mono">GITHUB</span></a>' +
       '<a href="https://github.com/Tsingyun/sui-song-list-new/issues/new?labels=contribution,song-data" target="_blank" rel="noopener">提交歌曲补充<span class="mono">ISSUE</span></a>' +
       '</div>' +

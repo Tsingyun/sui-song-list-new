@@ -390,6 +390,27 @@
         document.getElementById(parsed.params._anchor);
       if (anchor) anchor.scrollIntoView({ block: 'start' });
     }
+
+    /* 可分享的区块锚点：#/song/xxx?at=timeline。
+       首次进入与「从别的页带着 at 进来」都走这里：瞬时落位 + 高亮一次。
+       为什么要等字体：Web 字体换上来后页头会变高，早量一次会偏几十像素；
+       fonts.ready 与 300ms 兜底互相竞赛，用 once 保证只定位一次。 */
+    if (parsed.params.at) {
+      (function () {
+        var el = container.querySelector('[data-anchor="' + parsed.params.at + '"]');
+        if (!el) return;
+        var done = false;
+        var run = function () {
+          if (done) return;
+          done = true;
+          C.jumpTo(el, { instant: true });
+        };
+        if (document.fonts && document.fonts.ready) {
+          document.fonts.ready.then(function () { setTimeout(run, 0); });
+        }
+        setTimeout(run, 300);
+      })();
+    }
   }
 
   function renderCurrent(instant) {
@@ -427,7 +448,95 @@
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
+  /* ─────────── 站内跳转：滚到区块 + 短暂高亮（v5.1） ───────────
+     全站「数字 / 人名 / 标签」都做成可点，落点分两类：
+       ① 同一个页面里的某一块（演唱次数 → 下方时间轴）→ C.jumpTo()
+       ② 另一个页面 / 筛选结果（原唱 → 该原唱的全部歌）→ 普通 href
+     第 ① 类不能走 hash 路由：改 hash 会把整页重渲一遍，
+     用户看到的是一次闪烁 + 回到顶部，完全违背「定位到那块内容」的本意。
+     所以同一页内的跳转一律 preventDefault + 就地滚动。
+
+     `?at=<anchor>` 是可分享的锚点（复制地址给别人，打开就停在那块并高亮）。
+     区块只需写 data-anchor="xxx"，路由层在两个渲染路径（首次进入 / 切页）统一处理。 */
+
+  /* 顶栏高度现读：CSS 变量在窄屏会变，写死会算错落点 */
+  function headHeight() {
+    var v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--head-h'));
+    return isFinite(v) && v > 0 ? v : 60;
+  }
+
+  /* 瞬时 vs 平滑滚动。
+     ⚠️ html 上有 scroll-behavior:smooth，behavior:'auto' 仍会按 CSS 平滑，
+     要「立刻到位」必须临时把 CSS 值也设成 auto（与 scrollTopInstant 同一手法）。 */
+  function scrollY(top, smooth) {
+    top = Math.max(0, Math.round(top));
+    if (smooth) { window.scrollTo({ top: top, behavior: 'smooth' }); return; }
+    var root = document.documentElement, prev = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, top);
+    root.style.scrollBehavior = prev;
+  }
+
+  /* 短暂高亮：加一次 .is-flash，动画自己跑完。
+     重复点同一个入口时必须能重新触发 —— 先摘类、强制 reflow、再挂上。 */
+  C.flash = function (el, ms) {
+    if (!el) return;
+    el.classList.remove('is-flash');
+    void el.offsetWidth;
+    el.classList.add('is-flash');
+    clearTimeout(el.__flashTimer);
+    el.__flashTimer = setTimeout(function () {
+      el.classList.remove('is-flash');
+    }, ms || 1800);
+  };
+
+  /* 滚到元素（或 [data-anchor] 选择器）并高亮。
+     opts: { instant, flash:false, gap } —— gap 是落点再往上的额外空隙 */
+  C.jumpTo = function (target, opts) {
+    opts = opts || {};
+    var el = typeof target === 'string'
+      ? (target.charAt(0) === '[' || target.charAt(0) === '#' || target.charAt(0) === '.'
+        ? document.querySelector(target) : document.querySelector('[data-anchor="' + target + '"]'))
+      : target;
+    if (!el) return false;
+    var gap = opts.gap == null ? 16 : opts.gap;
+    var top = el.getBoundingClientRect().top + window.scrollY - headHeight() - gap;
+    scrollY(top, !opts.instant && !prefersReduced());
+    if (opts.flash !== false) C.flash(el);
+    return true;
+  };
+
+  /* 同一页内的锚点跳转（不重渲页面，只改地址栏）。
+     调用方传路由名与当前 params，把 at 一起 replaceQuiet 进去。 */
+  C.jumpWithin = function (routeName, params, sub, anchor, opts) {
+    if (!C.jumpTo(anchor, opts)) return false;
+    var next = {}, has = false;
+    Object.keys(params || {}).forEach(function (k) { next[k] = params[k]; });
+    if (next.at !== anchor) { next.at = anchor; has = true; }
+    if (has) C.replaceQuiet(routeName, next, sub);
+    return true;
+  };
+
   C.currentRoute = function () { return currentRoute; };
+
+  /* ─────────── 全站 [data-jump]：同页锚点跳转（v5.1） ───────────
+     任何元素写 data-jump="timeline" 就能跳到同页 [data-anchor="timeline"]。
+     为什么不用普通 href：
+       · 走 hash 路由会把整页重渲一遍（闪一下 + 回顶部），
+         「点演唱次数看下面的时间轴」就变成了「点一下页面重新加载」；
+       · 写死 href="?at=…" 又会触发真正的页面导航（本站是 hash 路由）。
+     所以统一在捕获阶段接管 + preventDefault，顺便把 ?at= 写回地址栏，
+     复制出去的地址就能直接定位到那一块。
+     捕获阶段是必须的：冒泡阶段拦不住已经排队的默认跳转。 */
+  document.addEventListener('click', function (e) {
+    var el = e.target && e.target.closest ? e.target.closest('[data-jump]') : null;
+    if (!el) return;
+    var anchor = el.getAttribute('data-jump');
+    if (!anchor) return;
+    e.preventDefault();
+    var r = currentRoute || { name: 'home', params: {}, sub: '' };
+    C.jumpWithin(r.name, r.params, r.sub, anchor);
+  }, true);
 
   /* ---------- 异步按钮加载态（v3.8.0） ----------
      统一「禁用 + spinner + aria-busy + 文案」四件事。纯文字按钮用它最省事；

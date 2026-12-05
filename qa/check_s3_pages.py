@@ -295,8 +295,10 @@ with sync_playwright() as p:
         title: q('.pgh-title') ? q('.pgh-title').getAttribute('aria-label') : null,
         anchor: q('.pgh-num') ? q('.pgh-num').textContent : null,
         /* 四项指标：有原曲封面时收在封套右侧的竖排字段表（.alb-stats），
-           没有封面时仍是横条指标条（.kpi）。两者互斥，不会重复计数。 */
-        kpi: document.querySelectorAll('.alb-stats > div, .pg-main > .kpi > div').length,
+           没有封面时仍是横条指标条（.kpi）。两者互斥，不会重复计数。
+           v5.1 起可跳转的格子从 <div> 变成 <a>（整格链接），两种都要认。 */
+        kpi: document.querySelectorAll(
+          '.alb-stats > div, .alb-stats > a, .pg-main > .kpi > div, .pg-main > .kpi > a').length,
         timeline: document.querySelectorAll('.timeline-year').length,
         dates: document.querySelectorAll('.date-list .num').length,
         rel: document.querySelectorAll('#relTable tbody tr').length,

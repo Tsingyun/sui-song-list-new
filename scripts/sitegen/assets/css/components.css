@@ -171,6 +171,24 @@
   white-space: nowrap;
 }
 
+/* 徽标形态的链接（v5.1）：语言 / 标签在表格里现在是入口，不是装饰。
+   保留徽标形状（它们本来就是「标签」），只补可点反馈：
+   悬停 → 描边/底色向绯红走；按下 → 一层绯红底；键盘 → 同 .il 的描边。
+   触屏没有 hover，把上下各撑 5px —— 徽标本身只有 1.2em 高，
+   手指点 1.2em 的目标非常容易点空。 */
+a.lang-tag, a.tag-tag {
+  transition: color .18s var(--ease), border-color .18s var(--ease),
+              background-color .18s var(--ease);
+}
+a.lang-tag:hover { color: var(--accent-deep); border-color: var(--accent); background: rgba(var(--accent-rgb), .07); }
+a.tag-tag:hover { color: var(--ink); background: rgba(var(--ink-rgb), .12); }
+a.lang-tag:active, a.tag-tag:active { background: rgba(var(--accent-rgb), .16); }
+a.lang-tag:focus-visible, a.tag-tag:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pg-plate a.lang-tag:hover, .pg-plate a.tag-tag:hover { color: var(--gold); border-color: rgba(var(--gold-rgb, 201,167,108), .6); }
+@media (pointer: coarse) {
+  a.lang-tag, a.tag-tag { padding-block: .3em; }
+}
+
 /* 歌曲列表 —— 索引式清单（表格优先于卡片） */
 .rowlist { border-top: 1px solid var(--ink); }
 .rowrow {
@@ -719,6 +737,10 @@
   padding-right: var(--mq-gap, .75rem);   /* 补齐「组与组之间」的间距 */
 }
 @keyframes marquee-x { to { transform: translateX(-50%); } }
+/* 滚动带里有可点内容时，指针一进来必须停住（v5.1）。
+   以 52s 一圈、每屏 1~2 秒的速度，移动中的链接根本点不中 ——
+   用户看到的只是「点了没反应」。触屏没有 hover，规则不会生效。 */
+.marquee:hover .marquee-track { animation-play-state: paused; }
 
 /* ── 垂直版：一列固定行高的行 ── */
 .marquee--y { height: var(--mq-h, 7.5rem); }

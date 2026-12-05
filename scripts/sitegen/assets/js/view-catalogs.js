@@ -431,7 +431,8 @@
     var api = C.openModal({ kicker: 'ARTIST · 原唱', title: name, body: body });
     api.body.querySelector('.ac-all').addEventListener('click', function () {
       api.close();
-      C.go('songs', { q: name });
+      /* 精确按原唱筛，不再用 q —— 模糊搜索会把「歌名里带这几个字」的别的歌也算进来 */
+      C.go('songs', { artist: name });
     });
     /* 点具体歌：先关卡片再进详情，避免返回时卡片还在 */
     api.body.querySelectorAll('.ac-song').forEach(function (el) {

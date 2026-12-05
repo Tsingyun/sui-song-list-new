@@ -278,10 +278,18 @@
         ' · 演唱 ' + picked.count + ' 次';
       var actions = result.querySelector('.rnd-actions');
       actions.innerHTML = '';
+      /* 抽到之后必须能「往深里走」（v5.1）：只看一个歌名 + 播放，
+         用户没有下一步。加一个到歌曲档案的入口，闭环才算完整。 */
+      var more = C.h('<button type="button" class="btn">看歌曲档案 →</button>');
+      more.addEventListener('click', function () {
+        api.close();
+        C.go('song', {}, encodeURIComponent(picked.name));
+      });
       if (picked.bili && picked.bili.length) {
         var play = C.h('<button type="button" class="btn btn-primary">▶ 播放这首歌</button>');
         play.addEventListener('click', function () { api.close(); C.openPlayer(picked, 0); });
         actions.appendChild(play);
+        actions.appendChild(more);
       } else {
         var search = C.h('<button type="button" class="btn">↗ 在B站搜索</button>');
         search.addEventListener('click', function () {
@@ -289,6 +297,7 @@
             encodeURIComponent('岁己SUI ' + picked.name + ' 歌切'));
         });
         actions.appendChild(search);
+        actions.appendChild(more);
       }
     }
 

@@ -585,7 +585,10 @@
     return data.map(function (r, i) {
       return '<tr class="fx-rv">' +
         '<td class="c-idx col-idx">' + P.pad2(i + 1) + '</td>' +
-        '<td class="c-name col-name"><span class="nm">' + r.m.replace('-', '.') + '</span></td>' +
+        /* 月份是入口（v5.1）：那个月的点歌榜 / 最近点歌都在点歌统计页，参数已经支持 */
+        '<td class="c-name col-name"><a class="tag-link" href="' +
+        C.buildHash('requests', { kind: 'month', m: r.m }) + '" title="看 ' + r.m +
+        ' 的点歌榜与当月点歌">' + r.m.replace('-', '.') + '</a></td>' +
         '<td class="c-count col-count" data-v="' + r.perf + '"><b class="num">' + r.perf + '</b>' +
         '<span class="tbar"><i style="--w:' + (r.perf / maxPerf).toFixed(3) + '"></i></span></td>' +
         '<td class="c-count col-count" data-v="' + r.newest + '"><b class="num">' + r.newest + '</b>' +
@@ -655,7 +658,7 @@
         var avg = a.songs ? a.perf / a.songs : 0;
         return '<tr class="fx-rv" data-artist="' + esc(a.name) + '">' +
           '<td class="c-idx col-idx">' + (i < 10 ? '<b>★</b>' : '') + P.pad2(i + 1) + '</td>' +
-          '<td class="c-name col-name"><a class="tag-link" href="' + C.buildHash('songs', { q: a.name }) + '">' +
+          '<td class="c-name col-name"><a class="tag-link" href="' + C.buildHash('songs', { artist: a.name }) + '" title="看 ' + esc(a.name) + ' 的全部歌曲">' +
           '<span class="nm">' + esc(a.name) + '</span></a></td>' +
           '<td class="c-count col-count" data-v="' + a.perf + '"><b class="num">' + D.fmtInt(a.perf) + '</b>' +
           '<span class="tbar"><i style="--w:' + (a.perf / maxPerf).toFixed(3) + '"></i></span></td>' +

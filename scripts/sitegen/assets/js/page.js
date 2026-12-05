@@ -46,11 +46,18 @@
   }
 
   /* ── 页头 ────────────────────────────────────────────────────────────
-     o: { no, kicker, cn, en, sub, stats:[{v,k}], anchor:{v,unit,sub,count},
-          lede(HTML), actions:[{label,href|id,primary}] } */
+     o: { no, kicker, cn, en, sub, stats:[{v,k,href|jump}], anchor:{v,unit,sub,count,jump},
+          lede(HTML), actions:[{label,href|id,primary}] }
+     stats / anchor 可以带 href（跨页）或 jump（同页锚点，见 core.js 的 data-jump）。 */
   P.head = function (o) {
+    function cell(cls, node, s) {
+      if (s.href) return '<a class="' + cls + '" href="' + esc(s.href) + '">' + node + '</a>';
+      if (s.jump) return '<a class="' + cls + ' il" href="#" data-jump="' + esc(s.jump) +
+        '" title="跳到' + esc(s.jumpLabel || '对应区块') + '">' + node + '</a>';
+      return '<span class="' + cls + '">' + node + '</span>';
+    }
     var stats = (o.stats || []).map(function (s) {
-      return '<span class="pgh-stat"><b>' + esc(s.v) + '</b>' + esc(s.k) + '</span>';
+      return cell('pgh-stat', '<b>' + esc(s.v) + '</b>' + esc(s.k), s);
     }).join('');
 
     var actions = (o.actions || []).map(function (a) {
@@ -62,6 +69,21 @@
 
     var cnSize = fitSize(o.cn || '', 9.6, '7.6rem', '1.6rem');
     var enSize = fitSize(o.en || '', 5.6, '5rem', '1.1rem');
+
+    var anchorHtml = '';
+    if (o.anchor) {
+      var an = o.anchor;
+      var numInner = '<span class="pgh-num"' +
+        (an.count != null ? ' data-count="' + an.count + '"' : '') + '>' +
+        esc(an.v) + '</span><span class="pgh-unit">' + esc(an.unit || '') +
+        (an.sub ? '<i>' + esc(an.sub) + '</i>' : '') + '</span>';
+      if (an.href) anchorHtml = '<a class="pgh-anchor" href="' + esc(an.href) + '">' + numInner + '</a>';
+      /* 巨型次数本身不能带下划线（几十 px 高的数字被划一道会很怪），
+         可点的暗示放在旁边那行「次演唱 / 常唱 · #6」上，见 stage.css。 */
+      else if (an.jump) anchorHtml = '<a class="pgh-anchor" href="#" data-jump="' + esc(an.jump) +
+        '" title="跳到' + esc(an.jumpLabel || '对应区块') + '">' + numInner + '</a>';
+      else anchorHtml = '<div class="pgh-anchor">' + numInner + '</div>';
+    }
 
     return '<header class="pg-head">' +
       '<div class="pg-head-in">' +
@@ -77,23 +99,25 @@
       (o.sub ? '<span class="t-sub">' + esc(o.sub) + '</span>' : '') +
       '</h1>' +
       '<div class="pgh-bottom">' +
-      (o.anchor
-        ? '<div class="pgh-anchor"><span class="pgh-num"' +
-          (o.anchor.count != null ? ' data-count="' + o.anchor.count + '"' : '') + '>' +
-          esc(o.anchor.v) + '</span><span class="pgh-unit">' + esc(o.anchor.unit || '') +
-          (o.anchor.sub ? '<i>' + esc(o.anchor.sub) + '</i>' : '') + '</span></div>'
-        : '') +
+      anchorHtml +
       (o.lede ? '<p class="pgh-lede">' + o.lede + '</p>' : '') +
       (actions ? '<div class="pgh-actions">' + actions + '</div>' : '') +
       '</div></div></header>';
   };
 
-  /* ── 指标条 ────────────────────────────────────────────────────────── */
+  /* ── 指标条 ──────────────────────────────────────────────────────────
+     每格可以带 href（跳到别的页面 / 筛选结果）或 jump（同页锚点）。
+     整格是链接而不是只给数字加链接：24px 高的数字旁边还有标签与小注，
+     只让数字可点会让一半人去点标签、然后以为「没反应」。 */
   P.kpi = function (items) {
     return '<div class="kpi">' + items.map(function (it) {
-      return '<div><span>' + esc(it.k) + '</span>' +
+      var inner = '<span>' + esc(it.k) + '</span>' +
         '<b' + (it.count != null ? ' data-count="' + it.count + '"' : '') + '>' + esc(it.v) + '</b>' +
-        (it.note ? '<i>' + esc(it.note) + '</i>' : '') + '</div>';
+        (it.note ? '<i>' + esc(it.note) + '</i>' : '');
+      if (it.href) return '<a href="' + esc(it.href) + '" title="' + esc(it.title || it.k) + '">' + inner + '</a>';
+      if (it.jump) return '<a href="#" data-jump="' + esc(it.jump) + '" title="跳到' +
+        esc(it.title || '对应区块') + '">' + inner + '</a>';
+      return '<div>' + inner + '</div>';
     }).join('') + '</div>';
   };
 
@@ -176,8 +200,15 @@
       if (!table.classList.contains('fx-in')) tr.classList.add('fx-rv');
       var rank = ranks ? ranks[s.name] : null;
       var bili = s.bili && s.bili.length;
+      /* 标签 / 原唱 / 语言都是「能去哪儿」的入口：
+         标签 → 该标签的曲目、原唱 → 该原唱的全部歌、语言 → 该语种的曲目。
+         以前它们是纯文本，用户只能自己猜。表格里这三种保留徽标形状
+         （它们本来就长得像标签），悬停与焦点用与 .il 同一套颜色规则。 */
       var tags = s.tags && s.tags.length
-        ? s.tags.map(function (t) { return '<span class="tag-tag">' + esc(t) + '</span>'; }).join('')
+        ? s.tags.map(function (t) {
+            return '<a class="tag-tag" href="' + C.buildHash('songs', { tag: t }) +
+              '" title="看所有「' + esc(t) + '」标签的歌">' + esc(t) + '</a>';
+          }).join('')
         : '';
       var sub = [s.t ? '<span class="tr">' + D.highlight(s.t, query) + '</span>' : '', tags]
         .filter(Boolean).join('');
@@ -189,13 +220,25 @@
         '<a href="' + C.buildHash('song', {}, encodeURIComponent(s.name)) + '">' +
         '<span class="nm">' + D.highlight(s.name, query) + '</span></a>' +
         (sub ? '<span class="sub">' + sub + '</span>' : '') + '</td>';
-      html += '<td class="col-artist">' + D.highlight(s.artist || '—', query) + '</td>';
-      if (o.lang !== false) html += '<td class="col-lang"><span class="lang-tag" data-lang="' + esc(s.lang) + '">' + esc(s.lang) + '</span></td>';
+      html += '<td class="col-artist">' + (s.artist
+        ? '<a class="il" href="' + C.buildHash('songs', { artist: s.artist }) +
+          '" title="看 ' + esc(s.artist) + ' 的全部歌曲">' + D.highlight(s.artist, query) + '</a>'
+        : '—') + '</td>';
+      if (o.lang !== false) html += '<td class="col-lang"><a class="lang-tag" data-lang="' +
+        esc(s.lang) + '" href="' + C.buildHash('songs', { lang: s.lang }) +
+        '" title="看全部' + esc(s.lang) + '歌曲">' + esc(s.lang) + '</a></td>';
       html += '<td class="c-count col-count" data-v="' + s.count + '">' +
         '<b class="num">' + s.count + '</b>' +
         '<span class="tbar"><i style="--w:' + w + '"></i></span></td>';
+      /* 「最近演唱」是通往那一场演出的入口（v5.1）：
+         整行点击进「这首歌」，这一格点击进「那场演出」—— 两个不同的目的地，
+         所以日期必须是独立链接（单元格里只放 a，不再包整行的点击）。
+         鼠标悬停仍由 [data-song-dates] 接管，列出全部演唱记录。 */
       html += '<td class="c-date col-date" data-v="' + esc(s.last || '') + '" data-song-dates="' + esc(s.name) + '">' +
-        esc(s.last || '—') + '</td>';
+        (s.last
+          ? '<a class="il num" href="' + C.buildHash('live', {}, s.last) + '" title="看 ' +
+            esc(s.last) + ' 那一场的歌单">' + esc(s.last) + '</a>'
+          : '—') + '</td>';
       html += '<td class="c-act col-act">' +
         '<button type="button" class="row-wish' + (Me && Me.has(s.name) ? ' is-on' : '') + '" ' +
         'data-wish="' + esc(s.name) + '" aria-pressed="' + (Me && Me.has(s.name) ? 'true' : 'false') + '" ' +

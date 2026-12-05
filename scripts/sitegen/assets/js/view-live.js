@@ -102,15 +102,21 @@
       '<div class="crumbs"><button type="button" class="back-btn" id="liveBack2" aria-label="返回上一页">← 返回</button>' +
       '<a href="' + C.buildHash('home') + '">COVER</a> / 第 ' + (nav.index + 1) + ' 场 / 共 ' + nav.total + ' 场</div>' +
 
+      /* 指标格的落点（v5.1）：歌单 → 下面的歌单表；点歌记录 → 侧栏的点歌清单。
+         「累计演唱」「首唱」在当前页没有对应区块，保持不可点 ——
+         给一个假入口比不给更糟（点了没反应会让人以为页面坏了）。 */
       P.kpi([
-        { k: '当天歌单', v: String(songs.length), count: songs.length, note: 'TRACKS' },
+        { k: '当天歌单', v: String(songs.length), count: songs.length, note: 'TRACKS',
+          jump: 'setlist', title: '跳到当天歌单' },
         { k: '累计演唱', v: String(totalCount), count: totalCount, note: '这些歌的总次数' },
-        { k: '点歌记录', v: String(reqs.length), count: reqs.length, note: reqs.length ? '来自观众' : '这场没有点歌记录' },
+        { k: '点歌记录', v: String(reqs.length), count: reqs.length,
+          note: reqs.length ? '来自观众' : '这场没有点歌记录',
+          jump: reqs.length ? 'reqs' : '', title: '跳到点歌记录' },
         { k: '首唱', v: String(newSongs.length), count: newSongs.length, note: newSongs.length ? '这一天首次登台' : '无' }
       ]) +
 
       '<div class="live-grid">' +
-      '<section>' +
+      '<section id="liveSetlist" data-anchor="setlist">' +
       P.sec('01', 'SETLIST', '当天歌单', '<span class="flag-link">' + songs.length + ' TRACKS</span>') +
       '<div class="tbl-wrap"><table class="tbl" id="liveTable">' +
       '<thead><tr>' +
@@ -127,7 +133,7 @@
 
       '<aside class="detail-side">' +
       (clips.length
-        ? '<div><h3 class="side-h">当天录播 <span class="mono">' + clips.length + '</span></h3>' +
+        ? '<div data-anchor="clips"><h3 class="side-h">当天录播 <span class="mono">' + clips.length + '</span></h3>' +
           (exactCount < clips.length
             ? '<p class="side-note">其中 ' + (clips.length - exactCount) + ' 段是演出日次日/前一日投稿的，' +
               '已标出实际日期。</p>'
@@ -145,11 +151,13 @@
           '可以从歌名进详情页看该曲的全部录播。</p></div>') +
 
       (reqs.length
-        ? '<div><h3 class="side-h">点歌记录 <span class="mono">' + reqs.length + '</span></h3>' +
+        ? '<div data-anchor="reqs"><h3 class="side-h">点歌记录 <span class="mono">' + reqs.length + '</span></h3>' +
           '<div class="live-reqs">' + reqs.map(function (r) {
             var hit = D.findSong(r.s);
             return '<div class="live-req">' +
-              '<span class="who">' + esc(r.a) + '</span>' +
+              /* 点歌人也是入口（v5.1）：一路点下去是「这场 → 谁点的 → TA 还点过什么」 */
+              '<a class="who il" href="' + C.buildHash('requests', { aud: r.a }) +
+              '" title="打开 ' + esc(r.a) + ' 的点歌档案">' + esc(r.a) + '</a>' +
               (hit
                 ? '<a class="what" href="' + C.buildHash('song', {}, encodeURIComponent(hit.name)) + '">' + esc(r.s) + '</a>'
                 : '<span class="what is-raw" title="曲库中没有同名条目，按提交时的写法原样保留">' + esc(r.s) + '</span>') +
@@ -177,10 +185,16 @@
         '<td class="c-name col-name"><a href="' + C.buildHash('song', {}, encodeURIComponent(s.name)) + '">' +
         '<span class="nm">' + esc(s.name) + '</span></a>' +
         (s.t ? '<span class="sub"><span class="tr">' + esc(s.t) + '</span></span>' : '') + '</td>' +
-        '<td class="col-artist">' + esc(s.artist || '—') + '</td>' +
+        '<td class="col-artist">' + (s.artist
+          ? '<a class="il" href="' + C.buildHash('songs', { artist: s.artist }) +
+            '" title="看 ' + esc(s.artist) + ' 的全部歌曲">' + esc(s.artist) + '</a>'
+          : '—') + '</td>' +
         '<td class="c-count col-count" data-v="' + s.count + '"><b class="num">' + s.count + '</b></td>' +
         '<td class="col-tag">' + (who.length
-          ? '<span class="live-who" title="点歌：' + esc(who.join('、')) + '">' + esc(who.join('、')) + '</span>'
+          ? '<span class="live-who" title="点歌：' + esc(who.join('、')) + '">' +
+            who.map(function (w) {
+              return '<a class="il" href="' + C.buildHash('requests', { aud: w }) + '">' + esc(w) + '</a>';
+            }).join('、') + '</span>'
           : '<span class="live-who is-self">自选</span>') + '</td>' +
         '<td class="c-act col-act"><button type="button" class="row-play' + (bili ? '' : ' is-search') +
         '" data-play="' + esc(s.name) + '" aria-label="' + (bili ? '播放 ' : 'B站搜索 ') + esc(s.name) + '">' +

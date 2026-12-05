@@ -88,7 +88,7 @@
           ? P.songTable({ id: 'meTable', rank: false, caption: 'WISHLIST · 点击表头排序' })
           : '<div class="me-empty"><p>清单还是空的</p>' +
             '<span>在歌曲表或歌曲详情里点一下 ♡，歌就会收进这里。</span>' +
-            '<a class="btn btn-lg btn-primary" href="#/songs">去逛歌曲</a></div>') +
+            '<a class="btn btn-lg btn-primary" href="' + C.buildHash('songs') + '">去逛歌曲</a></div>') +
         '</section></div>';
     }
 

@@ -102,6 +102,22 @@
       return s.artist && s.artist === song.artist && s.name !== song.name;
     }).sort(function (a, b) { return b.count - a.count; }).slice(0, 8);
 
+    /* 点歌人（v5.1）：这首歌被谁点过、各点了几次、最后一次是哪天。
+       数据来自 requests.raw —— 与演出日页同一份、同一口径（按标准歌名精确对）。
+       不在构建期新增字段：一次全表扫描，页面只算一次。
+       raw 里是观众提交时的写法，和标准名对不上的一律不算 —— 宁缺毋滥，
+       宁可少列一个人，也不把「另一首歌的点歌」算到这首头上。 */
+    var reqAuds = {}, reqTotal = 0;
+    ((D.requests() && D.requests().raw) || []).forEach(function (r) {
+      if (r.s !== song.name) return;
+      reqTotal++;
+      var a = reqAuds[r.a] || (reqAuds[r.a] = { n: r.a, c: 0, last: '' });
+      a.c++;
+      if (r.d > a.last) a.last = r.d;
+    });
+    var reqList = Object.keys(reqAuds).map(function (k) { return reqAuds[k]; })
+      .sort(function (a, b) { return b.c - a.c || (a.n < b.n ? -1 : 1); });
+
     /* 首末场与跨度（dates 升序，缺逐日记录时退回统计值） */
     var firstDate = dates[0] || song.first || '';
     var lastDate = dates[dates.length - 1] || song.last || '';
@@ -117,10 +133,20 @@
     var prev = myIdx > 0 ? byRank[myIdx - 1] : null;
     var next = myIdx > -1 && myIdx < byRank.length - 1 ? byRank[myIdx + 1] : null;
 
-    var lede = '<span class="pgh-artist">' + esc(song.artist || '未知原唱') + '</span>' +
+    /* 页头这三行字里藏着三个能去的地方（v5.1）：
+       原唱 → 该原唱的全部歌曲；语言 → 该语种的筛选结果；常唱/偶尔/稀有 → 对应次数档。
+       以前它们是纯文本，用户读完只知道「是什么」，不知道「还能往里走」。 */
+    var quickKey = song.count >= 5 ? 'frequent' : (song.count >= 2 ? 'occasional' : 'once');
+    var lede = (song.artist
+      ? '<a class="il pgh-artist" href="' + C.buildHash('songs', { artist: song.artist }) +
+        '" title="看 ' + esc(song.artist) + ' 的全部歌曲">' + esc(song.artist) + '</a>'
+      : '<span class="pgh-artist">未知原唱</span>') +
       (song.t ? ' <span class="pgh-tr">' + esc(song.t) + '</span>' : '') +
-      '<br><span class="pgh-tags">' + esc(song.lang) + ' · ' + D.tierName(song.count) +
-      ' · 热度 #' + (rank || '—') + '</span>';
+      '<br><span class="pgh-tags">' +
+      '<a class="il" href="' + C.buildHash('songs', { lang: song.lang }) + '" title="看全部' +
+      esc(song.lang) + '歌曲">' + esc(song.lang) + '</a> · ' +
+      '<a class="il" href="' + C.buildHash('songs', { quick: quickKey }) + '" title="看同一档次的歌">' +
+      D.tierName(song.count) + '</a> · 热度 #' + (rank || '—') + '</span>';
 
     /* 原曲专辑封面 —— 纸面开篇的「实物」。
        以前是页头下面一条 22vh 横带：640 的方图被 width:100% 拉到 1440 宽，
@@ -135,11 +161,23 @@
     /* 来源名映射：档案站标藏品出处，也让「这张图哪来的」可查 */
     var ART_SRC = { coverartarchive: 'Cover Art Archive', itunes: 'Apple Music' };
     var artSrc = ART_SRC[song.artSrc] || '';
+    /* 四项都不是终点了（v5.1）：
+       演唱次数 → 下方的演出时间轴（用户最先想看的「都什么时候唱的」）；
+       有记录场次 → 历史演出（逐日清单）；跨越年数 → 时间轴；
+       热度排名 → 全部歌曲里按次数排序的第 N 名那一页（跨页，所以用 href）。
+       同页三个用 data-jump（不重渲页面，见 core.js 的捕获阶段委托）。 */
+    var rankPage = rank ? Math.max(1, Math.ceil(rank / 50)) : 1;
     var kpis = [
-      { k: '演唱次数', v: String(song.count), count: song.count, note: D.tierName(song.count) },
-      { k: '有记录场次', v: String(dates.length || song.count), count: dates.length || song.count, note: dates.length ? '逐日可查' : '仅次数' },
-      { k: '跨越年数', v: String(years.length), count: years.length, note: years.length ? years[0] + '—' + years[years.length - 1] : '' },
-      { k: '热度排名', v: '#' + (rank || '—'), note: '按演唱次数' }
+      { k: '演唱次数', v: String(song.count), count: song.count, note: D.tierName(song.count),
+        jump: 'timeline', title: '跳到下方的演出时间轴' },
+      { k: '有记录场次', v: String(dates.length || song.count), count: dates.length || song.count,
+        note: dates.length ? '逐日可查' : '仅次数', jump: 'history', title: '跳到历史演出的逐日清单' },
+      { k: '跨越年数', v: String(years.length), count: years.length,
+        note: years.length ? years[0] + '—' + years[years.length - 1] : '',
+        jump: 'timeline', title: '跳到演出时间轴' },
+      { k: '热度排名', v: '#' + (rank || '—'), note: '按演唱次数',
+        href: rank ? C.buildHash('songs', { page: rankPage }) : '',
+        title: rank ? '看全部歌曲第 ' + rankPage + ' 页（这首排第 ' + rank + '）' : '' }
     ];
     var artBlock = '';
     if (song.art) {
@@ -147,7 +185,7 @@
         ? '原曲专辑《' + album + '》封面'
         : '《' + song.name + '》原曲封面';
       artBlock =
-        '<section class="pg-album">' +
+        '<section class="pg-album" data-anchor="album">' +
         '<figure class="alb-cover">' +
         '<button type="button" class="alb-hit" id="albZoom" aria-label="放大查看封面：' + esc(album || song.name) + '">' +
         '<img class="alb-img" src="' + esc(song.art) + '" alt="' + esc(artAlt) + '"' +
@@ -158,14 +196,21 @@
         '<div class="alb-side">' +
         '<p class="alb-flag"><span>ALBUM COVER</span><i>原曲专辑封面</i></p>' +
         (album ? '<h2 class="alb-name">' + esc(album) + '</h2>' : '') +
-        '<p class="alb-by"><b>' + esc(song.artist || '未知原唱') + '</b><i>原唱</i></p>' +
+        '<p class="alb-by"><b>' + (song.artist
+          ? '<a class="il" href="' + C.buildHash('songs', { artist: song.artist }) + '" title="看 ' +
+            esc(song.artist) + ' 的全部歌曲">' + esc(song.artist) + '</a>'
+          : '未知原唱') + '</b><i>原唱</i></p>' +
         '<p class="alb-note">封面取自原曲专辑；岁己在直播里唱的可能是翻唱或音综版本，与封面这张不是同一个录音。</p>' +
         (artSrc ? '<p class="alb-src"><span>来源</span>' + esc(artSrc) + '</p>' : '') +
         '</div>' +
         '<div class="alb-stats">' + kpis.map(function (it) {
-          return '<div><span>' + esc(it.k) + '</span>' +
+          var inner = '<span>' + esc(it.k) + '</span>' +
             '<b' + (it.count != null ? ' data-count="' + it.count + '"' : '') + '>' + esc(it.v) + '</b>' +
-            (it.note ? '<i>' + esc(it.note) + '</i>' : '') + '</div>';
+            (it.note ? '<i>' + esc(it.note) + '</i>' : '');
+          if (it.href) return '<a href="' + esc(it.href) + '" title="' + esc(it.title || it.k) + '">' + inner + '</a>';
+          if (it.jump) return '<a href="#" data-jump="' + esc(it.jump) + '" title="' +
+            esc(it.title || '跳到对应区块') + '">' + inner + '</a>';
+          return '<div>' + inner + '</div>';
         }).join('') + '</div>' +
         '</section>';
     }
@@ -178,10 +223,12 @@
         en: 'TRACK RECORD',
         sub: firstDate ? esc(firstDate.slice(0, 7).replace('-', '.')) + ' — ' + esc(lastDate.slice(0, 7).replace('-', '.')) : '',
         stats: [
-          { v: String(dates.length || song.count), k: '场有记录' },
-          { v: String(years.length), k: '个年份' }
+          { v: String(dates.length || song.count), k: '场有记录', jump: 'history', jumpLabel: '历史演出' },
+          { v: String(years.length), k: '个年份', jump: 'timeline', jumpLabel: '演出时间轴' }
         ],
-        anchor: { v: String(song.count), count: song.count, unit: '次演唱', sub: D.tierName(song.count) + ' · #' + (rank || '—') },
+        anchor: { v: String(song.count), count: song.count, unit: '次演唱',
+          sub: D.tierName(song.count) + ' · #' + (rank || '—'),
+          jump: 'timeline', jumpLabel: '演出时间轴' },
         lede: lede,
         actions: [
           clips
@@ -200,31 +247,66 @@
       (artBlock || P.kpi(kpis)) +
 
       '<div class="song-detail-grid">' +
-      '<section>' +
-      P.sec('01', 'TIMELINE', '演出时间轴') +
+      /* 左列拆成三个可锚定的区块（v5.1）：
+         上面的「演唱次数 / 有记录场次」要能精确落到其中一块并高亮，
+         所以每块有自己的 data-anchor；它们原本是同一个 <section>，
+         整体锚定会把「时间轴」和「历史演出」滚成一件事。 */
+      '<div class="sd-col">' +
+
+      '<section class="sd-sec" data-anchor="timeline">' +
+      P.sec('01', 'TIMELINE', '演出时间轴',
+        '<span class="flag-link">' + years.length + ' 个年份 · ' + (dates.length || song.count) + ' 次</span>') +
       '<div class="timeline">' + (timeline || '<p style="color:var(--ink-3);font-size:var(--fs-md);">暂无数据</p>') + '</div>' +
-      /* 岁己注脚：把时间轴读成「一个跨度」，而不是一堆日期 */
+      /* 岁己注脚：把时间轴读成「一个跨度」，而不是一堆日期。
+         两个日期本身就是入口 —— 点进去看那一场还唱了什么。 */
       P.note(dates.length
-        ? '最早唱于 <b class="num">' + esc(firstDate) + '</b>，最近一次 <b class="num">' + esc(lastDate) + '</b>' +
+        ? '最早唱于 <a class="il num" href="' + C.buildHash('live', {}, firstDate) + '" title="看 ' +
+          esc(firstDate) + ' 那一场的歌单">' + esc(firstDate) + '</a>，最近一次 ' +
+          '<a class="il num" href="' + C.buildHash('live', {}, lastDate) + '" title="看 ' +
+          esc(lastDate) + ' 那一场的歌单">' + esc(lastDate) + '</a>' +
           (spanDays > 0 ? ' —— 前后隔了 <b class="num">' + spanDays + '</b> 天。' : '。')
         : '这首还没有逐日演唱记录，只有次数统计。') +
+      '</section>' +
 
+      '<section class="sd-sec" data-anchor="history">' +
       P.sec('02', 'HISTORY', '历史演出', '<span class="flag-link">' + dates.length + ' 场</span>') +
       dateList +
+      '</section>' +
 
       (related.length
-        ? P.sec('03', 'RELATED', '同原唱歌曲') +
+        ? '<section class="sd-sec" data-anchor="related">' +
+          P.sec('03', 'RELATED', '同原唱歌曲') +
           P.songTable({ id: 'relTable', rank: true, lang: false, sort: 'count-desc',
-            caption: 'SAME ORIGINAL ARTIST' })
+            caption: 'SAME ORIGINAL ARTIST' }) +
+          '</section>'
         : '') +
-      '</section>' +
+      '</div>' +
 
       '<aside class="detail-side">' +
       (song.tags && song.tags.length
         ? '<div><h3 class="side-h">分类标签</h3><div class="tags-wrap">' +
           song.tags.map(function (t) {
-            return '<a class="tag-tag" href="' + C.buildHash('songs', { tag: t }) + '">' + esc(t) + '</a>';
+            return '<a class="tag-tag" href="' + C.buildHash('songs', { tag: t }) +
+              '" title="看所有「' + esc(t) + '」标签的歌">' + esc(t) + '</a>';
           }).join('') + '</div></div>' : '') +
+
+      /* 点歌人（v5.1）：点名字 → 点歌统计页并直接打开这位观众的档案。
+         以前这里什么都没有：歌曲页只记录「被唱了几次」，
+         但每次演唱背后都有一个人点了它，那层关系在站内是断的。 */
+      (reqList.length
+        ? '<div data-anchor="reqs"><h3 class="side-h">点歌人 <span class="mono">' + reqList.length + '</span></h3>' +
+          '<p class="side-note">累计被点 <b class="num">' + reqTotal + '</b> 次；点名字看 TA 的全部点歌。</p>' +
+          '<div class="aud-list">' + reqList.slice(0, 12).map(function (a) {
+            return '<a class="aud-row" href="' + C.buildHash('requests', { aud: a.n }) +
+              '" title="打开 ' + esc(a.n) + ' 的点歌档案">' +
+              '<span class="nm">' + esc(a.n) + '</span>' +
+              '<span class="ct num">' + a.c + '</span>' +
+              '<span class="dt mono">' + esc(a.last) + '</span></a>';
+          }).join('') + '</div>' +
+          (reqList.length > 12
+            ? '<p class="side-note">…另有 ' + (reqList.length - 12) + ' 位点过这首歌</p>' : '') +
+          '</div>'
+        : '') +
 
       (clips
         ? '<div><h3 class="side-h">录播片段 <span class="mono">' + (song.bili || []).length + '</span></h3>' +

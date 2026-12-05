@@ -30,6 +30,7 @@
       q: params.q || '',
       lang: params.lang || 'all',
       tag: params.tag || 'all',
+      artist: params.artist || '',        /* 精确按原唱筛（v5.1）：从表格 / 详情页点原唱进来 */
       quick: params.quick || 'all',
       sort: params.sort || 'count-desc',
       page: Math.max(1, parseInt(params.page, 10) || 1)
@@ -68,6 +69,12 @@
       '</select>' +
       '<div class="export-wrap"><button type="button" class="btn btn-ghost export-btn">导出 ▾</button></div>' +
       '<span class="tbl-meta" id="songMeta"></span>' +
+      '</div>' +
+      /* 「你现在只看谁」：从原唱 / 表格里跳进来时，列表变短了必须说清原因。
+         没有这行的话，用户会以为「曲库只有这几首」或者「筛选坏了」。 */
+      '<div class="scope-bar" id="songScope" hidden>' +
+      '<span>只看原唱 <b class="nm" id="songScopeName"></b> 的歌</span>' +
+      '<button type="button" class="scope-x" id="songScopeClear">✕ 清除原唱筛选</button>' +
       '</div>' +
       '<div class="toolbar"><div class="chipbar" id="quickChips">' + QUICKS.map(function (q) {
         return '<button type="button" class="chip' + (state.quick === q[0] ? ' active' : '') + '" data-quick="' + q[0] + '">' + q[1] + '</button>';
@@ -108,11 +115,29 @@
 
     function syncUrl() {
       C.replaceQuiet('songs', {
-        q: state.q, lang: state.lang, tag: state.tag,
+        q: state.q, lang: state.lang, tag: state.tag, artist: state.artist,
         quick: state.quick, sort: state.sort === 'count-desc' ? '' : state.sort,
         page: state.page
       });
     }
+
+    /* 范围条：只反映 state.artist，不参与搜索/排序的重画（那些只动表体） */
+    var scopeBox = container.querySelector('#songScope');
+    var scopeName = container.querySelector('#songScopeName');
+    function paintScope() {
+      if (!scopeBox) return;
+      scopeBox.hidden = !state.artist;
+      if (scopeName) scopeName.textContent = state.artist || '';
+    }
+    paintScope();
+    var scopeClear = container.querySelector('#songScopeClear');
+    if (scopeClear) scopeClear.addEventListener('click', function () {
+      state.artist = '';
+      state.page = 1;
+      paintScope();
+      drawList();
+      syncUrl();
+    });
 
     drawList();
     P.mount(container);

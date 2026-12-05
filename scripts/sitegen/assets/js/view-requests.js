@@ -243,6 +243,28 @@
     FX.revealTables(container);
     FX.reveal(container, '.req-pref-card, .req-ach, .req-king, .req-cooc-item, .hbar');
     celebrateOnView(container);
+
+    /* 深链（v5.1）：?aud=<观众> / ?song=<歌名>
+       从歌曲详情的「点歌人」、演出日档案等地方跳进来，落地就应该直接打开
+       那位观众 / 那首歌的档案，而不是把人扔在九章节长页面的顶部、让 TA 自己找。
+       打开后把参数从地址栏清掉：不清的话，关掉弹层刷新一次又会弹回来，
+       用户会以为这个弹层关不掉；而分享出去的原始链接仍然带着参数，照样能直达。 */
+    var deep = params.aud || params.song;
+    if (deep) {
+      window.setTimeout(function () {
+        if (params.aud) openAudience(params.aud, ctx);
+        else openSong(params.song);
+        /* 只摘掉 aud / song，其余参数（榜单类型、周期、搜索词）原样保留 ——
+           用户从别的页带过来的 kind=year 不该被这次清理顺手改掉。
+           replaceQuiet 只改地址栏与路由状态，不重画页面 —— 弹层里点「相近观众」
+           再打开下一个，不会被这次清理打断。 */
+        var keep = {};
+        Object.keys(params).forEach(function (k) {
+          if (k !== 'aud' && k !== 'song') keep[k] = params[k];
+        });
+        C.replaceQuiet('requests', keep);
+      }, 280);
+    }
   }
 
   /* ═════════════════════════ 表格骨架 ═════════════════════════ */
@@ -550,7 +572,7 @@
              其余行零占位，三行左边缘天然对齐。 */
           return '<span class="rb-item' + (i === 0 ? ' is-1' : '') + '">' +
             '<span class="rb-rk" title="累计点歌第 ' + (i + 1) + ' 名">' + pad2(i + 1) + '</span>' +
-            '<b>' + esc(r.n) + '</b>' +
+            '<b><a class="il" href="' + C.buildHash('requests', { aud: r.n }) + '">' + esc(r.n) + '</a></b>' +
             '<span class="rb-num">' + r.c + '</span>' +
             '<span class="rb-sub">次</span>' +
             (i === 0 ? '<span class="rb-crown rb-crown-end" aria-hidden="true" title="点歌之王">👑</span>' : '') +
@@ -567,7 +589,8 @@
       cards.push({
         label: '🕘 最近点歌',
         body: recent.map(function (r) {
-          return '<span class="rb-item"><b>' + esc(r.n) + '</b>' +
+          return '<span class="rb-item"><b><a class="il" href="' +
+            C.buildHash('requests', { aud: r.n }) + '">' + esc(r.n) + '</a></b>' +
             '<span class="rb-sub">' + esc(agoLabel(r.d)) + '</span></span>';
         }).join('')
       });
@@ -576,7 +599,8 @@
     cards.push({
       label: '♪ 常点歌曲',
       body: R.boards.song.slice(0, 3).map(function (s) {
-        return '<span class="rb-item"><b>' + esc(s.n) + '</b>' +
+        return '<span class="rb-item"><b><a class="il" href="' +
+          C.buildHash('song', {}, encodeURIComponent(s.n)) + '">' + esc(s.n) + '</a></b>' +
           '<span class="rb-num">' + s.c + '</span><span class="rb-sub">次</span></span>';
       }).join('')
     });
@@ -604,10 +628,14 @@
         '<div class="req-brief-head">' + c.label + '</div>' +
         '<div class="req-brief-body">' + c.body + '</div></div>';
     }).join('');
+    /* 复制份只为无缝滚动存在，读屏与键盘都不该走进去：
+       aria-hidden 对链接不阻止 Tab，得单独把 tabindex 关掉，
+       否则键盘用户在页面里会撞进一串「看不见的链接」。 */
+    var dup = one.replace(/<a /g, '<a tabindex="-1" ');
     return '<div class="marquee req-brief">' +
       '<div class="marquee-track">' +
       '<div class="marquee-group">' + one + '</div>' +
-      '<div class="marquee-group" aria-hidden="true">' + one + '</div>' +
+      '<div class="marquee-group" aria-hidden="true">' + dup + '</div>' +
       '</div></div>';
   }
 
@@ -617,7 +645,10 @@
     if (!edges.length) return '';
     return '<div class="req-sub"><div class="req-sub-kicker">常被一起点</div>' +
       '<div class="req-cooc">' + edges.map(function (e) {
-        return '<span class="req-cooc-item"><b>' + esc(e.a) + '</b><i>×</i><b>' + esc(e.b) + '</b>' +
+        return '<span class="req-cooc-item">' +
+          '<b><a class="il" href="' + C.buildHash('song', {}, encodeURIComponent(e.a)) + '">' + esc(e.a) + '</a></b>' +
+          '<i>×</i>' +
+          '<b><a class="il" href="' + C.buildHash('song', {}, encodeURIComponent(e.b)) + '">' + esc(e.b) + '</a></b>' +
           '<em>' + e.w + '</em></span>';
       }).join('') + '</div>' +
       '<p class="sec-note">同一批观众共同点过的歌曲组合（数字 = 共同点过这两首歌的观众数）</p></div>';
@@ -994,10 +1025,17 @@
     var biliHref = uid ? 'https://space.bilibili.com/' + uid
       : 'https://search.bilibili.com/upuser?keyword=' + encodeURIComponent(name);
 
+    /* 观众档案里的歌名是入口（v5.1）：看完「TA 点过这些歌」，
+       下一步自然是「这首歌本身唱过几次」。对不上曲库的写法保持纯文本。 */
     var songRowHtml = function (s, withCount) {
-      return '<div class="req-song-row"><span class="nm">' + esc(s.n) + '</span>' +
+      var hit = D.findSong(s.n);
+      var inner = '<span class="nm">' + esc(s.n) + '</span>' +
         '<span class="mono">' + esc(s.d) + '</span>' +
-        (withCount ? '<span class="cnt mono">' + s.c + ' 次</span>' : '') + '</div>';
+        (withCount ? '<span class="cnt mono">' + s.c + ' 次</span>' : '');
+      return hit
+        ? '<a class="req-song-row is-link" href="' + C.buildHash('song', {}, encodeURIComponent(hit.name)) +
+          '" title="看《' + esc(hit.name) + '》的歌曲档案">' + inner + '</a>'
+        : '<div class="req-song-row" title="曲库里没有同名条目">' + inner + '</div>';
     };
     var bodyHtml = '<div>' +
       '<p class="req-detail-count">共点歌 <b class="mono">' + count + '</b> 次 · Lv.' + level + '</p>' +
@@ -1199,6 +1237,10 @@
           '<span class="cnt mono">' + a.c + ' 次</span></div>';
       }).join('') +
       '<div class="req-detail-actions">' +
+      /* 闭环（v5.1）：点歌页里看到一首歌，下一步必然是「这首歌的档案」。
+         以前只有 B站搜索 —— 站内明明有更完整的详情页却不给入口。 */
+      '<a class="btn btn-sm btn-primary" href="' + C.buildHash('song', {}, encodeURIComponent(name)) +
+      '">看歌曲档案 →</a>' +
       '<a class="btn btn-sm" target="_blank" rel="noopener" href="https://search.bilibili.com/all?keyword=' +
       encodeURIComponent('岁己SUI ' + name + ' 歌切') + '">在B站搜歌切 ↗</a>' +
       '<button type="button" class="btn btn-sm btn-ghost" id="songCopy">复制歌名</button>' +
