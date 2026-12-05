@@ -90,6 +90,10 @@ with sync_playwright() as p:
                               .filter(li => li.getBoundingClientRect().height > 0).length)()""")
 
     n_first = visible_logs()
+    # 总条数不写死：日志每加一条就得改测试，是脆弱断言。
+    # 改成「收起区条数 + 默认可见条数」，按钮文案必须与之相等 —— 依然严格，但不怕加日志。
+    n_rest = js(pg, "document.querySelectorAll('#chlogRest li').length")
+    n_total_expect = n_first + n_rest
     R.ok(n_first == 8, '更新日志默认显示 8 条（实得 %s）' % n_first)
     R.ok(js(pg, "document.getElementById('chlogRest').hidden"), '其余条目默认收起')
     R.ok(js(pg, "getComputedStyle(document.getElementById('chlogRest')).display") == 'none',
@@ -97,7 +101,7 @@ with sync_playwright() as p:
     R.ok(js(pg, "document.getElementById('chlogExpand').tagName") == 'BUTTON',
          '展开按钮是真 <button>')
     total = js(pg, "document.getElementById('chlogExpand').textContent")
-    R.ok('40' in total, '按钮文案带总条数（%s）' % total.strip())
+    R.ok(str(n_total_expect) in total, '按钮文案带总条数（%s）' % total.strip())
 
     pg.click('#chlogExpand')
     pg.wait_for_timeout(300)
@@ -105,7 +109,7 @@ with sync_playwright() as p:
     R.ok(js(pg, "getComputedStyle(document.getElementById('chlogRest')).display") != 'none',
          '展开后 display 不是 none')
     n_all = visible_logs()
-    R.ok(n_all == 40, '展开后共 40 条（实得 %s）' % n_all)
+    R.ok(n_all == n_total_expect, '展开后共 %s 条（实得 %s）' % (n_total_expect, n_all))
     R.ok('收起' in js(pg, "document.getElementById('chlogExpand').textContent"), '按钮文案变成「收起」')
     R.ok(js(pg, "document.querySelectorAll('#ab-log .about-block:last-child .chlog li').length") == 7,
          '「历代界面」7 条独立保留')

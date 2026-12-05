@@ -12,10 +12,10 @@
 - **GitHub 仓库**: https://github.com/Tsingyun/sui-song-list-new
 - **线上地址**: https://suijisui.uk （镜像 https://tsingyun.github.io/sui-song-list-new/）
 - **部署**: GitHub Pages，从 `main` 分支 `docs/` 目录
-- **形态**: 单文件 HTML（~773KB），CSS/JS/数据全部内嵌，无运行时框架
-- **视觉**: v3 基线是「场刊 / 档案簿」编辑风；**v5（本分支 `redesign/v4`）已换成
-  「纸面档案 × 舞台黑场」双版面**，见 §4 规则 28–34 与 `REDESIGN_PLAN.md`
-- **数据规模**: 1,170 首歌 / 3,399 次演唱 / 905 首录播匹配 / 865 条点歌记录（2024-06 起）
+- **形态**: 单文件 HTML（~1.39MB），CSS/JS/数据全部内嵌，无运行时框架
+- **视觉**: v3 基线是「场刊 / 档案簿」编辑风；**v5（2026-12-05 已合并上线）已换成
+  「纸面档案 × 舞台黑场」双版面**，见 §4 规则 28–35 与 `REDESIGN_PLAN.md`
+- **数据规模**: 1,172 首歌 / 3,457 次演唱 / 922 首录播匹配 / 913 条点歌记录（2024-06 起）
 - **外部依赖**: 前端仅 Google Fonts CDN；XLSX 导出用 SheetJS CDN（点击时惰性加载）；无图表库
 
 ---

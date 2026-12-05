@@ -48,7 +48,7 @@ HOME_ASSETS = 'home'
 MUSEUM_ASSETS = 'museum'
 
 # 界面版本号：唯一来源。页脚与关于页都读它（构建时把 __SITE_VERSION__ 替换掉）。
-SITE_VERSION = 'v4.0.0-dev'
+SITE_VERSION = 'v5.0.0'
 
 
 def read_asset(*parts):

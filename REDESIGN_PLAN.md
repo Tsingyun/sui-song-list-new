@@ -1,8 +1,9 @@
-# 岁己SUI 歌单档案 · v4 整体升级计划
+# 岁己SUI 歌单档案 · v5 整体升级计划（开发分支代号 `redesign/v4`）
 
-> 本文件是 **v4 视觉重构与功能升级** 的总纲。
-> 工作副本：本机 WorkBuddy 工作区下的 `sui-song-list-next/`（分支 `redesign/v4`）
-> 基线：原仓库 `main` @ `899d1b1`（v3.10.1）。**本副本已移除 git remote，不会推送、不触发部署。**
+> 本文件是 **v5 视觉重构与功能升级** 的总纲。
+> 开发期在独立副本 `sui-song-list-next/`（分支 `redesign/v4`）进行；
+> 基线：原仓库 `main` @ `899d1b1`（v3.10.1）。
+> **2026-12-05 已 fast-forward 合并回 `main` 并推送，线上 suijisui.uk 即 v5.0.0。**
 > 原则：先理解、再规划；一次只做一部分；每阶段可运行、可回退、可验收。
 >
 > **进度：S1–S8 全部完成。** 阶段标签 `s1` → `s2` → `v5-home` → `v5-s3-infra` → `v5-s3-pages`
@@ -218,7 +219,7 @@ data/*.json ──► sitegen/datalayer.py（歌曲域）+ reqstats.py（点歌�
 
 ## 五、工作方式与安全边界
 
-1. **只在副本里改**：`sui-song-list-next`（分支 `redesign/v4`），`origin` 已移除。
+1. **开发期隔离**：改动先在 `sui-song-list-next`（分支 `redesign/v4`）里做，确认无误再合并回 `main`；本次已合并上线。
 2. **每阶段一个 commit**，commit message 写清范围与验收结果；阶段标签 `s1`…`s8` 便于回退。
 3. **产物可运行**：每阶段结束都能 `python -X utf8 scripts/build_site.py` 出包、
    `python -m http.server` 起本地预览。

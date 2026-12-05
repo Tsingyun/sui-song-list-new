@@ -217,9 +217,17 @@ with sync_playwright() as p:
          '移动端年度歌单不超出视口')
 
     mp.click('#rvCard')
-    mp.wait_for_timeout(1400)
+    # 卡片的 canvas 是 click 之后才绘制的，固定 1400ms 在机器负载高时会不够
+    # （实测偶发：canvas 还是 null，下一行的 rect 断言直接抛 TypeError）。
+    # 改成先等节点出现，再留一小段给绘制落定；等不到也不失败，交给下面的断言报。
+    try:
+        mp.wait_for_selector('.card-cv canvas', timeout=8000)
+    except Exception:
+        pass
+    mp.wait_for_timeout(400)
     R.ok(js(mp, "!!document.querySelector('.card-cv canvas')"), '移动端能生成卡片')
-    R.ok(js(mp, "document.querySelector('.card-cv canvas').getBoundingClientRect().right <= window.innerWidth + 1"),
+    R.ok(js(mp, "(() => { const c = document.querySelector('.card-cv canvas');"
+                " return !!c && c.getBoundingClientRect().right <= window.innerWidth + 1; })()"),
          '移动端卡片预览不超出视口')
 
     R.ok(not merrs, '移动端无控制台报错（%d 条）' % len(merrs))
