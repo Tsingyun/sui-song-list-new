@@ -59,6 +59,7 @@
   }
 
   function teardown() {
+    stopHeroRotate();
     unbindScroll();
     if (stage) { try { stage.destroy(); } catch (e) { /* 忽略 */ } stage = null; }
     window.__homeStage = null;          /* 调试探针不留悬空引用 */
@@ -431,9 +432,36 @@
       if (stage) {
         container.querySelector('.stage').classList.add('is-3d');
         window.__homeStage = stage;      /* 调试探针：只读 */
+        startHeroRotate();
         onScroll();
       }
     }).catch(function () { stage = null; });
+  }
+
+  /* ── 立绘轮换 ────────────────────────────────────────────────────
+     首页主视觉只在 heroArt 的前两张之间轮（2026-12-05 起就是
+     「完整立绘 ⇄ 上半身特写」）。节奏沿用 v3 的 5.6s：
+     够看清一张，又不至于让人以为页面卡住了。
+     减弱动效时**不轮换**：那类用户明确要求少动，而且 swap 淡入淡出
+     在 reduced 下是直接跳变，切过去只会更刺眼。 */
+  var HERO_EVERY = 5600;
+  var heroTimer = 0;
+  var heroIdx = 0;
+
+  function startHeroRotate() {
+    stopHeroRotate();
+    var list = (window.SUI.heroArt || []).slice(0, 2);   /* 只轮前两张 */
+    if (reduced() || list.length < 2) return;
+    heroIdx = 0;
+    heroTimer = window.setInterval(function () {
+      if (!stage || document.hidden) return;
+      heroIdx = (heroIdx + 1) % list.length;
+      stage.setHero(list[heroIdx]);
+    }, HERO_EVERY);
+  }
+
+  function stopHeroRotate() {
+    if (heroTimer) { window.clearInterval(heroTimer); heroTimer = 0; }
   }
 
   C.registerView('home', { render: render, page: 'home', bare: true });

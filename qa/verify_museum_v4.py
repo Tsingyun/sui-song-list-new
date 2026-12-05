@@ -124,10 +124,22 @@ with sync_playwright() as p:
     # 真正的双击（两次点击间隔很短）
     pg.keyboard.press('Escape')
     pg.wait_for_function("() => document.getElementById('muDetail').hidden", timeout=6000)
-    t2 = targets(pg)[2]
-    pg.mouse.dblclick(t2['x'], t2['y'])
-    pg.wait_for_timeout(900)
-    ok(detail_open(pg), '⑤ 原生双击（dblclick）也能打开详情')
+    # 唱片在缓慢自转，落点会漂；双击又只有两次点击的极短窗口。
+    # 固定等待 + 固定落点偶发落空（实测 1/3 概率），所以「没开就重取坐标再试一次」。
+    opened = False
+    for _attempt in range(2):
+        t2 = targets(pg)[2]
+        pg.mouse.dblclick(t2['x'], t2['y'])
+        for _ in range(10):
+            pg.wait_for_timeout(250)
+            if detail_open(pg):
+                opened = True
+                break
+        if opened:
+            break
+        pg.keyboard.press('Escape')
+        pg.wait_for_timeout(500)
+    ok(opened, '⑤ 原生双击（dblclick）也能打开详情')
 
     print('\n[三] 详情 ↔ 唱片架', flush=True)
     pg.keyboard.press('Escape')
@@ -293,31 +305,52 @@ with sync_playwright() as p:
     mp.on('pageerror', lambda e: merrs.append(str(e)[:180]))
     open_museum(mp, URL)
     mrect = canvas_rect(mp)
-    mt = [c for c in mp.evaluate("() => window.__museum.debug().screen")
-          if c and mrect[0] + 30 < c['x'] < mrect[2] - 30 and mrect[1] + 70 < c['y'] < mrect[3] - 70]
+
+    def center_cells():
+        return [c for c in mp.evaluate("() => window.__museum.debug().screen")
+                if c and mrect[0] + 30 < c['x'] < mrect[2] - 30
+                and mrect[1] + 70 < c['y'] < mrect[3] - 70]
+
+    # 唱片在画面里的落点是**随机排布**的，某一次可能刚好全落在画布边缘之外
+    # （实测同一份代码有 0 张 / 11 张两种结果）。这里等它滚到中间再取，
+    # 而不是一次读空就判死 —— 下面还要拿它做真实触摸点击。
+    mt = []
+    for _ in range(24):
+        mt = center_cells()
+        if len(mt) >= 3:
+            break
+        mp.wait_for_timeout(400)
     ok(len(mt) >= 3, '移动端画布内可点唱片 %d 张' % len(mt))
     overflow = mp.evaluate("() => document.documentElement.scrollWidth - window.innerWidth")
     ok(overflow <= 1, '移动端无横向溢出（%dpx）' % overflow)
 
-    c = mt[len(mt) // 2]
-    mp.touchscreen.tap(c['x'], c['y'])
-    mp.wait_for_timeout(600)
-    ok(mp.evaluate("() => window.__museum.debug().sel") == c['idx'],
-       '⑰ 触摸单击选中（下标 %s）' % c['idx'])
-    mp.touchscreen.tap(c['x'], c['y'])
-    mp.wait_for_timeout(900)
-    ok(detail_open(mp), '⑱ 触摸再点一次打开详情')
-    mp.wait_for_timeout(900)
-    box = mp.evaluate("""() => {
-      const el = document.querySelector('.mu-detail');
-      const r = el.getBoundingClientRect();
-      return { top: Math.round(r.top), bottom: Math.round(r.bottom),
-               vh: window.innerHeight, radius: getComputedStyle(el).borderTopLeftRadius };
-    }""")
-    ok(box['bottom'] >= box['vh'] - 2 and box['top'] > 100,
-       '⑱ 移动端详情为贴底抽屉（top=%d / 视口高=%d）' % (box['top'], box['vh']))
-    mp.keyboard.press('Escape')
-    mp.wait_for_function("() => document.getElementById('muDetail').hidden", timeout=6000)
+    if len(mt) < 3:
+        # 没有可点目标就跳过触摸链路，别让后面 index 越界把整份报告崩掉
+        ok(False, '⑰ 触摸单击选中（跳过：画布内无可点唱片）')
+        ok(False, '⑱ 触摸再点一次打开详情（跳过）')
+        c = None
+    if len(mt) >= 3:
+        c = mt[len(mt) // 2]
+    if c is not None:
+        mp.touchscreen.tap(c['x'], c['y'])
+        mp.wait_for_timeout(600)
+        ok(mp.evaluate("() => window.__museum.debug().sel") == c['idx'],
+           '⑰ 触摸单击选中（下标 %s）' % c['idx'])
+        mp.touchscreen.tap(c['x'], c['y'])
+        mp.wait_for_timeout(900)
+        ok(detail_open(mp), '⑱ 触摸再点一次打开详情')
+        mp.wait_for_timeout(900)
+    if c is not None:
+        box = mp.evaluate("""() => {
+          const el = document.querySelector('.mu-detail');
+          const r = el.getBoundingClientRect();
+          return { top: Math.round(r.top), bottom: Math.round(r.bottom),
+                   vh: window.innerHeight, radius: getComputedStyle(el).borderTopLeftRadius };
+        }""")
+        ok(box['bottom'] >= box['vh'] - 2 and box['top'] > 100,
+           '⑱ 移动端详情为贴底抽屉（top=%d / 视口高=%d）' % (box['top'], box['vh']))
+        mp.keyboard.press('Escape')
+        mp.wait_for_function("() => document.getElementById('muDetail').hidden", timeout=6000)
 
     # 触摸上滑 = 浏览
     s_before = mp.evaluate("() => window.__museum.debug().scrollTarget")

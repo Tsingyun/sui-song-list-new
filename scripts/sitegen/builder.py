@@ -26,16 +26,19 @@ BILI_SPACE_URL = 'https://space.bilibili.com/1954091502'
 # builder 会按原目录结构拷贝进 docs/assets/ 并注入前端 window.SUI.heroArt。
 # 顺序 = 页面上的切换顺序（自动轮换与「上一张 / 下一张」同源）。
 # 第一项同时作为加载失败时的兜底图，建议保持为 1080×2338 的全身立绘。
-# hero/ 下 19 张由 scripts/build_hero_assets.py 从源图统一生成（只取透明底 PNG，
+# hero/ 下 21 张由 scripts/build_hero_assets.py 从源图统一生成（只取透明底 PNG，
 # 白底 JPG 不抠图直接跳过；裁到人物包围盒、限高 1600、WebP q82）。
 # 要换图：改脚本里的源清单后重跑即可，勿手改产物。
 HERO_ART = [
-    'sui-fullbody.webp', 'sui-short.webp', 'sui-chibi.webp',   # 早期三张（首项兼作加载失败兜底）
-    'hero/hero-01.webp', 'hero/hero-02.webp', 'hero/hero-03.webp', 'hero/hero-04.webp',
-    'hero/hero-05.webp', 'hero/hero-06.webp', 'hero/hero-07.webp', 'hero/hero-08.webp',
-    'hero/hero-09.webp', 'hero/hero-10.webp', 'hero/hero-11.webp', 'hero/hero-12.webp',
-    'hero/hero-13.webp', 'hero/hero-14.webp', 'hero/hero-15.webp', 'hero/hero-16.webp',
-    'hero/hero-17.webp', 'hero/hero-18.webp', 'hero/hero-19.webp',
+    # 2026-12-05 起首页主视觉固定为这两张轮换（完整立绘 ⇄ 上半身特写）。
+    # 顺序即轮换顺序，首项兼作加载失败的兜底图。
+    'hero/hero-01.webp', 'hero/hero-02.webp',
+    'sui-fullbody.webp', 'sui-short.webp', 'sui-chibi.webp',   # 早期三张，留给其它位置
+    'hero/hero-03.webp', 'hero/hero-04.webp', 'hero/hero-05.webp', 'hero/hero-06.webp',
+    'hero/hero-07.webp', 'hero/hero-08.webp', 'hero/hero-09.webp', 'hero/hero-10.webp',
+    'hero/hero-11.webp', 'hero/hero-12.webp', 'hero/hero-13.webp', 'hero/hero-14.webp',
+    'hero/hero-15.webp', 'hero/hero-16.webp', 'hero/hero-17.webp', 'hero/hero-18.webp',
+    'hero/hero-19.webp', 'hero/hero-20.webp', 'hero/hero-21.webp',
 ]
 
 # 首页舞台：ES 模块整目录发布到 docs/assets/home/，只在进入 #/ 时才 import。

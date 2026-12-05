@@ -122,6 +122,16 @@ export function createStage(opts) {
 
   /* ── 立绘 ─────────────────────────────────────────────────────── */
   const HERO_H = mobile ? 3.5 : 3.9;
+  /* 立绘尺寸：窄图按高度、宽图按宽度。
+     上半身特写的宽高比比全身立绘大得多（0.56 vs 0.35），若也按 HERO_H 撑满高度，
+     横向会撑出画面、头比别的立绘大一圈。限制宽度后按比例反算高度，
+     两张切换时「人占的横向宽度」基本一致，看起来才像同一个镜头拉远拉近。
+     位置一律**顶部对齐**（头顶固定在 FLOOR_Y + HERO_H）：切换时脸的位置不动，
+     只有身体长短在变，比底部贴地（头顶跳一截）稳得多。 */
+  /* 宽图（半身像）不能让高度接近 HERO_H：顶部对齐后底边会一路压到
+     `.stage-lede` 那段文案上（实测 1440×900 下重叠 16px）。收一档，
+     让底边留出空隙，渐隐也整个落在舞台可视区内。 */
+  const HERO_W_MAX = HERO_H * (mobile ? 0.46 : 0.60);
   const heroMat = new THREE.MeshBasicMaterial({
     transparent: true, opacity: 0, depthWrite: false, toneMapped: false, fog: false,
   });
@@ -130,15 +140,32 @@ export function createStage(opts) {
   hero.renderOrder = 5;
   scene.add(hero);
 
+  let heroH = HERO_H;              /* 当前立绘的实际高度（顶部对齐要它） */
+
+  function fitHero(aspect) {
+    const a = (aspect && isFinite(aspect) && aspect > 0) ? aspect : 0.5;
+    let h = HERO_H;
+    let w = h * a;
+    if (w > HERO_W_MAX) { w = HERO_W_MAX; h = w / a; }
+    return { w: w, h: h };
+  }
+
+  function applyHero(fit) {
+    hero.geometry.dispose();
+    hero.geometry = new THREE.PlaneGeometry(fit.w, fit.h);
+    heroH = fit.h;
+  }
+
   const loader = new THREE.TextureLoader();
   let heroReady = false;
+  let swap = 1, swapTo = 1;        /* 换图过渡：1 全显，0 全暗（避免硬切一下） */
+  let heroToken = 0;
   loader.load(opts.heroSrc, function (tex) {
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
     const img = tex.image;
     const aspect = (img && img.width && img.height) ? img.width / img.height : 0.5;
-    hero.geometry.dispose();
-    hero.geometry = new THREE.PlaneGeometry(HERO_H * aspect, HERO_H);
+    applyHero(fitHero(aspect));
     heroMat.map = tex;
     heroMat.needsUpdate = true;
     heroReady = true;
@@ -235,8 +262,10 @@ export function createStage(opts) {
 
     /* 立绘：滚动过半后淡出，把画面让给墙 */
     heroCur = reduced ? heroTarget : damp(heroCur, heroTarget, 3.2, dt);
-    heroMat.opacity = heroCur * (1 - clamp((progress - 0.52) / 0.38, 0, 1));
-    hero.position.y = FLOOR_Y + HERO_H / 2 + Math.sin(elapsed * 1.1) * 0.025;
+    swap = reduced ? swapTo : damp(swap, swapTo, 9, dt);
+    const scrollFade = 1 - clamp((progress - 0.52) / 0.38, 0, 1);
+    heroMat.opacity = heroCur * scrollFade * (reduced ? 1 : swap);
+    hero.position.y = FLOOR_Y + HERO_H - heroH / 2 + Math.sin(elapsed * 1.1) * 0.025;
 
     renderer.render(scene, camera);
     renders++;
@@ -314,21 +343,36 @@ export function createStage(opts) {
       progress = clamp(p, 0, 1);
       if (reduced) paintOnce();
     },
-    /** 换一张立绘（失败保持原图） */
+    /** 换一张立绘（失败保持原图）。先淡到近零再换贴图，避免硬切一下。 */
     setHero: function (src) {
-      loader.load(src, function (tex) {
-        if (disposed) { tex.dispose(); return; }
-        tex.colorSpace = THREE.SRGBColorSpace;
-        const img = tex.image;
-        const aspect = (img && img.width && img.height) ? img.width / img.height : 0.5;
-        const old = heroMat.map;
-        heroMat.map = tex;
-        heroMat.needsUpdate = true;
-        hero.geometry.dispose();
-        hero.geometry = new THREE.PlaneGeometry(HERO_H * aspect, HERO_H);
-        if (old) old.dispose();
-        kick();
-      }, undefined, function () { /* 保持原图 */ });
+      if (disposed) return;
+      const token = ++heroToken;      /* 代次：连点/连切时只认最后一次 */
+      swapTo = 0;
+      (function wait() {
+        if (disposed || token !== heroToken) return;
+        if (!reduced && swap > 0.03) { requestAnimationFrame(wait); return; }
+        loader.load(src, function (tex) {
+          if (disposed || token !== heroToken) { tex.dispose(); return; }
+          tex.colorSpace = THREE.SRGBColorSpace;
+          tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+          const img = tex.image;
+          const aspect = (img && img.width && img.height) ? img.width / img.height : 0.5;
+          const old = heroMat.map;
+          heroMat.map = tex;
+          heroMat.needsUpdate = true;
+          applyHero(fitHero(aspect));
+          if (old) old.dispose();
+          heroReady = true;
+          heroTarget = 1;
+          swapTo = 1;
+          kick();
+        }, undefined, function () {
+          if (token !== heroToken) return;
+          /* 加载失败：保持原图，把淡出退回去 */
+          swapTo = 1;
+          kick();
+        });
+      })();
     },
     debug: function () {
       return {
@@ -342,6 +386,25 @@ export function createStage(opts) {
         camZ: +camera.position.z.toFixed(3),
         heroReady: heroReady,
         heroOpacity: +heroMat.opacity.toFixed(3),
+        heroSwap: +swap.toFixed(3),
+        heroH: +heroH.toFixed(3),
+        /* 立绘平面在屏幕上的上下边界（CSS px，相对 canvas 顶）：验收靠它判断
+           底边有没有撞到舞台下沿、有没有压到下方文案。 */
+        heroRect: (function () {
+          const p = new THREE.Vector3();
+          hero.getWorldPosition(p);
+          const a = p.clone(); a.y += heroH / 2;
+          const b = p.clone(); b.y -= heroH / 2;
+          a.project(camera); b.project(camera);
+          const ch = canvas.clientHeight || 1;
+          return {
+            top: Math.round((1 - a.y) / 2 * ch),
+            bottom: Math.round((1 - b.y) / 2 * ch),
+            canvasH: ch,
+          };
+        })(),
+        heroW: +(heroH * ((heroMat.map && heroMat.map.image)
+          ? heroMat.map.image.width / heroMat.map.image.height : 0.5)).toFixed(3),
         texSize: TEX_SIZE,
       };
     },

@@ -622,8 +622,9 @@ build_site.py ──► sitegen.builder.build()
     回归：`qa/check_s7_palette.py`（80 项）、`qa/check_s8_review.py`（59 项）。
 
 34. **v5 验收脚本清单（改动后按需复跑，全部真实鼠标 / 键盘 / 触摸事件）**：
-    `qa/smoke.py`（120）· `qa/check_home_v5.py`（55）· `qa/check_live.py`（21）·
-    `qa/check_s3_pages.py`（73）· `qa/check_s4_insights.py`（78）· `qa/check_s5_requests.py`（82）·
+    `qa/smoke.py`（120）· `qa/check_home_v5.py`（55）· `qa/check_home_hero.py`（19）·
+    `qa/check_live.py`（21）·
+    `qa/check_s3_pages.py`（73）· `qa/check_s4_insights.py`（78）· `qa/check_s5_requests.py`（83）·
     `qa/check_s6_about.py`（73）· `qa/check_s7_palette.py`（80）· `qa/check_s8_review.py`（59）·
     `qa/check_s8_polish.py`（40）· `qa/verify_museum_v4.py`（47）·
     `qa/verify_museum_v5.py`（21，**其中 2 项为基线既有失败**，已用 `git stash` 在未改动代码上复现）·
@@ -670,3 +671,29 @@ build_site.py ──► sitegen.builder.build()
        抬成 2px，签名字莫名变粗。DPR 变化不一定触发 resize，所以 resize 时一律重算。
     ⑤ 验证方法：纯黑背景 + 白色描边截单字母放大两倍看弧线；别在封面照片背景上判断，
        照片本身的灰阶会把「边缘过渡」和「锯齿」混在一起。
+
+37. **首页立绘是 WebGL 贴图，不是 DOM 图（2026-12-05 固化）**：
+    v5 首页的立绘由 `assets/home/stage.js` 以 `PlaneGeometry + MeshBasicMaterial` 渲染，
+    DOM 里只有一个兜底 `<img class="stage-fallback-art">`（WebGL 不可用时才显示）。
+    ① **尺寸由 `fitHero()` 算，别去 CSS 找**：窄图按高度撑满 `HERO_H`，宽图按宽度上限
+       （`HERO_W_MAX`，桌面 `HERO_H×0.60`、窄屏 `×0.46`）反算高度。半身像的宽高比是全身
+       立绘的两倍，不设宽度上限会横向撑出画面、在手机上压住「场演出」数字；
+       **但也不能让它撑满 `HERO_H`** —— 顶部对齐后底边会一路压到 `.stage-lede` 那段导语上
+       （1440×900 实测重叠 16px，1440×768 更紧），渐隐还会跑出舞台可视区。
+    ② **位置一律顶部对齐**（`FLOOR_Y + HERO_H - heroH/2`）：切换时头顶不动，只有身体长短变化。
+       改成底部对齐会让不同比例立绘切换时脸上下跳一截。
+    ③ **换图必须走 `setHero()`**：它先淡到近零（`swap`→0）再换贴图再淡入，并带**代次守卫**
+       （`heroToken`）——连点/连切时旧回调直接丢弃，否则两张图会互相覆盖、出现「刚切完就被切走」。
+       不要直接写 `heroMat.map`。
+    ④ **首页只轮 `HERO_ART` 前两张**（`view-home.js` 的 `slice(0, 2)`），5.6 秒一张；
+       `reduced()`（减弱动效）下完全不轮换。想恢复「轮全部」就把 `slice(0, 2)` 去掉。
+    ⑤ **半身截断图必须在产图阶段处理**（`build_hero_assets.py` 的 `SOFT_EDGE` 表），不能在
+       前端用 CSS/Shader 糊。`cut_white` 决定走哪条路：
+       · **源图已是透明底 → `cut_white: False`，只做底部渐隐**。再按颜色抠一次是危险的：
+         它的白衬衫、白手臂就是不透明内容，会被「高亮 + 平坦」判据当背景挖空。
+       · **下半截是白色画布 → `cut_white: True`**：只做羽化会把白底变成一团**发光的白雾**，
+         比硬切更扎眼。顺序是：去白底（局部方差 9×9 区分「平面白底」与「有笔触的白衣服」
+         + 只吃与四边/已透明区连通的连通域）→ 反白底混合去白毛边 → 左右 2% 羽化 → 底部渐隐。
+         底部渐隐带里被手臂隔开的白色碎片靠「底部带内平坦浅色一律当背景」兜住。
+    ⑥ 验收看几何与 alpha 曲线，不看截图：`qa/check_home_hero.py`（19 项），
+       其中「三档视口立绘底边不越过 `.stage-lede` 顶边」就是上面 ① 那条踩出来的。
