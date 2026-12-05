@@ -623,7 +623,7 @@ build_site.py ──► sitegen.builder.build()
 
 34. **v5 验收脚本清单（改动后按需复跑，全部真实鼠标 / 键盘 / 触摸事件）**：
     `qa/smoke.py`（120）· `qa/check_home_v5.py`（55）· `qa/check_home_hero.py`（19）·
-    `qa/check_live.py`（21）·
+    `qa/check_home_figs.py`（25）· `qa/check_live.py`（21）·
     `qa/check_s3_pages.py`（73）· `qa/check_s4_insights.py`（78）· `qa/check_s5_requests.py`（83）·
     `qa/check_s6_about.py`（73）· `qa/check_s7_palette.py`（80）· `qa/check_s8_review.py`（59）·
     `qa/check_s8_polish.py`（40）· `qa/verify_museum_v4.py`（47）·
@@ -697,3 +697,32 @@ build_site.py ──► sitegen.builder.build()
          底部渐隐带里被手臂隔开的白色碎片靠「底部带内平坦浅色一律当背景」兜住。
     ⑥ 验收看几何与 alpha 曲线，不看截图：`qa/check_home_hero.py`（19 项），
        其中「三档视口立绘底边不越过 `.stage-lede` 顶边」就是上面 ① 那条踩出来的。
+
+38. **首页「01 数字」五张卡是受控滚轮分页，不是原生滚动（2026-12-05 固化）**：
+    实现全在 `view-home.js` 的 figures pager（`figs` / `figStep` / `figEngage` / `figOnWheel`）。
+    ① **一格滚轮 = 一张卡**，动画 620ms；动画结束后再挡 180ms（合计 800ms 缓冲期），
+       这段时间内连滚多少下都只吞事件、不换卡——这是「一次快滑掠过五张」的直接对策。
+       改 `FIG_TWEEN` 时 `FIG_LOCK` 要跟着走，缓冲期短于动画会出现「动画没完就接下一格」。
+    ② **落地位置一律现算**：`目标_i = stackTop + Σ(前面各卡高度 + 下边距) − 这张卡的 sticky top`。
+       `.stack` 不是 sticky（只有卡片是），它的文档位置任何时候都准；卡片高度与 margin 也不受
+       sticky 影响，所以这套式子在任何滚动位置、任何窗口尺寸下都成立，**不要改成存状态**。
+       ⚠️ 步长天然不等（每张卡高 = `100vh − 顶栏 − i×1.6rem`），**不许用「索引 × 常数」**。
+    ③ **上下两端的边界必须交还原生滚动**：最后一张停稳后再往下、第一张再往上，都**不**
+       `preventDefault`。放行标记 `releaseDown` **只能在「回到卡片区上方」时清**——
+       实测在「刚滚过最后一张」时清会被下一格滚轮重新接管、把页面拽回第五张
+       （6089 → 5789，表现成「怎么滚都滚不出去」）。
+    ④ **进入卡片区的那一格不能白吞**：若已经正好停在某张卡上（`off` ≤ 1px），这一格要当
+       普通翻页继续走；只有真的需要补位移（`|off| > 1`）才吃掉它并上锁。否则「点右侧章节导航
+       01 再滚一下」会白滚一格、还连带 800ms 缓冲。
+    ⑤ 从下往上进入要落到**最后一张**：`figNearest` 按**距离**取，不能按「已经过了哪张」
+       （从下方接近时用户常停在两张之间，按后者会算成前一张，一进来就跳一格）。
+       同理 `figOnScroll` 在非动画期间用 `figNearest` 校准序号，兜住滚动条 / 键盘改位置。
+    ⑥ **只在精确指针 + 宽 > 720 + 未开减弱动效时接管**；触屏（swipe 本身一张一屏，
+       硬接管要跟惯性打架）与减弱动效一律走原生滚动。弹层打开（`body.overflow === 'hidden'`）
+       与 `.overlay / #playerPanel / .ch-rail` 上的滚轮不接管。
+    ⑦ 全站 `html { scroll-behavior: smooth }` 会让逐帧 `scrollTo` 自起动画，**滚之前必须
+       临时把 `scroll-behavior` 设成 `auto`**（`figScroll()` 已封装），否则翻页会抖着走。
+    ⑧ 分页接管时**不挂 IntersectionObserver 放数字**（五张卡叠在同一处，IO 会一次放完五个），
+       改由 `figCount(i)` 逐张触发；没接管的环境仍走原来的视口判据。
+    ⑨ 验收 `qa/check_home_figs.py`（25 项），断言基于**布局事实**（是否正好停在 sticky top、
+       露出条是否 1.6rem），不要用 pager 自己的目标值验证它自己。

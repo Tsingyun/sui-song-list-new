@@ -60,6 +60,7 @@
 
   function teardown() {
     stopHeroRotate();
+    unbindFigures();
     unbindScroll();
     if (stage) { try { stage.destroy(); } catch (e) { /* 忽略 */ } stage = null; }
     window.__homeStage = null;          /* 调试探针不留悬空引用 */
@@ -231,6 +232,250 @@
       }).join('') + '</div></section>';
   }
 
+  /* ── 01 数字：滚轮分页（一格滚轮 = 整整一页）─────────────────────
+     五张卡是 sticky 堆叠，原来是纯原生滚动：一格滚轮滚多少算多少，手指一滑
+     就掠过两三张、一张都没读完。现在改成受控翻页：
+
+       · 进了卡片区，滚轮事件一律 preventDefault，去哪一张由这里决定；
+       · 每格滚轮只走一张卡，翻页动画期间 + 之后 180ms 缓冲期里再滚也只吞事件；
+       · 最后一张停稳后再往下 = 把滚轮交还浏览器（不 preventDefault），
+         第一张再往上同理。交还之后只要没退出卡片区，转回来仍先落到最近那张。
+
+     位置一律现算、不存状态。`.stack` 不是 sticky（只有卡片是），它的文档位置
+     任何时候都准；卡片高度与 margin 也不受 sticky 影响。所以
+       目标位置_i = stackTop + Σ(前面各卡高度 + 下边距) − 这张卡的 sticky top
+     在任何滚动位置、任何窗口尺寸下都成立（sticky top 由 computed style 直接给 px）。
+     ⚠️ 步长天然不等（每张卡高 = 100vh − 顶栏 − i×1.6rem），必须逐张算，
+     不能「索引 × 一个常数」—— 1440×900 实测是 844 / 818 / 793 / 767。 */
+  var FIG_TWEEN = 620;                 /* 单次翻页时长（ms） */
+  var FIG_LOCK = FIG_TWEEN + 180;      /* 缓冲期：这段时间内再滚也不换卡 */
+
+  var figs = {
+    el: null, cards: [], targets: [], idx: -1,
+    engaged: false, releaseDown: false, lockUntil: 0, raf: 0, busy: false
+  };
+
+  function figTargets() {
+    var stack = figs.el && figs.el.querySelector('.stack');
+    if (!stack) return [];
+    var run = stack.getBoundingClientRect().top + window.scrollY;
+    var out = [];
+    for (var i = 0; i < figs.cards.length; i++) {
+      var c = figs.cards[i];
+      var cs = window.getComputedStyle(c);
+      out.push(Math.round(run - (parseFloat(cs.top) || 0)));
+      run += c.getBoundingClientRect().height + (parseFloat(cs.marginBottom) || 0);
+    }
+    return out;
+  }
+
+  /* 关掉 CSS 的 scroll-behavior:smooth 再滚 —— 否则每一帧 scrollTo 都会自己
+     起一段平滑动画，和这里的缓动叠加成「抖着走」。 */
+  function figScroll(top) {
+    var de = document.documentElement;
+    var prev = de.style.scrollBehavior;
+    de.style.scrollBehavior = 'auto';
+    window.scrollTo(0, top);
+    de.style.scrollBehavior = prev;
+  }
+
+  function figSeek(to, dur, done) {
+    if (figs.raf) { cancelAnimationFrame(figs.raf); figs.raf = 0; }
+    var from = window.scrollY;
+    var dist = to - from;
+    if (!dur || Math.abs(dist) < 1) {
+      figScroll(to);
+      figs.busy = false;
+      if (done) done();
+      return;
+    }
+    var start = 0;
+    figs.busy = true;
+    figs.raf = requestAnimationFrame(function step(now) {
+      if (!start) start = now;
+      var k = Math.min(1, (now - start) / dur);
+      var e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;   /* easeInOutCubic */
+      figScroll(from + dist * e);
+      if (k < 1) { figs.raf = requestAnimationFrame(step); return; }
+      figs.raf = 0;
+      figScroll(to);                       /* 收尾对齐，不留半像素 */
+      figs.busy = false;
+      if (done) done();
+    });
+  }
+
+  /* 最近的卡按**距离**取，不按「已经过了哪张」：从下方接近时用户可能正好停在
+     两张之间（第 4 张已压上来 80px），按「过了哪张」会算成第 3 张，一眼看错。 */
+  function figNearest(y) {
+    var t = figs.targets, best = 0, bd = Infinity;
+    for (var i = 0; i < t.length; i++) {
+      var d = Math.abs(t[i] - y);
+      if (d < bd) { bd = d; best = i; }
+    }
+    return best;
+  }
+
+  /* 数字逐张滚：分页时不挂 IntersectionObserver —— 五张卡叠在同一处，
+     IO 会在进入时把五个数字一起放完，翻到第五张时已经没有数字可滚了。 */
+  function figCount(i) {
+    var c = figs.cards[i];
+    if (!c) return;
+    var n = c.querySelector('[data-count]');
+    if (!n || n.dataset.counted) return;
+    n.dataset.counted = '1';
+    countUp(n, parseInt(n.dataset.count, 10) || 0, 900);
+  }
+
+  function figStep(i) {
+    var last = figs.cards.length - 1;
+    i = Math.max(0, Math.min(last, i));
+    figs.targets = figTargets();         /* 翻之前校一次，防止期间尺寸变过 */
+    figs.idx = i;
+    figs.lockUntil = performance.now() + FIG_LOCK;
+    figSeek(figs.targets[i], FIG_TWEEN, function () { figCount(i); });
+  }
+
+  function figEngage(y) {
+    figs.targets = figTargets();
+    var i = figNearest(y);
+    figs.engaged = true;
+    figs.idx = i;
+    var off = y - figs.targets[i];
+    if (Math.abs(off) > 1) {
+      figSeek(figs.targets[i], Math.abs(off) > 240 ? 320 : 0, function () { figCount(i); });
+    } else {
+      figCount(i);
+    }
+    return off;              /* 要补的位移量：只有真补了，这一格滚轮才算「用掉」 */
+  }
+
+  function figOnWheel(e) {
+    if (!figs.el) return;
+    if (e.ctrlKey || e.metaKey) return;                    /* 捏合缩放交给浏览器 */
+    if (document.body.style.overflow === 'hidden') return;  /* 弹层打开时不接管 */
+    var tg = e.target;
+    if (tg && tg.closest && tg.closest('.overlay, #playerPanel, .ch-rail')) return;
+
+    var d = e.deltaY * (e.deltaMode === 1 ? 16 : 1);       /* 行模式换算成 px */
+    if (!d) return;
+    var dir = d > 0 ? 1 : -1;
+    var ad = Math.abs(d);
+    var y = window.scrollY;
+    var t = figs.targets;
+    if (t.length < 2) return;
+    var t0 = t[0], tEnd = t[t.length - 1], last = t.length - 1;
+
+    if (dir < 0) figs.releaseDown = false;                 /* 一回头就别再被放行状态挡住 */
+
+    /* ① 还没接管：判断这一格会不会把我们带进卡片区 */
+    if (!figs.engaged) {
+      if (figs.releaseDown && dir > 0) return;             /* 刚放开往下，别再抢回来 */
+      var entering = dir > 0 ? (y + ad + 8 >= t0) : (y - ad - 8 <= tEnd);
+      if (!entering) return;
+      if (dir < 0 && y > tEnd + 8) return;                 /* 从下方远处上来：先让原生走近 */
+      var off = figEngage(y);
+      /* 这一格得先补位移（还没停到卡上）就吃掉它；已经正好停在某张卡上，
+         就当作普通翻页继续往下走 —— 否则「点章节导航过来再滚一下」会白滚一格。 */
+      if (Math.abs(off) > 1) {
+        figs.lockUntil = performance.now() + FIG_LOCK;
+        e.preventDefault();
+        return;
+      }
+    }
+
+    /* ② 已接管：缓冲期内只吞事件，不换卡 */
+    var now = performance.now();
+    if (figs.busy || now < figs.lockUntil) { e.preventDefault(); return; }
+
+    if (dir > 0) {
+      if (figs.idx >= last) {                              /* 最后一张看完 → 交还原生滚动 */
+        figs.engaged = false;
+        figs.releaseDown = true;
+        return;                                            /* 不 preventDefault */
+      }
+      e.preventDefault();
+      figStep(figs.idx + 1);
+    } else {
+      if (figs.idx <= 0) {                                 /* 第一张再往上 → 交还原生滚动 */
+        figs.engaged = false;
+        figs.idx = -1;
+        return;
+      }
+      e.preventDefault();
+      figStep(figs.idx - 1);
+    }
+  }
+
+  function figOnScroll() {
+    if (!figs.el || figs.targets.length < 2) return;
+    var y = window.scrollY;
+    var t0 = figs.targets[0];
+    var tEnd = figs.targets[figs.targets.length - 1];
+    /* 放行标记（releaseDown）只在「回到卡片区上方」时清掉。
+       ⚠️ 千万别在「滚过最后一张」时清：那正是刚放开的瞬间，一清就会被下一格
+       滚轮重新接管、把页面拽回第五张 —— 表现为「怎么滚都滚不出去」。 */
+    if (y <= t0 - 8) {
+      figs.engaged = false;
+      figs.releaseDown = false;
+    } else if (y > tEnd + 40) {
+      figs.engaged = false;                 /* 已经滚到下一章：只清接管状态 */
+    }
+    /* 用户用滚动条 / 键盘把位置挪了（不是我们翻的）：把序号跟着校准，
+       否则下一格滚轮会从旧序号开始算，跳一张。翻页动画进行中不算。 */
+    if (figs.engaged && !figs.busy && figs.cards.length) figs.idx = figNearest(y);
+  }
+
+  function figOnResize() {
+    if (!figs.el) return;
+    figs.targets = figTargets();
+    if (figs.engaged && figs.idx >= 0) figScroll(figs.targets[figs.idx]);
+  }
+
+  function bindFigures(container) {
+    var sec = container.querySelector('.sec-figures');
+    if (!sec) return false;
+    /* 只在「精确指针 + 够宽 + 没开减弱动效」时接管滚轮：
+       触屏不拦 —— swipe 本来就是一张一屏，硬接管要跟惯性滚动打架；
+       减弱动效那批用户明确不想被页面带着走，保持原生滚动。 */
+    if (reduced() || isNarrow()) return false;
+    if (!window.matchMedia || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return false;
+    var cards = C.$$('.stack-card', sec);
+    if (cards.length < 2) return false;
+
+    figs.el = sec;
+    figs.cards = cards;
+    figs.idx = -1;
+    figs.engaged = false;
+    figs.releaseDown = false;
+    figs.busy = false;
+    figs.targets = figTargets();
+
+    window.addEventListener('wheel', figOnWheel, { passive: false });
+    window.addEventListener('scroll', figOnScroll, { passive: true });
+    window.addEventListener('resize', figOnResize, { passive: true });
+    /* 字体换上来后卡片高度会变，目标位置跟着重算一次 */
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(figOnResize);
+    window.__homeFigs = {                  /* 调试探针：只读，验收脚本靠它断状态 */
+      get: function () {
+        return { bound: true, idx: figs.idx, engaged: figs.engaged, busy: figs.busy,
+                 targets: figs.targets.slice() };
+      }
+    };
+    return true;
+  }
+
+  function unbindFigures() {
+    if (!figs.el) return;
+    window.removeEventListener('wheel', figOnWheel);
+    window.removeEventListener('scroll', figOnScroll);
+    window.removeEventListener('resize', figOnResize);
+    if (figs.raf) { cancelAnimationFrame(figs.raf); figs.raf = 0; }
+    document.documentElement.style.scrollBehavior = '';
+    window.__homeFigs = null;               /* 探针不留悬空引用 */
+    figs.el = null; figs.cards = []; figs.targets = []; figs.idx = -1;
+    figs.engaged = false; figs.releaseDown = false; figs.busy = false;
+  }
+
   /* ── 02 最近演出 ─────────────────────────────────────────────── */
   function stagesSection() {
     var recent = window.SUI.songs.recent || [];
@@ -357,19 +602,26 @@
 
     bindScroll();
     bindRail(container);
+    var paged = bindFigures(container);     /* 滚轮分页接管（触屏/减弱动效返回 false） */
     mountStage(container);
 
-    /* 数字卡：进入视口才滚数字 */
+    /* 数字卡：进入视口才滚数字。
+       分页接管时**只给第一张挂 IO** —— 第一张在滚轮真正接管之前就先进入视口了，
+       这时就该开始滚数；若也交给 pager，会在第一格滚轮时把已经显示终值的数字
+       清零重滚一遍（实测肉眼可见）。其余四张由 figCount 翻到时才滚。
+       触屏/减弱动效没有 pager，仍按原来的视口判据全挂。 */
     var nums = C.$$('[data-count]', container);
     if (window.IntersectionObserver && !reduced()) {
+      var watch = paged ? C.$$('.stack-card:first-child [data-count]', container) : nums;
       var io = new IntersectionObserver(function (entries) {
         entries.forEach(function (en) {
           if (!en.isIntersecting) return;
           countUp(en.target, parseInt(en.target.dataset.count, 10) || 0, 1100);
+          en.target.dataset.counted = '1';      /* 与 figCount 共用去重标记 */
           io.unobserve(en.target);
         });
       }, { threshold: 0.4 });
-      nums.forEach(function (n) { io.observe(n); });
+      watch.forEach(function (n) { io.observe(n); });
     }
 
     /* 堆叠卡不进揭示队列：五张卡叠在一起，淡入期间下层的数字会透上来
