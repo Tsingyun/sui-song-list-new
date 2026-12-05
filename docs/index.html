@@ -790,6 +790,229 @@ img, svg, iframe { display: block; max-width: 100%; }
   .sui-spark { animation: none; opacity: .36; }
 }
 
+/* ══════════════════════════════════════════════════════════════
+   年轮 / 唱片纹 Sui Rings · v6
+   ──────────────────────────────────────────────────────────────
+   为什么是「同心圆」：两条线在这里重合，都不是硬凑的 ——
+     · 「岁」＝年轮。一圈一年，这是她名字本身的形状；
+     · 这里又是音乐档案，同心细线天然读作黑胶的唱片纹。
+   同一个图形在两种语义下都成立，所以它够格做全站纹样，
+   而不是又一个需要解释的贴纸。
+
+   三层用法（严格分层，避免变成壁纸）：
+     ① 页头 / 页脚：角上的「唱片」——中心钉在版角、被边界裁掉大半，
+        只留下弧线扫过右侧空白。不是图，是纸的纹理。
+     ② 关于页「年轮」：真数据，一圈一年，半径按当年演唱次数缩放。
+     ③ 冰霜（--ice）：黑场角落一层极淡 #87EAFF，让「黑」有温度，
+        也把代表色接进来（只在角色版面出现）。
+
+   ⚠️ 三条硬约束：
+     · 纹样层一律 pointer-events:none + 绝对定位；内容层要 position/
+       z-index 抬起来，否则纹样会盖在字上。
+     · 页头 ::before 已被「暖光」占用 → 纹样只能用 ::after；
+       页脚相反（::before 空闲）。
+     · 对比度：纹样最强处 ≤ .16 金。超过就会和 12px 的金色小字抢读。
+   ══════════════════════════════════════════════════════════════ */
+
+/* 黑场纹样用金（与页头暖光同族）；纸面用墨 */
+.pg-head, .site-foot { --rings-rgb: var(--gold-rgb); }
+
+/* ─── ① 页头：右上角那半张唱片 ───
+   中心钉在 (100% 0)：弧线从版角向左侧散开，密处右上、疏处左下，
+   与已有的金色暖光同一个光源方向。 */
+.pg-head::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: .9;
+  transition: opacity 700ms var(--ease);
+  background-image:
+    /* 每 5 圈一条亮线 —— 黑胶的「曲目间隙」 */
+    repeating-radial-gradient(circle at 100% 0,
+      rgba(var(--rings-rgb), .115) 0 1px, transparent 1px 120px),
+    /* 基础纹：一道一道的细沟 */
+    repeating-radial-gradient(circle at 100% 0,
+      rgba(var(--rings-rgb), .062) 0 1px, transparent 1px 24px);
+  /* 关键：把纹样「关」在右上角。没有这层遮罩时，弧线会一路扫到标题
+     与金色小字底下，读起来像一张铺满页头的网格图案；加上径向淡出后，
+     才是「一张唱片刚好在画框外，只探进来小半张」。 */
+  -webkit-mask-image: radial-gradient(circle at 100% 0,
+    #000 0, #000 34%, rgba(0, 0, 0, 0) 74%);
+  mask-image: radial-gradient(circle at 100% 0,
+    #000 0, #000 34%, rgba(0, 0, 0, 0) 74%);
+}
+/* 悬停页头：唱片「转到光下」一点点。只动透明度不动几何 ——
+   旋转会让渐变层四角露出接缝。只在真有指针的设备上生效：
+   触屏点一下会留下「粘住的 hover」，纸面会一直比别处亮一档。 */
+@media (hover: hover) {
+  .pg-head:hover::after { opacity: 1; }
+}
+/* 内容层抬起来，纹样沉在字下 */
+.pg-head-in { position: relative; z-index: 1; }
+
+/* 页头左下角的冰霜：代表色 #87EAFF 的低强度出场。
+   加进已有的暖光 ::before，不新增图层。
+   ⚠️ 这里必须写 `header.pg-head::before`：stage.css 在本文件之后加载，
+   同特异性的 `.pg-head::before` 会被它的暖光规则整条盖掉（实测背景被重置）。 */
+header.pg-head::before {
+  background:
+    radial-gradient(90% 120% at 88% 0%, rgba(var(--gold-rgb), .10), transparent 62%),
+    radial-gradient(64% 86% at 4% 104%, rgba(135, 234, 255, .07), transparent 64%),
+    linear-gradient(180deg, rgba(0, 0, 0, .28), transparent 34%);
+}
+
+/* ─── ② 页脚：右下角同一张唱片，尺寸与强度都降一档 ─── */
+.site-foot::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(58% 78% at 6% 0%, rgba(135, 234, 255, .055), transparent 62%);
+}
+.site-foot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    repeating-radial-gradient(circle at 100% 100%,
+      rgba(var(--rings-rgb), .105) 0 1px, transparent 1px 100px),
+    repeating-radial-gradient(circle at 100% 100%,
+      rgba(var(--rings-rgb), .06) 0 1px, transparent 1px 20px);
+  /* 同页头：只让唱片从右下角探进来，别铺满整个页脚 */
+  -webkit-mask-image: radial-gradient(circle at 100% 100%,
+    #000 0, #000 26%, rgba(0, 0, 0, 0) 62%);
+  mask-image: radial-gradient(circle at 100% 100%,
+    #000 0, #000 26%, rgba(0, 0, 0, 0) 62%);
+}
+.site-foot-inner, .foot-sign, .foot-base { position: relative; z-index: 1; }
+
+/* ─── ③ 双色签名线：冰蓝 → 绯红的 1px ───
+   官方代表色 #87EAFF / #DA5D77 在这条线上并置一次，然后落回普通细线。
+   全站只出现一处（页脚署名条上边线）—— 出现两次就成图案了。 */
+/* ⚠️ `.site-foot .foot-sign` 不是啰嗦：layout.css 在本文件之后，
+   它的 `.foot-sign` 用 background 简写会把这里的一条线整条抹掉。 */
+.site-foot .foot-sign {
+  border-top-color: transparent;
+  background-image: linear-gradient(90deg,
+    rgba(135, 234, 255, .62) 0,
+    rgba(218, 93, 119, .62) 7%,
+    rgba(241, 237, 228, .16) 22%,
+    rgba(241, 237, 228, .16) 100%);
+  background-size: 100% 1px;
+  background-position: 0 0;
+  background-repeat: no-repeat;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   关于页「年轮」：一圈一年，半径按当年演唱次数缩放
+   装饰体系里唯一「有数据」的一件 —— 不是随便画的圆。
+   ══════════════════════════════════════════════════════════════ */
+.sui-ringsig {
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr);
+  gap: clamp(1.4rem, 3vw, 2.6rem);
+  align-items: center;
+  margin-top: var(--space-7);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--line);
+}
+.rgs-fig { position: relative; margin: 0; aspect-ratio: 1; }
+/* 停在最外圈上的小鸟：脚踩线、身子在线上方，向左轻侧一点才像活的 */
+.rgs-perch {
+  position: absolute;
+  /* ⚠️ 必须写死 height：.sui-bird 是遮罩空元素，height:auto 会塌成 0（第一版就看不见） */
+  width: 17px; height: 12px;
+  color: var(--ink-2);
+  transform: translate(-50%, -82%) rotate(-8deg);
+  opacity: .92;
+}
+.rgs-svg { display: block; width: 100%; height: auto; color: var(--ink-3); overflow: visible; }
+.rgs-svg circle { fill: none; stroke: currentColor; stroke-width: 1; }
+/* 量尺与刻度用金：环是「铅笔画」，读数是「金线」—— 两档就够，不要再加色 */
+.rgs-svg .rgs-axis, .rgs-svg .rgs-tick { stroke: var(--gold-ink); }
+.rgs-svg .rgs-axis { stroke-dasharray: 2 3; opacity: .55; }
+.rgs-svg .rgs-tick { opacity: .75; }
+.rgs-svg .rgs-core { fill: var(--gold-ink); stroke: none; }
+/* 木质的「体」：极淡实心圆。只画线会读成雷达靶，有这层才像断面 */
+.rgs-svg .rgs-field { fill: currentColor; stroke: none; fill-opacity: .04; }
+.rgs-kicker {
+  font-family: var(--display);
+  font-size: var(--fs-xs);
+  letter-spacing: .22em;
+  text-transform: uppercase;
+  color: var(--gold-ink);
+  margin-bottom: .55rem;
+}
+.rgs-kicker em { font-style: normal; color: var(--ink-3); letter-spacing: .12em; }
+.rgs-lede {
+  font-size: var(--fs-base);
+  color: var(--ink-2);
+  line-height: 1.7;
+  margin-bottom: 1rem;
+  max-width: 34em;
+}
+.rgs-years {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem 1.4rem;
+  list-style: none;
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+  color: var(--ink-3);
+}
+.rgs-years li { display: flex; align-items: baseline; gap: .45rem; }
+.rgs-years b { color: var(--ink); font-weight: 600; letter-spacing: .04em; }
+.rgs-years i { font-style: normal; font-size: var(--fs-xs); }
+/* 图注：与小岁视角注脚同族（小鸟起头 + 细线），但更轻 */
+.rgs-foot {
+  display: flex;
+  align-items: flex-start;
+  gap: .5rem;
+  margin-top: 1rem;
+  font-size: var(--fs-xs);
+  line-height: 1.7;
+  color: var(--ink-3);
+}
+.rgs-foot .sui-bird { margin-top: .2em; color: var(--ink-3); opacity: .8; }
+
+@media (max-width: 640px) {
+  /* 页头纹样：窄屏间距收一半，否则弧线太粗、字被纹路切 */
+  /* 窄屏：版心只有 358px，按桌面的间距会变成一张糊在标题上的网格。
+     做法是「留三圈就走」—— 间距拉到 26 / 156，遮罩收紧到 20% 开始淡出，
+     只让唱片在右上角露一小段边。 */
+  .pg-head::after {
+    background-image:
+      repeating-radial-gradient(circle at 100% 0,
+        rgba(var(--rings-rgb), .075) 0 1px, transparent 1px 156px),
+      repeating-radial-gradient(circle at 100% 0,
+        rgba(var(--rings-rgb), .045) 0 1px, transparent 1px 26px);
+    -webkit-mask-image: radial-gradient(circle at 100% 0,
+      #000 0, #000 18%, rgba(0, 0, 0, 0) 52%);
+    mask-image: radial-gradient(circle at 100% 0,
+      #000 0, #000 18%, rgba(0, 0, 0, 0) 52%);
+  }
+  .sui-ringsig { grid-template-columns: minmax(0, 1fr); gap: 1.2rem; }
+  /* 单列时图居中：左对齐会让右侧空出一大片，和下面的文字对不齐 */
+  .rgs-fig { max-width: 180px; margin-inline: auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pg-head::after { transition: none; }
+}
+
+/* 打印：黑场已经翻成白纸（见 stage.css / responsive.css 的 @media print），
+   纹样留在纸上只是白烧墨 —— 隐藏掉的都是纯装饰层，年轮图（有数据）保留。 */
+@media print {
+  .pg-head::after,
+  .site-foot::before,
+  .site-foot::after { display: none !important; }
+}
+
 /* ═══════ 页面框架 ═══════ */
 
 /* 顶栏
@@ -14737,6 +14960,88 @@ html.is-museum #backTop { display: none !important; }
      其余收在「展开全部」后面（原来的功能一个没少，只是要先点一下）。 */
   var LOG_SHOW = 8;
 
+  /* ═══════ 年轮：一年长一层 ═══════
+     「岁」就是年轮，所以这里不是随便画的同心圆。用的是真实的树轮模型：
+     **每年长一层，那一层的厚度＝那年唱了多少次**，半径逐层累加。
+     第一版按「半径 ∝ 次数」画，结果 2022（483）与 2026（465）几乎重合、
+     2024（705）与 2025（652）也叠在一起 —— 五年挤成三个圈，像靶心。
+     换成累加厚度后：483 / 1,140 / 705 / 652 / 465 变成五条清晰的年层，
+     厚的那年是 2023（她唱得最多的一年），一眼就能看出来。
+     数据口径与全站一致：D.dayIndex() 里每天的歌名数加起来，就是那年的演唱次数。 */
+  function archiveRings(D) {
+    var idx = D.dayIndex(), days = D.dayList(), map = {}, years = [];
+    days.forEach(function (d) {
+      var y = d.slice(0, 4), n = (idx[d] || []).length;
+      if (!map[y]) { map[y] = 0; years.push(y); }
+      map[y] += n;
+    });
+    if (years.length < 2) return '';
+    var max = 0;
+    years.forEach(function (y) { if (map[y] > max) max = map[y]; });
+
+    var CX = 130, CY = 130, R0 = 18, RMAX = 112;
+    var total = 0;
+    years.forEach(function (y) { total += map[y]; });
+    var cum = 0;
+    var items = years.map(function (y, i) {
+      var band = total ? (RMAX - R0) * map[y] / total : 0;
+      cum += band;
+      return {
+        y: y, n: map[y], i: i,
+        /* 半径逐层累加：这一圈画在「这一层的终点」上 */
+        r: Math.round(cum * 10) / 10,
+        /* 这一层的厚度 —— 层越厚，环线越实 */
+        w: Math.round(band * 10) / 10
+      };
+    });
+
+    /* 一条从圆心指向右上的「量尺」：虚线 + 每穿过一圈留一道短刻度。
+       这是年轮断代（dendrochronology）的读法，也是这张图唯一的「说明文字」。 */
+    var ang = -62 * Math.PI / 180, ux = Math.cos(ang), uy = Math.sin(ang);
+    var axis = '<line class="rgs-axis" x1="' + CX + '" y1="' + CY + '" x2="' +
+      (CX + ux * RMAX * 1.14).toFixed(1) + '" y2="' + (CY + uy * RMAX * 1.14).toFixed(1) + '"/>';
+    var ticks = items.map(function (it) {
+      var px = CX + ux * (R0 + it.r), py = CY + uy * (R0 + it.r), tx = -uy * 4.5, ty = ux * 4.5;
+      return '<line class="rgs-tick" x1="' + (px - tx).toFixed(1) + '" y1="' + (py - ty).toFixed(1) +
+        '" x2="' + (px + tx).toFixed(1) + '" y2="' + (py + ty).toFixed(1) + '"/>';
+    }).join('');
+    /* 环是「铅笔画」：越靠外越新、也越清楚，最外一圈是正在长的这一层。
+       底下一枚极淡的实心圆做「木质的体」，只画线会读成雷达靶。 */
+    var rings = items.map(function (it, i) {
+      var last = i === items.length - 1;
+      return '<circle class="rgs-ring" cx="130" cy="130" r="' + (R0 + it.r) + '" style="stroke-opacity:' +
+        (last ? 0.72 : 0.44) + ';stroke-width:' + (last ? 1.5 : (it.w > 18 ? 1.2 : 1)) + '"/>';
+    }).join('');
+    var field = '<circle class="rgs-field" cx="130" cy="130" r="' + RMAX + '"/>';
+
+    /* 停在外圈上的小鸟：年轮是树，鸟栖在树上 —— 整套纹样里唯一「有角色」的一笔。
+       位置按外圈半径算（-30° 处），脚正好踩在线上；不画第二只，不复制到别处。 */
+    var perchAng = -30 * Math.PI / 180;
+    /* 注意：踩的是「最外那圈画出来的线」—— R0 + 最后一层的累计半径，
+       不是 RMAX（RMAX 只是给累加用的目标值，两者差一个 R0）。 */
+    var perchR = R0 + items[items.length - 1].r;
+    var perchX = 130 + Math.cos(perchAng) * perchR, perchY = 130 + Math.sin(perchAng) * perchR;
+    var perch = '<i class="sui-bird rgs-perch" aria-hidden="true" style="left:' +
+      (perchX / 260 * 100).toFixed(2) + '%;top:' + (perchY / 260 * 100).toFixed(2) + '%"></i>';
+
+    return '<div class="sui-ringsig">' +
+      '<figure class="rgs-fig">' + perch +
+      '<svg class="rgs-svg" viewBox="0 0 260 260" role="img" aria-label="' +
+        esc('年轮：' + items.map(function (it) { return it.y + ' 年 ' + it.n + ' 次'; }).join('，')) +
+        '"><g>' + field + axis + ticks +
+        '<circle class="rgs-inner" cx="130" cy="130" r="' + R0 + '" style="stroke-opacity:.30"/>' + rings + '</g>' +
+        '<circle class="rgs-core" cx="130" cy="130" r="3"/></svg></figure>' +
+      '<div class="rgs-body">' +
+      '<p class="rgs-kicker">ARCHIVE RINGS <em>/ 年轮</em></p>' +
+      '<p class="rgs-lede">「岁」是年轮。一年长一圈 —— 那一圈有多厚，就是那年她唱了多少。</p>' +
+      '<ul class="rgs-years">' + items.map(function (it) {
+        return '<li><b>' + esc(it.y) + '</b><i>' + D.fmtInt(it.n) + ' 次</i></li>';
+      }).join('') + '</ul>' +
+      '<p class="rgs-foot"><i class="sui-bird" aria-hidden="true"></i>' +
+      '<span>按演出记录逐年统计，同一天的每一首都算一次；最外圈是 2026，也就是还在长的这一层。</span></p>' +
+      '</div></div>';
+  }
+
   function render(params, container) {
     var D = window.SUIDomain;
     var S = window.SUI.songs.stats;
@@ -14799,7 +15104,9 @@ html.is-museum #backTop { display: none !important; }
       '</dl>' +
       '<p class="sui-profile-quote">「可以邀请你跟我一起飞行吗？人类不会飞的话，我悄悄载你！」</p>' +
       '<p class="sui-profile-from">以上设定摘自岁己公开资料；本页其余内容均为本站对演唱数据的整理。</p>' +
-      '</div></div></div>' +
+      '</div></div>' +
+      archiveRings(D) +
+      '</div>' +
       '</section>' +
 
       /* ── 02 画廊：四张插画的装帧式陈列。白底原画不做键控抠图（主体银发与白底

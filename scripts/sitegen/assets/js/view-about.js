@@ -103,6 +103,88 @@
      其余收在「展开全部」后面（原来的功能一个没少，只是要先点一下）。 */
   var LOG_SHOW = 8;
 
+  /* ═══════ 年轮：一年长一层 ═══════
+     「岁」就是年轮，所以这里不是随便画的同心圆。用的是真实的树轮模型：
+     **每年长一层，那一层的厚度＝那年唱了多少次**，半径逐层累加。
+     第一版按「半径 ∝ 次数」画，结果 2022（483）与 2026（465）几乎重合、
+     2024（705）与 2025（652）也叠在一起 —— 五年挤成三个圈，像靶心。
+     换成累加厚度后：483 / 1,140 / 705 / 652 / 465 变成五条清晰的年层，
+     厚的那年是 2023（她唱得最多的一年），一眼就能看出来。
+     数据口径与全站一致：D.dayIndex() 里每天的歌名数加起来，就是那年的演唱次数。 */
+  function archiveRings(D) {
+    var idx = D.dayIndex(), days = D.dayList(), map = {}, years = [];
+    days.forEach(function (d) {
+      var y = d.slice(0, 4), n = (idx[d] || []).length;
+      if (!map[y]) { map[y] = 0; years.push(y); }
+      map[y] += n;
+    });
+    if (years.length < 2) return '';
+    var max = 0;
+    years.forEach(function (y) { if (map[y] > max) max = map[y]; });
+
+    var CX = 130, CY = 130, R0 = 18, RMAX = 112;
+    var total = 0;
+    years.forEach(function (y) { total += map[y]; });
+    var cum = 0;
+    var items = years.map(function (y, i) {
+      var band = total ? (RMAX - R0) * map[y] / total : 0;
+      cum += band;
+      return {
+        y: y, n: map[y], i: i,
+        /* 半径逐层累加：这一圈画在「这一层的终点」上 */
+        r: Math.round(cum * 10) / 10,
+        /* 这一层的厚度 —— 层越厚，环线越实 */
+        w: Math.round(band * 10) / 10
+      };
+    });
+
+    /* 一条从圆心指向右上的「量尺」：虚线 + 每穿过一圈留一道短刻度。
+       这是年轮断代（dendrochronology）的读法，也是这张图唯一的「说明文字」。 */
+    var ang = -62 * Math.PI / 180, ux = Math.cos(ang), uy = Math.sin(ang);
+    var axis = '<line class="rgs-axis" x1="' + CX + '" y1="' + CY + '" x2="' +
+      (CX + ux * RMAX * 1.14).toFixed(1) + '" y2="' + (CY + uy * RMAX * 1.14).toFixed(1) + '"/>';
+    var ticks = items.map(function (it) {
+      var px = CX + ux * (R0 + it.r), py = CY + uy * (R0 + it.r), tx = -uy * 4.5, ty = ux * 4.5;
+      return '<line class="rgs-tick" x1="' + (px - tx).toFixed(1) + '" y1="' + (py - ty).toFixed(1) +
+        '" x2="' + (px + tx).toFixed(1) + '" y2="' + (py + ty).toFixed(1) + '"/>';
+    }).join('');
+    /* 环是「铅笔画」：越靠外越新、也越清楚，最外一圈是正在长的这一层。
+       底下一枚极淡的实心圆做「木质的体」，只画线会读成雷达靶。 */
+    var rings = items.map(function (it, i) {
+      var last = i === items.length - 1;
+      return '<circle class="rgs-ring" cx="130" cy="130" r="' + (R0 + it.r) + '" style="stroke-opacity:' +
+        (last ? 0.72 : 0.44) + ';stroke-width:' + (last ? 1.5 : (it.w > 18 ? 1.2 : 1)) + '"/>';
+    }).join('');
+    var field = '<circle class="rgs-field" cx="130" cy="130" r="' + RMAX + '"/>';
+
+    /* 停在外圈上的小鸟：年轮是树，鸟栖在树上 —— 整套纹样里唯一「有角色」的一笔。
+       位置按外圈半径算（-30° 处），脚正好踩在线上；不画第二只，不复制到别处。 */
+    var perchAng = -30 * Math.PI / 180;
+    /* 注意：踩的是「最外那圈画出来的线」—— R0 + 最后一层的累计半径，
+       不是 RMAX（RMAX 只是给累加用的目标值，两者差一个 R0）。 */
+    var perchR = R0 + items[items.length - 1].r;
+    var perchX = 130 + Math.cos(perchAng) * perchR, perchY = 130 + Math.sin(perchAng) * perchR;
+    var perch = '<i class="sui-bird rgs-perch" aria-hidden="true" style="left:' +
+      (perchX / 260 * 100).toFixed(2) + '%;top:' + (perchY / 260 * 100).toFixed(2) + '%"></i>';
+
+    return '<div class="sui-ringsig">' +
+      '<figure class="rgs-fig">' + perch +
+      '<svg class="rgs-svg" viewBox="0 0 260 260" role="img" aria-label="' +
+        esc('年轮：' + items.map(function (it) { return it.y + ' 年 ' + it.n + ' 次'; }).join('，')) +
+        '"><g>' + field + axis + ticks +
+        '<circle class="rgs-inner" cx="130" cy="130" r="' + R0 + '" style="stroke-opacity:.30"/>' + rings + '</g>' +
+        '<circle class="rgs-core" cx="130" cy="130" r="3"/></svg></figure>' +
+      '<div class="rgs-body">' +
+      '<p class="rgs-kicker">ARCHIVE RINGS <em>/ 年轮</em></p>' +
+      '<p class="rgs-lede">「岁」是年轮。一年长一圈 —— 那一圈有多厚，就是那年她唱了多少。</p>' +
+      '<ul class="rgs-years">' + items.map(function (it) {
+        return '<li><b>' + esc(it.y) + '</b><i>' + D.fmtInt(it.n) + ' 次</i></li>';
+      }).join('') + '</ul>' +
+      '<p class="rgs-foot"><i class="sui-bird" aria-hidden="true"></i>' +
+      '<span>按演出记录逐年统计，同一天的每一首都算一次；最外圈是 2026，也就是还在长的这一层。</span></p>' +
+      '</div></div>';
+  }
+
   function render(params, container) {
     var D = window.SUIDomain;
     var S = window.SUI.songs.stats;
@@ -165,7 +247,9 @@
       '</dl>' +
       '<p class="sui-profile-quote">「可以邀请你跟我一起飞行吗？人类不会飞的话，我悄悄载你！」</p>' +
       '<p class="sui-profile-from">以上设定摘自岁己公开资料；本页其余内容均为本站对演唱数据的整理。</p>' +
-      '</div></div></div>' +
+      '</div></div>' +
+      archiveRings(D) +
+      '</div>' +
       '</section>' +
 
       /* ── 02 画廊：四张插画的装帧式陈列。白底原画不做键控抠图（主体银发与白底
