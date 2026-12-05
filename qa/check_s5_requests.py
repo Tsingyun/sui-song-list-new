@@ -78,6 +78,13 @@ with sync_playwright() as p:
     })()"""), '徽章没有把行撑成两行')
 
     # ── B1 排序 + FLIP ──────────────────────────────────────────────────
+    # 先切到「总榜」再测排序与搜索：默认的月榜行数取决于当月点了几场，
+    # 月初只有一场时榜上就两三个人（实测 2026-12 只有 2 行），
+    # 「点表头顺序变了」和「搜 Vaser 有结果」都会假性失败 —— 那是数据形状，不是功能坏了。
+    pg.click('#reqSeg button[data-kind="total"]')
+    pg.wait_for_timeout(900)
+    R.ok(js(pg, "document.querySelectorAll('#boardTable tbody tr').length >= 10"),
+         '总榜行数稳定（>=10）', str(js(pg, "document.querySelectorAll('#boardTable tbody tr').length")))
     before = js(pg, """(() => {
         var rows = Array.prototype.slice.call(document.querySelectorAll('#boardTable tbody tr'));
         return rows.map(function (r) { return r.dataset.aud; });
@@ -97,6 +104,9 @@ with sync_playwright() as p:
     })()"""), '按观众名升序排列（localeCompare zh-Hans-CN）', str(after[:4]))
     R.ok(js(pg, "document.querySelector('#boardTable th[data-sort=\"name\"]').getAttribute('aria-sort') === 'ascending'"),
          '表头 aria-sort 标了 ascending')
+    # 切回月榜：周期下拉与 FLIP 行复用都是月榜的行为（总榜没有周期下拉）。
+    pg.click('#reqSeg button[data-kind="month"]')
+    pg.wait_for_timeout(900)
     # FLIP：节点复用
     pg.evaluate("() => { window.__rows = Array.prototype.slice.call(document.querySelectorAll('#boardTable tbody tr')); }")
     pg.click('#boardTable th[data-sort="count"]')
@@ -143,6 +153,9 @@ with sync_playwright() as p:
     pg.wait_for_timeout(500)
 
     # ── B4 搜索：只重画表体，输入框节点不动 ─────────────────────────────
+    # 同样用总榜：月榜行数取决于当月有几场点歌，月初可能搜不到「Vaser」。
+    pg.click('#reqSeg button[data-kind="total"]')
+    pg.wait_for_timeout(900)
     pg.evaluate("() => { window.__input = document.querySelector('#reqSearch'); }")
     pg.fill('#reqSearch', '')
     pg.wait_for_timeout(300)
@@ -168,6 +181,9 @@ with sync_playwright() as p:
          'selectionStart=%s' % js(pg, "document.querySelector('#reqSearch').selectionStart"))
     pg.fill('#reqSearch', '')
     pg.wait_for_timeout(500)
+    # 回月榜：B5 要测「换周期」，而周期下拉只在月/季/年榜渲染。
+    pg.click('#reqSeg button[data-kind="month"]')
+    pg.wait_for_timeout(900)
 
     # ── B5 换周期：就地重画，不换页 ─────────────────────────────────────
     pg.evaluate("() => { window.__head = document.querySelector('.pg-head'); }")

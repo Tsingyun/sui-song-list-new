@@ -8,13 +8,14 @@
 <link rel="icon" type="image/png" href="__LOGO_DATA_URI__">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<!-- 字体分工（v4）：
+<!-- 字体分工（v5）：
      Noto Sans SC 400/500/700/900 —— 中文正文与标题（分字重加载，避免合成伪粗体）
-     Oswald 400/500/600           —— 编号 / 全大写标签 / 巨型数字
+     Oswald 400/500/600/700       —— 编号 / 全大写标签 / 巨型数字；700 给页头镂空英文
+     Archivo Black 400            —— 只给首页签名「SUI」的镂空大字（宽块面，与中文黑体同族）
      IBM Plex Mono 400/500/600    —— 数据与表格
      Noto Serif SC 600            —— 只给引言
      全部 OFL；加载失败时有完整的系统字体兜底栈。 -->
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;700;900&family=Noto+Serif+SC:wght@600&family=Oswald:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;700;900&family=Noto+Serif+SC:wght@600&family=Oswald:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script>
 /* 主题引导：必须在 <style> 生效前写好 data-theme，否则深色用户会先闪一下白底（FOUC）。
    优先级：localStorage 记忆 > 浅色。首次打开固定浅色（不跟随系统偏好），切换与记忆逻辑在 components.js。 */

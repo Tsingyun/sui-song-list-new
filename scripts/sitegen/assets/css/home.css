@@ -131,7 +131,12 @@ html.is-home .site-foot { margin-top: 0; }
 .stage-title .t-b i:nth-child(3) { --n: 4; }
 .stage-title .t-b {
   color: transparent;
-  -webkit-text-stroke: 1.5px var(--plate-ink);
+  /* 镂空大写用块面 grotesque（Archivo Black）：它只有 400，
+     这里显式压回 400，否则会被继承的 900 合成出伪粗体，笔画会糊。 */
+  font-family: var(--block);
+  font-weight: 400;
+  letter-spacing: -.015em;
+  -webkit-text-stroke: var(--stroke-lg) var(--plate-ink);
   margin-left: .06em;
 }
 .stage-title .t-sub {
@@ -233,7 +238,7 @@ html.is-home .site-foot { margin-top: 0; }
   letter-spacing: .02em;
   white-space: nowrap;
   color: transparent;
-  -webkit-text-stroke: 1px var(--plate-ink-3);
+  -webkit-text-stroke: var(--stroke-sm) var(--plate-ink-3);
 }
 .band-track i {
   font-style: normal;

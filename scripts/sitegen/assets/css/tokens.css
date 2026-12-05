@@ -82,8 +82,21 @@
   --sans: 'Noto Sans SC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
   --serif: var(--sans);      /* v3 旧名：标题族 */
   --display: 'Oswald', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  /* 镂空（描边）大字专用：宽块面 grotesque。正文字体（Noto Sans）的拉丁字形
+     笔画等宽、转角方正，描边后像「用细线画出来的」；换成 Archivo Black 才有
+     展示字体该有的块面与收笔。中文仍走 --sans 兜底。 */
+  --block: 'Archivo Black', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
   --quote: 'Noto Serif SC', 'Songti SC', 'SimSun', serif;
   --mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Consolas, 'Courier New', monospace;
+
+  /* ── 描边宽度（镂空字）──────────────────────────────
+     这几个值只是「整数倍屏」下的设计值，也是 JS 失效时的兜底。
+     fx.js 会在非整数 DPR（125% / 150% 缩放）下把宽度对齐到整数设备像素：
+     否则 1.5px × 1.5 = 2.25 设备像素，轮廓覆盖量在 1/2/3px 间跳变，
+     笔画会忽粗忽细、边缘出现方格阶梯。 */
+  --stroke-lg: 1.5px;        /* 首页 SUI / 页头镂空英文 */
+  --stroke-sm: 1px;          /* 滚动带 / 音乐馆标题 */
+  --stroke-xs: .8px;         /* 窄屏音乐馆标题 */
 
   /* ── 字号阶梯：跨度拉大到 10:1（12 → 112）─────────────
      中文最小 12px；10–11px 只允许出现在英文编号 / 拉丁标签上。 */

@@ -85,7 +85,10 @@ with sync_playwright() as p:
     rep.ok(d['stage'] and d['is3d'], '三维舞台已挂载（不是 CSS 兜底）')
     rep.ok(not d['pageCode'], '整屏版面不注入版口行（bare）')
     rep.ok(d['titleLines'] == 2, '巨型标题两行（实色 + 描边）', str(d['titleLines']))
-    rep.ok(d['anchor'] == '904', '巨型锚点 = 演出场次 904', str(d['anchor']))
+    # 场次不写死：录一场就会变，每次改数据都得回来改测试是脆弱断言。
+    # 改成与 payload 的 stats.days 对比 —— 锚点必须等于真实场次，同样严格。
+    stages = pg.evaluate("() => (window.SUIDomain && window.SUIDomain.stats().days) || 0")
+    rep.ok(str(stages) == d['anchor'], '巨型锚点 = 演出场次（%s）' % stages, str(d['anchor']))
     rep.ok('场演出' in (d['anchorLabel'] or ''), '锚点标签是「场演出」', str(d['anchorLabel']))
     rep.ok(d['overflow'] <= 1, '桌面无横向溢出', 'overflow=%d' % d['overflow'])
 
@@ -291,7 +294,9 @@ with sync_playwright() as p:
       const e = document.querySelector('.stage-fallback-art');
       return !!e && e.getBoundingClientRect().height > 100;
     }"""), '兜底立绘真的显示出来了')
-    rep.ok(nd['anchor'] == '904' and len(nd['cards']) == 5, '兜底模式下内容与链接一个不少')
+    nstages = npg.evaluate("() => (window.SUIDomain && window.SUIDomain.stats().days) || 0")
+    rep.ok(str(nstages) == nd['anchor'] and len(nd['cards']) == 5,
+           '兜底模式下内容与链接一个不少（%s / %d 张卡）' % (nstages, len(nd['cards'])))
     rep.ok(not nerrs, '兜底模式控制台零报错', '; '.join(nerrs[:2]))
     nctx.close()
 

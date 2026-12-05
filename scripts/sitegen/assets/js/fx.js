@@ -635,5 +635,33 @@
   };
   C.onRoute(FX.reset);
 
+  /* ── 描边宽度对齐整数设备像素 ──────────────────────────────────────
+     镂空大字的描边是「一根线」，对亚像素覆盖量极其敏感：
+     1.5px 在 125% 缩放下是 1.875 个物理像素、150% 下是 2.25 个，
+     非整数时轮廓沿线的覆盖量在 1/2/3px 之间跳 —— 笔画就会忽粗忽细、
+     弧线上出现方格阶梯（实测 150% 下 S 的弧最明显）。
+     把宽度取整到**物理像素**（k / dpr）后覆盖量恒定，粗细就均匀了。
+
+     整数倍屏（100% / 200%）本来就渲染得干净，保持设计值不动：
+     否则 1.5px 会被抬到 2px，签名字会莫名变粗。
+     DPR 变化（跨屏拖窗、浏览器缩放）不一定触发 resize，
+     所以每次 resize 都重算，靠 lastDpr 比较避免无谓的写样式。 */
+  var STROKES = [['--stroke-lg', 1.5], ['--stroke-sm', 1], ['--stroke-xs', .8]];
+  var lastDpr = 0;
+  function alignStrokes() {
+    var dpr = window.devicePixelRatio || 1;
+    if (dpr === lastDpr) return;
+    lastDpr = dpr;
+    var integral = Math.abs(dpr - Math.round(dpr)) < 0.05;
+    var root = document.documentElement;
+    for (var i = 0; i < STROKES.length; i++) {
+      var key = STROKES[i][0], base = STROKES[i][1], w = base;
+      if (!integral) w = Math.max(1, Math.round(base * dpr)) / dpr;
+      root.style.setProperty(key, w.toFixed(3) + 'px');
+    }
+  }
+  alignStrokes();
+  window.addEventListener('resize', alignStrokes);
+
   window.SUIFx = FX;
 })();

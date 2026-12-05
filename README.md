@@ -27,6 +27,9 @@ v5 把 v3 的「场刊 / 档案簿」升级成 **「纸面档案 × 舞台黑场
 ### 签名元素
 
 - 整屏 WebGL 环形封面墙（首页）+ 巨型描边标题（实色行 + 描边行）
+- **镂空字用展示字体，不用正文描边**：首页签名 `SUI` 走 Archivo Black（宽块面），
+  页头镂空英文（`TRACK RECORD` / `STAGE …`）走 Oswald 700（窄体，一行放得下）；
+  描边宽度取整到整数设备像素，125% / 150% 缩放下不再出现粗细不均的阶梯（见 AGENTS 规则 36）
 - 巨型滚动带 `.band`、sticky 堆叠数字卡、章节导航轨 `.ch-rail`
 - 黑场页头 `.pg-head`：档案号 `ARCHIVE 03 / 09` + 中英页名 + 巨型锚点数字
 - **绯红是唯一强调色**（面积 ≤3%，语义固定 = 当前 / 选中 / 播放中）；金色只给「稀有 / 精选 / 之最」
@@ -137,7 +140,7 @@ v5 表格是 **FLIP 排序**：行节点缓存复用（`tbody.__fxCache`）、�
 | `qa/check_live.py` | 演出日详情 | 21 |
 | `qa/check_s3_pages.py` | 歌曲浏览 / 详情 / 三页目录 | 73 |
 | `qa/check_s4_insights.py` | 数据洞察 | 78 |
-| `qa/check_s5_requests.py` | 点歌统计 | 82 |
+| `qa/check_s5_requests.py` | 点歌统计 | 83 |
 | `qa/check_s6_about.py` | 关于页 + 音乐馆 | 73 |
 | `qa/check_s7_palette.py` | 全局检索 / 我的档案 / 播放队列 | 80 |
 | `qa/check_s8_review.py` | 年度回顾 / 分享卡片 | 59 |

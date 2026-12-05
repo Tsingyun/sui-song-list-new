@@ -178,7 +178,7 @@ html.is-museum #backTop { display: none !important; }
 .museum-title .t-stroke {
   animation-delay: 190ms;
   color: transparent;
-  -webkit-text-stroke: 1px var(--mu-dim);
+  -webkit-text-stroke: var(--stroke-sm) var(--mu-dim);
 }
 
 /* 顶栏其余部分错峰入场，与内页页头同一套节奏 */
@@ -719,7 +719,7 @@ html.is-museum #backTop { display: none !important; }
   /* 窄屏标题栏是上下两行、不跟搜索抢宽度，描边行就留着了 */
   .museum-title .t-line,
   .museum-title .t-stroke { font-size: 1.05rem; }
-  .museum-title .t-stroke { display: inline; -webkit-text-stroke-width: .8px; }
+  .museum-title .t-stroke { display: inline; -webkit-text-stroke-width: var(--stroke-xs); }
   .mu-cat i { display: none; }
   .museum-stage { inset: 6.6rem 0 5.8rem 0; }
   .museum-count { font-size: .625rem; }

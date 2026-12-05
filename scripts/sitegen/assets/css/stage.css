@@ -100,7 +100,13 @@ html.is-stage .page-code { display: none; }
 }
 .pgh-title .t-stroke {
   color: transparent;
-  -webkit-text-stroke: 1.5px var(--plate-ink);
+  /* 页头镂空英文（TRACK RECORD / STAGE …）用窄体 Oswald 700：
+     一排十来个字母要挤在一行里，宽体放不下；而正文字体的拉丁字形
+     描边后又太「平」，没有刊物页眉该有的骨架。 */
+  font-family: var(--display);
+  font-weight: 700;
+  letter-spacing: .03em;
+  -webkit-text-stroke: var(--stroke-lg) var(--plate-ink);
   font-size: clamp(1.9rem, 5.6vw, 5rem);
 }
 .pgh-title .t-sub {
