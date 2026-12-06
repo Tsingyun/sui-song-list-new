@@ -623,7 +623,7 @@ build_site.py ──► sitegen.builder.build()
 
 34. **v5 验收脚本清单（改动后按需复跑，全部真实鼠标 / 键盘 / 触摸事件）**：
     `qa/smoke.py`（120）· `qa/check_home_v5.py`（55）· `qa/check_home_hero.py`（19）·
-    `qa/check_home_figs.py`（33）· `qa/check_home_wall.py`（20）· `qa/check_song_art.py`（87）· `qa/check_live.py`（21）·
+    `qa/check_home_figs.py`（48）· `qa/check_home_wall.py`（20）· `qa/check_home_rail.py`（20）· `qa/check_song_art.py`（87）· `qa/check_live.py`（21）·
     `qa/check_s3_pages.py`（73）· `qa/check_s4_insights.py`（83）· `qa/check_s5_requests.py`（83）·
     `qa/check_s6_about.py`（73）· `qa/check_s7_palette.py`（80）· `qa/check_s8_review.py`（59）·
     `qa/check_s8_polish.py`（40）· `qa/verify_museum_v4.py`（47）·
@@ -951,4 +951,28 @@ build_site.py ──► sitegen.builder.build()
     ⑤ **验收 `qa/check_home_wall.py`（20 项）**：`covers` 请求数必须为 0、总字节 ≤ 1.8 MB、
        单张 ≤ 48 KB、纹理 256、桌面 132 / 手机 70 格、首批 5 秒内、减弱动效照样铺满。
        数 `lit` 前要等 `delay`（最远 ≈1.85s），否则只数得到前排 —— 首版脚本就这样误报两条例。
+
+46. **首页版心要给右侧章节轨让出安全区（2026-12-06 深夜三固化）**：
+    用户截图：`02 场次` 的红色高亮压在正文那一行的「→」上。根因**不是层级**，是版心没让位 ——
+    轨 `position:fixed; right:1.1rem`，选中项带中文时宽 100px，左缘在 `视口 − 118px`；
+    首页版心只留 `--pad-x`（上限 56px），文字右缘在 `视口 − 56px`，**比轨还往右 62px**。
+    内页早有 `html.is-stage:has(.ch-rail) .pg-main { padding-right }`，但首页是 `bare`、
+    没有 `.pg-main`，就漏了。**动手前先看首页有没有这层容器，别照抄内页那条选择器。**
+    ① 安全区是一个变量 `--pad-r`：`tokens.css` 默认 `= --pad-x`（无轨页面完全不受影响），
+       `html.is-home` 撑到 `calc(--pad-x + 7rem)`（上限 168px），`≤1024` 收回。
+       ⚠️ 默认值必须给，否则裸类名（`.sec-flag` 内页也用）在拿不到变量时整条 `padding`
+       会变成 invalid，上下内边距一起丢。
+    ② 透明容器只用 `padding-right: var(--pad-r)`；**有可见盒子的（`sec-flag` 底边线、
+       `reunion-best` 黑底）必须 `margin-right: var(--pad-r)` + 右内边距归零** ——
+       底线与底色画在 border-box 上，光靠 padding 收不住；两个都设会白退一倍。
+    ③ `margin-left: auto` 要留着：内容在「扣除轨道后的区域」里居中，不是硬靠左。
+    ④ **居中排版的块（`outro-inner`）不要留安全区** —— 最宽 400px，天然碰不到轨；
+       留了只会让整块左偏。
+    ⑤ 轨的配色要跟背景走（`view-home.js` 的 `railTone()`）：`--ink-3` 深灰压在黑场卡 /
+       05 收尾 / 舞台段上等于看不见。舞台段 / `ch-05` / `ch-01` 的第 2、4 张卡
+       （`nth-child(even)`）切 `on-plate`。翻页、接管、过场结束、拖滚动条停卡四条路径都要刷 ——
+       **只写在 `engaged` 分支里不够**：拖滚动条进来时 `engaged` 一直是 false。
+    ⑥ 验收 `qa/check_home_rail.py`（20 项）：**用 Range 取文字真实矩形**与轨求交，
+       不许拿元素 border-box 比（`section` / 整屏背景天然全宽，必误报）。覆盖 6 视口 × 5 章节、
+       轨 `fixed/z=300/宽≤120`、无横向溢出、`≤1024` 隐藏且安全区收回、7 个场景配色。
 

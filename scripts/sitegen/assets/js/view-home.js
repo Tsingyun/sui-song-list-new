@@ -167,6 +167,22 @@
     }).join('') + '</nav>';
   }
 
+  /* ── 轨的配色要跟着背景走 ────────────────────────────────────────
+     轨是 position:fixed，压在页面最右侧的一条背景上，而首页右侧会依次出现：
+       · 00 舞台（整屏黑场）
+       · 01 五张数字卡 —— 第 2、4 张是黑场卡（nth-child(even)）
+       · 05 收尾（整屏黑场）
+     深灰刻度（--ink-3）落在黑底上等于看不见。这里按「此刻压的是什么」切 on-plate
+     （黑底上换成 --plate-ink-3 / 选中 --gold）。切换前先比对，避免每帧写 class。 */
+  function railTone(id) {
+    var rail = document.querySelector('.ch-rail');
+    if (!rail) return;
+    var onPlate = id === 'homeStage' || id === 'ch-05' ||
+                  (id === 'ch-01' && figs.idx >= 0 && figs.idx % 2 === 1);
+    if (rail.classList.contains('on-plate') === onPlate) return;
+    rail.classList.toggle('on-plate', onPlate);
+  }
+
   function bindRail(container) {
     var rail = container.querySelector('.ch-rail');
     if (!rail) return;
@@ -194,8 +210,8 @@
           b.classList.toggle('is-on', on);
           if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
         });
-        /* 舞台是黑场：轨在黑场上换成亮色字 */
-        rail.classList.toggle('on-plate', id === 'homeStage');
+        /* 轨的颜色要跟「它此刻压在什么上」一致（黑场段 / 黑场卡都要反色） */
+        railTone(id);
       });
     }, { rootMargin: '-45% 0px -50% 0px', threshold: 0 });
     CHAPTERS.forEach(function (c) {
@@ -411,6 +427,7 @@
     i = Math.max(0, Math.min(last, i));
     figs.targets = figTargets();         /* 翻之前校一次，防止期间尺寸变过 */
     figs.idx = i;
+    railTone('ch-01');                   /* 是黑场卡就切亮色刻度 */
     figs.lockUntil = performance.now() + FIG_LOCK;
     figSeek(figs.targets[i], FIG_TWEEN, function () { figCount(i); });
   }
@@ -420,6 +437,7 @@
     var i = figNearest(y);
     figs.engaged = true;
     figs.idx = i;
+    railTone('ch-01');
     var off = y - figs.targets[i];
     if (Math.abs(off) > 1) {
       /* 补位**一律走动画，不许瞬移**：以前 |off| ≤ 240 直接 scrollTo，
@@ -476,6 +494,7 @@
           figs.targets = figTargets();
           figs.engaged = true;
           figs.idx = 0;
+          railTone('ch-01');
           figs.releaseDown = false;
           figs.lockUntil = performance.now() + FIG_LOCK;
           var off = window.scrollY - figs.targets[0];
@@ -552,7 +571,15 @@
     }
     /* 用户用滚动条 / 键盘把位置挪了（不是我们翻的）：把序号跟着校准，
        否则下一格滚轮会从旧序号开始算，跳一张。翻页动画进行中不算。 */
-    if (figs.engaged && !figs.busy && figs.cards.length) figs.idx = figNearest(y);
+    /* 用户用滚动条 / 键盘把位置挪了（不是我们翻的）：把序号跟着校准，
+       否则下一格滚轮会从旧序号开始算，跳一张。翻页动画进行中不算。
+       ⚠️ 停顿在卡片区里也要刷一次轨的配色 —— 拖滚动条进来时 engaged 一直是 false，
+       只在 engaged 分支里刷会让黑场卡上的刻度留在深灰（压黑底看不见）。 */
+    if (!figs.busy && figs.cards.length) {
+      var inZone = y >= t0 - 8 && y <= tEnd + 8;
+      if (figs.engaged || inZone) figs.idx = figNearest(y);
+      if (inZone) railTone('ch-01');
+    }
   }
 
   function figOnResize() {

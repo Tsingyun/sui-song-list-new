@@ -22,7 +22,20 @@
 /* 首页是整屏版面：取消 .view 的页宽与内边距，页脚也不要上边距 */
 /* 首页版心比内页宽得多：2560 宽的屏上 1180 的页宽只剩中间一条，
    两侧全是空白。这里给首页单独的版心（1840），内页仍用 --w-page。 */
-html.is-home { --w-home: 1840px; }
+html.is-home {
+  --w-home: 1840px;
+  /* 章节导航轨是 position:fixed，right 1.1rem、选中项宽约 100px；
+     版心原来只在左右各留 --pad-x（上限 56px），于是比轨的左缘还往右
+     多出 60px —— 实测每一章都有元素压在轨上（「全部 →」「1 首 →」
+     这类靠 margin-left:auto 顶到右边的行最明显）。
+     这里把右侧安全区撑到「页边 + 7rem」= 上限 168px，轨左缘在
+     视口 − 118px，留出 50px 上下的间隙；窄到 1025px 时仍有 35px。 */
+  --pad-r: calc(var(--pad-x) + 7rem);
+}
+@media (max-width: 1024px) {
+  /* 轨在这个宽度以下自己 display:none，安全区收回来 */
+  html.is-home { --pad-r: var(--pad-x); }
+}
 html.is-home body { overflow-x: clip; }
 html.is-home #view { max-width: none; padding: 0; }
 html.is-home .site-foot { margin-top: 0; }
@@ -295,9 +308,13 @@ html.is-home .site-foot { margin-top: 0; }
 /* ═══════ 章节旗（每章开头的编号条）═══════════════════════════════════ */
 .sec-flag {
   display: flex; align-items: baseline; gap: 1rem;
-  padding: var(--space-6) var(--pad-x) var(--space-4);
+  padding: var(--space-6) 0 var(--space-4) var(--pad-x);
   max-width: calc(var(--w-home) + 2 * var(--pad-x));
   margin: 0 auto;
+  /* 底线画在 border-box 上，光靠 padding 收不住它 —— 盒子右缘本身要退一个安全区，
+     所以右边距直接用 --pad-r、右内边距归零（两者叠加会白退一倍）。
+     margin-left 仍是 auto：内容于是在「扣除轨道后的区域」里居中，不是硬靠左。 */
+  margin-right: var(--pad-r);
   border-bottom: 1px solid var(--ink);
 }
 .flag-no {
@@ -319,7 +336,7 @@ html.is-home .site-foot { margin-top: 0; }
 .sec-note {
   max-width: calc(var(--w-home) + 2 * var(--pad-x));
   margin: 0 auto;
-  padding: var(--space-4) var(--pad-x) var(--space-7);
+  padding: var(--space-4) var(--pad-r) var(--space-7) var(--pad-x);
   font-size: var(--fs-sm);
   color: var(--ink-3);
 }
@@ -352,8 +369,8 @@ html.is-home .site-foot { margin-top: 0; }
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   gap: var(--space-4);
-  padding: var(--space-5) var(--pad-x) max(var(--space-6), 16vh);
-  /* 满幅：不设 max-width，左右由 padding 收边 */
+  padding: var(--space-5) var(--pad-r) max(var(--space-6), 16vh) var(--pad-x);
+  /* 满幅：不设 max-width，左右由 padding 收边（右侧是安全区，让开章节轨） */
   margin: 0 0 var(--space-6);
   background: var(--paper-2);
   border-top: 1px solid var(--ink);
@@ -417,7 +434,7 @@ html.is-home .site-foot { margin-top: 0; }
 .stage-list {
   max-width: calc(var(--w-home) + 2 * var(--pad-x));
   margin: 0 auto;
-  padding: 0 var(--pad-x) var(--space-7);
+  padding: 0 var(--pad-r) var(--space-7) var(--pad-x);
 }
 .stage-row {
   display: grid;
@@ -462,7 +479,10 @@ html.is-home .site-foot { margin-top: 0; }
 .reunion-best {
   max-width: calc(var(--w-home) + 2 * var(--pad-x));
   margin: var(--space-6) auto 0;
-  padding: var(--space-6) var(--pad-x);
+  /* 黑底块是有可见盒子的：右缘必须退到轨道左侧，否则底色压在轨的文字下面。
+     同 sec-flag —— 右边距用 --pad-r、右内边距归零，不叠加。 */
+  margin-right: var(--pad-r);
+  padding: var(--space-6) 0 var(--space-6) var(--pad-x);
   background: var(--plate);
   color: var(--plate-ink);
 }
@@ -506,7 +526,7 @@ html.is-home .site-foot { margin-top: 0; }
 .reunion-list {
   max-width: calc(var(--w-home) + 2 * var(--pad-x));
   margin: 0 auto;
-  padding: var(--space-5) var(--pad-x) 0;
+  padding: var(--space-5) var(--pad-r) 0 var(--pad-x);
 }
 .reunion-row {
   display: grid;
@@ -532,7 +552,7 @@ html.is-home .site-foot { margin-top: 0; }
 .hit-list {
   max-width: calc(var(--w-home) + 2 * var(--pad-x));
   margin: 0 auto;
-  padding: 0 var(--pad-x) var(--space-7);
+  padding: 0 var(--pad-r) var(--space-7) var(--pad-x);
 }
 .hit-row {
   position: relative;
@@ -585,6 +605,8 @@ html.is-home .site-foot { margin-top: 0; }
 .outro-inner {
   max-width: calc(var(--w-home) + 2 * var(--pad-x));
   margin: 0 auto;
+  /* 这一块是**居中**排版（标题 / 说明 / 按钮组），最宽也就 400px 上下，
+     天然碰不到右侧的轨道 —— 给它留安全区只会让整块往左偏。保持居中。 */
   padding: var(--space-8) var(--pad-x);
   text-align: center;
 }
