@@ -96,10 +96,14 @@ python -X utf8 scripts/process_submission.py --date 2026-09-20 --songs "歌A,歌
 1. `add_songs --no-rebuild` 更新 `song_data`（count+1/last）+ `sui_song_list_complete`（热力图逐日记录）
 2. `request_stats`：有点歌人 → `raw_data` 追加 `{date,song,audience}`（幂等）；**自决演唱（无点歌人）不入 raw_data**，
    但演出日仍进 `live_dates`
-3. **歌切匹配——只使用 `data/clips/clips_<早于提交日>.json` 缓存，离线跑 `match_clips.py`**：
-   - 选日期**严格早于**提交日的最新一份缓存（ISO 字符串比较 `<`），**绝不抓取当日歌切**
-   - 当日 clip 大概率尚未生成/上传，抓取会得到残缺或错误结果；当日那条交给每日抓取步骤补
-   - 无早于提交日的缓存时**跳过并提示**，不降级为实时抓取
+3. **歌切匹配分两步（2026-12-07 起，用户明确要求「提交时顺便搜前几日歌切」）**：
+   - 3a 选日期**严格早于**提交日的最新一份 `data/clips/clips_<date>.json` 缓存离线跑 `match_clips.py`
+     （ISO 字符串比较 `<`）；无缓存则跳过并提示，不降级为实时抓取
+   - 3b **主动抓最新 3 页歌切再幂等匹配一遍**（`--save-clips data/clips/clips_<今天>.json
+     --max-pages 3`）。**B站歌切常比直播晚 1~2 天才上传**，只看旧缓存必然漏掉前几批的歌切；
+     实测 2026-12-07 一次补回 14 条（含 12-04 / 12-02 / 11-30 三批）。
+     抓取失败只打 WARN、不中断提交；当日尚未上传的仍交给每日抓取补，已上传的顺带命中不会重复入库
+   - 纯离线回归加 `--no-clip-fetch`；缺 playwright 时自动退回 `py -3.10`，再没有就跳过
 4. `build_site.py` 重建 → 首页「最近演唱」由 `complete` 在构建期派生（`datalayer.build_song_payload`
    的 `recent`），随 complete 更新自动同步，无需单独处理
 
@@ -111,7 +115,11 @@ python -X utf8 scripts/match_clips.py --save-clips data/clips/clips_$(date +%F).
 
 此命令既把当日 raw clips 存进 `data/clips/clips_YYYY-MM-DD.json`（供后续提交离线比对），
 也顺手把当日 clip 匹配进 `song_bilibili_map.json`。`data/clips/` 已被 .gitignore 忽略（缓存为中间产物，
-只提交匹配结果 `song_bilibili_map.json`）。
+只提交匹配结果 `song_bilibili_map.json`）。（命令行里的 `$(date +%F)` 是 Git Bash 语法，
+Windows 下直接写当天日期即可。）
+
+验收：`qa/check_clip_backfill.py`（15 项）—— 命令形状 / 失败只 WARN 不中断 /
+`--no-clip-fetch` 开关 / 真实联网回跑幂等（added 0）且三首歌的 12-06 歌切仍在。
 
 ---
 
@@ -996,3 +1004,14 @@ build_site.py ──► sitegen.builder.build()
     ⑦ 验收 `qa/check_lang_lazy.py`（34 项，连跑三次）+ `qa/check_s3_pages.py`（74 项）。
        ⚠️ `check_s3_pages` 里语言页的 FLIP 只能在「已全部载入的小表」上验（点分布条跳韩语），
        大表排序会换掉这批歌，集合变了本就该重建。
+
+48. **歌切匹配必须覆盖「前 1~2 日」的延迟上传（2026-12-07 固化）**：
+    用户明确要求：以后提交歌名时顺便搜歌切，且**重点搜前几日的歌切**，因为 B站歌切不一定当天形成，
+    常晚 1~2 天才上传。实现在 `process_submission.py` 的 3b：先按老规矩用严格早于提交日的缓存
+    离线匹配（3a，确定性），再**主动抓最新 3 页**（合集倒序）落 `clips_<今天>.json` 并幂等重匹配。
+    ① 别把 3a 删了 —— 它不依赖网络，是提交主流程的确定性基线；3b 是补充，不是替代。
+    ② 抓取失败只 WARN、不中断提交；没有 playwright 时退回 `py -3.10`，再没有就跳过。
+    ③ `data/clips/` 是 gitignore 中间产物，只提交 `song_bilibili_map.json`。
+    ④ 实测一次补回 14 条，匹配歌曲 922→926、片段 2719→2733，覆盖 12-04 / 12-02 / 11-30
+       三批此前漏掉的歌切 —— 这正说明「只看严格早于提交日的缓存」会漏。
+    ⑤ 验收 `qa/check_clip_backfill.py`（15 项）。

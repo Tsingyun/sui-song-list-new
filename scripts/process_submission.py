@@ -6,13 +6,15 @@
   1. add_songs   更新 song_data（count+1/last）+ sui_song_list_complete（热力图逐日记录）
   2. request_stats  有点歌人 → raw_data 追加 {date,song,audience}（幂等）；
                   自决演唱（无点歌人）→ 不入 raw_data，但日期仍进 live_dates
-  3. 歌切匹配    ★只使用 data/clips/clips_<早于提交日>.json 缓存，离线运行 match_clips，
-                  绝不抓取当日歌切（当日 clip 大概率尚未生成/上传）→ 用每日抓取步骤补齐
+  3. 歌切匹配    ★分两步：
+     3a 先用日期严格早于提交日的最新一份缓存离线跑 match_clips（ISO 比较）
+     3b 再主动抓最新 3 页歌切补搜 —— B站歌切常晚 1~2 天才上传，只看旧缓存会漏；
+        缓存落 data/clips/clips_<今天>.json（gitignore），再幂等匹配一遍。失败只 WARN。
   4. build_site  重建 docs/index.html（最近演唱由 complete 在构建期派生，自动同步）
 
-为什么"不要立即匹配当日歌切"：提交日的 B站歌切列表往往还没更新（直播刚结束、转码/上传滞后），
-此时抓取会得到残缺甚至错误的当日 clip。规则是：提交当天只拿"之前一天或多天"已落库的 clips
-缓存来匹配；当日那一条 clip 交给每日抓取步骤（见下方 SCRAPE_CMD）在直播归档后补上。
+提交日尚未上传的 clip 交给每日抓取步骤补（见 SCRAPE_CMD）；已上传的顺带命中不会重复入库。
+3a 依旧保留"严格早于提交日"的离线缓存，因为它是确定性的；3b 的补搜专门对付 1~2 天延迟上传，
+让前几批提交过的歌也能在下次提交时被补上歌切（实测 2026-12-07 一次补回 14 条）。
 
 歌切匹配是幂等的（match_clips 新增/补全/归位/排序四步均幂等），重复运行输出恒为
 added 0 … enriched 0 … remapped 0，可放心对全库重跑。
@@ -27,13 +29,16 @@ Usage:
   python -X utf8 scripts/process_submission.py --tsv submit.tsv
 
   # 或显式传参（audiences 与 songs 顺序对齐，空串=自决演唱）
+  # 纯离线回归（跳过 3b 的联网补搜）：加 --no-clip-fetch
   python -X utf8 scripts/process_submission.py --date 2026-09-20 --songs "歌A,歌B" --audiences "观众1,,"
 """
 import argparse
+import datetime
 import glob
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 
@@ -136,6 +141,43 @@ def select_prior_clips(submit_max, clips_dir):
     return best, best_d
 
 
+# ── 前几日歌切补搜（延迟上传 1~2 天） ────────────────────────────────────
+def _python_with_playwright():
+    """返回能 import playwright 的解释器命令；当前解释器不行就退回 py -3.10。"""
+    try:
+        import playwright  # noqa: F401
+        return [sys.executable]
+    except ImportError:
+        launcher = shutil.which('py')
+        if launcher:
+            return [launcher, '-3.10']
+        return None
+
+
+def backfill_recent_clips(submit_max, max_pages=3):
+    """主动抓最新歌切（合集倒序）补匹配提交日前 1~2 日延迟上传的片段。
+
+    失败只 WARN、不中断提交；缓存落 data/clips/clips_<今天>.json（gitignore）。
+    """
+    py = _python_with_playwright()
+    if not py:
+        print('\n[前几日歌切补搜] 找不到带 playwright 的解释器，跳过。')
+        return False
+    cache = os.path.join(CLIPS_DIR, 'clips_%s.json' % datetime.date.today().isoformat())
+    os.makedirs(CLIPS_DIR, exist_ok=True)
+    cmd = py + ['-X', 'utf8', os.path.join(SCRIPT_DIR, 'match_clips.py'),
+                '--save-clips', cache, '--max-pages', str(max_pages)]
+    print('\n[前几日歌切补搜] 抓最新 %d 页（重点覆盖 %s 前 1~2 日）'
+          % (max_pages, submit_max))
+    r = subprocess.run(cmd, cwd=PROJECT_ROOT, capture_output=True, text=True)
+    if r.returncode != 0:
+        print('WARN: 前几日歌切补搜失败（不影响提交）：%s'
+              % (r.stderr or r.stdout).strip()[:400], file=sys.stderr)
+        return False
+    print(r.stdout)
+    return True
+
+
 # ── complete 兜底（保证最近演唱同步） ─────────────────────────────────────
 def ensure_complete(rows):
     """确保每首提交歌曲在 complete 里有当日逐日记录（add_songs 仅更新已存在的条目，
@@ -162,7 +204,7 @@ def ensure_complete(rows):
 
 
 # ── 主流程 ────────────────────────────────────────────────────────────────
-def run(rows, do_rebuild=True):
+def run(rows, do_rebuild=True, fetch_recent=True):
     if not rows:
         print('没有可处理的歌曲行。')
         return
@@ -205,10 +247,16 @@ def run(rows, do_rebuild=True):
         else:
             print(r.stdout)
     else:
-        print('\n[歌切匹配] 未找到严格早于 %s 的 clips 缓存，跳过（不抓取当日歌切）。'
+        print('\n[歌切匹配] 未找到严格早于 %s 的 clips 缓存，3a 跳过；3b 稍后联网补搜。'
               % submit_max)
         print('   直播归档后补匹配，请在本地运行：')
         print('   ' + SCRAPE_CMD)
+
+    # 3b) 前几日补搜：歌切常晚 1~2 天才上传，只看旧缓存会漏
+    if fetch_recent:
+        backfill_recent_clips(submit_max)
+    else:
+        print('\n[前几日歌切补搜] 已按要求跳过（--no-clip-fetch）。')
 
     # 4) 重建（最近演唱来自 complete，已更新；bili map 已嵌入）
     if do_rebuild:
@@ -231,6 +279,7 @@ def main():
     ap.add_argument('--songs', help='歌名列表，逗号分隔')
     ap.add_argument('--audiences', help='点歌人列表，逗号分隔，与 --songs 对齐；空串=自决演唱')
     ap.add_argument('--no-rebuild', action='store_true', help='跳过重建（仅改数据+匹配，测试用）')
+    ap.add_argument('--no-clip-fetch', action='store_true', help='跳过前几日歌切联网补搜（纯离线回归用）')
     args = ap.parse_args()
 
     rows = []
@@ -254,7 +303,7 @@ def main():
         ap.print_help()
         sys.exit(1)
 
-    run(rows, do_rebuild=not args.no_rebuild)
+    run(rows, do_rebuild=not args.no_rebuild, fetch_recent=not args.no_clip_fetch)
 
 
 if __name__ == '__main__':

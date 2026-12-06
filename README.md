@@ -732,6 +732,7 @@ FLIP 只在「已全部载入的小表」上验，改点分布条跳到韩语 8 
 | `qa/check_live.py` | 演出日详情 | 21 |
 | `qa/check_s3_pages.py` | 歌曲浏览 / 详情 / 三页目录（含语言页分批载入） | 74 |
 | `qa/check_lang_lazy.py` | 语言分类页分批载入（首屏 48 / 续 60 / 五态脚注 / 跳转落点 / 状态重置 / 不拽视口） | 34 |
+| `qa/check_clip_backfill.py` | 提交时前几日歌切补搜（命令形状 / 失败降级 / 离线开关 / 真实回跑幂等） | 15 |
 | `qa/check_s4_insights.py` | 数据洞察（单页四段 / 之最重算 / 日历档位与键盘 / 趋势 / 条形） | 83 |
 | `qa/check_s5_requests.py` | 点歌统计 | 83 |
 | `qa/check_s6_about.py` | 关于页 + 音乐馆 | 73 |
@@ -918,8 +919,8 @@ v3.0 采用「演出场刊 / 唱片目录」式的编辑排版系统，与旧版
 | 常唱 (5+次) | 248 首 |
 | 偶尔 (2–4次) | 441 首 |
 | 仅唱一次 | 485 首 |
-| B站录播匹配 | 922 首 |
-| B站歌切片段 | 2,719 条 |
+| B站录播匹配 | 926 首 |
+| B站歌切片段 | 2,733 条 |
 | 有逐日记录的歌曲 | 1166 首 |
 | 原曲封面（MusicBrainz 444 / Apple Music 401） | 845 首（72%） |
 | 点歌记录（2024-06 起） | 916 条 / 92 位观众 / 530 首 |
@@ -1003,6 +1004,12 @@ python -X utf8 scripts/import_request_stats.py <song_data_processed.json 路径>
 3. **隐私预检**：`python -X utf8 scripts/privacy_check.py`（扫 git 暂存区，
    `--all` 扫工作区改动）——检查本机路径、密钥凭据等；**发现疑似隐私内容先提示确认，
    不要直接提交**
+
+4. **歌切补搜（2026-12-07 起）**：`process_submission.py` 已把补搜固化进第 3b 步 ——
+   先用严格早于提交日的缓存离线匹配，再**主动抓最新 3 页**（B站歌切常晚 1~2 天上传），
+   缓存落 `data/clips/clips_<今天>.json`（gitignore），只提交匹配结果
+   `song_bilibili_map.json`。抓取失败只 WARN 不中断；纯离线回归加 `--no-clip-fetch`。
+   验收 `qa/check_clip_backfill.py`（15 项）
 
 ### 修改网站 UI
 
