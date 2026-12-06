@@ -623,7 +623,7 @@ build_site.py ──► sitegen.builder.build()
 
 34. **v5 验收脚本清单（改动后按需复跑，全部真实鼠标 / 键盘 / 触摸事件）**：
     `qa/smoke.py`（120）· `qa/check_home_v5.py`（55）· `qa/check_home_hero.py`（19）·
-    `qa/check_home_figs.py`（33）· `qa/check_song_art.py`（87）· `qa/check_live.py`（21）·
+    `qa/check_home_figs.py`（33）· `qa/check_home_wall.py`（20）· `qa/check_song_art.py`（87）· `qa/check_live.py`（21）·
     `qa/check_s3_pages.py`（73）· `qa/check_s4_insights.py`（83）· `qa/check_s5_requests.py`（83）·
     `qa/check_s6_about.py`（73）· `qa/check_s7_palette.py`（80）· `qa/check_s8_review.py`（59）·
     `qa/check_s8_polish.py`（40）· `qa/verify_museum_v4.py`（47）·
@@ -917,4 +917,20 @@ build_site.py ──► sitegen.builder.build()
     ⑧ 验收 `qa/check_s4_insights.py`（83 项）：无页签无表格 / 四段顺序 / 之最对账 /
        档位 = 当天次数 / 悬停与方向键 / 趋势 role=img / 条形比例与链接 / 五视口零溢出 /
        减弱动效全可见。改这块**必须重跑**它，并同时跑 `qa/check_links.py`（锚点名单含 `record`）。
+
+45. **首页唱片墙加载预算（2026-12-06 深夜固化）**：
+    那是全站最大的单次资源开销 —— 6×22 = 132 个格子，每个都是不同封面。松一格，
+    用户体感就是「首页要转半天」。此前线上实测 5.04 MB / 5 秒，改后 1.01 MB。
+    ① **墙只用 `assets/wall/` 的 256 小图**（`datalayer` 注入的 `song.wall`）。
+       640 原图只给详情页封套用（显示宽 270 × DPR2 = 540）。删掉 `wall` 或改回 `s.art`，
+       首屏立刻回到 5 MB，界面上一点都看不出来，只有用户在等。
+    ② **小图由 `scripts/build_wall_assets.py` 产出**（Pillow，`py -3.10` 跑，增量幂等）；
+       `docs/assets/wall/` 入库，构建不生成它。加封面后要重跑。
+    ③ **`TEX_SIZE`（=256）必须真的生效**：`stage.js` 的 `fitTex()` 把超尺寸源图缩进 canvas，
+       旧纹理 `dispose()`。这个常量曾写了半个月却没被用过（132 张就白吃 216 MB 显存）。
+    ④ **闸门按「已完成数」开，不按「已派发数」**（`FIRST_WAVE` 桌面 56 / 手机 28）。
+       按已派发开闸，刚派出 56 个就补满并发，等于没分批。
+    ⑤ **验收 `qa/check_home_wall.py`（20 项）**：`covers` 请求数必须为 0、总字节 ≤ 1.8 MB、
+       单张 ≤ 48 KB、纹理 256、桌面 132 / 手机 70 格、首批 5 秒内、减弱动效照样铺满。
+       数 `lit` 前要等 `delay`（最远 ≈1.85s），否则只数得到前排 —— 首版脚本就这样误报两条例。
 

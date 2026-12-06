@@ -18,6 +18,8 @@
 import * as THREE from '../museum/vendor/three.module.js';
 
 const FOG_COLOR = 0x0a0908;
+/* 墙上贴图的边长上限。256² × 132 张 ≈ 34 MB 显存，用 640 原图要 216 MB；
+   而这些格子在屏幕上最多也就 400 px 宽，多出来的像素量看不出来，只换来更长的首屏。 */
 const TEX_SIZE = 256;
 
 function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
@@ -28,7 +30,8 @@ function damp(cur, target, lambda, dt) { return cur + (target - cur) * (1 - Math
 /**
  * @param {object} opts
  * @param {HTMLCanvasElement} opts.canvas
- * @param {{name:string, art:string}[]} opts.covers  只传有真实封面的歌
+ * @param {{name:string, art:string, wall?:string}[]} opts.covers  只传有真实封面的歌
+ *        （`wall` 是 256 小图，大图先用作兜底；都没有的格子保持暗着）
  * @param {string} opts.heroSrc                      立绘
  * @param {boolean} [opts.mobile]
  * @param {boolean} [opts.reduced]                   减弱动效：不做常驻旋转
@@ -173,26 +176,54 @@ export function createStage(opts) {
     kick();
   }, undefined, function () { heroReady = false; });
 
-  /* ── 贴图：按「离镜头多远」排优先级，从正前方往两侧铺开 ─────────── */
+  /* ── 贴图：按「离镜头多远」排优先级，从正前方往两侧铺开 ───────────
+     每格优先用 256 小图（datalayer 注入的 `wall`），没有就退回 640 原图；
+     原图比 TEX_SIZE 大得多时先画进 canvas 再建纹理 —— 132 张 640² 是 216 MB 显存，
+     256² 只有 34 MB，而这些格子在屏幕上最多也就 400 px 宽，看不出差别。 */
   let pending = 0;
-  const MAX_INFLIGHT = mobile ? 4 : 8;
+  let started = 0;
+  let done = 0;
+  /* 首屏只先跑看得见的那半圈（正前方的墙），剩下的等这批落地再补。
+     132 张一起要，线上首屏就得排队等 5 MB；先给 56 张（约 0.42 MB），
+     墙在 1 秒内就立起来了，远处的格子在这批亮完后立刻补满。 */
+  const MAX_INFLIGHT = mobile ? 5 : 10;
+  const FIRST_WAVE = Math.min(mobile ? 28 : 56, slots.length);
   const queue = [];
   for (let i = 0; i < slots.length; i++) {
     const c = covers[i % Math.max(1, covers.length)];
     if (!c) continue;
     /* 到镜头的角距离：0 = 正前方 */
     const d = Math.abs(Math.atan2(Math.sin(slots[i].angle), Math.cos(slots[i].angle)));
-    queue.push({ slot: slots[i], src: c.art, d: d });
+    queue.push({ slot: slots[i], src: c.wall || c.art, d: d });
   }
   queue.sort(function (a, b) { return a.d - b.d; });
   /* 亮起顺序：近的先亮，每一圈错开一点 */
-  queue.forEach(function (q, i) { q.slot.delay = i * 0.018; });
+  queue.forEach(function (q, i) { q.slot.delay = i * 0.014; });
+
+  /* 源图过大就地缩到 TEX_SIZE：返回可用的纹理，旧纹理释放掉 */
+  function fitTex(tex) {
+    const img = tex.image;
+    if (!img || !img.width || img.width <= TEX_SIZE * 1.25) return tex;
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = TEX_SIZE;
+    cv.getContext('2d').drawImage(img, 0, 0, TEX_SIZE, TEX_SIZE);
+    const small = new THREE.CanvasTexture(cv);
+    tex.dispose();
+    return small;
+  }
+
+  let gateOpened = false;
 
   function pump() {
     while (pending < MAX_INFLIGHT && queue.length) {
+      /* 第一批没落完就先停手：闸门是按「已完成」开的，不是按「已派发」，
+         否则刚派出 56 个就又补满并发，等于一点没分批。 */
+      if (!gateOpened && started >= FIRST_WAVE) break;
       const job = queue.shift();
       pending++;
+      started++;
       loader.load(job.src, function (tex) {
+        tex = fitTex(tex);
         tex.colorSpace = THREE.SRGBColorSpace;
         tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
         job.slot.mat.map = tex;
@@ -200,14 +231,20 @@ export function createStage(opts) {
         job.slot.loaded = true;
         job.slot.target = 1;
         pending--;
+        done++;
         pump();
         kick();
       }, undefined, function () {
         /* 坏图：这个柜位保持暗着，不换成别的图（换了就是「先默认后真实」） */
         pending--;
+        done++;
         pump();
         kick();
       });
+    }
+    if (!gateOpened && done >= FIRST_WAVE) {
+      gateOpened = true;
+      pump();
     }
   }
   pump();

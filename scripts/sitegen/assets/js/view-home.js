@@ -713,7 +713,7 @@
     var hero = container.querySelector('.stage-fallback-art');
     if (!canvas) return;
     var covers = D.songs().filter(function (s) { return !!s.art; })
-      .map(function (s) { return { name: s.name, art: s.art }; });
+      .map(function (s) { return { name: s.name, art: s.art, wall: s.wall || '' }; });
     if (!covers.length) return;
 
     import('./assets/home/stage.js').then(function (mod) {
