@@ -7,7 +7,7 @@
 
 检查项：
   A 歌曲详情页
-    A1 五个锚点存在（album / timeline / history / related / reqs）
+    A1 五个锚点存在（record / timeline / history / related / reqs）
     A2 点「演唱次数」→ 页面滚到时间轴，落点在顶栏之下 16px 处，整块 .is-flash
     A3 高亮是「短暂」的：1.9s 后类名自动摘掉
     A4 重复点同一入口仍然会重新闪（类名先摘再挂）
@@ -120,7 +120,7 @@ with sync_playwright() as p:
         sitelib.goto(page, SONG_URL)
         page.wait_for_timeout(500)
         an = anchors(page)
-        for k in ('album', 'timeline', 'history', 'related', 'reqs'):
+        for k in ('record', 'timeline', 'history', 'related', 'reqs'):
             rep.ok(an.get(k), tag + 'A1 锚点存在 · ' + k)
 
         # A2 点「演唱次数」（封套右侧第一格，jump=timeline）

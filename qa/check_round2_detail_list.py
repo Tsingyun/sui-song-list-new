@@ -167,7 +167,9 @@ with sync_playwright() as p:
     pg.wait_for_timeout(700)
     has_rel = js(pg, "!!document.querySelector('#relTable tbody tr[data-song]')")
     if has_rel:
-        pg.click('#relTable tbody td.col-artist')
+        # 点序号格：原唱格里是「看该原唱全部歌曲」的链接，点那里本来就该跳筛选页，
+        # 用它测「整行可点」会一直失败（基线既有）。序号格才是纯行内空白。
+        pg.click('#relTable tbody td.c-idx')
         pg.wait_for_timeout(700)
         R.ok('#/song/' in pg.url and __import__('urllib.parse', fromlist=['x']).unquote(pg.url).split('#/song/')[-1] != pick,
              '同原唱表整行可点，进到另一首', pg.url.split('#')[-1])

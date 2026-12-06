@@ -179,49 +179,55 @@
         href: rank ? C.buildHash('songs', { page: rankPage }) : '',
         title: rank ? '看全部歌曲第 ' + rankPage + ' 页（这首排第 ' + rank + '）' : '' }
     ];
-    var artBlock = '';
+    /* 原曲专辑封面 —— 页头右上角的封套（v5.3）。
+       这块搬过三次家，别再搬回去：
+         v4   页头下一条 22vh 通栏横带：640 的方图被拉到 1440 宽、object-fit:cover
+              只露中间 199px，专辑名横向拉变形，认不出是哪张唱片；
+         v5.0 纸面开篇三栏（封套 | 展签 | 字段表）；
+         v5.2 整块搬进右栏当「唱片展台」；
+         v5.3 **封面回到页头右侧**（用户指定）：右栏整列让回给演唱信息。
+       页头是黑场 —— 封套在黑底上像立在架上的一张唱片，比纸面上更像展品，
+       而且和巨型歌名同一视线高度，一眼就能把「这首歌 / 这张专辑」对上。
+       尺寸 clamp(150px, 19vw, 270px)：1440 下 270，源图 640 → 2x 屏仍有余量；
+       灯箱照旧按 640 源尺寸封顶（见 .alb-zoom）。 */
+    var coverHtml = '';
     if (song.art) {
       var artAlt = (album && album !== song.name)
         ? '原曲专辑《' + album + '》封面'
         : '《' + song.name + '》原曲封面';
-      /* 封套已在右栏（v5.2）：展台自上而下是
-           [ALBUM COVER 小标] → [封面] → [专辑名 / 原唱 / 注解 / 来源] → [四项字段]
-         以前这一块横铺在页首（封套 | 展签 | 字段三栏）。搬到右栏后，
-         封面成了「立着的展品」，左边整列留给时间轴与历史演出；
-         四格字段仍跟着封面走 —— 它们是这张唱片的档案数字，不是页头的装饰。 */
-      artBlock =
-        '<section class="side-album" data-anchor="album">' +
-        '<p class="alb-flag"><span>ALBUM COVER</span><i>原曲专辑封面</i></p>' +
-        '<figure class="alb-cover">' +
+      /* 图注只写「这是哪张专辑」：原唱已经在页头导语里，再写一遍是重复。
+         有 7% 的封面没有专辑名（多为单曲），退回「原曲封面」，不留空标题。 */
+      coverHtml =
+        '<figure class="pgh-cover">' +
         '<button type="button" class="alb-hit" id="albZoom" aria-label="放大查看封面：' + esc(album || song.name) + '">' +
         '<img class="alb-img" src="' + esc(song.art) + '" alt="' + esc(artAlt) + '"' +
         ' width="640" height="640" decoding="async">' +
         '<span class="alb-tip" aria-hidden="true">放大</span>' +
         '</button>' +
-        '</figure>' +
-        '<div class="alb-side">' +
-        /* 有 7% 的封面记录没有专辑名（多为单曲）。展签不能没有标题 ——
-           退回「《歌名》」，至少标清楚这张封面属于哪首。 */
-        '<h2 class="alb-name' + (album ? '' : ' is-track') + '">' +
-          esc(album || '《' + song.name + '》') + '</h2>' +
-        '<p class="alb-by"><b>' + (song.artist
-          ? '<a class="il" href="' + C.buildHash('songs', { artist: song.artist }) + '" title="看 ' +
-            esc(song.artist) + ' 的全部歌曲">' + esc(song.artist) + '</a>'
-          : '未知原唱') + '</b><i>原唱</i></p>' +
-        '<p class="alb-note">封面取自原曲专辑；岁己在直播里唱的可能是翻唱或音综版本，与封面这张不是同一个录音。</p>' +
-        (artSrc ? '<p class="alb-src"><span>来源</span>' + esc(artSrc) + '</p>' : '') +
-        '</div>' +
-        '<div class="alb-stats">' + kpis.map(function (it) {
-          var inner = '<span>' + esc(it.k) + '</span>' +
-            '<b' + (it.count != null ? ' data-count="' + it.count + '"' : '') + '>' + esc(it.v) + '</b>' +
-            (it.note ? '<i>' + esc(it.note) + '</i>' : '');
-          if (it.href) return '<a href="' + esc(it.href) + '" title="' + esc(it.title || it.k) + '">' + inner + '</a>';
-          if (it.jump) return '<a href="#" data-jump="' + esc(it.jump) + '" title="' +
-            esc(it.title || '跳到对应区块') + '">' + inner + '</a>';
-          return '<div>' + inner + '</div>';
-        }).join('') + '</div>' +
-        '</section>';
+        '<figcaption class="pgh-cover-cap">' +
+        '<i>ALBUM COVER</i>' +
+        '<b>' + esc(album && album !== song.name ? album : '原曲封面') + '</b>' +
+        (artSrc ? '<span>' + esc(artSrc) + '</span>' : '') +
+        '</figcaption>' +
+        '</figure>';
     }
+
+    /* 右栏第一块（v5.3）：封面搬走之后，这一列从「唱片展台」变回「演唱信息」。
+       四项字段本来就属于这首歌的档案，不是封面的附庸 —— 它们留在右栏首行，
+       封面上去页头，两边各归其位。没有封面时这块照样存在，不会留空壳。 */
+    var statsBlock =
+      '<section class="side-record" data-anchor="record">' +
+      '<h3 class="side-h">演唱信息</h3>' +
+      '<div class="alb-stats">' + kpis.map(function (it) {
+        var inner = '<span>' + esc(it.k) + '</span>' +
+          '<b' + (it.count != null ? ' data-count="' + it.count + '"' : '') + '>' + esc(it.v) + '</b>' +
+          (it.note ? '<i>' + esc(it.note) + '</i>' : '');
+        if (it.href) return '<a href="' + esc(it.href) + '" title="' + esc(it.title || it.k) + '">' + inner + '</a>';
+        if (it.jump) return '<a href="#" data-jump="' + esc(it.jump) + '" title="' +
+          esc(it.title || '跳到对应区块') + '">' + inner + '</a>';
+        return '<div>' + inner + '</div>';
+      }).join('') + '</div>' +
+      '</section>';
 
     container.innerHTML =
       P.head({
@@ -238,6 +244,7 @@
           sub: D.tierName(song.count) + ' · #' + (rank || '—'),
           jump: 'timeline', jumpLabel: '演出时间轴' },
         lede: lede,
+        cover: coverHtml,
         actions: [
           clips
             ? { label: '▶ 播放最新录播', id: 'heroPlay', primary: true }
@@ -251,15 +258,15 @@
       '<div class="crumbs"><button type="button" class="back-btn" id="songBack2" aria-label="返回上一页">← 返回</button>' +
       '<a href="' + C.buildHash('songs') + '">SONGS</a> / #' + (rank || '—') + '</div>' +
 
-      /* 有封面 → 封面已搬进右栏（见 aside 首块），页首不再重复一张；
-         没有封面才在这里铺回横条指标（不渲染空壳，见规则 39⑥） */
-      (artBlock ? '' : P.kpi(kpis)) +
+      /* 封面已经在页头（v5.3），页面上不再重复第二张；
+         四项字段始终在右栏第一块 —— 有封面没有封面都同一个位置，
+         不再分「有封面的布局 / 没封面的 kpi 横条」两套。 */
 
       '<div class="song-detail-grid">' +
-      /* 唱片展台（右栏）：DOM 上排在网格第一位，桌面靠 grid 定位落在第 2 列第 1 行，
-         手机单列时它自然成为页首的第一块 —— 不用复制一份给移动端。
+      /* 演唱信息（右栏首块）：DOM 上排在网格第一位，桌面靠 grid 定位落在第 2 列第 1 行，
+         手机单列时它自然成为正文的第一块 —— 不用复制一份给移动端。
          位置规则见 views.css 的 .song-detail-grid。 */
-      artBlock +
+      statsBlock +
       /* 左列拆成三个可锚定的区块（v5.1）：
          上面的「演唱次数 / 有记录场次」要能精确落到其中一块并高亮，
          所以每块有自己的 data-anchor；它们原本是同一个 <section>，

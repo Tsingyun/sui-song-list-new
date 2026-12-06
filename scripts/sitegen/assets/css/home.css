@@ -443,8 +443,16 @@ html.is-home .site-foot { margin-top: 0; }
   font-variant-numeric: tabular-nums;
 }
 .stage-row:hover .sr-date i { color: var(--accent); }
-.sr-songs { display: flex; flex-wrap: wrap; gap: .4rem .9rem; min-width: 0; }
-.sr-song { font-size: var(--fs-base); color: var(--ink); }
+.sr-songs { display: flex; flex-wrap: wrap; gap: .45rem 1.1rem; min-width: 0; }
+/* 歌名与「歌曲」页表格里的 .tbl .c-name 同一字族、同一字重（700）。
+   尺寸比表格那档再大半级：首页这一行是当天歌单唯一的内容，
+   日期已经用巨型数字占满左侧，歌名若还是 16/400，读起来像注解。 */
+.sr-song {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--ink);
+}
 .sr-count { font-size: var(--fs-sm); color: var(--ink-3); white-space: nowrap; }
 .sr-count b { font-family: var(--mono); font-size: var(--fs-lg); color: var(--ink); margin-right: .2em; }
 .sr-go { font-size: var(--fs-lg); color: var(--ink-3); text-align: right; transition: transform .3s var(--ease); }
@@ -649,6 +657,8 @@ html.is-home .site-foot { margin-top: 0; }
   .stage-row { grid-template-columns: 2rem 6.4rem minmax(0, 1fr) 1.2rem; gap: .8rem; }
   .sr-date i { font-size: var(--fs-2xl); }
   .sr-songs { flex-direction: column; gap: .15rem; }
+  /* 单列后歌名竖排、每行一首：回到 16px，免得九首歌的长歌单把行高撑爆 */
+  .sr-song { font-size: var(--fs-base); line-height: 1.4; }
   .outro-inner { padding: var(--space-7) 1rem; }
   .outro-actions .btn { flex: 1 1 100%; justify-content: center; }
 }

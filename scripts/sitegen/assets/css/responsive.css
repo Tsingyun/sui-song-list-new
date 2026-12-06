@@ -24,8 +24,9 @@
      窄屏下会偶发撑出横向滚动条。与本文件其它 grid 写法保持一致 */
   .live-grid { grid-template-columns: minmax(0, 1fr); }
   .song-detail-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
-  /* 单列后取消三块的显式定位：按 DOM 顺序排（展台 → 左列 → 侧栏），
-     展台就成了页首第一块 —— 手机用户第一眼看到封面，与改版前一致。 */
+  /* 单列后取消三块的显式定位：按 DOM 顺序排（演唱信息 → 左列 → 侧栏），
+     演唱信息就成了正文第一块 —— 封面此时在页头，手机用户先看到唱片再看到数字。 */
+  .song-detail-grid > .side-record,
   .song-detail-grid > .side-album,
   .song-detail-grid > .sd-col,
   .song-detail-grid > .detail-side { grid-column: auto; grid-row: auto; }

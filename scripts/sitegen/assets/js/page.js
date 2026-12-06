@@ -86,7 +86,7 @@
     }
 
     return '<header class="pg-head">' +
-      '<div class="pg-head-in">' +
+      '<div class="pg-head-in' + (o.cover ? ' has-cover' : '') + '">' +
       '<div class="pgh-top">' +
       '<span class="pgh-no">' + esc(o.no || '') + '</span>' +
       '<span class="pgh-sep"></span>' +
@@ -98,6 +98,10 @@
       splitLine(o.en || '', 't-stroke', enSize) +
       (o.sub ? '<span class="t-sub">' + esc(o.sub) + '</span>' : '') +
       '</h1>' +
+      /* 可选封面（v5.3，歌曲详情用）：挂在 .pgh-title 之后、.pgh-bottom 之前，
+         .pg-head-in 同时挂 .has-cover 切成两列网格（见 stage.css）。
+         只有传了 cover 的页面才会变成两列，其余页头一个字都不动。 */
+      (o.cover || '') +
       '<div class="pgh-bottom">' +
       anchorHtml +
       (o.lede ? '<p class="pgh-lede">' + o.lede + '</p>' : '') +

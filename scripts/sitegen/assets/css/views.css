@@ -127,10 +127,10 @@
   padding-top: var(--space-5);
 }
 .song-detail-grid > * { min-width: 0; }
-/* 三块定位（v5.2）：DOM 顺序 = 展台 → 左列 → 侧栏（手机单列照这个顺序读），
-   桌面把展台摆进右列第 1 行、侧栏接在它下方，左列跨两行。
-   这样「右侧展示专辑图片」不需要为移动端复制一份 DOM。 */
-.song-detail-grid > .side-album { grid-column: 2; grid-row: 1; }
+/* 三块定位（v5.3）：DOM 顺序 = 演唱信息 → 左列 → 侧栏（手机单列照这个顺序读），
+   桌面把演唱信息摆进右列第 1 行、侧栏接在它下方，左列跨两行。
+   封面已经在页头，右列从此只放「数字 + 人 + 录播」，不再有展台。 */
+.song-detail-grid > .side-record { grid-column: 2; grid-row: 1; }
 .song-detail-grid > .sd-col { grid-column: 1; grid-row: 1 / span 2; }
 .song-detail-grid > .detail-side { grid-column: 2; grid-row: 2; }
 .song-figures {
@@ -1175,4 +1175,303 @@ a.req-song-row:focus-visible { outline: 2px solid var(--accent); outline-offset:
   .back-btn, .ac-song { transition: none !important; }
   .reveal { opacity: 1 !important; }
   .reveal.is-in { animation: none !important; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   数据洞察（v5.4）：一页读到底
+   ───────────────────────────────────────────────────────────────────────
+   四个页签拆成一页五段，全部纵向排列。样式只做三件事：
+     ① 把「之最」「节点」摆成和站点 .kpi 同一套线框分栏；
+     ② 给每年一条「12 个小月历」的横向带（--hc 控制格子边长）；
+     ③ 给排行做条形（.ins-bar），长度即数量，不再重复一张数字表。
+   动画一律挂在 .fx-rv / .fx-in 上（FX.reveal 加的类），
+   并且「藏住」只写在 .fx-rv:not(.fx-in) 上 —— JS 没跑时内容必须本来就看得见。
+   ═══════════════════════════════════════════════════════════════════════ */
+
+.ins-sec { padding: var(--space-6) 0 var(--space-7); }
+
+.ins-lead { max-width: 58ch; margin: var(--space-6) 0 var(--space-5); }
+.ins-lead p {
+  margin: 0;
+  font-size: clamp(1.05rem, 1.5vw, 1.28rem);
+  line-height: 1.9;
+  color: var(--ink-2);
+}
+.ins-lead b { color: var(--ink); font-weight: 700; }
+
+/* ── 之最：三格线框，和页头指标条同一套语言 ── */
+.ins-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-block: 1px solid var(--ink);
+}
+.ins-fact {
+  min-width: 0;
+  padding: 1.3rem 1.25rem 1.4rem;
+  border-right: 1px solid var(--line);
+  transition: background-color .25s var(--ease);
+}
+.ins-fact:last-child { border-right: 0; }
+.ins-fact:hover { background: rgba(var(--ink-rgb), .028); }
+.if-k {
+  margin: 0 0 .6rem;
+  font-family: var(--display);
+  font-size: var(--fs-xs);
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.if-k i { font-style: normal; margin-left: .5rem; letter-spacing: .1em; color: var(--gold-ink); }
+.if-v {
+  display: flex; align-items: baseline; gap: .35rem;
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(1.7rem, 2.6vw, 2.35rem);
+  line-height: 1;
+  letter-spacing: -.01em;
+  color: var(--ink);
+}
+.if-v i {
+  font-style: normal;
+  font-family: var(--sans);
+  font-size: var(--fs-sm);
+  letter-spacing: .04em;
+  color: var(--ink-3);
+}
+.if-d { margin: .55rem 0 0; font-size: var(--fs-sm); line-height: 1.6; color: var(--ink-3); }
+
+/* ── 段落导语：图表下面那句「怎么读」 ── */
+.ins-sub {
+  max-width: 62ch;
+  margin: 0 0 var(--space-5);
+  font-size: var(--fs-md);
+  line-height: 1.9;
+  color: var(--ink-3);
+}
+
+/* ── 演唱日历：一年一条，月是独立的小日历 ──
+   关键点：每个 .im 自己就是一块 7 行网格，月份标签在自己块内。
+   旧版把月份标尺做成独立 div、靠 grid-column 对齐到 53 个周列，
+   列宽一四舍五入标签就飘到隔壁月份 —— 现在结构上不可能错位。 */
+.ins-cal { border-top: 1px solid var(--line); }
+.iy {
+  display: grid;
+  grid-template-columns: 5.2rem minmax(0, 1fr);
+  gap: 1.2rem;
+  align-items: start;
+  padding: .85rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.iy-head { padding-top: .1rem; }
+.iy-year {
+  display: block;
+  font-family: var(--display);
+  font-size: 1.35rem;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: .02em;
+  color: var(--ink);
+}
+.iy-meta {
+  display: block;
+  margin-top: .4rem;
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+.iy-meta b { font-family: var(--mono); font-weight: 500; color: var(--ink-2); }
+/* --hc 是格子边长：宽屏 11px，窄屏收到 7px。
+   按「一年 ≈ 63 格」算，11px + 1.5 间隙 ≈ 790px，1440 版心放得下；
+   放不下时整月换行（flex-wrap），永不横向滚动。 */
+.iy-months {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .55rem .6rem;
+  --hc: clamp(7px, .72vw, 11px);
+}
+.im { display: flex; flex-direction: column; gap: .32rem; }
+.im-label {
+  font-family: var(--mono);
+  font-size: 9px;
+  line-height: 1;
+  letter-spacing: .04em;
+  color: var(--ink-3);
+}
+.im-grid {
+  display: grid;
+  grid-template-rows: repeat(7, var(--hc));
+  grid-auto-flow: column;
+  grid-auto-columns: var(--hc);
+  gap: 1.5px;
+}
+/* 覆盖旧版写死的 14px（views.css 早段那条）；圆角收到 1px，和站内直角调性一致 */
+.im-grid .heat-cell { width: var(--hc); height: var(--hc); border-radius: 1px; }
+.im-blank { display: block; width: var(--hc); height: var(--hc); }
+/* 月首留白与空格子都不响应悬停 */
+.im-grid .heat-cell.heat-l0 { cursor: default; }
+
+/* ── 月度趋势：图下三个节点 ── */
+.ins-nodes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: var(--space-5);
+  border-block: 1px solid var(--line);
+}
+.in-item { min-width: 0; padding: 1rem 1.1rem 1.1rem; border-right: 1px solid var(--line); }
+.in-item:last-child { border-right: 0; }
+.in-k {
+  display: block;
+  font-family: var(--display);
+  font-size: var(--fs-xs);
+  letter-spacing: .16em;
+  color: var(--ink-3);
+}
+.in-v {
+  display: block;
+  margin-top: .4rem;
+  font-family: var(--display);
+  font-size: 1.5rem;
+  line-height: 1.1;
+  color: var(--ink);
+}
+.in-d { display: block; margin-top: .3rem; font-size: var(--fs-xs); line-height: 1.65; color: var(--ink-3); }
+
+/* ── 排行条形：长度即数量，不重复一张数字表 ── */
+.ins-bars { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+.ins-bar {
+  display: grid;
+  grid-template-columns: minmax(4.5rem, 10rem) minmax(0, 1fr) 6.4rem;
+  gap: 1rem;
+  align-items: center;
+  padding: .52rem .2rem;
+  border-bottom: 1px solid var(--line);
+  transition: background-color .22s var(--ease);
+}
+a.ins-bar:hover { background: rgba(var(--ink-rgb), .032); }
+a.ins-bar:hover .ib-label { color: var(--accent-deep); }
+.ib-label {
+  font-size: var(--fs-md);
+  font-weight: 700;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color .2s var(--ease);
+}
+.ib-track {
+  display: block;
+  height: 10px;
+  background: rgba(var(--ink-rgb), .055);
+  overflow: hidden;
+}
+/* 默认就是最终宽度（JS 没跑时条形照样在）；藏起来的只有 .fx-rv 未进场的那些 */
+.ib-fill {
+  display: block;
+  height: 100%;
+  background: var(--ink);
+  transform: scaleX(var(--w, 0));
+  transform-origin: left center;
+  transition: transform .95s var(--ease-expo), background-color .22s var(--ease);
+  transition-delay: calc(var(--i, 0) * 40ms), 0ms;
+}
+.ib-fill.is-top { background: var(--accent); }
+a.ins-bar:hover .ib-fill { background: var(--accent); }
+.ins-bar.fx-rv:not(.fx-in) .ib-fill { transform: scaleX(0); transition: none; }
+.ib-num {
+  text-align: right;
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.ib-num em {
+  display: block;
+  font-style: normal;
+  font-size: var(--fs-xs);
+  letter-spacing: .02em;
+  color: var(--ink-3);
+}
+
+/* ── 进场：普通揭示（导语 / 之最 / 节点 / 每月小日历） ── */
+.ins-lead.fx-rv:not(.fx-in),
+.ins-fact.fx-rv:not(.fx-in),
+.ins-sub.fx-rv:not(.fx-in),
+.ins-nodes.fx-rv:not(.fx-in),
+.im.fx-rv:not(.fx-in) { opacity: 0; transform: translateY(10px); }
+.ins-lead.fx-in,
+.ins-fact.fx-in,
+.ins-sub.fx-in,
+.ins-nodes.fx-in,
+.im.fx-in {
+  animation: insRise .55s var(--ease-expo) backwards;
+  animation-delay: calc(var(--fx-i, 0) * 32ms);
+}
+@keyframes insRise {
+  from { opacity: 0; transform: translateY(10px); }
+}
+
+@media (max-width: 820px) {
+  .ins-facts, .ins-nodes { grid-template-columns: minmax(0, 1fr); }
+  .ins-fact, .in-item { border-right: 0; border-bottom: 1px solid var(--line); }
+  .ins-fact:last-child, .in-item:last-child { border-bottom: 0; }
+  .iy { grid-template-columns: minmax(0, 1fr); gap: .55rem; }
+  .iy-head { display: flex; align-items: baseline; gap: .7rem; }
+  .iy-meta { margin-top: 0; }
+  .ins-bar { grid-template-columns: minmax(3.5rem, 7rem) minmax(0, 1fr) 5.2rem; gap: .65rem; }
+  /* 41 个月挤进 360px 会变成一根灰条：留一点最小宽度，宁可让它横向滚动 */
+  .trend-svg { min-width: 560px; }
+}
+
+@media (max-width: 640px) {
+  .iy-months { --hc: 8px; }
+  .ib-num em { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ins-fact, .ib-fill, .ins-bar { transition: none; }
+  .ins-lead.fx-in, .ins-fact.fx-in, .ins-sub.fx-in, .ins-nodes.fx-in, .im.fx-in { animation: none; }
+}
+
+/* 星期轴（v5.4）：一年一条横带最左边的 一/三/五/日。
+   .im 结构与月份块一致（小标 + 7 行网格），所以行高天然对齐，
+   不需要任何手写的 margin-top 去凑。 */
+.iy-wd { justify-items: center; }
+.wd-grid {
+  display: grid;
+  grid-template-rows: repeat(7, var(--hc));
+  gap: 1.5px;
+  align-items: center;
+}
+.wd-grid i {
+  font-style: normal;
+  font-size: 8px;
+  line-height: 1;
+  color: var(--ink-3);
+}
+
+/* 长尾收口：条形下面的一行小字，不抢主表 */
+.ins-tail {
+  margin: var(--space-4) 0 0;
+  font-size: var(--fs-sm);
+  line-height: 1.8;
+  color: var(--ink-3);
+}
+
+/* 窄屏隐藏星期轴（v5.4）：月份会换行成两三排，而轴只有一条、
+   只对第一排有效 —— 留着反而骗人。导语里已经写明「7 行是周一到周日」。 */
+@media (max-width: 820px) {
+  .iy-wd { display: none; }
+}
+
+/* 趋势图横向滑动的提示：只在真的会溢出时出现（>820 一屏放得下） */
+.ins-scroll-hint { display: none; }
+@media (max-width: 820px) {
+  .ins-scroll-hint {
+    display: block;
+    margin: calc(-1 * var(--space-3)) 0 var(--space-4);
+    font-family: var(--mono);
+    font-size: var(--fs-xs);
+    letter-spacing: .06em;
+    color: var(--ink-3);
+  }
 }

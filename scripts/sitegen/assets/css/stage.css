@@ -189,6 +189,91 @@ a.pgh-anchor:active .pgh-num { opacity: .82; }
   color: var(--plate-ink-3);
 }
 
+/* ═══════ 页头封面（v5.3）：歌曲详情的封套立在黑场上 ═══════════
+   P.head({ cover }) 传了封面才挂 .has-cover，其余页头仍是原来的单列 flex。
+   网格三行：档案号 / 巨型标题 / 动作行，封面跨前两行贴右上。
+   为什么不用绝对定位：封套的高度会随歌名换行变化，绝对定位一换行就压到按钮上；
+   网格里它是一等公民，行高自己让。 */
+.pg-head-in.has-cover {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto 1fr auto;
+  grid-template-areas:
+    "top    top"
+    "title  cover"
+    "bottom bottom";
+  column-gap: 3rem;
+  row-gap: 2rem;
+}
+.pg-head-in.has-cover .pgh-top { grid-area: top; }
+/* 原来的 flex 列靠 margin:auto 0 把标题推到中间；换成网格后由第 2 行（1fr）吃余量 */
+.pg-head-in.has-cover .pgh-title { grid-area: title; margin: 0; align-self: center; }
+.pg-head-in.has-cover .pgh-bottom { grid-area: bottom; }
+
+.pgh-cover {
+  grid-area: cover;
+  align-self: start;
+  justify-self: end;
+  margin: 0;
+  width: clamp(150px, 19vw, 270px);
+  animation: pgFade .8s var(--ease-out) both;
+  animation-delay: 260ms;
+}
+/* 黑底上的封套：边框要走 plate 的墨色，不能用纸面的 --ink（在黑上等于没有） */
+.pgh-cover .alb-hit {
+  display: block;
+  width: 100%;
+  padding: 0;
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1 / 1;
+  border: 1px solid rgba(var(--plate-ink-rgb), .22);
+  background: var(--plate);
+  box-shadow: 0 34px 60px -38px rgba(0, 0, 0, .92);
+}
+.pgh-cover .alb-hit:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
+.pgh-cover-cap {
+  display: flex;
+  align-items: baseline;
+  gap: .5rem;
+  flex-wrap: wrap;
+  margin-top: .7rem;
+  font-size: var(--fs-xs);
+  color: var(--plate-ink-3);
+}
+.pgh-cover-cap i {
+  font-style: normal;
+  font-family: var(--display);
+  letter-spacing: .18em;
+  color: var(--gold);
+}
+.pgh-cover-cap b { font-weight: 500; color: var(--plate-ink-2); }
+/* 来源单独占一行、左对齐：跟在小标后面时它会被 margin-left:auto 顶到右边缘，
+   在 270px 的封套下面读起来像另一块不相干的东西。 */
+.pgh-cover-cap span {
+  flex: 1 0 100%;
+  margin-left: 0;
+  font-family: var(--mono);
+  letter-spacing: .04em;
+  color: var(--plate-ink-3);
+}
+
+/* 右栏第一块（v5.3）：封面搬走后腾出来的位置给「演唱信息」。
+   字段表和原来的展台字段同一套样式，只把范围从 .side-album 换到 .side-record。 */
+.side-record {
+  min-width: 0;
+  padding-bottom: var(--space-5);
+  border-bottom: 1px solid var(--ink);
+}
+.side-record .alb-stats {
+  grid-auto-rows: auto;
+  align-self: auto;
+  border-bottom: 0;
+}
+.side-record .alb-stats > :is(div, a) { padding: .62rem .1rem; gap: .5rem; }
+.side-record .alb-stats b { font-size: 1.45rem; min-width: 2.9rem; }
+.side-record .alb-stats i { min-width: 4.6rem; }
+
 /* ═══════ 歌曲详情右栏：唱片展台（v5.2） ═══════════
    历史（别重犯）：
      v4 是页头下面一条 22vh 通栏横带 —— 640 的方图被拉到 1440 宽、cover 只留
@@ -1443,4 +1528,27 @@ html.is-stage:has(.ch-rail) .pg-head-in {
   .about-cols { grid-template-columns: 1fr; gap: var(--space-5); }
   .chlog li { flex-direction: column; gap: .2rem; }
   .chlog .cl-date { flex: none; }
+}
+
+/* ═══════ 页头封面：窄屏降级（v5.3）═══════════════════════════════════
+   1024 以下页头变单列：封面从「右侧立着」改成标题下方平放，
+   顺序是 档案号 → 标题 → 封面 → 动作行，滚动时先看到歌名再看到唱片。
+   宽度用 clamp(140px, 34vw, 220px)：手机上 220° 会占掉半屏。 */
+@media (max-width: 1024px) {
+  .pg-head-in.has-cover {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas:
+      "top"
+      "title"
+      "cover"
+      "bottom";
+    column-gap: 0;
+    row-gap: 1.6rem;
+  }
+  .pg-head-in.has-cover .pgh-title { align-self: start; }
+  .pgh-cover { justify-self: start; width: clamp(140px, 34vw, 220px); }
+}
+@media (max-width: 640px) {
+  .pgh-cover { width: clamp(128px, 40vw, 176px); }
 }

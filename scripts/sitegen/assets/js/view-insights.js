@@ -1,34 +1,43 @@
-/* ═══════ 视图：数据洞察（v5 舞台版面）═══════
-   四个页签都是「同一套骨架 + 一种切法」：
-     01 演唱日历  热力图（波纹点亮）+ 年度明细表
-     02 月度趋势  SVG 描线 + 月度明细表
-     03 标签分布  标签排行表
-     04 原唱排行  原唱排行表
-   三条实现纪律：
-     ① 页签切换 / 换年份一律**就地重画** #insightBody，不走路由重渲 ——
-        整页重渲要付 170ms 退场 + 页头重新入场，切换页签时那一下闪就是掉帧。
-        URL 用 C.replaceQuiet 同步，刷新 / 分享照样落在同一个页签。
-     ② 派生数据（日期 → 歌名、每月演唱、每年汇总、标签聚合）模块级缓存，
-        只算一次。旧版每次渲染都把 D.dates() 全量遍历一遍（1162 首 × 3457 条）。
-     ③ 四张表全部交给 FX.tables()：纯客户端排序 + FLIP 位移补间。
-        这类表不分页、同一批行换序，正是 FLIP 该发光的地方。 */
+/* ═══════ 视图：数据洞察（v5.4 单页叙事）═══════
+   旧版是四个页签（演唱日历 / 月度趋势 / 标签分布 / 原唱排行），
+   每次只看一块，其余三块被收在标签后面 —— 想比较「这一年唱得多、
+   那个月标签变了」得来回点，而且四张明细表加起来近两百行数字。
+
+   v5.4 改成**一页读到底**：
+     ① 开场一句总述 + 三个「之最」（最亮的一年 / 最热闹的月 / 最长的停歇）
+     ② 演唱日历：所有年份自上而下排开，一年一块，每月一个小日历
+     ③ 月度趋势：一条面积线 + 三个关键节点，不再有月度明细表
+     ④ 标签分布：前 10 名条形，长尾用一行收口
+     ⑤ 原唱排行：前 12 名条形
+   从上往下滚，不用点任何东西就能把全部数据看完。
+
+   四条实现纪律：
+   ① 派生数据（日期 → 歌名、每月演唱、每年汇总、标签聚合、断档）模块级缓存，
+      全页只算一次 —— 1162 首 × 3457 条，重复算会明显卡。
+   ② 页面不再有「就地重画」：没有页签就没有切页签的重渲，
+      DOM 只建一次，动画全部交给 FX（reveal / draw / countAll）。
+   ③ 旧链接 ?tab=calendar 之类仍然能用：映射到对应区块并滚过去。
+   ④ 热力格子按「年」分组做 roving tabindex：一年一个 Tab 站位，
+      方向键 ±1 天 / ±7 天，和视觉上的「上下 = 天、左右 = 周」一致。 */
 (function () {
   'use strict';
   var C = window.SUICore, D = window.SUIDomain, P = window.SUIStage, FX = window.SUIFx;
   var esc = C.esc;
   var MIN = '2022-09';
 
-  var TABS = [
+  var SECTIONS = [
     { id: 'calendar', no: '01', cn: '演唱日历', en: 'CALENDAR' },
     { id: 'trend', no: '02', cn: '月度趋势', en: 'TREND' },
     { id: 'tags', no: '03', cn: '标签分布', en: 'TAGS' },
     { id: 'artists', no: '04', cn: '原唱排行', en: 'ARTISTS' }
   ];
-  var ARTIST_TOP = 50;
+  var ANCHOR = { calendar: 'ins-calendar', trend: 'ins-trend', tags: 'ins-tags', artists: 'ins-artists' };
+  var ARTIST_TOP = 12;
+  var TAG_TOP = 10;
 
   /* ═══════ 派生数据（全部惰性 + 缓存）══════════════════════════════════ */
 
-  /* 日期 → 当天歌名。直接用 domain 层的 dayIndex（已缓存），
+  /* 日期 → 当天歌名。直接复用 domain 层的 dayIndex（已缓存），
      不再自己把 D.dates() 反一遍。 */
   var __day = null;
   function dayMap() {
@@ -51,27 +60,21 @@
     return __years;
   }
 
-  /* 每年：演出场次 / 演唱次数 / 新歌首唱 / 场均曲目 / 最活跃月份 */
+  /* 每年：演出场次 / 演唱次数 / 最活跃月份 */
   var __yearly = null;
   function yearly() {
     if (__yearly) return __yearly;
     var day = dayMap(), map = {};
     Object.keys(day).forEach(function (d) {
       var y = d.slice(0, 4);
-      var o = map[y] || (map[y] = { year: y, days: 0, perf: 0, newest: 0, byMonth: {} });
+      var o = map[y] || (map[y] = { year: y, days: 0, perf: 0, byMonth: {} });
       o.days++;
       o.perf += day[d].length;
       var m = d.slice(5, 7);
       o.byMonth[m] = (o.byMonth[m] || 0) + 1;
     });
-    D.songs().forEach(function (s) {
-      var f = s.first;
-      if (!f || f.slice(0, 7) < MIN) return;
-      var o = map[f.slice(0, 4)];
-      if (o) o.newest++;
-    });
     __yearly = yearList().map(function (y) {
-      var o = map[y] || { year: y, days: 0, perf: 0, newest: 0, byMonth: {} };
+      var o = map[y] || { year: y, days: 0, perf: 0, byMonth: {} };
       var best = '', bestN = 0;
       Object.keys(o.byMonth).forEach(function (m) {
         if (o.byMonth[m] > bestN) { bestN = o.byMonth[m]; best = m; }
@@ -138,21 +141,422 @@
     return __tags;
   }
 
-  /* ═══════ 渲染 ═══════════════════════════════════════════════════════ */
+  /* 时间轴上的「之最」：最亮的一年 / 最热闹的一个月 / 最长的一次停歇。
+     停歇天数按「有歌单的日子」算 —— 它衡量的是「多久没开播唱歌」，
+     不是「多久没唱某首歌」。 */
+  var __facts = null;
+  function facts() {
+    if (__facts) return __facts;
+    var ys = yearly(), ms = monthly();
+    var peakY = ys[0] || { year: '—', perf: 0, days: 0, avg: 0 };
+    var peakM = ms[0] || { m: '—', perf: 0, newest: 0 };
+    ys.forEach(function (y) { if (y.perf > peakY.perf) peakY = y; });
+    ms.forEach(function (m) { if (m.perf > peakM.perf) peakM = m; });
+
+    var ds = Object.keys(dayMap()).sort();
+    var gap = { days: 0, from: '', to: '' };
+    var run = 0, runBest = { n: 0, end: '' };
+    for (var i = 1; i < ds.length; i++) {
+      var g = Math.round((new Date(ds[i]) - new Date(ds[i - 1])) / 86400000);
+      if (g > gap.days) gap = { days: g, from: ds[i - 1], to: ds[i] };
+    }
+    ms.forEach(function (m) {
+      if (m.perf > 0) { run++; if (run > runBest.n) runBest = { n: run, end: m.m }; }
+      else run = 0;
+    });
+
+    __facts = {
+      peakYear: peakY, peakMonth: peakM, gap: gap,
+      streak: runBest, first: ds[0] || '', last: ds[ds.length - 1] || '',
+      showDays: ds.length
+    };
+    return __facts;
+  }
+
+  /* ═══════ 小工具 ═══════════════════════════════════════════════════════ */
+
+  function ym(d) { return d ? d.slice(0, 4) + '.' + d.slice(5, 7) : ''; }
+  function ymd(d) { return d ? d.replace(/-/g, '.') : ''; }
+
+  /* 热力档位：0–7 交给 CSS 决定颜色（浅色越高越深、深色越高越亮） */
+  function heatLevel(c) {
+    if (!c) return 0;
+    if (c <= 1) return 1;
+    if (c <= 2) return 2;
+    if (c <= 3) return 3;
+    if (c <= 4) return 4;
+    if (c <= 6) return 5;
+    if (c <= 9) return 6;
+    return 7;
+  }
+
+  /* ═══════ ① 开场：一句总述 + 三个之最 ═════════════════════════════════ */
+
+  function briefHtml() {
+    var S = D.stats(), F = facts();
+    var months = monthly().length;
+    var y = F.peakYear, m = F.peakMonth;
+
+    return '<div class="ins-lead">' +
+      '<p>把 <b class="num">' + months + '</b> 个月摊平，节奏就看得见了 —— ' +
+      '<b class="num">' + D.fmtInt(S.performances) + '</b> 次开口、' +
+      '<b class="num">' + D.fmtInt(S.total) + '</b> 首歌。' +
+      '下面按「一年 → 一个月 → 一天」的顺序铺开，往下滚就行。</p>' +
+      '</div>' +
+
+      '<div class="ins-facts">' +
+      '<article class="ins-fact">' +
+      '<p class="if-k">最亮的一年 <i>PEAK YEAR</i></p>' +
+      '<p class="if-v"><b data-count="' + y.perf + '">' + D.fmtInt(y.perf) + '</b><i>次 · ' + esc(y.year) + '</i></p>' +
+      '<p class="if-d">' + y.days + ' 个夜晚，平均一场 ' + y.avg.toFixed(1) + ' 首</p>' +
+      '</article>' +
+      '<article class="ins-fact">' +
+      '<p class="if-k">最热闹的一个月 <i>PEAK MONTH</i></p>' +
+      '<p class="if-v"><b data-count="' + m.perf + '">' + D.fmtInt(m.perf) + '</b><i>次 · ' + esc(ym(m.m)) + '</i></p>' +
+      '<p class="if-d">' + m.newest + ' 首新歌在那个月第一次被唱</p>' +
+      '</article>' +
+      (F.gap.days
+        ? '<article class="ins-fact">' +
+          '<p class="if-k">最长的一次停歇 <i>THE LONGEST GAP</i></p>' +
+          '<p class="if-v"><b data-count="' + F.gap.days + '">' + D.fmtInt(F.gap.days) + '</b><i>天</i></p>' +
+          '<p class="if-d">' + ymd(F.gap.from) + ' → ' + ymd(F.gap.to) + '</p>' +
+          '</article>'
+        : '') +
+      '</div>';
+  }
+
+  /* ═══════ ② 演唱日历：所有年份自上而下，一年一块、一月一格 ═══════════
+     旧版的困惑集中在三处：
+       · 一年一屏，换年份要点 chip，跨年比较得来回切；
+       · 月份标尺是独立 div，靠 grid-column 对齐到周列，53 列一旦四舍五入，
+         标签就飘到隔壁月份头上；
+       · 窄屏要横向滚动，滚到右边已经不知道自己在看几月。
+     现在：每月一个**独立的 7 行小日历**，月份标签就在自己那一块头顶上，
+     不存在跨列对齐；一年只占一条，五年一次看到底；
+     放不下就整月换行，永不横向滚动。 */
+
+  function monthBlock(y, m, day, yStart) {
+    var last = new Date(y, m + 1, 0).getDate();
+    var lead = (new Date(y, m, 1).getDay() + 6) % 7;   /* 周一 = 0 */
+    var cells = '';
+    for (var b = 0; b < lead; b++) cells += '<span class="im-blank" aria-hidden="true"></span>';
+    for (var d = 1; d <= last; d++) {
+      var ds = y + '-' + P.pad2(m + 1) + '-' + P.pad2(d);
+      var n = (day[ds] || []).length;
+      var idx = Math.round((new Date(y, m, d) - yStart) / 86400000);
+      cells += '<div class="heat-cell heat-l' + heatLevel(n) + '"' +
+        (n ? ' data-on="1"' : '') +
+        ' data-date="' + ds + '" data-i="' + idx + '"' +
+        ' role="button" tabindex="-1"' +
+        ' aria-label="' + ds + (n ? '，演唱 ' + n + ' 首' : '，无演出') + '"></div>';
+    }
+    return '<div class="im">' +
+      '<span class="im-label">' + (m + 1) + '月</span>' +
+      '<div class="im-grid">' + cells + '</div>' +
+      '</div>';
+  }
+
+  /* 星期轴：7 行里只标 一 / 三 / 五 / 日。
+     每个月的网格都是固定 7 行，所以一条轴就能管住同一年里所有月份 ——
+     没有这条轴，用户只看到「一堆方块」，分不清哪一行是周末。 */
+  function wdAxis() {
+    var lab = ['一', '', '三', '', '五', '', '日'];
+    return '<div class="im iy-wd" aria-hidden="true">' +
+      '<span class="im-label">周</span>' +
+      '<div class="wd-grid">' + lab.map(function (t) {
+        return '<i>' + t + '</i>';
+      }).join('') + '</div>' +
+      '</div>';
+  }
+
+  function calendarHtml() {
+    var day = dayMap();
+    var ys = yearly().slice().reverse();          /* 最新年份在上，与站内其它列表一致 */
+    var keys = Object.keys(day).sort();
+    var lo = keys[0] || '', hi = keys[keys.length - 1] || '';
+
+    var body = ys.map(function (o) {
+      var y = +o.year;
+      var yStart = new Date(y, 0, 1);
+      var from = 0, to = 11;
+      if (lo.slice(0, 4) === o.year) from = +lo.slice(5, 7) - 1;
+      if (hi.slice(0, 4) === o.year) to = +hi.slice(5, 7) - 1;
+      var months = '';
+      for (var m = from; m <= to; m++) months += monthBlock(y, m, day, yStart);
+      return '<div class="iy" data-year="' + o.year + '">' +
+        '<div class="iy-head">' +
+        '<b class="iy-year">' + o.year + '</b>' +
+        '<span class="iy-meta"><b class="num">' + o.days + '</b> 场 · ' +
+        '<b class="num">' + D.fmtInt(o.perf) + '</b> 次</span>' +
+        '</div>' +
+        '<div class="iy-months">' + wdAxis() + months + '</div>' +
+        '</div>';
+    }).join('');
+
+    return '<section class="ins-sec" id="ins-calendar">' +
+      P.sec('01', 'CALENDAR', '演唱日历',
+        '<span class="flag-link">' + ys.length + ' 年 · ' + keys.length + ' 场</span>') +
+      '<p class="ins-sub">一年一条横带，一个月一小块：每块 7 行是周一到周日，' +
+      '每个方块是一天，颜色越深说明那天唱得越多。' +
+      '悬停看当天的歌单，点一下进那天的演出。</p>' +
+      '<div class="ins-cal">' + body + '</div>' +
+      '<div class="heat-legend"><span>少</span>' +
+      [0, 1, 2, 3, 4, 6, 9, 12].map(function (c) {
+        return '<span class="sw heat-l' + heatLevel(c) + '"></span>';
+      }).join('') + '<span>多</span>' +
+      '<span class="heat-tip">方向键也能在格子里走</span></div>' +
+      '<div class="heat-detail" aria-live="polite"></div>' +
+      '</section>';
+  }
+
+  /* ═══════ ③ 月度趋势 ═══════════════════════════════════════════════════ */
+
+  function trendHtml() {
+    var data = monthly();
+    if (!data.length) return '<section class="ins-sec" id="ins-trend"><div class="empty">暂无数据</div></section>';
+
+    var W = 1000, Hh = 300, padL = 34, padB = 34, padT = 44;
+    var maxY = Math.max.apply(null, data.map(function (d) { return d.perf; })) || 1;
+    var step = (W - padL - 10) / Math.max(1, data.length - 1);
+    function x(i) { return padL + i * step; }
+    function y(v) { return padT + (1 - v / maxY) * (Hh - padT - padB); }
+
+    var pts = data.map(function (d, i) { return x(i).toFixed(1) + ',' + y(d.perf).toFixed(1); });
+    var area = 'M' + x(0).toFixed(1) + ',' + y(0).toFixed(1) +
+      ' L' + pts.join(' L') +
+      ' L' + x(data.length - 1).toFixed(1) + ',' + y(0).toFixed(1) + ' Z';
+
+    var peak = 0;
+    data.forEach(function (d, i) { if (d.perf > data[peak].perf) peak = i; });
+    var peakAnchor = x(peak) < padL + 60 ? 'start' : (x(peak) > W - 80 ? 'end' : 'middle');
+
+    /* 三条横线就够（0 / 一半 / 最高）：五条以上会盖住面积图本身的起伏 */
+    var grid = [0, .5, 1].map(function (f) {
+      var gy = padT + (1 - f) * (Hh - padT - padB);
+      return '<line x1="' + padL + '" y1="' + gy.toFixed(1) + '" x2="' + (W - 10) + '" y2="' + gy.toFixed(1) +
+        '" class="chart-grid" stroke-width="1"/>' +
+        '<text x="' + (padL - 8) + '" y="' + (gy + 3).toFixed(1) + '" text-anchor="end" font-size="10" ' +
+        'class="chart-ink">' + Math.round(maxY * f) + '</text>';
+    }).join('');
+
+    /* 横轴只在「每年 1 月」和第一个月上写字：40 个月全标会糊成一条灰边 */
+    var ticks = data.map(function (d, i) {
+      var jan = d.m.slice(5, 7) === '01';
+      if (!jan && i !== 0) return '';
+      return '<line x1="' + x(i).toFixed(1) + '" y1="' + padT + '" x2="' + x(i).toFixed(1) + '" y2="' + (Hh - padB) +
+        '" class="chart-grid" stroke-width="1" stroke-dasharray="2 6"/>' +
+        '<text x="' + x(i).toFixed(1) + '" y="' + (Hh - 12) + '" text-anchor="' + (i === 0 ? 'start' : 'middle') +
+        '" font-size="10" class="chart-ink">' +
+        (jan ? d.m.slice(0, 4) : d.m.slice(2, 4) + '.' + d.m.slice(5, 7)) + '</text>';
+    }).join('');
+
+    var dots = data.map(function (d, i) {
+      return '<circle cx="' + x(i).toFixed(1) + '" cy="' + y(d.perf).toFixed(1) + '" r="' +
+        (i === peak ? 4.4 : 2.2) + '" class="chart-perf' + (i === peak ? ' is-peak' : '') + '">' +
+        '<title>' + D.fmtMonth(d.m) + ' 演唱 ' + d.perf + ' 次</title></circle>';
+    }).join('');
+
+    var label = '月度趋势：' + D.fmtMonth(data[0].m) + '至' + D.fmtMonth(data[data.length - 1].m) +
+      '，共 ' + data.length + ' 个月。最高是 ' + D.fmtMonth(data[peak].m) + '，' + data[peak].perf + ' 次。';
+    var F = facts();
+    var lastM = data[data.length - 1];
+
+    return '<section class="ins-sec" id="ins-trend">' +
+      P.sec('02', 'TREND', '月度趋势',
+        '<span class="flag-link">' + data.length + ' 个月</span>') +
+      '<p class="ins-sub">曲线是每个月唱了多少次。抬起来的那几段，就是场次变密、' +
+      '或者一批新歌进来的月份。</p>' +
+      '<div class="chart-wrap"><svg class="trend-svg" viewBox="0 0 ' + W + ' ' + Hh + '" role="img" ' +
+      'aria-label="' + esc(label) + '">' +
+      grid + ticks +
+      '<path d="' + area + '" class="chart-area"/>' +
+      '<polyline points="' + pts.join(' ') + '" fill="none" class="chart-perf" stroke-width="1.8" stroke-linejoin="round"/>' +
+      '<line x1="' + x(peak).toFixed(1) + '" y1="' + padT + '" x2="' + x(peak).toFixed(1) + '" y2="' + (Hh - padB) +
+      '" class="chart-peak-line"/>' +
+      '<text x="' + (x(peak) + (peakAnchor === 'start' ? 6 : peakAnchor === 'end' ? -6 : 0)).toFixed(1) +
+      '" y="' + (padT - 12) + '" text-anchor="' + peakAnchor + '" font-size="11" class="chart-peak">' +
+      '峰值 ' + data[peak].perf + ' 次 · ' + ym(data[peak].m) + '</text>' +
+      dots +
+      '</svg></div>' +
+      /* 手机上 41 个月放不进一屏，图表允许横向滚动 —— 但必须明说，
+         否则用户只看到「曲线在 2024 断掉了」。 */
+      '<p class="ins-scroll-hint">← 左右滑动看完整曲线 →</p>' +
+      '<div class="ins-nodes">' +
+      '<div class="in-item"><span class="in-k">最高峰</span>' +
+      '<b class="in-v">' + esc(ym(F.peakMonth.m)) + '</b>' +
+      '<i class="in-d">' + D.fmtInt(F.peakMonth.perf) + ' 次演唱</i></div>' +
+      '<div class="in-item"><span class="in-k">最长的连续</span>' +
+      '<b class="in-v">' + F.streak.n + ' 个月</b>' +
+      '<i class="in-d">' + (F.streak.n >= data.length
+        ? '从 ' + esc(ym(data[0].m)) + ' 起，一个月都没空过'
+        : '一直到 ' + esc(ym(F.streak.end)) + '，每个月都有开播') + '</i></div>' +
+      '<div class="in-item"><span class="in-k">最近一个月</span>' +
+      '<b class="in-v">' + esc(ym(lastM.m)) + '</b>' +
+      '<i class="in-d">' + lastM.perf + ' 次 · ' + lastM.newest + ' 首新歌</i></div>' +
+      '</div>' +
+      '</section>';
+  }
+
+  /* ═══════ ④⑤ 条形排行（标签 / 原唱共用一套） ═════════════════════════ */
+
+  function barList(list, opts) {
+    return '<div class="ins-bars">' + list.map(function (it, i) {
+      var href = opts.href(it, i);
+      var open = href
+        ? '<a class="ins-bar" href="' + esc(href) + '" title="' + esc(opts.title(it)) + '">'
+        : '<div class="ins-bar">';
+      return open +
+        '<span class="ib-label">' + esc(it.label) + '</span>' +
+        '<span class="ib-track"><i class="ib-fill' + (i === 0 ? ' is-top' : '') +
+        '" style="--w:' + (it.n / opts.max).toFixed(3) + ';--i:' + Math.min(i, 14) + '"></i></span>' +
+        '<span class="ib-num">' + esc(it.num) + (it.sub ? '<em>' + esc(it.sub) + '</em>' : '') + '</span>' +
+        (href ? '</a>' : '</div>');
+    }).join('') + '</div>';
+  }
+
+  function tagsHtml() {
+    var list = tagStats();
+    var top = list.slice(0, TAG_TOP);
+    var rest = list.slice(TAG_TOP);
+    var restSongs = rest.reduce(function (n, r) { return n + r.songs; }, 0);
+    var max = top.length ? top[0].songs : 1;
+
+    return '<section class="ins-sec" id="ins-tags">' +
+      P.sec('03', 'TAGS', '标签分布',
+        '<span class="flag-link">' + list.length + ' 个标签</span>') +
+      '<p class="ins-sub">一首歌可以贴好几个标签，所以「曲目数」加起来会超过收录总数' +
+      '（' + D.fmtInt(D.stats().total) + ' 首）。下面是出现最多的 ' + top.length + ' 个；' +
+      '点一行去看那个标签下的全部歌曲。</p>' +
+      barList(top.map(function (t) {
+        return { label: t.tag, n: t.songs, num: t.songs + ' 首', sub: t.pct.toFixed(1) + '%', tag: t.tag };
+      }), {
+        max: max,
+        href: function (it) { return C.buildHash('songs', { tag: it.tag }); },
+        title: function (it) { return '看「' + it.tag + '」标签下的全部歌曲'; }
+      }) +
+      (rest.length
+        ? '<p class="ins-tail">另外 ' + rest.length + ' 个标签是长尾：合起来一共 ' +
+          D.fmtInt(restSongs) + ' 次贴标，平均每个只落在一两首歌上。</p>'
+        : '') +
+      '</section>';
+  }
+
+  function artistsHtml() {
+    var all = window.SUI.songs.artists.filter(function (a) { return a.name !== '未知'; });
+    var list = all.slice().sort(function (a, b) {
+      return b.perf - a.perf || b.songs - a.songs || a.name.localeCompare(b.name, 'zh');
+    }).slice(0, ARTIST_TOP);
+    var max = list.length ? list[0].perf : 1;
+    if (!list.length) return '';
+
+    return '<section class="ins-sec" id="ins-artists">' +
+      P.sec('04', 'ARTISTS', '原唱排行',
+        '<span class="flag-link">前 ' + list.length + ' 位</span>') +
+      '<p class="ins-sub">按被唱的次数排。一位原唱被反复唱，说明那一批歌真的留下来了。</p>' +
+      barList(list.map(function (a) {
+        return { label: a.name, n: a.perf, num: D.fmtInt(a.perf) + ' 次', sub: a.songs + ' 首', artist: a.name };
+      }), {
+        max: max,
+        href: function (it) { return C.buildHash('songs', { artist: it.artist }); },
+        title: function (it) { return '看 ' + it.artist + ' 的全部歌曲'; }
+      }) +
+      '</section>';
+  }
+
+  /* ═══════ 绑交互 ═══════════════════════════════════════════════════════ */
+
+  /* 当日歌单面板：固定在图下方，不追指针、不挡路。
+     为什么不用悬浮 tooltip：提示框锚在格子下方，指针想移进框里必然先穿过
+     下面一格，mouseover 又把框挪到新格子下方 —— 框永远追着指针跑，人够不到。 */
+  function bindCalendar(box) {
+    if (!box) return;
+    var panel = box.querySelector('.heat-detail');
+    if (!panel) return;
+    var day = dayMap();
+    var ranks = D.rankMap();
+
+    function paint(el) {
+      var d = el.dataset.date;
+      var songs = day[d] || [];
+      panel.innerHTML =
+        '<div class="hd-head"><b class="num">' + d + '</b>' +
+        '<span>' + (songs.length ? '演唱 ' + songs.length + ' 首' : '这天没有演出') + '</span>' +
+        (songs.length ? '<a class="hd-go" href="' + C.buildHash('live', {}, d) + '">当天演出档案 →</a>' : '') +
+        '</div>' +
+        (songs.length
+          ? '<div class="hd-songs">' + songs.map(function (n) {
+            return '<a class="hd-song" href="' + C.buildHash('song', {}, encodeURIComponent(n)) + '">' +
+              esc(n) + '<span class="num">#' + (ranks[n] || '—') + '</span></a>';
+          }).join('') + '</div>'
+          : '');
+      panel.classList.toggle('is-empty', !songs.length);
+    }
+
+    function open(el) {
+      var d = el.dataset.date;
+      if ((day[d] || []).length) C.go('live', {}, d);
+    }
+
+    C.$$('.iy', box).forEach(function (block) {
+      var cells = C.$$('.heat-cell[data-i]', block);
+      if (!cells.length) return;
+      var cursor = 0;
+      /* 每年只占一个 Tab 站位：第一个有演出的日子接手，方向键在里面走 */
+      for (var k = 0; k < cells.length; k++) {
+        if (cells[k].dataset.on) { cursor = k; break; }
+      }
+      cells[cursor].setAttribute('tabindex', '0');
+
+      function focusAt(i) {
+        if (i < 0 || i >= cells.length) return;
+        cells[cursor].setAttribute('tabindex', '-1');
+        cursor = i;
+        cells[i].setAttribute('tabindex', '0');
+        cells[i].focus();
+      }
+
+      block.addEventListener('mouseover', function (e) {
+        var cell = e.target.closest('.heat-cell');
+        if (cell && cell.dataset.date) paint(cell);
+      });
+      block.addEventListener('focusin', function (e) {
+        var cell = e.target.closest('.heat-cell');
+        if (cell && cell.dataset.date) { cursor = cells.indexOf(cell); paint(cell); }
+      });
+      block.addEventListener('click', function (e) {
+        var cell = e.target.closest('.heat-cell');
+        if (cell && cell.dataset.date) open(cell);
+      });
+      block.addEventListener('keydown', function (e) {
+        var cell = e.target.closest('.heat-cell');
+        if (!cell || cell.dataset.i == null) return;
+        var i = +cell.dataset.i, want = null;
+        if (e.key === 'ArrowDown') want = i + 1;
+        else if (e.key === 'ArrowUp') want = i - 1;
+        else if (e.key === 'ArrowRight') want = i + 7;
+        else if (e.key === 'ArrowLeft') want = i - 7;
+        else if (e.key === 'Home') want = 0;
+        else if (e.key === 'End') want = cells[cells.length - 1].dataset.i;
+        else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(cell); return; }
+        else return;
+        e.preventDefault();
+        /* data-i 是「距 1 月 1 日的天数」，与 DOM 顺序一致，但月首有留白，
+           所以按值找下标，不能直接拿 want 当数组下标 */
+        for (var j = 0; j < cells.length; j++) {
+          if (+cells[j].dataset.i === +want) { focusAt(j); return; }
+        }
+      });
+    });
+  }
+
+  /* ═══════ 渲染 ═══════════════════════════════════════════════════════════ */
 
   function render(params, container) {
     var S = window.SUI.songs.stats;
-    var tab = params.tab;
-    if (!TABS.some(function (t) { return t.id === tab; })) tab = 'calendar';
-    var years = yearList();
-    var state = {
-      tab: tab,
-      year: params.year && years.indexOf(params.year) !== -1 ? params.year : years[years.length - 1]
-    };
-
-    var monthSpan = monthly();
-    var firstM = monthSpan.length ? monthSpan[0].m : '';
-    var lastM = monthSpan.length ? monthSpan[monthSpan.length - 1].m : '';
+    var ms = monthly();
+    var firstM = ms.length ? ms[0].m : '';
+    var lastM = ms.length ? ms[ms.length - 1].m : '';
+    var F = facts();
 
     container.innerHTML =
       P.head({
@@ -167,508 +571,41 @@
         ],
         anchor: {
           v: D.fmtInt(S.days), count: S.days, unit: '场演出',
-          sub: firstM && lastM ? firstM.replace('-', '.') + ' — ' + lastM.replace('-', '.') : ''
+          sub: firstM && lastM ? ym(firstM) + ' — ' + ym(lastM) : ''
         },
-        lede: '图表里的每一格、每一段，都是一次开口。<br>' +
-          '点表头可以换一种排法，行会自己滑到新位置。',
+        lede: '以前这里是四个页签，每点一次只看一块。<br>' +
+          '现在它们依次展开 —— 只要往下滚，节奏自己会浮出来。',
         actions: [
           { label: '年度回顾 →', href: C.buildHash('review') },
           { label: '全部歌曲 →', href: C.buildHash('songs') }
         ]
       }) +
-
       '<div class="pg-main">' +
-      P.kpi([
-        { k: '演出场次', v: D.fmtInt(S.days), count: S.days, note: '有歌单记录的夜晚' },
-        { k: '累计演唱', v: D.fmtInt(S.performances), count: S.performances, note: '每一次开口都算' },
-        { k: '收录曲目', v: D.fmtInt(S.total), count: S.total, note: window.SUI.songs.langs.length + ' 种语言' },
-        { k: '覆盖月份', v: String(monthSpan.length), count: monthSpan.length, note: '连续 ' + monthSpan.length + ' 个月' }
-      ]) +
-
-      '<div class="ins-tabs" role="tablist" aria-label="数据洞察">' +
-      TABS.map(function (t) {
-        var on = t.id === state.tab;
-        return '<button type="button" class="ins-tab" role="tab" id="insTab-' + t.id + '"' +
-          ' data-tab="' + t.id + '" aria-controls="insightBody"' +
-          ' aria-selected="' + (on ? 'true' : 'false') + '"' +
-          ' tabindex="' + (on ? '0' : '-1') + '">' +
-          '<i>' + t.no + '</i><b>' + esc(t.cn) + '</b><em>' + esc(t.en) + '</em></button>';
-      }).join('') +
-      '</div>' +
-      '<div id="insightBody" role="tabpanel" tabindex="-1" aria-labelledby="insTab-' + state.tab + '"></div>' +
-      P.note('图表里的每一格、每一段，都是一次开口 —— <b class="num">' + D.fmtInt(S.days) +
-        '</b> 个演出日、<b class="num">' + D.fmtInt(S.total) + '</b> 首歌。') +
+      briefHtml() +
+      calendarHtml() +
+      trendHtml() +
+      tagsHtml() +
+      artistsHtml() +
+      P.note('格子、柱、线说的是同一件事 —— <b class="num">' + D.fmtInt(S.days) +
+        '</b> 个演出日、<b class="num">' + D.fmtInt(S.total) + '</b> 首歌。' +
+        '第一次开口在 <b>' + ymd(F.first) + '</b>，最近一次在 <b>' + ymd(F.last) + '</b>。') +
       '</div>';
 
-    var body = container.querySelector('#insightBody');
-    var tabBtns = C.$$('.ins-tab', container);
-
-    /* ── 就地重画：换页签 / 换年份都只动 #insightBody ── */
-    function draw() {
-      FX.reset();                       /* 回收上一页签的 observer 与滚动任务 */
-      C.tip.hide(true);                 /* 立刻收，不留尾巴 */
-      body.textContent = '';
-      body.setAttribute('aria-labelledby', 'insTab-' + state.tab);
-      if (state.tab === 'trend') drawTrend(body);
-      else if (state.tab === 'tags') drawTags(body);
-      else if (state.tab === 'artists') drawArtists(body);
-      else { drawCalendar(body, state); bindHeat(body); }
-      FX.countAll(body);
-      FX.tables(body);
-      FX.reveal(body, '.heat-grid, .chart-wrap');
-    }
-
-    function syncUrl() {
-      C.replaceQuiet('insights', {
-        tab: state.tab,
-        year: state.tab === 'calendar' ? state.year : ''
-      });
-    }
-
-    function paintTabs() {
-      tabBtns.forEach(function (b) {
-        var on = b.dataset.tab === state.tab;
-        b.setAttribute('aria-selected', on ? 'true' : 'false');
-        b.setAttribute('tabindex', on ? '0' : '-1');
-      });
-    }
-
-    function setTab(id, focus) {
-      if (id === state.tab) return;
-      state.tab = id;
-      paintTabs();
-      if (focus) {
-        var target = container.querySelector('#insTab-' + id);
-        if (target) target.focus();
-      }
-      draw();
-      syncUrl();
-    }
-
-    tabBtns.forEach(function (btn) {
-      btn.addEventListener('click', function () { setTab(btn.dataset.tab, false); });
-      /* 方向键在页签间移动（tablist 的标准行为） */
-      btn.addEventListener('keydown', function (e) {
-        var i = TABS.map(function (t) { return t.id; }).indexOf(btn.dataset.tab);
-        var next = null;
-        if (e.key === 'ArrowRight') next = TABS[(i + 1) % TABS.length];
-        else if (e.key === 'ArrowLeft') next = TABS[(i - 1 + TABS.length) % TABS.length];
-        else if (e.key === 'Home') next = TABS[0];
-        else if (e.key === 'End') next = TABS[TABS.length - 1];
-        if (!next) return;
-        e.preventDefault();
-        setTab(next.id, true);
-      });
-    });
-
-    /* 换年份：页签内就地重画（热力图会重新波纹点亮一次）。
-       container 是常驻的 #view 节点，render 会被反复调用 —— 监听器必须挂在
-       容器上并**替换**而不是叠加，否则每进一次洞察页就多一层监听。 */
-    container.removeEventListener('click', container.__suiYearHandler);
-    container.__suiYearHandler = function (e) {
-      var yb = e.target.closest('[data-year]');
-      if (!yb || !body.contains(yb)) return;
-      if (yb.dataset.year === state.year) return;
-      state.year = yb.dataset.year;
-      draw();
-      syncUrl();
-    };
-    container.addEventListener('click', container.__suiYearHandler);
-
-    draw();
+    bindCalendar(container.querySelector('#ins-calendar'));
     FX.countAll(container);
-  }
+    FX.reveal(container, '.ins-lead, .ins-fact, .ins-sub, .ins-nodes');
+    FX.reveal(container, '.im', { cap: 8 });
+    FX.reveal(container, '.ins-bar', { cap: 14 });
+    FX.draw(container.querySelector('.trend-svg'), { dur: 1400, stagger: 160 });
 
-  /* ═══════ 01 演唱日历：热力图 + 年度明细表 ═══════════════════════════ */
-
-  /* v4：热力图不吐硬编码 rgba，改成 0–7 的「档位」交给 CSS。
-     颜色由 tokens 决定，浅色下档位越高越深、深色下档位越高越亮。 */
-  function heatLevel(c) {
-    if (!c) return 0;
-    if (c <= 1) return 1;
-    if (c <= 2) return 2;
-    if (c <= 3) return 3;
-    if (c <= 4) return 4;
-    if (c <= 6) return 5;
-    if (c <= 9) return 6;
-    return 7;
-  }
-
-  function drawCalendar(box, state) {
-    var day = dayMap();
-    var years = yearList();
-    var year = state.year;
-
-    /* 当年日历网格：按「列 = 周、行 = 星期」排，所以 DOM 顺序 = 日期顺序，
-       方向键上下 = ±1 天、左右 = ±7 天，和视觉完全一致。 */
-    var cells = [];
-    var cur = new Date(+year, 0, 1);
-    var dec31 = new Date(+year, 11, 31);
-    while (cur <= dec31) {
-      var ds = cur.getFullYear() + '-' + P.pad2(cur.getMonth() + 1) + '-' + P.pad2(cur.getDate());
-      cells.push({ date: ds, count: (day[ds] || []).length, dow: cur.getDay() || 7, month: cur.getMonth() });
-      cur.setDate(cur.getDate() + 1);
+    /* 旧链接 ?tab=xxx 仍然可用：滚到对应区块，而不是失效成「第一屏」 */
+    var want = params && params.tab && ANCHOR[params.tab];
+    if (want) {
+      setTimeout(function () {
+        var el = container.querySelector('#' + want);
+        if (el) el.scrollIntoView({ block: 'start' });
+      }, 90);
     }
-    var week = 0;
-    cells.forEach(function (c, i) {
-      if (c.dow === 1 && i !== 0) week++;
-      c.col = week; c.row = c.dow - 1;
-    });
-    var totalWeeks = week + 1;
-
-    /* 月份标尺：只在「1 号所在列」放标签，且不与上一个标签重叠 */
-    var monthCols = [];
-    var lastCol = -1;
-    for (var m = 0; m < 12; m++) {
-      var col = -1;
-      for (var i = 0; i < cells.length; i++) {
-        if (cells[i].month === m && cells[i].date.slice(8) === '01') { col = cells[i].col; break; }
-      }
-      if (col === -1 || col <= lastCol) continue;
-      lastCol = col;
-      monthCols.push({ m: m, col: col });
-    }
-
-    var yearDays = cells.filter(function (c) { return c.count > 0; }).length;
-
-    box.innerHTML =
-      '<div class="heat-controls">' +
-      years.map(function (y) {
-        return '<button type="button" class="chip' + (y === year ? ' active' : '') +
-          '" data-year="' + y + '" aria-pressed="' + (y === year ? 'true' : 'false') + '">' + y + '</button>';
-      }).join('') +
-      '<span class="tbl-meta">' + yearDays + ' 场 · ' +
-      cells.reduce(function (n, c) { return n + c.count; }, 0) + ' 次演唱</span>' +
-      '</div>' +
-
-      '<div class="heat-wrap"><div class="heat-inner">' +
-      '<div class="heat-grid" role="group" aria-label="' + year + ' 年演唱日历，方向键移动，回车查看当天演出"' +
-      ' style="--weeks:' + totalWeeks + '">' +
-      cells.map(function (c, idx) {
-        /* data-on：这一格有没有演唱记录。不能用 aria-label 里的「演唱」去筛 ——
-           「无演唱记录」里也有这两个字，会把空格子一起选中。 */
-        return '<div class="heat-cell heat-l' + heatLevel(c.count) + '"' +
-          ' role="button" tabindex="-1" data-date="' + c.date + '" data-i="' + idx + '"' +
-          (c.count ? ' data-on="1"' : '') +
-          ' style="--fx-i:' + Math.min(c.col + c.row, 64) + '"' +
-          ' aria-label="' + c.date + (c.count ? '，演唱 ' + c.count + ' 首' : '，无演唱记录') + '"></div>';
-      }).join('') +
-      '</div>' +
-      '<div class="heat-months" aria-hidden="true" style="--weeks:' + totalWeeks + '">' +
-      monthCols.map(function (o) {
-        return '<span style="grid-column:' + (o.col + 1) + ';">' + (o.m + 1) + '月</span>';
-      }).join('') +
-      '</div>' +
-      '</div></div>' +
-      '<div class="heat-scroll-hint">← 横向滚动查看全年 →</div>' +
-      '<div class="heat-legend"><span>少</span>' +
-      [0, 1, 2, 3, 4, 6, 9, 12].map(function (c) {
-        return '<span class="sw heat-l' + heatLevel(c) + '"></span>';
-      }).join('') + '<span>多</span>' +
-      '<span class="heat-tip">悬停 / 方向键查看当日歌单 · 点击直达当天演出</span></div>' +
-      /* 当日歌单面板：固定在图下方，不追指针、不挡路，键盘用户看到同一份内容 */
-      '<div class="heat-detail" aria-live="polite"></div>' +
-
-      P.sec('01', 'YEARLY', '年度明细') +
-      '<div class="tbl-wrap"><table class="tbl" id="yearTable">' +
-      '<caption>YEARLY · 每年场次与演唱量</caption>' +
-      '<thead><tr>' +
-      '<th class="col-idx" aria-label="序号">#</th>' +
-      '<th data-sort="year" data-type="num" class="col-name">年份</th>' +
-      '<th data-sort="days" data-type="num" class="col-count">演出场次</th>' +
-      '<th data-sort="perf" data-type="num" class="col-count">演唱次数</th>' +
-      '<th data-sort="newest" data-type="num" class="col-count col-opt">新歌首唱</th>' +
-      '<th data-sort="avg" data-type="num" class="col-count col-opt">场均曲目</th>' +
-      '<th class="col-date">最活跃月份</th>' +
-      '</tr></thead><tbody>' + yearlyRows() + '</tbody></table></div>';
-  }
-
-  function yearlyRows() {
-    var list = yearly().slice().reverse();          /* 默认最新年份在上 */
-    var maxDays = list.reduce(function (m, r) { return Math.max(m, r.days); }, 1);
-    var maxPerf = list.reduce(function (m, r) { return Math.max(m, r.perf); }, 1);
-    return list.map(function (r, i) {
-      return '<tr class="fx-rv" data-year="' + r.year + '">' +
-        '<td class="c-idx col-idx">' + P.pad2(i + 1) + '</td>' +
-        '<td class="c-name col-name"><button type="button" class="year-btn" data-year="' + r.year + '">' +
-        '<span class="nm">' + r.year + '</span></button></td>' +
-        '<td class="c-count col-count" data-v="' + r.days + '"><b class="num">' + r.days + '</b>' +
-        '<span class="tbar"><i style="--w:' + (r.days / maxDays).toFixed(3) + '"></i></span></td>' +
-        '<td class="c-count col-count" data-v="' + r.perf + '"><b class="num">' + D.fmtInt(r.perf) + '</b>' +
-        '<span class="tbar"><i style="--w:' + (r.perf / maxPerf).toFixed(3) + '"></i></span></td>' +
-        '<td class="c-count col-count col-opt" data-v="' + r.newest + '"><b class="num">' + r.newest + '</b></td>' +
-        '<td class="c-count col-count col-opt" data-v="' + r.avg.toFixed(2) + '"><b class="num">' + r.avg.toFixed(1) + '</b></td>' +
-        '<td class="c-date col-date">' + esc(r.best) + '</td>' +
-        '</tr>';
-    }).join('');
-  }
-
-  /* 热力图交互：悬停 / 聚焦在图下方的「当日歌单」面板里显示当天唱了什么，
-     点击 / 回车进 #/live/<日期>。
-
-     为什么不用悬浮 tooltip：提示框锚在格子下方，指针想移进框里就必然先穿过
-     下面一格，mouseover 又把框挪到新格子下方 —— 框永远追着指针跑，人够不到。
-     固定面板不追、不挡路，键盘用户看到的也是同一份内容。 */
-  function bindHeat(box) {
-    var grid = box.querySelector('.heat-grid');
-    var panel = box.querySelector('.heat-detail');
-    if (!grid || !panel) return;
-    var day = dayMap();
-    var cells = C.$$('.heat-cell', grid);
-    if (!cells.length) return;
-    var ranks = D.rankMap();
-    var cursor = 0;
-
-    /* roving tabindex：整张图只占一个 Tab 站位，方向键在格子间移动 */
-    function focusAt(i) {
-      if (i < 0 || i >= cells.length) return;
-      cells[cursor].setAttribute('tabindex', '-1');
-      cursor = i;
-      cells[i].setAttribute('tabindex', '0');
-      cells[i].focus();
-    }
-    for (var k = 0; k < cells.length; k++) {
-      if (cells[k].dataset.on) { cursor = k; break; }
-    }
-    cells[cursor].setAttribute('tabindex', '0');
-
-    function paint(el) {
-      var d = el.dataset.date;
-      var songs = day[d] || [];
-      panel.innerHTML =
-        '<div class="hd-head"><b class="num">' + d + '</b>' +
-        '<span>' + (songs.length ? '演唱 ' + songs.length + ' 首' : '无演唱记录') + '</span>' +
-        (songs.length ? '<a class="hd-go" href="' + C.buildHash('live', {}, d) + '">当天演出档案 →</a>' : '') +
-        '</div>' +
-        (songs.length
-          ? '<div class="hd-songs">' + songs.map(function (n) {
-            return '<a class="hd-song" href="' + C.buildHash('song', {}, encodeURIComponent(n)) + '">' +
-              esc(n) + '<span class="num">#' + (ranks[n] || '—') + '</span></a>';
-          }).join('') + '</div>'
-          : '');
-      panel.classList.toggle('is-empty', !songs.length);
-    }
-    paint(cells[cursor]);
-
-    function open(el) {
-      var d = el.dataset.date;
-      if ((day[d] || []).length) C.go('live', {}, d);
-    }
-
-    grid.addEventListener('mouseover', function (e) {
-      var cell = e.target.closest('.heat-cell');
-      if (cell) paint(cell);
-    });
-    grid.addEventListener('focusin', function (e) {
-      var cell = e.target.closest('.heat-cell');
-      if (cell) { cursor = +cell.dataset.i; paint(cell); }
-    });
-
-    grid.addEventListener('click', function (e) {
-      var cell = e.target.closest('.heat-cell');
-      if (cell) open(cell);
-    });
-
-    grid.addEventListener('keydown', function (e) {
-      var i = +e.target.dataset.i;
-      if (isNaN(i)) return;
-      var next = null;
-      /* DOM 顺序 = 日期顺序：上下 ±1 天，左右 ±7 天 */
-      if (e.key === 'ArrowDown') next = i + 1;
-      else if (e.key === 'ArrowUp') next = i - 1;
-      else if (e.key === 'ArrowRight') next = i + 7;
-      else if (e.key === 'ArrowLeft') next = i - 7;
-      else if (e.key === 'Home') next = 0;
-      else if (e.key === 'End') next = cells.length - 1;
-      else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(e.target); return; }
-      else return;
-      e.preventDefault();
-      focusAt(next);
-    });
-  }
-
-  /* ═══════ 02 月度趋势：SVG 描线 + 月度明细表 ═════════════════════════ */
-
-  function drawTrend(box) {
-    var data = monthly();
-    if (!data.length) { box.innerHTML = '<div class="empty">暂无数据</div>'; return; }
-
-    /* padT 留 30 而不是 18：峰值标签要单独占一条带子，
-       否则它和最高那条 Y 轴刻度挤在同一行上互相压。 */
-    var W = 1000, Hh = 340, padL = 46, padB = 36, padT = 30;
-    var maxY = Math.max.apply(null, data.map(function (d) { return Math.max(d.perf, d.newest); })) || 1;
-    var step = (W - padL - 12) / data.length;
-    function x(i) { return padL + i * step; }
-    function y(v) { return padT + (1 - v / maxY) * (Hh - padT - padB); }
-
-    var pts1 = data.map(function (d, i) { return x(i).toFixed(1) + ',' + y(d.perf).toFixed(1); });
-    var pts2 = data.map(function (d, i) { return x(i).toFixed(1) + ',' + y(d.newest).toFixed(1); });
-    var area = 'M' + x(0).toFixed(1) + ',' + y(0).toFixed(1) +
-      ' L' + pts1.join(' L') +
-      ' L' + x(data.length - 1).toFixed(1) + ',' + y(0).toFixed(1) + ' Z';
-
-    /* 峰值标注：整条曲线里最高的那一个月，金色（之最） */
-    var peak = 0;
-    data.forEach(function (d, i) { if (d.perf > data[peak].perf) peak = i; });
-
-    /* 峰值标签的锚点跟着位置走：贴左就往右伸（否则会伸进 Y 轴刻度区压住数字），
-       贴右就往左伸，居中才用 middle。 */
-    var peakAnchor = x(peak) < padL + 46 ? 'start' : (x(peak) > W - 70 ? 'end' : 'middle');
-
-    var ticks = [];
-    var tickStep = Math.max(1, Math.ceil(data.length / 12));
-    data.forEach(function (d, i) {
-      if (i % tickStep) return;
-      ticks.push('<text x="' + x(i).toFixed(1) + '" y="' + (Hh - 12) + '" text-anchor="middle" ' +
-        'font-size="10" class="chart-ink">' + d.m.slice(2, 4) + '.' + d.m.slice(5, 7) + '</text>');
-    });
-    var gridLines = [];
-    for (var g = 0; g <= 4; g++) {
-      var gy = padT + g * (Hh - padT - padB) / 4;
-      gridLines.push(
-        '<line x1="' + padL + '" y1="' + gy.toFixed(1) + '" x2="' + (W - 12) + '" y2="' + gy.toFixed(1) +
-        '" class="chart-grid" stroke-width="1"/>' +
-        '<text x="' + (padL - 8) + '" y="' + (gy + 3).toFixed(1) + '" text-anchor="end" font-size="10" class="chart-ink">' +
-        Math.round(maxY * (1 - g / 4)) + '</text>');
-    }
-    var dots1 = data.map(function (d, i) {
-      return '<circle cx="' + x(i).toFixed(1) + '" cy="' + y(d.perf).toFixed(1) + '" r="' +
-        (i === peak ? 4.2 : 2.4) + '" class="chart-perf' + (i === peak ? ' is-peak' : '') + '"' +
-        ' style="--fx-i:' + Math.min(i, 40) + '"><title>' +
-        D.fmtMonth(d.m) + ' 演唱 ' + d.perf + ' 次</title></circle>';
-    }).join('');
-    var dots2 = data.map(function (d, i) {
-      return '<circle cx="' + x(i).toFixed(1) + '" cy="' + y(d.newest).toFixed(1) + '" r="2" class="chart-new"' +
-        ' style="--fx-i:' + Math.min(i, 40) + '"><title>' +
-        D.fmtMonth(d.m) + ' 新歌 ' + d.newest + ' 首</title></circle>';
-    }).join('');
-
-    var label = '月度趋势：' + D.fmtMonth(data[0].m) + '至' + D.fmtMonth(data[data.length - 1].m) +
-      '，共 ' + data.length + ' 个月。演唱次数最高的是 ' + D.fmtMonth(data[peak].m) +
-      '，' + data[peak].perf + ' 次。';
-
-    box.innerHTML =
-      '<p class="chart-note">每月演唱次数（绯红）与新歌数（冰蓝）· 悬停数据点查看数值</p>' +
-      '<div class="chart-wrap"><svg class="trend-svg" viewBox="0 0 ' + W + ' ' + Hh + '" role="img" ' +
-      'aria-label="' + esc(label) + '" preserveAspectRatio="xMidYMid meet">' +
-      gridLines.join('') +
-      '<path d="' + area + '" class="chart-area"/>' +
-      '<polyline points="' + pts1.join(' ') + '" fill="none" class="chart-perf" stroke-width="1.8" stroke-linejoin="round"/>' +
-      '<polyline points="' + pts2.join(' ') + '" fill="none" class="chart-new" stroke-width="1.5" stroke-dasharray="4 3" stroke-linejoin="round"/>' +
-      '<line x1="' + x(peak).toFixed(1) + '" y1="' + padT + '" x2="' + x(peak).toFixed(1) + '" y2="' + (Hh - padB) +
-      '" class="chart-peak-line"/>' +
-      '<text x="' + (x(peak) + (peakAnchor === 'start' ? 6 : peakAnchor === 'end' ? -6 : 0)).toFixed(1) +
-      '" y="' + (padT - 11) + '" text-anchor="' + peakAnchor + '" font-size="11" class="chart-peak">' +
-      '峰值 ' + data[peak].perf + '</text>' +
-      dots1 + dots2 + ticks.join('') +
-      '</svg></div>' +
-      '<div class="heat-legend"><span class="sw" style="background:var(--accent)"></span>演唱次数' +
-      '<span class="sw" style="background:var(--ice);margin-left:1em;"></span>新歌数</div>' +
-
-      P.sec('01', 'MONTHLY', '月度明细') +
-      '<div class="tbl-wrap"><table class="tbl" id="monthTable">' +
-      '<caption>MONTHLY · 每月演唱量与新歌</caption>' +
-      '<thead><tr>' +
-      '<th class="col-idx" aria-label="序号">#</th>' +
-      '<th data-sort="m" data-type="text" class="col-name">月份</th>' +
-      '<th data-sort="perf" data-type="num" class="col-count">演唱次数</th>' +
-      '<th data-sort="newest" data-type="num" class="col-count">新歌首唱</th>' +
-      '</tr></thead><tbody>' + monthlyRows() + '</tbody></table></div>';
-
-    FX.draw(box.querySelector('.trend-svg'), { dur: 1500, stagger: 180 });
-  }
-
-  function monthlyRows() {
-    var data = monthly().slice().reverse();
-    var maxPerf = data.reduce(function (m, r) { return Math.max(m, r.perf); }, 1);
-    var maxNew = data.reduce(function (m, r) { return Math.max(m, r.newest); }, 1);
-    return data.map(function (r, i) {
-      return '<tr class="fx-rv">' +
-        '<td class="c-idx col-idx">' + P.pad2(i + 1) + '</td>' +
-        /* 月份是入口（v5.1）：那个月的点歌榜 / 最近点歌都在点歌统计页，参数已经支持 */
-        '<td class="c-name col-name"><a class="tag-link" href="' +
-        C.buildHash('requests', { kind: 'month', m: r.m }) + '" title="看 ' + r.m +
-        ' 的点歌榜与当月点歌">' + r.m.replace('-', '.') + '</a></td>' +
-        '<td class="c-count col-count" data-v="' + r.perf + '"><b class="num">' + r.perf + '</b>' +
-        '<span class="tbar"><i style="--w:' + (r.perf / maxPerf).toFixed(3) + '"></i></span></td>' +
-        '<td class="c-count col-count" data-v="' + r.newest + '"><b class="num">' + r.newest + '</b>' +
-        '<span class="tbar"><i style="--w:' + (r.newest / maxNew).toFixed(3) + '"></i></span></td>' +
-        '</tr>';
-    }).join('');
-  }
-
-  /* ═══════ 03 标签分布 ═══════════════════════════════════════════════ */
-
-  function drawTags(box) {
-    var list = tagStats();
-    var max = list.length ? list[0].songs : 1;
-    var maxPerf = list.reduce(function (m, r) { return Math.max(m, r.perf); }, 1);
-
-    box.innerHTML =
-      '<p class="chart-note">全部 ' + list.length + ' 个标签 · 条形长度相对最大值 · 点标签看该标签下的歌</p>' +
-      '<div class="tbl-wrap"><table class="tbl" id="tagTable">' +
-      '<caption>TAGS · 标签分布</caption>' +
-      '<thead><tr>' +
-      '<th class="col-idx" aria-label="序号">#</th>' +
-      '<th data-sort="tag" data-type="text" class="col-name">标签</th>' +
-      '<th data-sort="songs" data-type="num" class="col-count">曲目数</th>' +
-      '<th data-sort="pct" data-type="num" class="col-count col-opt">占全部</th>' +
-      '<th data-sort="perf" data-type="num" class="col-count col-opt">演唱次数</th>' +
-      '<th class="col-act" aria-label="查看"></th>' +
-      '</tr></thead><tbody>' +
-      list.map(function (t, i) {
-        return '<tr class="fx-rv" data-tag="' + esc(t.tag) + '">' +
-          '<td class="c-idx col-idx">' + (i < 10 ? '<b>★</b>' : '') + P.pad2(i + 1) + '</td>' +
-          '<td class="c-name col-name"><a class="tag-link" href="' + C.buildHash('songs', { tag: t.tag }) + '">' +
-          '<span class="nm">' + esc(t.tag) + '</span></a></td>' +
-          '<td class="c-count col-count" data-v="' + t.songs + '"><b class="num">' + t.songs + '</b>' +
-          '<span class="tbar"><i style="--w:' + (t.songs / max).toFixed(3) + '"></i></span></td>' +
-          '<td class="c-count col-count col-opt" data-v="' + t.pct.toFixed(2) + '"><b class="num">' + t.pct.toFixed(1) + '%</b></td>' +
-          '<td class="c-count col-count col-opt" data-v="' + t.perf + '"><b class="num">' + D.fmtInt(t.perf) + '</b>' +
-          '<span class="tbar"><i style="--w:' + (t.perf / maxPerf).toFixed(3) + '"></i></span></td>' +
-          '<td class="c-act col-act"><span class="row-go" aria-hidden="true">→</span></td>' +
-          '</tr>';
-      }).join('') +
-      '</tbody></table></div>';
-  }
-
-  /* ═══════ 04 原唱排行 ═══════════════════════════════════════════════ */
-
-  function drawArtists(box) {
-    var all = window.SUI.songs.artists.filter(function (a) { return a.name !== '未知'; });
-    var list = all.slice().sort(function (a, b) {
-      return b.perf - a.perf || b.songs - a.songs || a.name.localeCompare(b.name, 'zh');
-    }).slice(0, ARTIST_TOP);
-    var maxPerf = list.length ? list[0].perf : 1;
-    var maxSongs = list.reduce(function (m, r) { return Math.max(m, r.songs); }, 1);
-
-    box.innerHTML =
-      '<p class="chart-note">按演唱次数取前 ' + list.length + ' 位 · 点一行看该原唱的歌</p>' +
-      '<div class="tbl-wrap"><table class="tbl" id="artistTopTable">' +
-      '<caption>ARTISTS · 原唱排行</caption>' +
-      '<thead><tr>' +
-      '<th class="col-idx" aria-label="序号">#</th>' +
-      '<th data-sort="name" data-type="text" class="col-name">原唱</th>' +
-      '<th data-sort="perf" data-type="num" class="col-count">演唱次数</th>' +
-      '<th data-sort="songs" data-type="num" class="col-count">收录歌曲</th>' +
-      '<th data-sort="avg" data-type="num" class="col-count col-opt">单曲均唱</th>' +
-      '<th class="col-act" aria-label="查看"></th>' +
-      '</tr></thead><tbody>' +
-      list.map(function (a, i) {
-        var avg = a.songs ? a.perf / a.songs : 0;
-        return '<tr class="fx-rv" data-artist="' + esc(a.name) + '">' +
-          '<td class="c-idx col-idx">' + (i < 10 ? '<b>★</b>' : '') + P.pad2(i + 1) + '</td>' +
-          '<td class="c-name col-name"><a class="tag-link" href="' + C.buildHash('songs', { artist: a.name }) + '" title="看 ' + esc(a.name) + ' 的全部歌曲">' +
-          '<span class="nm">' + esc(a.name) + '</span></a></td>' +
-          '<td class="c-count col-count" data-v="' + a.perf + '"><b class="num">' + D.fmtInt(a.perf) + '</b>' +
-          '<span class="tbar"><i style="--w:' + (a.perf / maxPerf).toFixed(3) + '"></i></span></td>' +
-          '<td class="c-count col-count" data-v="' + a.songs + '"><b class="num">' + a.songs + '</b>' +
-          '<span class="tbar"><i style="--w:' + (a.songs / maxSongs).toFixed(3) + '"></i></span></td>' +
-          '<td class="c-count col-count col-opt" data-v="' + avg.toFixed(2) + '"><b class="num">' + avg.toFixed(1) + '</b></td>' +
-          '<td class="c-act col-act"><span class="row-go" aria-hidden="true">→</span></td>' +
-          '</tr>';
-      }).join('') +
-      '</tbody></table></div>';
   }
 
   C.registerView('insights', {
