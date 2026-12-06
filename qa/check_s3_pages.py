@@ -129,17 +129,27 @@ with sync_playwright() as p:
     rep.ok(cnt['aria'] == 'descending' and cnt['vals'] == sorted(cnt['vals'], reverse=True),
            '次数列降序且数值真的递减', str(cnt))
 
-    # FLIP：同一批行只换顺序时必须复用节点。语言页的表不分页 ——
-    # 按「歌名」升/降序切换时还是同一批歌，正好验证 FLIP 路径。
+    # FLIP：同一批行只换顺序时必须复用节点。
+    # ⚠️ 语言页改成懒加载之后，大表排序会**换掉这批歌**（前 N 名按新键重排，
+    #    集合变了 → 必须重建），所以 FLIP 只能在「已经全部载入的小表」上验：
+    #    韩语 8 首一次就到底，换排序键时是同一批 8 行只换顺序。
     sitelib.goto(pg, URL + '#/languages')
     pg.wait_for_timeout(900)
-    pg.evaluate("() => document.querySelector('#langTable-0').scrollIntoView({block:'start'})")
-    pg.wait_for_timeout(500)
-    pg.evaluate("() => { window.__lb = Array.from(document.querySelector('#langTable-0 tbody').rows); }")
-    pg.click('#langTable-0 th[data-sort="name"]')
+    # 用分布条跳过去（= 用户真实路径）。scrollIntoView 不行：一路扫过去时上面的表
+    # 边滚边长高，落点会被顶出去（实测目标表被推走了一万多像素）。
+    pg.evaluate("() => document.querySelectorAll('.mbar')[3].click()")
+    pg.wait_for_timeout(1400)
+    small = pg.evaluate("""() => ({
+        rows: document.querySelectorAll('#langTable-3 tbody tr').length,
+        state: document.getElementById('langFoot-3').dataset.state,
+      })""")
+    rep.ok(small['rows'] == 8 and small['state'] == 'end',
+           '小表（韩语 8 首）一次载到「已全部载入」', str(small))
+    pg.evaluate("() => { window.__lb = Array.from(document.querySelector('#langTable-3 tbody').rows); }")
+    pg.click('#langTable-3 th[data-sort="name"]')
     pg.wait_for_timeout(900)
     reuse = pg.evaluate("""() => {
-        const now = Array.from(document.querySelector('#langTable-0 tbody').rows);
+        const now = Array.from(document.querySelector('#langTable-3 tbody').rows);
         const prev = window.__lb;
         let hit = 0;
         for (const tr of now) if (prev.indexOf(tr) !== -1) hit++;
@@ -148,7 +158,7 @@ with sync_playwright() as p:
     rep.ok(reuse['hit'] >= reuse['total'] * 0.95,
            '同一批行换顺序时复用节点（FLIP 生效，不是整表重建）',
            '%d/%d' % (reuse['hit'], reuse['total']))
-    rep.ok(reuse['total'] == reuse['prev'], '语言表排序后行数不变',
+    rep.ok(reuse['total'] == reuse['prev'], '小表排序后行数不变',
            '%d → %d' % (reuse['prev'], reuse['total']))
 
     # 原唱表：排序后行数不能累加

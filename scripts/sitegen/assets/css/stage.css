@@ -587,7 +587,38 @@ a.pgh-anchor:active .pgh-num { opacity: .82; }
    纸面档案的表格不是「网格线围起来的格子」，而是**一叠横线**：只有行线，
    表头一条墨线压住，悬停时左侧长出一条绯红竖线。数值右对齐等宽，
    条形内联在单元格里，排序时整行用 FLIP 滑到新位置。 */
-.tbl-wrap { position: relative; }
+.tbl-wrap { position: relative; overflow-anchor: none; }
+
+/* ─── 表格脚注（懒加载状态条）────────────────────────────────────────
+   语言页的四张表合计一千多行，一次全建会卡，所以改成按需分批。这条脚注是
+   「还有多少没载」的唯一出口：载入中 / 继续载入 / 已全部载入 / 失败重试 /
+   这一类是空的 —— 五种状态都落在这里，表体只负责长行。
+   ① 自带最小高度：状态之间切换（按钮 → 转圈 → 一行文字）不能把页面顶得跳一下；
+   ② 不加 border-top：表体每行自带一条底线，最后一行就是表尾，再画一条会双线。 */
+.tb-foot {
+  /* 懒加载追加行时不许浏览器「滚动锚定」替我们补位置：
+     补偿会把脚注钉在原处、视口自己往下滑，看起来就是「页面被拽了一把」。 */
+  overflow-anchor: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem 1rem;
+  min-height: 4.6rem;
+  padding: var(--space-4) 0 var(--space-3);
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+  color: var(--ink-3);
+  text-align: center;
+}
+.tb-foot .tb-note { margin: 0; }
+.tb-foot .tb-note b { color: var(--ink); font-weight: 700; }
+/* .empty 自带整块空态的上下大留白，这里已经在脚注里，收掉 */
+.tb-foot .tb-note.empty { padding: .2rem 0; }
+.tb-foot[data-state="error"] .tb-note { color: var(--accent); }
+.tb-foot .btn { color: var(--ink-2); }
+.tb-foot .btn:hover { color: var(--ink); border-color: var(--ink); }
+
 .tbl {
   width: 100%;
   border-collapse: separate;

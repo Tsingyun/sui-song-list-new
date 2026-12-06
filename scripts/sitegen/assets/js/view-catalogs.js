@@ -157,10 +157,239 @@
   }
 
   /* ─── 语言分类 ─── */
+  /* 懒加载节奏：中文 701 / 日语 395 / 英文 68 / 韩语 8，合计 1172 行。
+     旧实现是「innerHTML 一次把四张表全部建完」：首开要等主线程插完所有行，
+     屏幕外的三张表也照建不误；滚到那里时主线程正忙 —— 于是先看到一片空白。
+     现在表壳先出（标题与表头立刻可见），行按「滚到附近」分批长出来：
+       · 表头进到视口下方 600px → 第一批 48 行（同步建，十几毫秒，不闪载入态）
+       · 之后每批 120 行：脚注里有「继续载入」按钮，滚到脚注也会自动续
+       · 到底 → 「已全部载入」；出错 → 脚注给「重试」，已建成的行一条不丢
+     ⚠️ 两个方向的判据必须分开（踩过）：
+       · 批次只在**脚注还在视口里或下方**时才自动续。脚注已滚到视口上方，说明用户
+         正往上走 —— 这时在他背后塞行，只会把页面往下抽一大截（实测抽了 9360px）。
+       · 表整个在视口上方时不要 arm，等用户再滚下来；同一件事的重演。
+     追加一律走 FX.fill 的「前缀追加」分支，不清表体 —— 这是「不闪一下」的关键。 */
+  var LAZY_FIRST = 48;        /* 第一批：铺满一屏多就够，别抢首屏主线程 */
+  /* 之后每批 60 行：120 行要在主线程上花 67ms（4 倍降速下 520ms，滚动时会顿一下），
+     60 行约 33ms —— 一批正好铺满五屏，再往下滚一次就能续上。 */
+  var LAZY_STEP = 60;
+  var lazyTables = [];        /* 本页的表，换页时统一拆掉 */
+  var jumpLock = null;        /* 跳转到某个语种期间，别的表不许自动长高（会把落点顶偏） */
+  /* 每个滚动手势只允许自动续一批。没有这道闸，浏览器的滚动锚定补偿会把脚注
+     「钉」在屏幕里，续完一批它还在原地 → 下一帧又续 → 一口气把整张表塞满。 */
+  var scrollTick = 0;
+
+  C.onRoute(function () {
+    for (var i = 0; i < lazyTables.length; i++) {
+      try { lazyTables[i].destroy(); } catch (e) { /* 已经拆过 */ }
+    }
+    lazyTables = [];
+    jumpLock = null;
+  });
+
+  /* 一个被动滚动监听管所有表：rAF 节流，只读 rect，不写样式 */
+  var lazyScrollBound = false;
+  function bindLazyScroll() {
+    if (lazyScrollBound) return;
+    lazyScrollBound = true;
+    var ticking = false;
+    window.addEventListener('scroll', function () {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(function () {
+        ticking = false;
+        scrollTick++;
+        for (var i = 0; i < lazyTables.length; i++) {
+          try { lazyTables[i].check(); } catch (e) { /* 单张表出错不该拖住别的表 */ }
+        }
+      });
+    }, { passive: true });
+  }
+
+  /* 一张语言表的懒加载器。所有状态只写在脚注里，表体只负责长行。
+     返回 { arm, reset, sortTo, check, destroy }。 */
+  function mountLazyLangTable(table, foot, all) {
+    var tbody = table.tBodies[0];
+    var total = all.length;
+    var maxCount = 1;
+    for (var i = 0; i < total; i++) if (all[i].count > maxCount) maxCount = all[i].count;
+
+    var state = { sort: 'count-desc', limit: 0, armed: false, busy: false, error: false, seq: 0, seenTick: 0 };
+    var cacheKey = '', cacheList = null;
+    var self = {};
+
+    /* 排序结果按 key 缓存：翻批时不重排全库 */
+    function sorted() {
+      if (cacheList && cacheKey === state.sort) return cacheList;
+      cacheList = all.slice();
+      sortList(cacheList, state.sort);
+      cacheKey = state.sort;
+      return cacheList;
+    }
+
+    function drawFoot() {
+      var n = Math.min(state.limit, total);
+      if (!total) {
+        foot.dataset.state = 'empty';
+        foot.innerHTML = '<p class="tb-note empty">这一类还没有收录曲目</p>';
+        return;
+      }
+      if (state.error) {
+        foot.dataset.state = 'error';
+        foot.innerHTML = '<p class="tb-note">这一段没载完 —— 已显示 <b class="num">' + n +
+          '</b> / ' + total + ' 首</p>' +
+          '<button type="button" class="btn btn-sm btn-ghost" data-tb="retry">重试</button>';
+        return;
+      }
+      if (state.busy) {
+        foot.dataset.state = 'loading';
+        foot.innerHTML = '<p class="tb-note is-loading">正在载入' + (n ? '更多' : '') + '曲目…</p>';
+        return;
+      }
+      if (n >= total) {
+        foot.dataset.state = 'end';
+        foot.innerHTML = '<p class="tb-note">已全部载入 · <b class="num">' + total + '</b> 首</p>';
+        return;
+      }
+      if (!state.armed) {
+        foot.dataset.state = 'idle';
+        foot.innerHTML = '<p class="tb-note">共 <b class="num">' + total + '</b> 首 · 滚到这里自动载入</p>';
+        return;
+      }
+      foot.dataset.state = 'more';
+      foot.innerHTML = '<p class="tb-note">已显示 <b class="num">' + n + '</b> / ' + total + ' 首</p>' +
+        '<button type="button" class="btn btn-sm btn-ghost" data-tb="more">继续载入 ' +
+        Math.min(LAZY_STEP, total - n) + ' 首 ↓</button>';
+    }
+
+    /* 钉住视口：追加行会让浏览器做「滚动锚定」补偿，把视口自己往下滑一截
+       （实测 120 行长在折线附近，scrollY 被拽了 10238px）。既然新行是长在
+       用户已经看到的最后一行**下面**，视口就不该动 —— 记下位置，画完补回去。 */
+    function paintPinned(upto) {
+      var y = window.scrollY;
+      paint(upto);
+      if (Math.abs(window.scrollY - y) < 2) return;
+      var de = document.documentElement, prev = de.style.scrollBehavior;
+      de.style.scrollBehavior = 'auto';
+      window.scrollTo(0, y);
+      de.style.scrollBehavior = prev;
+    }
+
+    /* 画前 upto 行。行节点由 FX.fill 的缓存复用，追加时只接新行（不清表体）。 */
+    function paint(upto) {
+      var list = sorted();
+      upto = Math.min(upto, total);
+      /* maxCount 传全量最大值：分批载入不能让条形宽度一批一批地重新标定 */
+      P.fillSongs(table, list.slice(0, upto), { lang: false, maxCount: maxCount });
+      /* 播放队列给全量 —— 只塞已显示的那批，点了第 49 首「下一首」就没了 */
+      tbody.__suiSongs = list;
+      state.limit = upto;
+    }
+
+    function loadNext() {
+      if (state.busy || state.error || !total || state.limit >= total) return;
+      var seq = state.seq;
+      var want = Math.min(total, state.limit + (state.limit ? LAZY_STEP : LAZY_FIRST));
+      state.busy = true;
+      drawFoot();                                   /* 先把「载入中」落上屏，再去做重活 */
+      requestAnimationFrame(function () {
+        /* seq 变了 = 期间换过排序 / 换过分类 → 这一批作废，绝不错接进新表 */
+        if (seq !== state.seq || !document.documentElement.contains(table)) return;
+        try {
+          paintPinned(want);
+          state.error = false;
+        } catch (err) {
+          state.error = true;                       /* 半路失败：已建成的行留着，脚注给重试 */
+        }
+        state.busy = false;
+        drawFoot();
+      });
+    }
+
+    /* 第一批不等：滚到附近就同步建好，用户不会看到「先转圈再出行」。
+       ⚠️ 必须幂等 —— 跳转时会再调一次，若每次都从 0 画起，表会从 528 行缩回 48 行。 */
+    function arm() {
+      if (state.armed || state.busy) { drawFoot(); return; }
+      state.armed = true;
+      if (!total || state.limit >= total) { drawFoot(); return; }
+      state.busy = true;
+      try {
+        paintPinned(Math.min(total, state.limit + LAZY_FIRST));
+        state.error = false;
+      } catch (err) {
+        state.error = true;
+      }
+      state.busy = false;
+      drawFoot();
+    }
+
+    /* 重置状态机（不拆内容）：作废在路上的批次、清掉错误标记。
+       换语种 / 换排序都走这里 —— 迟到的 rAF 靠 seq 自己退出，不会错接进新表。 */
+    function reset() {
+      state.seq++;
+      state.busy = false;
+      state.error = false;
+      drawFoot();
+    }
+
+    function sortTo(value) {
+      if (!value || value === state.sort) return;
+      reset();
+      state.sort = value;
+      cacheList = null;
+      /* 已经看了多少行就还给多少行：排序是重排，不是把表收回去重来 */
+      if (state.limit) {
+        try { paint(state.limit); } catch (err) { state.error = true; }
+      }
+      drawFoot();
+    }
+
+    /* 滚动时的唯一判据。三件事都踩过，别简化：
+       ① 只在「脚注到了视口下沿」时续 —— 新行插在折线附近，用户已经看到的行不动，
+          也就不会触发浏览器的滚动锚定补偿（那东西会把视口自己往下拽一大截）；
+       ② 脚注已经滚到视口上方 = 用户正往上走，这时塞行是在他背后动页面，不续；
+       ③ 一个滚动手势只续一批（seenTick）：浏览器把脚注补偿性钉在屏幕里时，
+          条件②③都成立，没有③就会一口气把整张表载完。 */
+    function check() {
+      if (jumpLock && jumpLock !== self) return;
+      if (!state.armed) {
+        var tr = table.getBoundingClientRect();
+        /* 表头进到视口下方 600px 就立起来；整张表已经在视口上方就不必动 */
+        if (tr.bottom > 0 && tr.top < window.innerHeight + 600) arm();
+        return;
+      }
+      if (state.busy || state.error || !total || state.limit >= total) return;
+      if (state.seenTick === scrollTick) return;
+      var vh = window.innerHeight;
+      var top = foot.getBoundingClientRect().top;
+      /* 视口下沿 -400 ~ +120 这一段：到了就续，太早/太晚都不动 */
+      if (top < vh - 400 || top > vh + 120) return;
+      state.seenTick = scrollTick;
+      loadNext();
+    }
+
+    foot.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-tb]');
+      if (!b) return;
+      if (b.dataset.tb === 'retry') state.error = false;
+      loadNext();                                   /* 重试与继续载入同一条路：limit 没动，不会重复 */
+    });
+
+    self.check = check;
+    self.arm = arm;
+    self.reset = reset;
+    self.sortTo = sortTo;
+    self.destroy = function () { state.seq++; };
+
+    drawFoot();
+    return self;
+  }
+
   function renderLanguages(params, container) {
     var langs = window.SUI.songs.langs;
     var S = window.SUI.songs.stats;
     var top = langs[0] || { lang: '—', count: 0 };
+    var topN = top.count || 1;
 
     container.innerHTML =
       P.head({
@@ -171,85 +400,134 @@
         sub: '一只小鸟学会了几种语言',
         stats: [{ v: D.fmtInt(S.total), k: '首收录' }],
         anchor: { v: String(langs.length), count: langs.length, unit: '种语言', sub: '最多的是 ' + top.lang },
-        lede: '语言按**原唱艺术家的国籍**判定，不凭歌名里的字符。<br>' +
-          '所以《君の名は。》在这里是日语，不是中文。',
+        /* 比例直接从 langs 现算（不写死数字），曲库一变文案跟着变 */
+        lede: (langs.length
+          ? langs.slice(0, 2).map(function (l) {
+            return esc(l.lang) + ' <b>' + Math.round(l.count / (S.total || 1) * 100) + '%</b>';
+          }).join('、') + (langs.length > 2
+            ? '，其余是' + langs.slice(2).map(function (l) { return esc(l.lang); }).join('、') + '。'
+            : '。')
+          : '') +
+          '<br>语种按<b>原唱艺术家的国籍</b>归档，与歌名写着哪种文字无关：翻唱、音综、改名都不影响归属。',
         actions: [{ label: '全部歌曲 →', href: C.buildHash('songs') }]
       }) +
 
       '<div class="pg-main">' +
       P.sec('01', 'DISTRIBUTION', '语种分布') +
-      '<div class="mbar-list">' + langs.map(function (l, i) {
-        var w = (l.count / top.count).toFixed(3);
-        return '<a class="mbar" href="#lang-' + esc(l.lang) + '" data-lang-jump="' + esc(l.lang) + '">' +
-          '<span class="mbar-idx">' + P.pad2(i + 1) + '</span>' +
-          '<span class="mbar-name">' + esc(l.lang) +
-          '<i>' + (l.count / S.total * 100).toFixed(1) + '% 的曲目</i></span>' +
-          '<span class="tbar"><i style="--w:' + w + '"></i></span>' +
-          '<span class="mbar-val"><b>' + l.count + '</b>首</span>' +
-          '</a>';
-      }).join('') + '</div>' +
-      P.note('一只小鸟学会了 <b class="num">' + langs.length + '</b> 种语言的歌；其中 <b>' + esc(top.lang) +
-        '</b> 最多，共 <b class="num">' + top.count + '</b> 首。') +
+      (langs.length
+        ? '<div class="mbar-list">' + langs.map(function (l, i) {
+          var w = (l.count / topN).toFixed(3);
+          return '<a class="mbar" href="#lang-' + esc(l.lang) + '" data-lang-jump="' + esc(l.lang) + '">' +
+            '<span class="mbar-idx">' + P.pad2(i + 1) + '</span>' +
+            '<span class="mbar-name">' + esc(l.lang) +
+            '<i>' + (l.count / (S.total || 1) * 100).toFixed(1) + '% 的曲目</i></span>' +
+            '<span class="tbar"><i style="--w:' + w + '"></i></span>' +
+            '<span class="mbar-val"><b>' + l.count + '</b>首</span>' +
+            '</a>';
+        }).join('') + '</div>' +
+        P.note('一只小鸟学会了 <b class="num">' + langs.length + '</b> 种语言的歌；其中 <b>' + esc(top.lang) +
+          '</b> 最多，共 <b class="num">' + top.count + '</b> 首。')
+        : '') +
 
-      langs.map(function (l, i) {
-        return P.sec(P.pad2(i + 2), 'SET · ' + l.count, l.lang) +
-          '<div class="tbl-wrap"><table class="tbl" id="langTable-' + i + '">' +
-          '<caption>' + esc(l.lang) + ' · ' + l.count + ' 首</caption>' +
-          '<thead><tr><th class="col-idx" aria-label="序号">#</th>' +
-          '<th data-sort="name" data-type="text" class="col-name">歌名</th>' +
-          '<th data-sort="artist" data-type="text" class="col-artist">原唱</th>' +
-          '<th data-sort="count" data-type="num" class="col-count">演唱次数</th>' +
-          '<th data-sort="last" data-type="date" class="col-date">最近演唱</th>' +
-          '<th class="col-act" aria-label="播放"></th></tr></thead>' +
-          '<tbody></tbody></table></div>';
-      }).join('') +
+      (langs.length
+        ? langs.map(function (l, i) {
+          return P.sec(P.pad2(i + 2), 'SET · ' + l.count, l.lang) +
+            '<div class="tbl-wrap"><table class="tbl" id="langTable-' + i + '" data-lang="' + esc(l.lang) + '">' +
+            '<caption>' + esc(l.lang) + ' · ' + l.count + ' 首</caption>' +
+            '<thead><tr><th class="col-idx" aria-label="序号">#</th>' +
+            '<th data-sort="name" data-type="text" class="col-name">歌名</th>' +
+            '<th data-sort="artist" data-type="text" class="col-artist">原唱</th>' +
+            '<th data-sort="count" data-type="num" class="col-count">演唱次数</th>' +
+            '<th data-sort="last" data-type="date" class="col-date">最近演唱</th>' +
+            '<th class="col-act" aria-label="播放"></th></tr></thead>' +
+            '<tbody></tbody></table></div>' +
+            '<div class="tb-foot" id="langFoot-' + i + '" data-state="idle"></div>';
+        }).join('')
+        : '<div class="empty"><p>还没有语言分类的数据 —— 等曲库标上语种，这一页就会自己长出来。</p></div>') +
       '</div>';
 
-    /* 每种语言一张表：数据一次算好，表体交给 P.fillSongs（可排序 + FLIP） */
-    langs.forEach(function (l, i) {
+    /* 每张表一个懒加载器。数据这里只 filter 一次（1172 行，可忽略），
+       真正贵的是建 DOM 行 —— 那部分交给控制器按需做。 */
+    var loaders = langs.map(function (l, i) {
       var table = container.querySelector('#langTable-' + i);
+      var foot = container.querySelector('#langFoot-' + i);
+      if (!table || !foot) return null;
       var list = D.songs().filter(function (s) { return s.lang === l.lang; });
-      var state = { sort: 'count-desc' };
-      var draw = function () {
-        var sorted = list.slice();
-        sortList(sorted, state.sort);
-        /* 这张表手写了表头（不显示语言列），所以关掉 lang 列、保留热度排名列 */
-        P.fillSongs(table, sorted, { lang: false });
-      };
-      draw();
+      var ld = mountLazyLangTable(table, foot, list);
+      lazyTables.push(ld);
       bindSort(container, '#langTable-' + i, function (th) {
         var k = P.sortKeyOf(th);
         if (!k) return;
-        state.sort = k.value;
         table.querySelectorAll('th[data-sort]').forEach(function (h) { h.removeAttribute('aria-sort'); });
         th.setAttribute('aria-sort', k.dir === 'asc' ? 'ascending' : 'descending');
-        draw();
+        ld.sortTo(k.value);
       });
+      return ld;
     });
+
+    /* 跳到某张表：先把到它为止的表立起第一批（高度还是 0 的话落点会偏），
+       再上锁 —— 途中别的表若自动长高，落点会被顶出去（实测偏过一万多像素）。 */
+    function jumpTo(idx) {
+      var t = container.querySelector('#langTable-' + idx);
+      if (!t) return;
+      for (var j = 0; j <= idx; j++) {
+        var ld = loaders[j];
+        if (!ld) continue;
+        if (j === idx) ld.reset();                  /* 换了个分类看，脚注从头数 */
+        ld.arm();
+      }
+      jumpLock = loaders[idx] || null;
+      var head = document.querySelector('.site-head');
+      var y = Math.max(0, t.getBoundingClientRect().top + window.scrollY -
+        (head ? head.offsetHeight : 60) - 20);
+
+      /* 不用 CSS 的 scroll-behavior:smooth —— 那条异步滚动期间别的表若长高，
+         落点会被顶出去（实测偏 1691px），而且没法知道「什么时候滚完」。
+         自己走 raf 缓动，直到落地才解锁。 */
+      var de = document.documentElement;
+      var prev = de.style.scrollBehavior;
+      de.style.scrollBehavior = 'auto';
+      var from = window.scrollY, dist = y - from;
+      if (FX.reduced() || Math.abs(dist) < 4) {
+        window.scrollTo(0, y);
+        de.style.scrollBehavior = prev;
+        jumpLock = null;
+        return;
+      }
+      var dur = Math.min(820, Math.max(280, Math.abs(dist) * 0.3));
+      var t0 = 0;
+      requestAnimationFrame(function step(now) {
+        if (!t0) t0 = now;
+        var k = Math.min(1, (now - t0) / dur);
+        window.scrollTo(0, from + dist * (1 - Math.cos(Math.PI * k)) / 2);
+        if (k < 1) { requestAnimationFrame(step); return; }
+        de.style.scrollBehavior = prev;
+        jumpLock = null;
+      });
+    }
 
     /* 语种分布条：点一下滚到对应的表 */
     container.querySelectorAll('[data-lang-jump]').forEach(function (a) {
       a.addEventListener('click', function (e) {
         e.preventDefault();
-        var idx = langs.map(function (l) { return l.lang; }).indexOf(a.dataset.langJump);
-        var t = container.querySelector('#langTable-' + idx);
-        if (!t) return;
-        var head = document.querySelector('.site-head');
-        var y = t.getBoundingClientRect().top + window.scrollY - (head ? head.offsetHeight : 60) - 20;
-        window.scrollTo({ top: Math.max(0, y), behavior: FX.reduced() ? 'auto' : 'smooth' });
+        jumpTo(langs.map(function (l) { return l.lang; }).indexOf(a.dataset.langJump));
       });
     });
 
     /* 旧站锚点兼容：#/languages?_anchor=日语 */
     if (params._anchor) {
       var idx2 = langs.map(function (l) { return l.lang; }).indexOf(params._anchor);
-      var tt = container.querySelector('#langTable-' + idx2);
-      if (tt) setTimeout(function () { tt.scrollIntoView({ block: 'start' }); }, 60);
+      if (idx2 >= 0) setTimeout(function () { jumpTo(idx2); }, 60);
     }
 
     P.mount(container);
     FX.reveal(container, '.mbar', { cap: 10 });
     FX.stagger(container.querySelector('.mbar-list'), '.mbar', 10);
+    bindLazyScroll();
+    /* 首帧之后再判一次：谁离视口近就把第一批立起来（通常只有中文那张） */
+    requestAnimationFrame(function () {
+      for (var k = 0; k < loaders.length; k++) if (loaders[k]) loaders[k].check();
+    });
   }
 
   /* ─── 原唱分类 ─── */
@@ -277,7 +555,7 @@
           { v: D.fmtInt(totalPerf), k: '次演唱' }
         ],
         anchor: { v: D.fmtInt(all.length), count: all.length, unit: '位原唱', sub: top ? '最多的是 ' + top.name : '' },
-        lede: '歌单里的「原唱」字段标的是**原唱**，不是翻唱者 ——<br>' +
+        lede: '歌单里的「原唱」字段标的是<b>原唱</b>，不是翻唱者 ——<br>' +
           '哪怕主播唱的是音综版或翻唱版，归档也按原曲归属。',
         actions: [{ label: '全部歌曲 →', href: C.buildHash('songs') }]
       }) +

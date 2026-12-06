@@ -335,6 +335,9 @@
     }
     if (same) return;
 
+    var revealed = !!(tbody.closest && tbody.closest('table') &&
+      tbody.closest('table').classList.contains('fx-in'));
+
     if (fresh === 0 && order.length === tbody.rows.length) {
       /* 同一批行、只是顺序变了 → FLIP，行滑到新位置 */
       flipRows(tbody, function () {
@@ -343,11 +346,33 @@
       return;
     }
 
+    /* 追加一批（懒加载的「继续载入」）：现有行恰好是新顺序的前缀 → 只接上新行。
+       不能落到下面的「整批换掉」—— 那条会先 tbody.textContent = '' 再塞回来，
+       屏幕上就是实打实的一下空白（行先没了再出现），滚动位置也会被顶偏。 */
+    if (tbody.rows.length && fresh === order.length - tbody.rows.length) {
+      var prefix = true;
+      for (var q = 0; q < tbody.rows.length; q++) {
+        if (tbody.rows[q] !== order[q]) { prefix = false; break; }
+      }
+      if (prefix) {
+        var have = tbody.rows.length;
+        var add = document.createDocumentFragment();
+        for (var m = have; m < order.length; m++) {
+          if (revealed) {
+            order[m].classList.remove('fx-in');
+            order[m].classList.add('fx-row-new');
+            order[m].style.setProperty('--fx-i', Math.min(m - have, 12));
+          }
+          add.appendChild(order[m]);
+        }
+        tbody.appendChild(add);
+        return;
+      }
+    }
+
     /* key 集合变了（搜索 / 换页 / 换排序后翻到另一批歌）→ 整批换掉。
        旧行必须清干净：只 append 新行会把上一批留在表里（实测 50 → 97 行）。
        换掉时给新行一个很短的错峰入场，让「结果刷新」看得见但不拖沓。 */
-    var revealed = !!(tbody.closest && tbody.closest('table') &&
-      tbody.closest('table').classList.contains('fx-in'));
     tbody.textContent = '';
     var frag = document.createDocumentFragment();
     order.forEach(function (n, idx) {

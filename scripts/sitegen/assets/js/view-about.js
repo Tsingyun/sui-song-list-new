@@ -189,9 +189,13 @@
     var D = window.SUIDomain;
     var S = window.SUI.songs.stats;
 
+    /* 更新日志是手写的，历史条目里夹着 **重点** 这种 Markdown 强调 —— 以前直接 esc
+       出去，页面上就直愣愣印着四个星号。这里在转义之后再把成对星号换成 <b>：
+       转义先行，所以 <b> 只可能来自这条规则，正文里的尖括号仍然安全。 */
     function logRows(list) {
       return list.map(function (e) {
-        return '<li><span class="cl-date">' + esc(e[0]) + '</span><span class="cl-text">' + esc(e[1]) + '</span></li>';
+        return '<li><span class="cl-date">' + esc(e[0]) + '</span><span class="cl-text">' +
+          esc(e[1]).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>') + '</span></li>';
       }).join('');
     }
 
