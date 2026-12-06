@@ -9,7 +9,9 @@
     真 bug 是「第一格放行了、第二格又被拽回第一张」，用户表现就是怎么滚都上不去）；
   · 首页顶部往上一滚会不会被反着拽进卡片区（旧实现 y 0 → 2562）；
   · 进卡片区的那一下是补位动画还是瞬移（瞬移读作「抽一下」）；
-  · 从下往上回来时落在第几张（落错就会「一进来就跳一张」）。
+  · 从下往上回来时落在第几张（落错就会「一进来就跳一张」）；
+  · 起始屏那一格滚轮是不是**一次**就把整段过场播完（舞台段 1502px，原生
+    滚要 26 格；中途被下一格重启会读作「卡一下又加速」）。
 
 断言全部基于**布局事实**：某张卡是否正好停在它的 sticky top 上（= 这一张正被读），
 以及相邻两张卡之间的露出条是不是 1.6rem。不用 pager 自己的算术去验证它自己。
@@ -38,10 +40,14 @@ def geo(pg):
       const tops = cards.map(c => c.getBoundingClientRect().top);
       const pinned = tops.map((t, i) => Math.abs(t - pins[i]) < 1.5);
       let cur = -1; pinned.forEach((p, i) => { if (p) cur = i; });
+      const hs = document.getElementById('homeStage');
+      const n0 = cards[0] && cards[0].querySelector('[data-count]');
       return {
         cur, pinned, pins,
         tops: tops.map(t => Math.round(t * 10) / 10),
         y: Math.round(scrollY), vh: innerHeight,
+        p: hs ? (hs.style.getPropertyValue('--p') || '') : '',
+        counted: n0 ? (n0.dataset.counted || '') : '',
       };
     }""")
 
@@ -299,6 +305,93 @@ with sync_playwright() as p:
             break
     R.ok(abs(delta - 600) < 160, '减弱动效下滚轮仍是原生位移',
          '第 %d 次：%+d px' % (tries, delta))
+
+    # ══ G 起始屏 → 01 数字：一格滚轮播完整段过场 ═══════════════════
+    # 舞台段自带 1502px 的 --p 推进跨度，加上滑出到第一张卡还有 1063px，
+    # 原生滚要 26 格。要求：**一次**滚轮 → 整段过场自己播完 → 直接落到第一张卡；
+    # 期间触控板惯性连发的 wheel 一个都不许穿透（否则会多翻一张 / 把动画重启）。
+    intro = b.new_context(viewport={'width': 1440, 'height': 900}).new_page()
+    ierr = []
+    intro.on('console', lambda m: ierr.append(m.text) if m.type == 'error' else None)
+    sitelib.goto(intro, URL + '#/')
+    intro.wait_for_timeout(1400)
+
+    ti = figs(intro)['targets']
+    y_top0 = geo(intro)['y']
+    R.ok(y_top0 == 0 and ti[0] > 2000,
+         '起点在首页顶端、第一张卡在 2000px 之外（t0=%d）' % ti[0])
+
+    # 逐帧记 scroll 事件（时间戳 + 位置 + --p），注入在前、滚轮在后
+    intro.evaluate("""() => {
+      window.__it = [];
+      window.addEventListener('scroll', function () {
+        const h = document.getElementById('homeStage');
+        window.__it.push([Math.round(performance.now()), Math.round(scrollY),
+                          h ? (h.style.getPropertyValue('--p') || '-') : '-']);
+      }, { passive: true });
+    }""")
+    intro.mouse.wheel(0, 100)
+    intro.wait_for_timeout(260)
+    early = figs(intro)
+    y_early = geo(intro)['y']
+    R.ok(early and early['intro'] is True, '一格滚轮就启动过场（intro=True）')
+    R.ok(y_early > 60, '过场 260ms 内画面已经在推进（y=%d）' % y_early)
+
+    # 中途连发五格（模拟触控板惯性）：必须被一口吞掉，不能重启也不能多翻
+    intro.evaluate("""() => {
+      for (let i = 0; i < 5; i++) {
+        window.dispatchEvent(new WheelEvent('wheel',
+          { deltaY: 120, deltaMode: 0, bubbles: true, cancelable: true }));
+      }
+    }""")
+    intro.wait_for_function(
+        "() => { const f = window.__homeFigs; return f && f.get().intro === false; }",
+        timeout=4000)
+    intro.wait_for_timeout(240)
+
+    gi = geo(intro)
+    fi = figs(intro)
+    R.ok(abs(gi['y'] - ti[0]) <= 2, '过场落点正好是第一张卡（%d vs %d）' % (gi['y'], ti[0]))
+    R.ok(gi['cur'] == 0, '落点停读第一张（cur=%s）' % gi['cur'])
+    R.ok(fi and fi['engaged'] is True and fi['idx'] == 0,
+         '过场结束即接管第一张（engaged/idx）',
+         'engaged=%s idx=%s' % (fi and fi['engaged'], fi and fi['idx']))
+    R.ok(gi['p'] and float(gi['p']) >= 0.999,
+         '舞台推进完整播到 p=1（%s）' % gi['p'])
+    R.ok(gi['counted'] == '1', '第一张的数字过场后开始滚（counted=%r）' % gi['counted'])
+
+    tr = intro.evaluate('() => window.__it')
+    ys = [v[1] for v in tr]
+    span = (tr[-1][0] - tr[0][0]) if len(tr) > 1 else 0
+    R.ok(len(tr) >= 8, '过场留下连续滚动帧（%d 帧）' % len(tr), str(tr[:5]))
+    R.ok(span >= 800, '过场是一整段动画（位置变化跨 %d ms）' % span)
+    R.ok(all(ys[i + 1] >= ys[i] for i in range(len(ys) - 1)),
+         '过场全程单向前进、没有回头/重启', str(ys[:10]))
+    R.ok(ierr == [], '过场期间控制台零报错', str(ierr[:2]))
+
+    # 过场结束后仍能正常翻第二张（缓冲期没把人锁死）
+    intro.wait_for_timeout(820)
+    intro.mouse.wheel(0, 120)
+    intro.wait_for_timeout(950)
+    g = geo(intro)
+    R.ok(g and g['cur'] == 1, '过场之后一格仍只翻一张（cur=%s）' % (g and g['cur']))
+
+    # 从舞台段中段（不是顶端）滚一格，同样一口气播完 —— 中途停下也不该卡在半路
+    mid = b.new_context(viewport={'width': 1440, 'height': 900}).new_page()
+    sitelib.goto(mid, URL + '#/')
+    mid.wait_for_timeout(1400)
+    t_m = figs(mid)['targets']
+    mid.evaluate("() => window.scrollTo({ top: 900, behavior: 'instant' })")
+    mid.wait_for_timeout(400)
+    mid.mouse.wheel(0, 100)
+    mid.wait_for_function(
+        "() => { const f = window.__homeFigs; return f && f.get().intro === false"
+        " && f.get().engaged === true; }", timeout=4000)
+    mid.wait_for_timeout(200)
+    gm = geo(mid)
+    R.ok(abs(gm['y'] - t_m[0]) <= 2, '从舞台中段滚一格也落到第一张卡（%d vs %d）'
+         % (gm['y'], t_m[0]))
+    R.ok(float(gm['p'] or 0) >= 0.999, '中段出发同样把推进播到 p=1（%s）' % gm['p'])
 
     b.close()
 

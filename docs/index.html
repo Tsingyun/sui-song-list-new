@@ -11085,6 +11085,11 @@ html.is-museum #backTop { display: none !important; }
        · 最后一张停稳后再往下 = 把滚轮交还浏览器（不 preventDefault），
          第一张再往上同理。交还之后只要没退出卡片区，转回来仍先落到最近那张。
 
+     **从首页起始屏到第一张卡的那一下是整段过场**（见下面 figIntro）：舞台段
+     自带 1502px 推进跨度，一格一格滚要 26 格才进得来，中途停下什么都读不到。
+     所以「进入 01」被收成「一格滚轮 → 播完整段 → 直接落到第一张卡」，
+     期间滚轮全部吞掉。
+
      ⚠️ 交还必须是一个**方向状态**（releaseDown / releaseUp），不是一次性动作：
        放行之后紧接着的那一格如果又进接管分支，就会把页面拽回原来那张 —— 表现成
        「往下走一路顺畅，想往上一格都退不回去」。两个标记各管一个方向，
@@ -11098,11 +11103,13 @@ html.is-museum #backTop { display: none !important; }
      不能「索引 × 一个常数」—— 1440×900 实测是 844 / 818 / 793 / 767。 */
   var FIG_TWEEN = 620;                 /* 单次翻页时长（ms） */
   var FIG_LOCK = FIG_TWEEN + 180;      /* 缓冲期：这段时间内再滚也不换卡 */
+  var FIG_INTRO_MIN = 620;             /* 起始屏过场：最短（已经贴着第一张卡时） */
+  var FIG_INTRO_MAX = 1500;            /* 起始屏过场：最长（从首页顶端出发） */
 
   var figs = {
     el: null, cards: [], targets: [], idx: -1,
     engaged: false, releaseDown: false, releaseUp: false,
-    lockUntil: 0, raf: 0, busy: false
+    lockUntil: 0, raf: 0, busy: false, intro: false
   };
 
   function figTargets() {
@@ -11173,6 +11180,54 @@ html.is-museum #backTop { display: none !important; }
     });
   }
 
+  /* ── 起始屏 → 第一张卡：一格滚轮播完整段过场 ────────────────────────
+     舞台段自带 1502px 的推进跨度（`--p` 0→1），加上舞台滑出到第一张卡还有
+     1063px，原生滚要滚 26 格才进得去。中途停下既看不完镜头推进，也读不到
+     任何数据 —— 所以把「进入 01 数字」这一下收成一整段过场：
+
+       · 一次滚轮触发，滚轮事件在整段期间一律 preventDefault 吞掉；
+       · 用 rAF 直接推 scrollTo，`--p` 与 WebGL 推进跟着滚动同步走，不是另起一套；
+       · 落点 = 第一张卡的 sticky 位（当场现算），到位才算 `engaged`；
+       · 触控板一次滑动会连发十几个 wheel，靠 `figs.intro` 挡住，绝不会多翻一张。
+
+     ⚠️ **只接管向下**。向上退出仍走原生逐格（第一张再往上 = releaseUp 放行）。
+       改成「一格倒放回首页顶端」会撞到「连续四格逐格退出去」那条手感与断言。 */
+  function figIntro(to, done) {
+    var from = window.scrollY;
+    var dist = to - from;
+    if (dist <= 1) {
+      if (done) done();
+      return;
+    }
+    /* 时长按距离给：顶端出发 ≈1500ms，贴着卡出发 ≈620ms。
+       再长读作「等它」，再短读作「瞬移」——1500ms 里前 58% 是镜头穿过封面墙，
+       后 42% 是舞台向上滑出、01 从下方顶上来。 */
+    var dur = Math.round(Math.min(FIG_INTRO_MAX,
+                                  Math.max(FIG_INTRO_MIN, 500 + dist * 0.38)));
+    if (figs.raf) { cancelAnimationFrame(figs.raf); figs.raf = 0; }
+    var start = 0;
+    figs.intro = true;
+    figs.busy = true;
+    figs.lockUntil = performance.now() + dur + FIG_LOCK;
+    figSmooth(true);
+    /* 缓动用对称 sine，不用 easeInOutCubic：cubic 的导数从 0 起，起步头 5% 的时间
+       只走 0.6% 的距离（1500ms 里前 80ms 几乎不动），读作「滚了没反应」。
+       sine 的起步速度是平均值的 1.57 倍，两端又都不生硬 —— 镜头推进正合适。 */
+    figs.raf = requestAnimationFrame(function step(now) {
+      if (!start) start = now;
+      var k = Math.min(1, (now - start) / dur);
+      var e = (1 - Math.cos(Math.PI * k)) / 2;
+      window.scrollTo(0, from + dist * e);
+      if (k < 1) { figs.raf = requestAnimationFrame(step); return; }
+      figs.raf = 0;
+      window.scrollTo(0, to);              /* 收尾对齐，不留半像素 */
+      figSmooth(false);
+      figs.intro = false;
+      figs.busy = false;
+      if (done) done();
+    });
+  }
+
   /* 最近的卡按**距离**取，不按「已经过了哪张」：从下方接近时用户可能正好停在
      两张之间（第 4 张已压上来 80px），按「过了哪张」会算成第 3 张，一眼看错。 */
   function figNearest(y) {
@@ -11232,6 +11287,12 @@ html.is-museum #backTop { display: none !important; }
     var d = e.deltaY * (e.deltaMode === 1 ? 16 : 1);       /* 行模式换算成 px */
     if (e.deltaMode === 2) d = e.deltaY * window.innerHeight;   /* 页模式 */
     if (!d) return;
+
+    /* 过场进行中：一格都不许穿透。这一道必须在分支之前 —— 过场期间
+       `figs.engaged` 还是 false，下一格会又落进「进入 01」那条，把动画从
+       半路重启（距离变短、时长变短 → 读作「卡一下又加速」）。 */
+    if (figs.intro) { e.preventDefault(); return; }
+
     var dir = d > 0 ? 1 : -1;
     var ad = Math.abs(d);
     var y = window.scrollY;
@@ -11247,6 +11308,30 @@ html.is-museum #backTop { display: none !important; }
     if (!figs.engaged) {
       if (figs.releaseDown && dir > 0) return;             /* 刚放开往下，别再抢回来 */
       if (figs.releaseUp && dir < 0) return;               /* 刚放开往上，别再抢回来 */
+
+      /* ⓪ 起始屏（还在舞台段里）往下滚一格 = 播完整段过场，直接落到第一张卡。
+         它必须排在下面「这一格够不够到 t0」那条判据之前：那条要一格一格凑，
+         从顶端出发要 26 格；这里一格就够。 */
+      if (dir > 0 && y < t0 - 8) {
+        e.preventDefault();
+        figs.idx = 0;
+        figIntro(t0, function () {
+          /* 过场期间字体/视口可能变过，落点以**新**目标为准 */
+          figs.targets = figTargets();
+          figs.engaged = true;
+          figs.idx = 0;
+          figs.releaseDown = false;
+          figs.lockUntil = performance.now() + FIG_LOCK;
+          var off = window.scrollY - figs.targets[0];
+          if (Math.abs(off) > 1) {
+            /* 目标挪了：再走一小段补齐（不瞬移） */
+            figSeek(figs.targets[0], 220, function () { figCount(0); });
+          } else {
+            figCount(0);
+          }
+        });
+        return;
+      }
       /* 只有**这一格能把我们带进卡片区**才接管，方向与所在侧必须一致：
          ⚠️ 向上那一路不能写成 `y - ad - 8 <= tEnd` 就完事 —— 卡片区**上方**
          同样满足这个式子，结果在首页顶部往上一滚就被拽进第一张卡，怎么滚都
@@ -11338,6 +11423,7 @@ html.is-museum #backTop { display: none !important; }
     figs.releaseDown = false;
     figs.releaseUp = false;
     figs.busy = false;
+    figs.intro = false;
     figs.targets = figTargets();
 
     window.addEventListener('wheel', figOnWheel, { passive: false });
@@ -11348,6 +11434,7 @@ html.is-museum #backTop { display: none !important; }
     window.__homeFigs = {                  /* 调试探针：只读，验收脚本靠它断状态 */
       get: function () {
         return { bound: true, idx: figs.idx, engaged: figs.engaged, busy: figs.busy,
+                 intro: figs.intro,
                  releaseDown: figs.releaseDown, releaseUp: figs.releaseUp,
                  targets: figs.targets.slice() };
       }
@@ -11365,7 +11452,7 @@ html.is-museum #backTop { display: none !important; }
     window.__homeFigs = null;               /* 探针不留悬空引用 */
     figs.el = null; figs.cards = []; figs.targets = []; figs.idx = -1;
     figs.engaged = false; figs.releaseDown = false; figs.releaseUp = false;
-    figs.busy = false;
+    figs.busy = false; figs.intro = false;
   }
 
   /* ── 02 最近演出 ─────────────────────────────────────────────── */
