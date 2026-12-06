@@ -5,7 +5,10 @@
   · 一格滚轮是不是只走一张卡（还是一格就掠过两三张）；
   · 连滚五下是不是仍只换一张（缓冲期有没有真的挡住）；
   · 最后一张停稳后能不能把滚轮还给浏览器（不能变成永远滚不出去）；
-  · 第一张再往上能不能退回去（不能变成卡在第一章）；
+  · 第一张再往上能不能**连续**退回去（不能变成卡在第一章 —— 只滚一格验证不出来，
+    真 bug 是「第一格放行了、第二格又被拽回第一张」，用户表现就是怎么滚都上不去）；
+  · 首页顶部往上一滚会不会被反着拽进卡片区（旧实现 y 0 → 2562）；
+  · 进卡片区的那一下是补位动画还是瞬移（瞬移读作「抽一下」）；
   · 从下往上回来时落在第几张（落错就会「一进来就跳一张」）。
 
 断言全部基于**布局事实**：某张卡是否正好停在它的 sticky top 上（= 这一张正被读），
@@ -100,12 +103,20 @@ with sync_playwright() as p:
     R.ok(g and g['tops'][2] > g['pins'][2] + 100, '第三张还没上来（没跳过第二张）')
 
     # ── A2 缓冲期：连滚 5 下仍只换一张 ──────────────────────────────
-    for _ in range(5):
-        wheel(pg, 120)
-        pg.wait_for_timeout(70)
+    # ⚠️ 这里必须**同步派发**：一次 pg.mouse.wheel 是一次 CDP 往返，机器一忙
+    # 「五下」就能拉成 1000ms+，本来就该换两张，断言会无故失败（实测 1 → 3）。
+    # 同一 tick 里派五个 cancelable 的 wheel，测的才是「缓冲期有没有挡住连滚」。
+    prev = g['cur']
+    pg.evaluate("""() => {
+      for (let i = 0; i < 5; i++) {
+        window.dispatchEvent(new WheelEvent('wheel', {
+          deltaY: 120, deltaMode: 0, bubbles: true, cancelable: true }));
+      }
+    }""")
     pg.wait_for_timeout(950)
     g = geo(pg)
-    R.ok(g and g['cur'] == 2, '连滚五下仍只翻一张（cur=%s）' % (g and g['cur']))
+    R.ok(g and g['cur'] == prev + 1,
+         '连滚五下仍只翻一张（%d → %s）' % (prev, g and g['cur']))
 
     # ── A3 缓冲期过后恢复响应 ───────────────────────────────────────
     wheel(pg, 120)
@@ -145,10 +156,80 @@ with sync_playwright() as p:
     g = geo(pg2)
     R.ok(g and g['cur'] == 0, '往回滚一张（cur=%s）' % (g and g['cur']))
     y0 = g['y']
-    wheel(pg2, -300)
-    pg2.wait_for_timeout(600)
-    g2 = geo(pg2)
-    R.ok(g2 and g2['y'] <= y0 - 120, '第一张再往上就退出去（滚动 %d px）' % (g2['y'] - y0))
+
+    # 连续向上四格：每一格都必须真的往上走。只滚一格是验不出问题的 ——
+    # 第一格确实会放行（原生滚 120px），但**第二格**会被 `y - ad <= tEnd` 那条
+    # 判据重新接管、把页面拽回第一张，于是 y 在 t0-120 和 t0 之间来回弹，
+    # 用户读作「想往上回到首页起始页，怎么都上不去」。
+    ys = [y0]
+    for _ in range(4):
+        wheel(pg2, -120)
+        pg2.wait_for_timeout(260)
+        ys.append(geo(pg2)['y'])
+    R.ok(all(ys[i + 1] < ys[i] for i in range(len(ys) - 1)),
+         '第一张再往上能连续退出卡片区', 'y 轨迹 %s' % ys)
+    R.ok(ys[-1] <= y0 - 400, '四格滚轮共退出 %d px' % (y0 - ys[-1]))
+    f2 = figs(pg2) or {}
+    R.ok(f2.get('engaged') is False and f2.get('releaseUp') is True,
+         '退出后停在「向上放行」状态，不再抢回滚轮',
+         'engaged=%s releaseUp=%s' % (f2.get('engaged'), f2.get('releaseUp')))
+
+    # ══ B2 首页顶部向上滚：不能反过来把页面拽进卡片区 ══════════════
+    # 旧判据「向上 = y - ad <= tEnd」在卡片区**上方**同样成立，
+    # 于是停在首页立绘那屏往上一滚，y 直接 0 → 2562（实测），
+    # 读作「首页怎么都滚不上去」。
+    top = b.new_context(viewport={'width': 1440, 'height': 900}).new_page()
+    sitelib.goto(top, URL + '#/')
+    top.wait_for_timeout(1000)
+    top.mouse.wheel(0, -140)
+    top.wait_for_timeout(420)
+    y_top = geo(top)['y']
+    R.ok(y_top == 0, '首页顶部向上滚保持不动（y=%d）' % y_top)
+    R.ok((figs(top) or {}).get('engaged') is False, '首页顶部向上滚不进接管状态')
+
+    # ══ B3 卡片区下方继续往下：不能被吸回最后一张 ═══════════════════
+    below = b.new_context(viewport={'width': 1440, 'height': 900}).new_page()
+    sitelib.goto(below, URL + '#/')
+    below.wait_for_timeout(1000)
+    t_b = figs(below)['targets']
+    below.evaluate("(v) => window.scrollTo({ top: v, behavior: 'instant' })", t_b[-1] + 300)
+    below.wait_for_timeout(420)
+    y_b = geo(below)['y']
+    below.mouse.wheel(0, 200)
+    below.wait_for_timeout(520)
+    y_b2 = geo(below)['y']
+    R.ok(y_b2 > y_b + 100, '卡片区下方继续向下滚不被吸回（%+d px）' % (y_b2 - y_b))
+
+    # ══ B4 进入卡片区的补位是动画，不是瞬移 ════════════════════════
+    anim = b.new_context(viewport={'width': 1440, 'height': 900}).new_page()
+    sitelib.goto(anim, URL + '#/')
+    anim.wait_for_timeout(1000)
+    t_a = figs(anim)['targets']
+    anim.evaluate("(v) => window.scrollTo({ top: v, behavior: 'instant' })", t_a[0] - 130)
+    anim.wait_for_timeout(420)
+    y_from = geo(anim)['y']
+    # 别用「等 70ms 再取一个 y」：一次 evaluate 往返在负载下就能吃掉 100ms+，
+    # 采样点飘到动画末尾，测出来永远像瞬移。改成逐帧记录 scrollY，数**中间帧**——
+    # 瞬移只有一跳，补位动画至少留下几帧中间值。与机器快慢无关。
+    # 逐帧记 scroll 事件（时间戳 + 位置）：瞬移只会有一次位置变化、时间跨度≈0；
+    # 动画则是一串中间位置、跨度≈动画时长。多开页面时 rAF 会被节流，
+    # 但 scroll 事件照样按「位置真的变了」触发，比 rAF 采样稳。
+    anim.evaluate("""() => {
+      window.__figSeen = [];
+      window.addEventListener('scroll', function () {
+        window.__figSeen.push([Math.round(performance.now()), Math.round(scrollY)]);
+      }, { passive: true });
+    }""")
+    anim.mouse.wheel(0, 200)
+    anim.wait_for_timeout(600)
+    seen = anim.evaluate('() => window.__figSeen')
+    ys = [p[1] for p in seen]
+    span = (seen[-1][0] - seen[0][0]) if len(seen) > 1 else 0
+    mids = [v for v in ys if y_from < v < t_a[0]]
+    R.ok(span >= 100, '补位是一段动画（位置变化跨 %d ms）' % span, str(seen[:6]))
+    R.ok(len(mids) >= 2, '补位途中经过中间位置（%d 个）' % len(mids), str(ys[:8]))
+    y_end = geo(anim)['y']
+    R.ok(abs(y_end - t_a[0]) <= 2, '补位终点=第一张卡（%d vs %d）' % (y_end, t_a[0]))
 
     # ══ C 从下往上进入：落在最后一张，不是第一张 ═══════════════════
     pg3 = b.new_context(viewport={'width': 1440, 'height': 900}).new_page()
@@ -207,12 +288,12 @@ with sync_playwright() as p:
     # 无头 Chromium 偶发吞掉紧随「瞬移滚动」之后的那一格滚轮（实测约 1/3，
     # 同一份代码对外面单独跑却是 3/3 正常）。这里重试，但每次都要真的位移才算过 ——
     # 真被接管的话重试也是 0，不会掩盖问题（「未接管」另有独立断言）。
-    y_a = red.evaluate('() => Math.round(scrollY)')
     delta, tries = 0, 0
     while tries < 3:
         tries += 1
-        red.mouse.wheel(0, 600)
-        red.wait_for_timeout(500)
+        y_a = red.evaluate('() => Math.round(scrollY)')   # 每次重试都要重置基准，
+        red.mouse.wheel(0, 600)                           # 否则两格都滚进去会累加成
+        red.wait_for_timeout(500)                         # +1200，反而判成失败
         delta = red.evaluate('() => Math.round(scrollY)') - y_a
         if abs(delta - 600) < 160:
             break

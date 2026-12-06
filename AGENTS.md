@@ -623,8 +623,8 @@ build_site.py ──► sitegen.builder.build()
 
 34. **v5 验收脚本清单（改动后按需复跑，全部真实鼠标 / 键盘 / 触摸事件）**：
     `qa/smoke.py`（120）· `qa/check_home_v5.py`（55）· `qa/check_home_hero.py`（19）·
-    `qa/check_home_figs.py`（25）· `qa/check_song_art.py`（40）· `qa/check_live.py`（21）·
-    `qa/check_s3_pages.py`（73）· `qa/check_s4_insights.py`（78）· `qa/check_s5_requests.py`（83）·
+    `qa/check_home_figs.py`（33）· `qa/check_song_art.py`（87）· `qa/check_live.py`（21）·
+    `qa/check_s3_pages.py`（73）· `qa/check_s4_insights.py`（83）· `qa/check_s5_requests.py`（83）·
     `qa/check_s6_about.py`（73）· `qa/check_s7_palette.py`（80）· `qa/check_s8_review.py`（59）·
     `qa/check_s8_polish.py`（40）· `qa/verify_museum_v4.py`（47）·
     `qa/verify_museum_v5.py`（21，**其中 2 项为基线既有失败**，已用 `git stash` 在未改动代码上复现）·
@@ -710,7 +710,7 @@ build_site.py ──► sitegen.builder.build()
     ③ **上下两端的边界必须交还原生滚动**：最后一张停稳后再往下、第一张再往上，都**不**
        `preventDefault`。放行标记 `releaseDown` **只能在「回到卡片区上方」时清**——
        实测在「刚滚过最后一张」时清会被下一格滚轮重新接管、把页面拽回第五张
-       （6089 → 5789，表现成「怎么滚都滚不出去」）。
+       （6089 → 5789，表现成「怎么滚都滚不出去」）。向上那一半见 ⑩。
     ④ **进入卡片区的那一格不能白吞**：若已经正好停在某张卡上（`off` ≤ 1px），这一格要当
        普通翻页继续走；只有真的需要补位移（`|off| > 1`）才吃掉它并上锁。否则「点右侧章节导航
        01 再滚一下」会白滚一格、还连带 800ms 缓冲。
@@ -724,8 +724,31 @@ build_site.py ──► sitegen.builder.build()
        临时把 `scroll-behavior` 设成 `auto`**（`figScroll()` 已封装），否则翻页会抖着走。
     ⑧ 分页接管时**不挂 IntersectionObserver 放数字**（五张卡叠在同一处，IO 会一次放完五个），
        改由 `figCount(i)` 逐张触发；没接管的环境仍走原来的视口判据。
-    ⑨ 验收 `qa/check_home_figs.py`（25 项），断言基于**布局事实**（是否正好停在 sticky top、
+    ⑩ **放行是「方向状态」，不是一次性动作；两个方向各一个标记**（2026-12-06 修）：
+       `releaseDown` 管往下、`releaseUp` 管往上，**只在方向反过来时清**。
+       旧版只有 `releaseDown`，症状是：第一张往上的**第一格**放行了（原生滚 120px），
+       **第二格**又落进接管分支被 `figEngage` 补回卡上，y 在 `t0−120` 和 `t0` 之间反复弹
+       —— 用户原话「想往上回到首页起始页，怎么都上不去」。
+       ⚠️ 光加 `releaseUp` 不够，`entering` 判据得一起改（见 ⑪），两处是同一个触发链。
+    ⑪ **`entering` 必须「方向 + 所在侧」同时成立**（2026-12-06 修）：在卡片区**上方**只接受
+       往下进入（`y + Δ + 8 ≥ t0`）、在**下方**只接受往上进入（`y − Δ − 8 ≤ tEnd`）、
+       已经在区间内（`t0−8 ≤ y ≤ tEnd+8`）才无条件接管（滚动条 / 键盘挪进来的）。
+       旧版向上只判 `y − Δ ≤ tEnd`，卡片区上方同样满足 → 停在首页立绘那屏往上一滚，
+       y 直接 `0 → 2562`，被反着拽进第一张卡。
+    ⑫ **进卡片区的补位一律走动画，不许瞬移**（2026-12-06 修）：旧版 `|off| ≤ 240` 直接
+       `scrollTo`，一进卡片区就硬跳 100~240px，滚轮上读作「抽了一下」。
+       时长 `min(420, 140 + .55 × |off|)`（比一次翻页略短，读作「吸过来」）。
+    ⑬ **`scroll-behavior` 只在每段动画的首尾各改一次**，不要每帧改：`figScroll()` 每帧
+       `'auto'` → 还原 = 每秒 60 次内联样式失效 + 重算，是「偶发顿一下」的来源。
+       直接 `window.scrollTo` 的动画循环里由 `figSmooth(true/false)` 包住首尾；
+       还原成**「空」**而不是存原值 —— 万一撞上 `C.scrollY` 的临时 `auto`，存下来的
+       就是 `auto`，还回去会把全站平滑滚动永久关掉。
+    ⑭ 验收 `qa/check_home_figs.py`（33 项），断言基于**布局事实**（是否正好停在 sticky top、
        露出条是否 1.6rem），不要用 pager 自己的目标值验证它自己。
+       ⚠️ 边界类断言必须测**连续多格**：旧版只滚一格就断言「能退出去」，于是 ⑩ 那个 bug
+       一直绿着放过去。另外「是动画不是瞬移」不能用「等 70ms 再取一个 y」——
+       一次 evaluate 往返在负载下就能吃掉 100ms+，采样点会飘到动画末尾；
+       要**记录 scroll 事件流**看位置变化的时间跨度（瞬移≈0，动画≈时长）。
 
 39. **详情页原曲封面按「唱片封套」摆，不许当横幅用（2026-12-05 固化）**：
     实现在 `view-song.js` 的 `artBlock` + `stage.css` 的 `.pg-album` 一组。

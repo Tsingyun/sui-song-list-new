@@ -241,6 +241,11 @@
        · 最后一张停稳后再往下 = 把滚轮交还浏览器（不 preventDefault），
          第一张再往上同理。交还之后只要没退出卡片区，转回来仍先落到最近那张。
 
+     ⚠️ 交还必须是一个**方向状态**（releaseDown / releaseUp），不是一次性动作：
+       放行之后紧接着的那一格如果又进接管分支，就会把页面拽回原来那张 —— 表现成
+       「往下走一路顺畅，想往上一格都退不回去」。两个标记各管一个方向，
+       并且**只在「方向反过来」时清**（往下滚过最后一张的放行只挡往下，不挡往上）。
+
      位置一律现算、不存状态。`.stack` 不是 sticky（只有卡片是），它的文档位置
      任何时候都准；卡片高度与 margin 也不受 sticky 影响。所以
        目标位置_i = stackTop + Σ(前面各卡高度 + 下边距) − 这张卡的 sticky top
@@ -252,7 +257,8 @@
 
   var figs = {
     el: null, cards: [], targets: [], idx: -1,
-    engaged: false, releaseDown: false, lockUntil: 0, raf: 0, busy: false
+    engaged: false, releaseDown: false, releaseUp: false,
+    lockUntil: 0, raf: 0, busy: false
   };
 
   function figTargets() {
@@ -270,13 +276,30 @@
   }
 
   /* 关掉 CSS 的 scroll-behavior:smooth 再滚 —— 否则每一帧 scrollTo 都会自己
-     起一段平滑动画，和这里的缓动叠加成「抖着走」。 */
-  function figScroll(top) {
+     起一段平滑动画，和这里的缓动叠加成「抖着走」。
+     ⚠️ 只在**一段动画的首尾各改一次**，不要每帧都改：每帧改一次等于每秒 60 次
+     内联样式失效 + 重算，实测就是滚轮时偶发的那一下「抽动」。改完一定要还回去，
+     否则站内别的跳转会失去平滑滚动（`C.scrollY` 也依赖这个属性）。 */
+  var smoothOff = false;
+  function figSmooth(on) {
     var de = document.documentElement;
-    var prev = de.style.scrollBehavior;
-    de.style.scrollBehavior = 'auto';
+    if (on) {
+      if (smoothOff) return;
+      de.style.scrollBehavior = 'auto';
+      smoothOff = true;
+    } else if (smoothOff) {
+      /* 还原成「空」= 回到 CSS 里的 scroll-behavior:smooth。
+         不存原值：万一这段动画撞上 C.scrollY 的临时 auto，存下来的会是 auto，
+         还回去就把全站的平滑滚动永久关掉了。 */
+      de.style.scrollBehavior = '';
+      smoothOff = false;
+    }
+  }
+  /* 一次性滚到位（补位 / 尺寸变化后校准用）：开 auto → 滚 → 立刻还原 */
+  function figScroll(top) {
+    figSmooth(true);
     window.scrollTo(0, top);
-    de.style.scrollBehavior = prev;
+    figSmooth(false);
   }
 
   function figSeek(to, dur, done) {
@@ -291,14 +314,16 @@
     }
     var start = 0;
     figs.busy = true;
+    figSmooth(true);                       /* 整段动画只在开头关一次平滑滚动 */
     figs.raf = requestAnimationFrame(function step(now) {
       if (!start) start = now;
       var k = Math.min(1, (now - start) / dur);
       var e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;   /* easeInOutCubic */
-      figScroll(from + dist * e);
+      window.scrollTo(0, from + dist * e);
       if (k < 1) { figs.raf = requestAnimationFrame(step); return; }
       figs.raf = 0;
-      figScroll(to);                       /* 收尾对齐，不留半像素 */
+      window.scrollTo(0, to);               /* 收尾对齐，不留半像素 */
+      figSmooth(false);                     /* 收尾这一次还回去 */
       figs.busy = false;
       if (done) done();
     });
@@ -342,7 +367,11 @@
     figs.idx = i;
     var off = y - figs.targets[i];
     if (Math.abs(off) > 1) {
-      figSeek(figs.targets[i], Math.abs(off) > 240 ? 320 : 0, function () { figCount(i); });
+      /* 补位**一律走动画，不许瞬移**：以前 |off| ≤ 240 直接 scrollTo，
+         进卡片区那一下就是硬跳 100~240px，滚轮上读作「抽了一下」。
+         时长按距离给，最远也就 420ms（比一次翻页略短，读作「吸过来」）。 */
+      figSeek(figs.targets[i], Math.min(420, 140 + Math.abs(off) * 0.55),
+              function () { figCount(i); });
     } else {
       figCount(i);
     }
@@ -357,6 +386,7 @@
     if (tg && tg.closest && tg.closest('.overlay, #playerPanel, .ch-rail')) return;
 
     var d = e.deltaY * (e.deltaMode === 1 ? 16 : 1);       /* 行模式换算成 px */
+    if (e.deltaMode === 2) d = e.deltaY * window.innerHeight;   /* 页模式 */
     if (!d) return;
     var dir = d > 0 ? 1 : -1;
     var ad = Math.abs(d);
@@ -365,14 +395,27 @@
     if (t.length < 2) return;
     var t0 = t[0], tEnd = t[t.length - 1], last = t.length - 1;
 
-    if (dir < 0) figs.releaseDown = false;                 /* 一回头就别再被放行状态挡住 */
+    /* 方向一反过来，就把上一次的放行取消掉：往下滚过最后一张后的放行只挡往下，
+       往上滚过第一张后的放行只挡往上。 */
+    if (dir < 0) { figs.releaseDown = false; } else { figs.releaseUp = false; }
 
     /* ① 还没接管：判断这一格会不会把我们带进卡片区 */
     if (!figs.engaged) {
       if (figs.releaseDown && dir > 0) return;             /* 刚放开往下，别再抢回来 */
-      var entering = dir > 0 ? (y + ad + 8 >= t0) : (y - ad - 8 <= tEnd);
+      if (figs.releaseUp && dir < 0) return;               /* 刚放开往上，别再抢回来 */
+      /* 只有**这一格能把我们带进卡片区**才接管，方向与所在侧必须一致：
+         ⚠️ 向上那一路不能写成 `y - ad - 8 <= tEnd` 就完事 —— 卡片区**上方**
+         同样满足这个式子，结果在首页顶部往上一滚就被拽进第一张卡，怎么滚都
+         上不去（实测 y 0 → 2562）。向下那一路同理，落到卡片区下方时不能往回吸。 */
+      var entering = false;
+      if (y >= t0 - 8 && y <= tEnd + 8) {
+        entering = true;                                   /* 已在区间内（滚动条 / 键盘挪来的） */
+      } else if (dir > 0 && y < t0) {
+        entering = y + ad + 8 >= t0;                       /* 在区上方：这一格够不够到第一张 */
+      } else if (dir < 0 && y > tEnd) {
+        entering = y - ad - 8 <= tEnd;                     /* 在区下方：这一格够不够到最后一张 */
+      }
       if (!entering) return;
-      if (dir < 0 && y > tEnd + 8) return;                 /* 从下方远处上来：先让原生走近 */
       var off = figEngage(y);
       /* 这一格得先补位移（还没停到卡上）就吃掉它；已经正好停在某张卡上，
          就当作普通翻页继续往下走 —— 否则「点章节导航过来再滚一下」会白滚一格。 */
@@ -399,6 +442,7 @@
       if (figs.idx <= 0) {                                 /* 第一张再往上 → 交还原生滚动 */
         figs.engaged = false;
         figs.idx = -1;
+        figs.releaseUp = true;                             /* 往后向上那几格别再抢回来 */
         return;
       }
       e.preventDefault();
@@ -419,6 +463,7 @@
       figs.releaseDown = false;
     } else if (y > tEnd + 40) {
       figs.engaged = false;                 /* 已经滚到下一章：只清接管状态 */
+      figs.releaseUp = false;               /* 已经落到卡片区下方，向上放行也用不上了 */
     }
     /* 用户用滚动条 / 键盘把位置挪了（不是我们翻的）：把序号跟着校准，
        否则下一格滚轮会从旧序号开始算，跳一张。翻页动画进行中不算。 */
@@ -447,6 +492,7 @@
     figs.idx = -1;
     figs.engaged = false;
     figs.releaseDown = false;
+    figs.releaseUp = false;
     figs.busy = false;
     figs.targets = figTargets();
 
@@ -458,6 +504,7 @@
     window.__homeFigs = {                  /* 调试探针：只读，验收脚本靠它断状态 */
       get: function () {
         return { bound: true, idx: figs.idx, engaged: figs.engaged, busy: figs.busy,
+                 releaseDown: figs.releaseDown, releaseUp: figs.releaseUp,
                  targets: figs.targets.slice() };
       }
     };
@@ -470,10 +517,11 @@
     window.removeEventListener('scroll', figOnScroll);
     window.removeEventListener('resize', figOnResize);
     if (figs.raf) { cancelAnimationFrame(figs.raf); figs.raf = 0; }
-    document.documentElement.style.scrollBehavior = '';
+    figSmooth(false);                       /* 动画中途离场也要把平滑滚动还回去 */
     window.__homeFigs = null;               /* 探针不留悬空引用 */
     figs.el = null; figs.cards = []; figs.targets = []; figs.idx = -1;
-    figs.engaged = false; figs.releaseDown = false; figs.busy = false;
+    figs.engaged = false; figs.releaseDown = false; figs.releaseUp = false;
+    figs.busy = false;
   }
 
   /* ── 02 最近演出 ─────────────────────────────────────────────── */
