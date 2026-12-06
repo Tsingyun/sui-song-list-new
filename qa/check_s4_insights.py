@@ -231,8 +231,18 @@ with sync_playwright() as p:
     # 悬停 → 面板填内容
     cell = pg.query_selector('#ins-calendar .heat-cell[data-on]')
     cell.scroll_into_view_if_needed()
-    pg.wait_for_timeout(400)
-    cell.hover()
+    # html 是 scroll-behavior:smooth：不等停稳就按旧矩形 hover，10px 的格子会落到隔壁格上
+    pg.evaluate("""() => new Promise(res => {
+      let last = -1, still = 0;
+      (function tick() {
+        const y = window.scrollY;
+        still = (y === last) ? still + 1 : 0;
+        last = y;
+        if (still >= 3) res(); else requestAnimationFrame(tick);
+      })();
+    })""")
+    box = cell.bounding_box()
+    pg.mouse.move(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2)
     pg.wait_for_timeout(300)
     hd = pg.evaluate("""() => {
       const p = document.querySelector('.heat-detail');

@@ -15966,10 +15966,10 @@
       "translated": "",
       "artist": "知更鸟",
       "lang": "英文",
-      "count": 1,
-      "tier": "rare",
+      "count": 2,
+      "tier": "occasional",
       "first": "2026-08-25",
-      "last": "2026-08-25"
+      "last": "2026-12-06"
     },
     {
       "name": "星降る海",
@@ -16121,6 +16121,35 @@
       "tier": "rare",
       "first": "2026-12-02",
       "last": "2026-12-02"
+    },
+    {
+      "name": "Poker Face",
+      "translated": "扑克脸",
+      "artist": "Lady Gaga",
+      "lang": "英文",
+      "count": 1,
+      "tier": "rare",
+      "first": "2026-12-06",
+      "last": "2026-12-06",
+      "tags": [
+        "流行",
+        "舞曲",
+        "电子"
+      ]
+    },
+    {
+      "name": "在银河中孤独摇摆",
+      "translated": "",
+      "artist": "知更鸟",
+      "lang": "英文",
+      "count": 1,
+      "tier": "rare",
+      "first": "2026-12-06",
+      "last": "2026-12-06",
+      "tags": [
+        "流行",
+        "游戏"
+      ]
     }
   ]
 }

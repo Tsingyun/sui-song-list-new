@@ -13671,5 +13671,38 @@
     "language": "中文",
     "song_count": 1,
     "BVID": ""
+  },
+  {
+    "song_name": "Poker Face",
+    "date_list": "2026/12/6",
+    "index": 1246,
+    "song_translated_name": "扑克脸",
+    "artist": "Lady Gaga",
+    "language": "英文",
+    "song_count": 1,
+    "remarks": null,
+    "BVID": ""
+  },
+  {
+    "song_name": "希望有羽毛和翅膀",
+    "date_list": "2026/12/6",
+    "index": 1247,
+    "song_translated_name": null,
+    "artist": "知更鸟",
+    "language": "英文",
+    "song_count": 2,
+    "remarks": null,
+    "BVID": ""
+  },
+  {
+    "song_name": "在银河中孤独摇摆",
+    "date_list": "2026/12/6",
+    "index": 1248,
+    "song_translated_name": null,
+    "artist": "知更鸟",
+    "language": "英文",
+    "song_count": 1,
+    "remarks": null,
+    "BVID": ""
   }
 ]
