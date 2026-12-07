@@ -230,20 +230,45 @@ with sync_playwright() as p:
 
     # 悬停 → 面板填内容
     cell = pg.query_selector('#ins-calendar .heat-cell[data-on]')
-    cell.scroll_into_view_if_needed()
-    # html 是 scroll-behavior:smooth：不等停稳就按旧矩形 hover，10px 的格子会落到隔壁格上
+    target_date = cell.get_attribute('data-date')
+    # 格子只有 10px，而滚动揭示动画会让它的 bounding_box 一直漂（实测 435~462px）。
+    # 先瞬时滚动，再等矩形连续 6 帧不动；然后按最终矩形落鼠标，并以**面板内容**
+    # 为闭环判据（:hover 伪类在 mouse.move 后偶发丢失，不能当判据）。
+    pg.evaluate("""() => {
+      const h = document.documentElement;
+      h.style.scrollBehavior = 'auto';
+      document.querySelector('#ins-calendar .heat-cell[data-on]')
+        .scrollIntoView({block: 'center', behavior: 'instant'});
+      h.style.scrollBehavior = '';
+    }""")
     pg.evaluate("""() => new Promise(res => {
-      let last = -1, still = 0;
+      const e = document.querySelector('#ins-calendar .heat-cell[data-on]');
+      let last = '', still = 0, frames = 0;
       (function tick() {
-        const y = window.scrollY;
-        still = (y === last) ? still + 1 : 0;
-        last = y;
-        if (still >= 3) res(); else requestAnimationFrame(tick);
+        const r = e.getBoundingClientRect();
+        const key = Math.round(r.x) + ',' + Math.round(r.y);
+        still = (key === last) ? still + 1 : 0;
+        last = key;
+        frames++;
+        if (still >= 6 || frames >= 120) res(key); else requestAnimationFrame(tick);
       })();
     })""")
-    box = cell.bounding_box()
-    pg.mouse.move(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2)
-    pg.wait_for_timeout(300)
+    for _ in range(8):
+      box = cell.bounding_box()
+      pg.mouse.move(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2)
+      pg.wait_for_timeout(320)
+      cur = pg.evaluate("""() => {
+        const p = document.querySelector('.heat-detail');
+        const b = p.querySelector('.hd-head b');
+        return {date: b ? b.textContent.trim() : '',
+                songs: p.querySelectorAll('.hd-song').length};
+      }""")
+      if cur['date'] == target_date and cur['songs'] >= 1:
+        break
+      # 移开再移回，强制重新触发 mouseenter
+      pg.mouse.move(box['x'] - 30, box['y'] - 30)
+      pg.wait_for_timeout(100)
+    pg.wait_for_timeout(180)
     hd = pg.evaluate("""() => {
       const p = document.querySelector('.heat-detail');
       const b = p.querySelector('.hd-head b');

@@ -13,6 +13,36 @@
    旧名指向新值；新增的 --paper-2 / --plate / --display 等是 v4 的新语义。
    ══════════════════════════════════════════════════════════════ */
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   镂空字字体自托管（2026-12-07）
+   ───────────────────────────────────────────────────────────────────────────
+   首页 SUI 与页头镂空英文直接决定「像不像 CSS 硬画的字」。这两个字体原来
+   只从 fonts.googleapis.com 拉，网络一卡就掉回 Noto Sans SC —— 描边后的
+   等宽直线字形立刻出现方格阶梯（用户看到的锯齿）。两个 latin 子集合计只有
+   31 KB，自托管后不再受 CDN 波动影响；其它字体仍走 Google + 系统兜底。
+   unicode-range 与 Google 返回的一致：中文继续由后面的 --sans 接管。
+   ═══════════════════════════════════════════════════════════════════════════ */
+@font-face {
+  font-family: 'Archivo Black';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('assets/fonts/archivo-black-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+                 U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
+                 U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Oswald';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('assets/fonts/oswald-700-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+                 U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
+                 U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 :root {
   color-scheme: light;
 
@@ -92,9 +122,10 @@
   /* ── 描边宽度（镂空字）──────────────────────────────
      这几个值只是「整数倍屏」下的设计值，也是 JS 失效时的兜底。
      fx.js 会在非整数 DPR（125% / 150% 缩放）下把宽度对齐到整数设备像素：
-     否则 1.5px × 1.5 = 2.25 设备像素，轮廓覆盖量在 1/2/3px 间跳变，
-     笔画会忽粗忽细、边缘出现方格阶梯。 */
-  --stroke-lg: 1.5px;        /* 首页 SUI / 页头镂空英文 */
+     否则 2.25 设备像素这种非整数宽度会让轮廓覆盖量在 1/2/3px 间跳变，
+     笔画忽粗忽细、边缘出现方格阶梯。基准值取整数 2px（DPR=1/2 下天然
+     落在物理像素边界上），非整数 DPR 由 JS 继续对齐。 */
+  --stroke-lg: 2px;          /* 首页 SUI / 页头镂空英文 */
   --stroke-sm: 1px;          /* 滚动带 / 音乐馆标题 */
   --stroke-xs: .8px;         /* 窄屏音乐馆标题 */
 

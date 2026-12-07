@@ -3,6 +3,28 @@
 > 每次歌曲/点歌数据的变更都在此留痕：日期、变更内容、涉及文件。
 > 自 2026-09-19 起按「固定提交流程」维护（见 README「数据更新」段），更早的历史改动见 git log。
 
+## 2026-12-07 · 镂空 SUI 锯齿根治（字体自托管 + 整数描边）
+
+- 用户反馈：首页镂空 SUI 字母仍有锯齿感（12-05 已修过一次非整数 DPR）
+- 排查：本地四档 DPR（1 / 1.25 / 1.5 / 2）下 `--stroke-lg` 对齐正常、`document.fonts.check` 为 true；
+  纯黑底白描边放大对比后字形轮廓是干净的 —— 真凶是 **Archivo Black 只走 Google Fonts CDN**，
+  网络波动时掉回 Noto Sans SC，等宽直线字形描边后就是「CSS 硬画」的方格阶梯，且时好时坏
+- 修复：Archivo Black 400 + Oswald 700 的 latin 子集（18.6 KB + 12.7 KB，均 SIL OFL）下载到
+  `scripts/sitegen/assets/fonts/`，`tokens.css` 顶部加 `@font-face`、`skeleton.html` 加 preload；
+  CDN link 移除这两个字重；`builder.py` 资源白名单加字体目录，构建后发布到 `docs/assets/fonts/`
+- 描边基准 `--stroke-lg` 1.5px → **2px**（DPR=1/2 下天然落在整数物理像素），非整数 DPR 仍由
+  `fx.js alignStrokes()` 对齐（1.25 → 2.4px = 3 dev px；1.5 → 2px = 3 dev px）
+- 新增 `qa/check_sui_strokes.py`（24 项）：静态产物 / 四档 DPR / 显式 400 / 阻断 Google Fonts 后
+  Archivo Black 仍加载且 S 字形逐像素一致（变化 2 / 24505 px）/ 页头 Oswald 700 本地加载
+- AGENTS 规则 36 修订、README 签名元素与验收表同步；`docs/index.html` 重建（1632.2 KB）
+- 顺带加固 `qa/check_s4_insights.py` 的日历悬停：10px 格子 + 滚动揭示动画会让 bounding_box
+  在 435~462px 间漂，按旧坐标 hover 会落到隔壁格（实测落到 01-02 / 01-03）。改为瞬时滚动 +
+  等矩形连续 6 帧稳定 + 以面板内容为闭环判据（`:hover` 伪类偶发丢失，不能当判据）；连跑三次 83/83
+- `check_home_wall` 的「首批封面 5 秒内到位」在本机偶发超时（6447 / 7766 ms）；用 HEAD 旧产物
+  A/B 复测同样超时（桌面 5604 / 手机 6077 ms），确认与本次字体改动无关，属机器负载时序波动
+
+涉及提交：本提交（字体 + 样式 + 脚本 + 文档 + 重建 + 本日志）
+
 ## 2026-12-07 · 歌切前几日补搜（1~2 天延迟）
 
 - 用户要求：以后提交歌名时**顺便匹配歌切，重点搜前几日的歌切**，因为 B站歌切不一定当天形成，

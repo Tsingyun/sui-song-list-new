@@ -662,7 +662,7 @@ build_site.py ──► sitegen.builder.build()
        `.num` 是日期芯片的类，挂上去会让「逐日揭示」与既有 QA 的 `.date-list .num`
        选择器错位（这条踩过一次：`qa/check_s3_pages.py` 直接超时）。
 
-36. **镂空大字的字体与描边宽度（2026-12-05 固化）**：
+36. **镂空大字的字体与描边宽度（2026-12-05 固化，2026-12-07 修订）**：
     ① **镂空字不许用正文字体**。Noto Sans 的拉丁字形笔画等宽、转角方正，描边后像
        「用细线画出来的几何字」（用户原话），不是展示字体该有的样子。分工固定为：
        首页签名 `SUI` → `--block`（**Archivo Black**，宽块面，与中文黑体同族）；
@@ -670,15 +670,25 @@ build_site.py ──► sitegen.builder.build()
        十来个字母一行放得下）。中文描边（音乐馆「音乐档案馆」）继续走 `--sans`。
     ② **Archivo Black 只有 400 一个字重**：用在 `.stage-title .t-b` 时必须显式写
        `font-weight: 400`，否则继承 `.stage-title` 的 900 会合成伪粗体，笔画糊成一团。
-    ③ **描边宽度只准用变量**：`--stroke-lg`（1.5）/ `--stroke-sm`（1）/ `--stroke-xs`（.8），
+    ③ **描边宽度只准用变量**：`--stroke-lg`（2）/ `--stroke-sm`（1）/ `--stroke-xs`（.8），
        不许再写死 px。新增描边元素要同时把它加进 `fx.js` 的 `STROKES` 表。
-    ④ **锯齿的真根因是非整数 DPR**：`1.5px × 1.25 = 1.875`、`× 1.5 = 2.25` 个设备像素，
-       非整数时轮廓沿线覆盖量在 1/2/3px 间跳 → 笔画忽粗忽细、弧线上出现方格阶梯
-       （100% 与 200% 反而是干净的）。`fx.js` 的 `alignStrokes()` 只对**非整数 DPR**
-       把宽度取整到整数设备像素（`k / dpr`），整数倍屏保持设计值不动 —— 否则 1.5px 会被
-       抬成 2px，签名字莫名变粗。DPR 变化不一定触发 resize，所以 resize 时一律重算。
+    ④ **锯齿有两层根因，两层都要堵**：
+       (a) 非整数 DPR：`2px × 1.25 = 2.5`、`× 1.5 = 3` 个设备像素，非整数时轮廓沿线
+           覆盖量在 1/2/3px 间跳 → 笔画忽粗忽细、弧线上出现方格阶梯。`fx.js` 的
+           `alignStrokes()` 只对**非整数 DPR** 把宽度取整到整数设备像素（`k / dpr`）；
+           整数倍屏保持 2px 基准（本身就是整数物理像素）。DPR 变化不一定触发 resize，
+           所以 resize 时一律重算。
+       (b) **字体掉回正文族**（2026-12-07 实测）：Archivo Black 原来只从 Google Fonts 拉，
+           CDN 一卡就 fallback 到 Noto Sans SC —— 等宽直线字形描边后就是用户说的「CSS 硬画」
+           方格阶梯，而且时好时坏。**镂空字字体必须自托管**：两个 latin 子集共 31 KB 放在
+           `scripts/sitegen/assets/fonts/`，`tokens.css` 顶部 `@font-face` + `skeleton.html`
+           preload；CDN link 里移除 Archivo Black 与 Oswald 700，避免重复请求。
+           新增镂空字字体同样办理，不许只依赖 CDN。
     ⑤ 验证方法：纯黑背景 + 白色描边截单字母放大两倍看弧线；别在封面照片背景上判断，
        照片本身的灰阶会把「边缘过渡」和「锯齿」混在一起。
+    ⑥ 验收 `qa/check_sui_strokes.py`（24 项）：四档 DPR 都落在整数物理像素、显式 400、
+       阻断 Google Fonts 后 Archivo Black 仍加载且 S 字形与联网时逐像素一致（差异 <0.1%）、
+       页头镂空英文走本地 Oswald 700。
 
 37. **首页立绘是 WebGL 贴图，不是 DOM 图（2026-12-05 固化）**：
     v5 首页的立绘由 `assets/home/stage.js` 以 `PlaneGeometry + MeshBasicMaterial` 渲染，

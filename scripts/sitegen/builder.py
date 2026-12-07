@@ -107,10 +107,12 @@ def copy_static_assets():
     """Binary art assets referenced by relative path from docs/index.html."""
     out_dir = os.path.join(DOCS_DIR, 'assets')
     os.makedirs(out_dir, exist_ok=True)
-    for fn in ['logo.png', 'sui-avatar.webp', 'sui-chibi.webp', 'sui-portrait.webp',
-               'sui-fullbody.webp', 'sui-short.webp', 'sui-bird.png', 'sui-cursor.png',
-               'sui-gallery-ribbon.webp', 'sui-gallery-smile.webp',
-               'sui-gallery-heart.webp', 'sui-gallery-star.webp'] + HERO_ART + LIVE_ART:
+    for fn in (['logo.png', 'sui-avatar.webp', 'sui-chibi.webp', 'sui-portrait.webp',
+                'sui-fullbody.webp', 'sui-short.webp', 'sui-bird.png', 'sui-cursor.png',
+                'sui-gallery-ribbon.webp', 'sui-gallery-smile.webp',
+                'sui-gallery-heart.webp', 'sui-gallery-star.webp',
+                'fonts/archivo-black-latin.woff2', 'fonts/oswald-700-latin.woff2']
+               + HERO_ART + LIVE_ART):
         src = os.path.join(ASSETS_DIR, fn)
         if os.path.exists(src):
             dst = os.path.join(out_dir, fn)
