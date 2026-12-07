@@ -3,6 +3,26 @@
 > 每次歌曲/点歌数据的变更都在此留痕：日期、变更内容、涉及文件。
 > 自 2026-09-19 起按「固定提交流程」维护（见 README「数据更新」段），更早的历史改动见 git log。
 
+## 2026-12-07 · 修复详情页「同原唱歌曲」空白
+
+- 用户反馈：歌曲详情页「同原唱歌曲」下方空白，应该是显示渲染有内容
+- 实测：`#relTable` 有 8 行（周杰伦），歌名/原唱/次数/日期齐全，但表 class 只有 `tbl`、
+  行全是 `fx-rv` + `opacity:0` + `translateY(10px)` —— DOM 里有内容，视觉上全透明
+- 根因：`P.fillSongs()` 给未揭示表的行打 `fx-rv`，揭示靠 `P.mount()` → `FX.revealTables()`
+  挂观察器；详情页 v5.1 加同原唱表时是唯一没调 `P.mount()` 的视图（其它 5 个视图都有）
+- 修复：`view-song.js` 渲染末尾补 `P.mount(container)`（与数字滚动共用统一收尾）；
+  `docs/index.html` 重建（1632.5 KB）
+- 新增 `qa/check_song_related.py`（21 项）：区块/页眉/8 行/排除自身/原唱正确、
+  滚动后表与行都 `fx-in` 且逐行 opacity=1、排序后仍可见、换页回来仍可见、
+  独苗歌手不渲染空区块、reduced-motion 直接可见
+- 旧 `check_round2_detail_list.py` 只查 `tr[data-song]` 存在，查不出透明行 —— 新套件专守计算样式
+- 验收：smoke 120 / round2 32 / song_art 87 / s3 74 / s4 83 / s5 83 / home_v5 55 /
+  figs 48 / hero 19 / rail 95 / lang_lazy 34 / clip_backfill 15 / sui_strokes 24 /
+  song_related 21 全通；privacy_check 通过
+- AGENTS 新增规则 49；README 验收表加新脚本
+
+涉及提交：本提交（脚本 + 验收 + 文档 + 重建）
+
 ## 2026-12-07 · 镂空 SUI 锯齿根治（字体自托管 + 整数描边）
 
 - 用户反馈：首页镂空 SUI 字母仍有锯齿感（12-05 已修过一次非整数 DPR）

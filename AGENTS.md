@@ -1025,3 +1025,16 @@ build_site.py ──► sitegen.builder.build()
     ④ 实测一次补回 14 条，匹配歌曲 922→926、片段 2719→2733，覆盖 12-04 / 12-02 / 11-30
        三批此前漏掉的歌切 —— 这正说明「只看严格早于提交日的缓存」会漏。
     ⑤ 验收 `qa/check_clip_backfill.py`（15 项）。
+
+49. **详情页的表格必须走 `P.mount(container)` 收尾（2026-12-07 固化）**：
+    用户报「歌曲详情页『同原唱歌曲』下方空白」。实测 DOM 里 8 行都在、歌名/原唱/次数
+    一应俱全，但表没有 `fx-in`、行全是 `fx-rv` + `opacity:0` —— 看得见的是一片空白。
+    根因：`page.js` 的 `P.fillSongs()` 给未揭示表的行打上 `fx-rv`（等进入视口再一起亮），
+    揭示靠 `P.mount()` → `FX.revealTables()` 挂观察器；详情页是唯一用了 `P.songTable()`
+    却没调 `P.mount()` 的视图（v5.1 加同原唱表时漏补）。
+    ① **新增/保留表格的视图，渲染末尾必须有 `P.mount(container)`** —— 它同时管数字滚动
+       与表格揭示；只调 `FX.reveal()` 不够（那是时间轴/逐日列表那类元素）。
+    ② 旧验收 `check_round2_detail_list.py` 只查 `tr[data-song]` 存在，查不出「有行但透明」；
+       表格类验收必须查**计算样式** `opacity` / `fx-in`，不能只查 DOM。
+    ③ 排序、换页回来、reduced-motion 三种情况都要保持行可见（`fx-in` 不该被重排丢掉）。
+    ④ 验收 `qa/check_song_related.py`（21 项）。

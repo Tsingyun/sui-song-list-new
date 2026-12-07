@@ -444,6 +444,11 @@
     /* 时间轴：滚动进视口时柱子一根根长出来 */
     FX.reveal(container, '.timeline-year', { cap: 8 });
     FX.reveal(container, '.date-list .dy-day', { cap: 12 });
+    /* 统一收尾：数字滚动 + 表格揭示。同原唱表靠这里挂上 fx-in ——
+       漏掉的后果是行一直停在 fx-rv / opacity:0：DOM 里有 8 行，
+       可见的却是一片空白（2026-12-07 实测）。别的视图都在末尾调过，
+       唯独详情页以前没有表格，v5.1 加了同原唱后忘了补这一步。 */
+    P.mount(container);
   }
 
   C.registerView('song', {

@@ -735,6 +735,7 @@ FLIP 只在「已全部载入的小表」上验，改点分布条跳到韩语 8 
 | `qa/check_lang_lazy.py` | 语言分类页分批载入（首屏 48 / 续 60 / 五态脚注 / 跳转落点 / 状态重置 / 不拽视口） | 34 |
 | `qa/check_clip_backfill.py` | 提交时前几日歌切补搜（命令形状 / 失败降级 / 离线开关 / 真实回跑幂等） | 15 |
 | `qa/check_sui_strokes.py` | 镂空 SUI 字形（本地字体 / 四档 DPR 对齐 / 阻断 CDN 像素一致 / Oswald 700） | 24 |
+| `qa/check_song_related.py` | 详情页同原唱表可见性（揭示状态 / 逐行 opacity / 排序后 / 换页回来 / 独苗歌手 / 减弱动效） | 21 |
 | `qa/check_s4_insights.py` | 数据洞察（单页四段 / 之最重算 / 日历档位与键盘 / 趋势 / 条形） | 83 |
 | `qa/check_s5_requests.py` | 点歌统计 | 83 |
 | `qa/check_s6_about.py` | 关于页 + 音乐馆 | 73 |
