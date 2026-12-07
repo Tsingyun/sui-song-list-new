@@ -1240,13 +1240,18 @@ a.req-song-row:focus-visible { outline: 2px solid var(--accent); outline-offset:
 }
 .if-d { margin: .55rem 0 0; font-size: var(--fs-sm); line-height: 1.6; color: var(--ink-3); }
 
-/* ── 段落导语：图表下面那句「怎么读」 ── */
+/* ── 段落导语：图表下面那句「怎么读」 ──
+   宽度单位用 em 不用 ch：ch 是数字「0」的宽度，中文一个字约等于 2ch，
+   62ch 实际只有 521px —— 39 字的短句被截成「…一批新歌进 / 来的月份。」，
+   第二行只剩 70px。改成 44em（≈616px）后短句一行放得下，长段落仍两行。
+   keep-all 让必须折行时只在标点后断，不会把词拆开（同 .pgh-lede 的做法）。 */
 .ins-sub {
-  max-width: 62ch;
+  max-width: 44em;
   margin: 0 0 var(--space-5);
   font-size: var(--fs-md);
   line-height: 1.9;
   color: var(--ink-3);
+  word-break: keep-all;
 }
 
 /* ── 演唱日历：一年一条，月是独立的小日历 ──
