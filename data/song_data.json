@@ -293,10 +293,10 @@
       "translated": "",
       "artist": "HY（仲宗根泉）",
       "lang": "日语",
-      "count": 10,
-      "tier": "常唱",
+      "count": 11,
+      "tier": "frequent",
       "first": "2022-10-20",
-      "last": "2026-04-05",
+      "last": "2026-12-07",
       "tags": [
         "流行"
       ]
@@ -16127,10 +16127,10 @@
       "translated": "扑克脸",
       "artist": "Lady Gaga",
       "lang": "英文",
-      "count": 1,
-      "tier": "rare",
+      "count": 2,
+      "tier": "occasional",
       "first": "2026-12-06",
-      "last": "2026-12-06",
+      "last": "2026-12-07",
       "tags": [
         "流行",
         "舞曲",
@@ -16146,6 +16146,35 @@
       "tier": "rare",
       "first": "2026-12-06",
       "last": "2026-12-06",
+      "tags": [
+        "流行",
+        "游戏"
+      ]
+    },
+    {
+      "name": "眼泪",
+      "translated": "",
+      "artist": "范晓萱",
+      "lang": "中文",
+      "count": 1,
+      "tier": "rare",
+      "first": "2026-12-07",
+      "last": "2026-12-07",
+      "tags": [
+        "流行",
+        "抒情",
+        "经典"
+      ]
+    },
+    {
+      "name": "使一颗心免于哀伤",
+      "translated": "",
+      "artist": "知更鸟",
+      "lang": "英文",
+      "count": 1,
+      "tier": "rare",
+      "first": "2026-12-07",
+      "last": "2026-12-07",
       "tags": [
         "流行",
         "游戏"
