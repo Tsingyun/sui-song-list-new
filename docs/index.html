@@ -4371,14 +4371,24 @@ html.is-home .site-foot { margin-top: 0; }
 
 /* ═══════ 03 久别重逢 ═════════════════════════════════════════════════ */
 .reunion-best {
+  position: relative;
   max-width: calc(var(--w-home) + 2 * var(--pad-x));
   margin: var(--space-6) auto 0;
-  /* 黑底块是有可见盒子的：右缘必须退到轨道左侧，否则底色压在轨的文字下面。
-     同 sec-flag —— 右边距用 --pad-r、右内边距归零，不叠加。 */
+  /* 黑底块是有可见盒子的：盒子右缘仍退 --pad-r 给内容留安全区（规则 46），
+     但底色要一直铺到视口右缘 —— 退掉的这一段用同色伪元素补上。
+     ⚠️ 不要改 margin/padding 去「拉宽」：那会把日期、进度条一起挪走。 */
   margin-right: var(--pad-r);
   padding: var(--space-6) 0 var(--space-6) var(--pad-x);
   background: var(--plate);
   color: var(--plate-ink);
+}
+.reunion-best::after {
+  content: '';
+  position: absolute;
+  top: 0; bottom: 0; left: 100%;
+  width: var(--pad-r);
+  background: var(--plate);
+  pointer-events: none;
 }
 .rb-kicker {
   font-family: var(--display); font-size: var(--fs-xs); letter-spacing: .24em;
@@ -10985,6 +10995,7 @@ html.is-museum #backTop { display: none !important; }
   var stage = null;          /* 三维舞台实例 */
   var rafId = 0;
   var scrollBound = false;
+  var railChapter = null;    /* 轨当前所在章节，留给滚动中的几何判色用 */
 
   function reduced() {
     return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -11005,6 +11016,9 @@ html.is-museum #backTop { display: none !important; }
       var p = Math.min(1, Math.max(0, -r.top / span));
       hero.style.setProperty('--p', p.toFixed(4));
       if (stage) stage.setProgress(p);
+      /* 03 黑底铺到视口右缘后，轨压在黑块上的那一段要跟着反色；
+         黑块只有一截高，滚动中每帧按矩形判一次（只写变化）。 */
+      if (railChapter) railTone(railChapter);
     });
   }
   function bindScroll() {
@@ -11029,6 +11043,7 @@ html.is-museum #backTop { display: none !important; }
     if (stage) { try { stage.destroy(); } catch (e) { /* 忽略 */ } stage = null; }
     window.__homeStage = null;          /* 调试探针不留悬空引用 */
     document.documentElement.classList.remove('is-home');
+    railChapter = null;
   }
   C.onRoute(teardown);
   window.addEventListener('pagehide', teardown);
@@ -11139,10 +11154,23 @@ html.is-museum #backTop { display: none !important; }
      深灰刻度（--ink-3）落在黑底上等于看不见。这里按「此刻压的是什么」切 on-plate
      （黑底上换成 --plate-ink-3 / 选中 --gold）。切换前先比对，避免每帧写 class。 */
   function railTone(id) {
+    if (id) railChapter = id;
     var rail = document.querySelector('.ch-rail');
     if (!rail) return;
-    var onPlate = id === 'homeStage' || id === 'ch-05' ||
-                  (id === 'ch-01' && figs.idx >= 0 && figs.idx % 2 === 1);
+    var onPlate = railChapter === 'homeStage' || railChapter === 'ch-05' ||
+                  (railChapter === 'ch-01' && figs.idx >= 0 && figs.idx % 2 === 1);
+    /* 03 的黑底满幅出血到视口右缘，轨那一段就压在黑块上。
+       黑块只占章节上半截，不能按章节一刀切反色（滚到下面的浅色列表
+       会变成浅底上的浅字）——按轨中心是否落在黑块矩形里判。 */
+    if (!onPlate && railChapter === 'ch-03') {
+      var best = document.querySelector('.reunion-best');
+      if (best) {
+        var bb = best.getBoundingClientRect();
+        var rb = rail.getBoundingClientRect();
+        var cy = (rb.top + rb.bottom) / 2;
+        onPlate = cy >= bb.top && cy <= bb.bottom;
+      }
+    }
     if (rail.classList.contains('on-plate') === onPlate) return;
     rail.classList.toggle('on-plate', onPlate);
   }

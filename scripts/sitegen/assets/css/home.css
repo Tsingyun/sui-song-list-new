@@ -477,14 +477,24 @@ html.is-home .site-foot { margin-top: 0; }
 
 /* ═══════ 03 久别重逢 ═════════════════════════════════════════════════ */
 .reunion-best {
+  position: relative;
   max-width: calc(var(--w-home) + 2 * var(--pad-x));
   margin: var(--space-6) auto 0;
-  /* 黑底块是有可见盒子的：右缘必须退到轨道左侧，否则底色压在轨的文字下面。
-     同 sec-flag —— 右边距用 --pad-r、右内边距归零，不叠加。 */
+  /* 黑底块是有可见盒子的：盒子右缘仍退 --pad-r 给内容留安全区（规则 46），
+     但底色要一直铺到视口右缘 —— 退掉的这一段用同色伪元素补上。
+     ⚠️ 不要改 margin/padding 去「拉宽」：那会把日期、进度条一起挪走。 */
   margin-right: var(--pad-r);
   padding: var(--space-6) 0 var(--space-6) var(--pad-x);
   background: var(--plate);
   color: var(--plate-ink);
+}
+.reunion-best::after {
+  content: '';
+  position: absolute;
+  top: 0; bottom: 0; left: 100%;
+  width: var(--pad-r);
+  background: var(--plate);
+  pointer-events: none;
 }
 .rb-kicker {
   font-family: var(--display); font-size: var(--fs-xs); letter-spacing: .24em;

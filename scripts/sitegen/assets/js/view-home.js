@@ -21,6 +21,7 @@
   var stage = null;          /* 三维舞台实例 */
   var rafId = 0;
   var scrollBound = false;
+  var railChapter = null;    /* 轨当前所在章节，留给滚动中的几何判色用 */
 
   function reduced() {
     return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -41,6 +42,9 @@
       var p = Math.min(1, Math.max(0, -r.top / span));
       hero.style.setProperty('--p', p.toFixed(4));
       if (stage) stage.setProgress(p);
+      /* 03 黑底铺到视口右缘后，轨压在黑块上的那一段要跟着反色；
+         黑块只有一截高，滚动中每帧按矩形判一次（只写变化）。 */
+      if (railChapter) railTone(railChapter);
     });
   }
   function bindScroll() {
@@ -65,6 +69,7 @@
     if (stage) { try { stage.destroy(); } catch (e) { /* 忽略 */ } stage = null; }
     window.__homeStage = null;          /* 调试探针不留悬空引用 */
     document.documentElement.classList.remove('is-home');
+    railChapter = null;
   }
   C.onRoute(teardown);
   window.addEventListener('pagehide', teardown);
@@ -175,10 +180,23 @@
      深灰刻度（--ink-3）落在黑底上等于看不见。这里按「此刻压的是什么」切 on-plate
      （黑底上换成 --plate-ink-3 / 选中 --gold）。切换前先比对，避免每帧写 class。 */
   function railTone(id) {
+    if (id) railChapter = id;
     var rail = document.querySelector('.ch-rail');
     if (!rail) return;
-    var onPlate = id === 'homeStage' || id === 'ch-05' ||
-                  (id === 'ch-01' && figs.idx >= 0 && figs.idx % 2 === 1);
+    var onPlate = railChapter === 'homeStage' || railChapter === 'ch-05' ||
+                  (railChapter === 'ch-01' && figs.idx >= 0 && figs.idx % 2 === 1);
+    /* 03 的黑底满幅出血到视口右缘，轨那一段就压在黑块上。
+       黑块只占章节上半截，不能按章节一刀切反色（滚到下面的浅色列表
+       会变成浅底上的浅字）——按轨中心是否落在黑块矩形里判。 */
+    if (!onPlate && railChapter === 'ch-03') {
+      var best = document.querySelector('.reunion-best');
+      if (best) {
+        var bb = best.getBoundingClientRect();
+        var rb = rail.getBoundingClientRect();
+        var cy = (rb.top + rb.bottom) / 2;
+        onPlate = cy >= bb.top && cy <= bb.bottom;
+      }
+    }
     if (rail.classList.contains('on-plate') === onPlate) return;
     rail.classList.toggle('on-plate', onPlate);
   }

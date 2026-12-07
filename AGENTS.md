@@ -1051,3 +1051,18 @@ build_site.py ──► sitegen.builder.build()
        「最后一行 < 首行 35%」就是短尾巴（本例 70/476 = 15%）。
        改写后全站 11 条路由扫一遍，只剩标签段 271/603 = 45%，属正常两行。
     ④ 验收 `qa/check_text_wrap.py`（26 项，含全站短尾巴扫描）。
+51. **03 重逢黑底要满幅到视口右缘（2026-12-07 夜固化）**：
+    用户截图：黑块右缘停在视口 − 168px，右侧露出一条浅色带。根因是规则 46 ② 让
+    `.reunion-best` 用 `margin-right: var(--pad-r)` 给章节轨退让 —— 内容确实安全了，
+    但**底色也跟着退了**。
+    ① 修复不是改 margin/padding 去拉宽盒子（那会把日期、进度条一起挪走）：
+       盒子保持退让，加 `.reunion-best::after { position:absolute; left:100%;
+       width:var(--pad-r); background:var(--plate) }` 把同色补到视口右缘。
+    ② 黑底铺过去后轨就压在黑块上，深灰刻度看不见：`railTone()` 要按**轨中心
+       是否落在黑块矩形里**判反色，不能按章节一刀切 —— 黑块只占 03 上半截，
+       下半是浅色列表，一刀切会让列表段的刻度变成浅底浅字。
+       滚动中要刷：`onScroll()` 的 rAF 里调 `railTone(railChapter)`，
+       `railChapter` 由 IO 回调维护、teardown 清空。
+    ③ 验收 `qa/check_reunion_wide.py`（28 项）：5 桌面视口黑底贴右缘 + 文字距轨 ≥8px
+       + 无横向溢出 + 黑块区反色、浅色列表区恢复；≤1024 轨隐藏后仍满幅。
+       390 视口的 +1px 溢出是既有底噪（隐藏黑块后照样 +1），与本改动无关。
