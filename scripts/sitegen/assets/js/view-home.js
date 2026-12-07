@@ -472,9 +472,17 @@
   function figOnWheel(e) {
     if (!figs.el) return;
     if (e.ctrlKey || e.metaKey) return;                    /* 捏合缩放交给浏览器 */
-    if (document.body.style.overflow === 'hidden') return;  /* 弹层打开时不接管 */
+    /* 页面被锁滚动 = 有弹层打开，这一格滚轮属于弹层内部，一律不接管。
+       ⚠️ **两种锁法都要认**：模态（components.js）设的是内联 `style.overflow`，
+       全局检索面板（palette.js）走的是 `html.is-pal body { overflow:hidden }` 这条 CSS，
+       内联是空的。以前只判内联，于是面板里往下翻搜索结果会落进下面的分支，
+       在起始屏就播「起始屏 → 01」那一整段 1500ms 过场（页面在面板背后偷偷跳走），
+       进了卡片区则变成换卡 —— 表现就是「搜索框里滚一下，首页自己翻页了」。 */
+    if (document.body.style.overflow === 'hidden') return;
+    if (document.documentElement.classList.contains('is-pal')) return;
     var tg = e.target;
-    if (tg && tg.closest && tg.closest('.overlay, #playerPanel, .ch-rail')) return;
+    /* `.pal` = 检索面板根节点：将来就算面板不锁 body，落在它里面的滚轮也不许接管 */
+    if (tg && tg.closest && tg.closest('.overlay, #playerPanel, .ch-rail, .pal')) return;
 
     var d = e.deltaY * (e.deltaMode === 1 ? 16 : 1);       /* 行模式换算成 px */
     if (e.deltaMode === 2) d = e.deltaY * window.innerHeight;   /* 页模式 */

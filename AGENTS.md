@@ -736,8 +736,10 @@ build_site.py ──► sitegen.builder.build()
        （从下方接近时用户常停在两张之间，按后者会算成前一张，一进来就跳一格）。
        同理 `figOnScroll` 在非动画期间用 `figNearest` 校准序号，兜住滚动条 / 键盘改位置。
     ⑥ **只在精确指针 + 宽 > 720 + 未开减弱动效时接管**；触屏（swipe 本身一张一屏，
-       硬接管要跟惯性打架）与减弱动效一律走原生滚动。弹层打开（`body.overflow === 'hidden'`）
-       与 `.overlay / #playerPanel / .ch-rail` 上的滚轮不接管。
+       硬接管要跟惯性打架）与减弱动效一律走原生滚动。弹层打开与
+       `.overlay / #playerPanel / .ch-rail / .pal` 上的滚轮不接管。
+       ⚠️ 「弹层打开」的滚动锁有**两种写法**，判据必须都认（见 ⑭）：模态走内联
+       `style.overflow='hidden'`，全局检索面板走 `html.is-pal body { overflow:hidden }`。
     ⑦ 全站 `html { scroll-behavior: smooth }` 会让逐帧 `scrollTo` 自起动画，**滚之前必须
        临时把 `scroll-behavior` 设成 `auto`**（`figScroll()` 已封装），否则翻页会抖着走。
     ⑧ 分页接管时**不挂 IntersectionObserver 放数字**（五张卡叠在同一处，IO 会一次放完五个），
@@ -785,6 +787,24 @@ build_site.py ──► sitegen.builder.build()
        ⑥ 验收在 `qa/check_home_figs.py` 的 G 组：一格起过场 / 260ms 内已在推进 /
           中途连发五格不重启不多翻 / 落点 = 第一张卡 / `--p` 播到 1 / 数字已滚 /
           跨 ≥ 800ms / 全程单调 / 过场后仍能翻第二张 / 舞台中段出发同样播完。
+
+    ⑯ **弹层锁滚动有两种写法，判据要都认 —— 否则面板里翻页会传到首页（2026-12-07 修）**：
+       `figOnWheel` 原来只判内联 `document.body.style.overflow === 'hidden'`
+       （`components.js` 的模态正是这么锁的），但**全局检索面板（`palette.js`）用的是
+       `html.is-pal body { overflow:hidden }` 这条 CSS 类锁，内联始终是空的** → 判据失效 →
+       在检索框里往下翻搜索结果，滚轮落进下面的分支：起始屏直接播「起始屏 → 01」那整段
+       1500ms 过场（页面在面板背后偷偷跳到 2564），已进卡片区则变成换卡。
+       用户原话「点顶部搜索框搜内容，想往下翻页，结果触发了首页强制翻页那个动画」。
+       → 判据改成三条并列：内联 overflow、`html.is-pal` 类、`closest('.pal')`。
+       ⚠️ 别只放宽 `.pal` 一条就完事：锁滚动的是 `html` 上的类，事件 target 未必在面板里
+       （veil 边缘、滚动条、将来换结构），类判据是兜底。
+       ⚠️ QA 里滚轮落点**必须在视口内**：`mouse.move` 到 `.stack` 的 bounding_box 会落到
+       视口外（它在文档里从 y≈2626 起），那一下只走原生滚动，会误判成「分页被修废了」。
+       验证时用 `wheel_viewport()`（鼠标放视口中部）代替。
+       验收 `qa/check_palette_wheel.py`（30 项，桌面 + 平板）：面板里连滚 3 格 → scrollY 不动、
+       `intro` 不启动、idx 不变、面板仍开、`.pal-results.scrollTop` 真的增长（「不翻页」不能
+       靠把滚轮吃掉换来）；对照组：面板关掉后同一位置一格照常进 01、再一格换卡。
+       A/B：拆掉修复后 y 0→2564、resTop 0→0；恢复后 y 保持 0、resTop 0→833。
 
 39. **详情页原曲封面按「唱片封套」摆，不许当横幅用（2026-12-05 固化）**：
     实现在 `view-song.js` 的 `artBlock` + `stage.css` 的 `.pg-album` 一组。

@@ -1195,3 +1195,18 @@ BV 挂在两个键下的冗余记录。
   输出一致/改名/失败，不自动写回）；首跑 36/36 全有效。
 - 新建 WorkBuddy 每周自动化「点歌人 B 站 UID 每周核对」（每周一 10:00）。
 - 验收 qa/check_audience_rename2.py 37/37；点歌页回归 83/83；产物已重建。
+
+## 2026-12-08 · 检索面板内的滚轮不再触发首页强制翻页
+- 用户反馈：点顶部检索入口、输入关键词后想把结果往下翻，结果触发了首页「01 数字」的
+  强制翻页/过场动画（起始屏直接播完 1500ms 过场跳到 y=2564，进了卡片区则换卡）。
+- 根因：`figOnWheel` 判断「有弹层打开就别接管」只认内联 `document.body.style.overflow`；
+  模态（`components.js`）是内联锁，而**全局检索面板（`palette.js`）用 CSS 类锁**
+  （`html.is-pal body { overflow:hidden }`），内联始终为空 → 判据失效 → 事件穿透到首页分页。
+- 修复（`view-home.js`）：判据三条并列 —— 内联 overflow、`html.is-pal` 类、
+  `closest('.overlay, #playerPanel, .ch-rail, .pal')`；面板内部滚轮一律不接管。
+- 验收：新增 `qa/check_palette_wheel.py`（30 项，桌面 1440 + 平板 820）——面板内连滚 3 格
+  scrollY 不动 / intro 不启动 / idx 不变 / 面板仍开 / `.pal-results.scrollTop` 确实增长；
+  对照组面板关闭后一格照常进 01、再一格换卡。回归 `check_home_figs.py` 48/48、
+  `check_s7_palette.py` 80/80。
+- A/B 对照：拆掉修复后 y 0→2564、resTop 0→0；恢复后 y 保持 0、resTop 0→833。
+- AGENTS.md 规则 38 ⑥ 更新 + 新增 ⑯；产物已重建。
