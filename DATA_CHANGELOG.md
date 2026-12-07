@@ -1182,3 +1182,16 @@ BV 挂在两个键下的冗余记录。
   （点歌档案的 B站链接由搜索页改为直达空间）。
 - 关于页 v3.7.17 / v3.7.18 的版本日志里 2 处旧名属历史 changelog，保留不动。
 - 验收：qa/check_audience_rename.py 12/12；qa/check_s5_requests.py 83/83；产物重建。
+
+## 2026-12-07 · 点歌人批量改名 + UID 映射维护（规则 52）
+- 用户提供新昵称，按「直接改名 + 补 UID」处理：
+  岁己家出卖世界蛇→岁蛇(49)、misuj→misuji(11)、KorokkeSUI→KorokkeSUI-3-(8, UID 1673559)、
+  龙卷龍卷→龙卷tatsumakii(2)、匣中三尺水丶→脑袋有问题的红魔族丶(4, UID 1835973 承接)。
+- Iro4s(2)+We1le5s(2) 按用户指定合并为 We1le5s 4 首，UID 统一 2955509（现昵称对应账号）；
+  user_uids 删 Iro4s、匣中三尺水丶旧键，加两个新键。
+- 3 位新昵称（岁蛇/misuji/龙卷tatsumakii）B 站搜索接口触发风控(-412)、用户页需验证码，
+  UID 暂未取到，已改名待补；不猜 UID。
+- 新增 scripts/refresh_user_uids.py（只读，按 UID 拉 card 主页核当前昵称，
+  输出一致/改名/失败，不自动写回）；首跑 36/36 全有效。
+- 新建 WorkBuddy 每周自动化「点歌人 B 站 UID 每周核对」（每周一 10:00）。
+- 验收 qa/check_audience_rename2.py 37/37；点歌页回归 83/83；产物已重建。

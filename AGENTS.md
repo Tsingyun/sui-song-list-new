@@ -1066,3 +1066,19 @@ build_site.py ──► sitegen.builder.build()
     ③ 验收 `qa/check_reunion_wide.py`（28 项）：5 桌面视口黑底贴右缘 + 文字距轨 ≥8px
        + 无横向溢出 + 黑块区反色、浅色列表区恢复；≤1024 轨隐藏后仍满幅。
        390 视口的 +1px 溢出是既有底噪（隐藏黑块后照样 +1），与本改动无关。
+52. **点歌人 UID 映射要维护：新用户搜 UID + 定期核对（2026-12-07 固化）**：
+    ① 提交点歌时若遇到**新的点歌人**（不在 data/request_stats.json 的 user_uids 里），
+       必须去 B 站搜索该用户名，核对主页（昵称精确一致、签名/粉丝等旁证）后把 UID
+       补进 user_uids。搜不到/多个同名/仅近似 → 不写，列入待确认清单交用户。
+       绝不凭字面猜 UID，不把不确定当成功。
+    ② UID 会随用户改名而"看起来对不上"（例：恋诗夜原无响应失败小熊；
+       Iro4s↔We1le5s 曾互换昵称；匣中三尺水丶→脑袋有问题的红魔族丶）。
+       发现改名先由用户确认是否同一人，再做 raw_data 改名 + user_uids 增新删旧；
+       合并多人时按用户指定统一到某一名字与 UID。
+    ③ 定期核对用 `python -X utf8 scripts/refresh_user_uids.py`：只按已知 UID 拉 card
+       主页接口（不依赖常被风控的搜索接口），输出 一致/改名/失败 三类；
+       改名只报告不自动写回。歌单站每周自动跑一次（WorkBuddy 每周自动化）。
+    ④ 批量改名验收 `qa/check_audience_rename2.py`（37 项）：源数据旧名清零、
+       新名条数、uid 增删、产物同步、前端榜单与 uids；点歌页回归 check_s5_requests.py。
+    ⑤ 改名/合并后必须重建 docs/index.html 并 commit+push；user_uids 的 B站链接
+       由搜索页改为直达空间。
