@@ -55,7 +55,8 @@ def add_or_update(data, name, date, artist=None, lang=None):
             existing['last'] = date
         # Update tier based on new count
         c = existing['count']
-        existing['tier'] = 'frequent' if c >= 5 else ('occasional' if c >= 2 else 'rare')
+        # tier 只是数据自洽用的中文档位（站内一律由 count 推导，见 datalayer.py）
+        existing['tier'] = '常唱' if c >= 5 else ('偶尔' if c >= 2 else '稀有')
         return 'updated', existing
     else:
         new_song = {
@@ -64,7 +65,7 @@ def add_or_update(data, name, date, artist=None, lang=None):
             'artist': artist or '',
             'lang': lang or '中文',
             'count': 1,
-            'tier': 'rare',
+            'tier': '稀有',
             'first': date,
             'last': date
         }

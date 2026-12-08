@@ -119,8 +119,7 @@
       "last": "2026-04-26",
       "tags": [
         "动画",
-        "摇滚",
-        "supercell"
+        "摇滚"
       ]
     },
     {
@@ -129,7 +128,7 @@
       "artist": "ChiliChill",
       "lang": "中文",
       "count": 15,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2023-05-28",
       "last": "2026-09-18",
       "tags": [
@@ -171,7 +170,7 @@
       "artist": "ChiliChill",
       "lang": "中文",
       "count": 14,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2023-07-08",
       "last": "2026-11-18",
       "tags": [
@@ -199,10 +198,11 @@
       "artist": "桑拿猫黑糖/洛天依",
       "lang": "中文",
       "count": 13,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2022-11-03",
       "last": "2026-07-28",
       "tags": [
+        "Vocaloid",
         "流行"
       ]
     },
@@ -226,7 +226,7 @@
       "artist": "陈绮贞",
       "lang": "中文",
       "count": 14,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2023-06-20",
       "last": "2026-07-31",
       "tags": [
@@ -240,7 +240,7 @@
       "artist": "コレサワ",
       "lang": "日语",
       "count": 12,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2022-09-09",
       "last": "2026-07-14",
       "tags": [
@@ -253,7 +253,7 @@
       "artist": "周杰伦",
       "lang": "中文",
       "count": 12,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2022-09-09",
       "last": "2026-10-07",
       "tags": [
@@ -294,7 +294,7 @@
       "artist": "HY（仲宗根泉）",
       "lang": "日语",
       "count": 11,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2022-10-20",
       "last": "2026-12-07",
       "tags": [
@@ -307,7 +307,7 @@
       "artist": "優里",
       "lang": "日语",
       "count": 12,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2022-09-09",
       "last": "2026-09-12",
       "tags": [
@@ -321,7 +321,7 @@
       "artist": "李荣浩",
       "lang": "中文",
       "count": 11,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2022-12-11",
       "last": "2026-06-30",
       "tags": [
@@ -380,8 +380,7 @@
       "last": "2025-11-01",
       "tags": [
         "动画",
-        "抒情",
-        "EGOIST"
+        "抒情"
       ]
     },
     {
@@ -404,7 +403,7 @@
       "artist": "陈绮贞",
       "lang": "中文",
       "count": 12,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2023-04-05",
       "last": "2026-09-11",
       "tags": [
@@ -418,7 +417,7 @@
       "artist": "张悬",
       "lang": "中文",
       "count": 11,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2022-09-30",
       "last": "2026-06-28",
       "tags": [
@@ -431,7 +430,7 @@
       "artist": "陈粒",
       "lang": "中文",
       "count": 13,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2024-01-06",
       "last": "2026-12-04",
       "tags": [
@@ -458,7 +457,7 @@
       "artist": "Official髭男dism",
       "lang": "日语",
       "count": 10,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2022-09-11",
       "last": "2026-06-30",
       "tags": [
@@ -510,13 +509,12 @@
       "artist": "ヨルシカ",
       "lang": "日语",
       "count": 11,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2022-11-26",
       "last": "2026-06-22",
       "tags": [
         "摇滚",
-        "流行",
-        "ヨルシカ"
+        "流行"
       ],
       "alt_artists": "Yorushika/夜鹿"
     },
@@ -554,7 +552,7 @@
       "artist": "ChiliChill",
       "lang": "中文",
       "count": 11,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2022-09-06",
       "last": "2026-10-12",
       "tags": [
@@ -609,7 +607,7 @@
       "artist": "蔡健雅",
       "lang": "中文",
       "count": 13,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2022-09-14",
       "last": "2026-08-28",
       "tags": [
@@ -623,12 +621,12 @@
       "artist": "RADWIMPS",
       "lang": "日语",
       "count": 11,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2023-01-07",
       "last": "2026-07-18",
       "tags": [
-        "流行",
-        "R&B"
+        "摇滚",
+        "抒情"
       ]
     },
     {
@@ -637,13 +635,12 @@
       "artist": "EGOIST",
       "lang": "日语",
       "count": 9,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2022-09-17",
       "last": "2026-07-18",
       "tags": [
         "动画",
-        "抒情",
-        "EGOIST"
+        "抒情"
       ]
     },
     {
@@ -681,10 +678,11 @@
       "artist": "みきとP/初音未来",
       "lang": "日语",
       "count": 9,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2022-09-05",
       "last": "2026-06-17",
       "tags": [
+        "Vocaloid",
         "流行"
       ],
       "alt_artists": "初音ミク"
@@ -700,8 +698,7 @@
       "last": "2026-01-31",
       "tags": [
         "Vocaloid",
-        "流行",
-        "supercell"
+        "流行"
       ],
       "alt_artists": "初音未来"
     },
@@ -725,7 +722,7 @@
       "artist": "ChiliChill",
       "lang": "中文",
       "count": 9,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2023-04-30",
       "last": "2026-09-06",
       "tags": [
@@ -739,10 +736,11 @@
       "artist": "DATEKEN/初音ミク",
       "lang": "日语",
       "count": 9,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2023-07-25",
       "last": "2026-09-20",
       "tags": [
+        "Vocaloid",
         "流行"
       ],
       "alt_artists": "初音未来"
@@ -779,7 +777,7 @@
       "artist": "曾轶可",
       "lang": "中文",
       "count": 9,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2022-09-10",
       "last": "2026-07-11",
       "tags": [
@@ -816,7 +814,7 @@
       "artist": "S.I.N.G",
       "lang": "中文",
       "count": 9,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2022-09-09",
       "last": "2026-09-25",
       "tags": [
@@ -842,7 +840,7 @@
       "artist": "江蕙",
       "lang": "中文",
       "count": 9,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2023-07-30",
       "last": "2026-10-08",
       "tags": [
@@ -855,7 +853,7 @@
       "artist": "黄淑惠",
       "lang": "中文",
       "count": 9,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2022-09-15",
       "last": "2026-08-19",
       "tags": [
@@ -885,6 +883,7 @@
       "first": "2022-11-05",
       "last": "2026-02-24",
       "tags": [
+        "Vocaloid",
         "流行"
       ]
     },
@@ -913,8 +912,7 @@
       "last": "2026-05-11",
       "tags": [
         "摇滚",
-        "抒情",
-        "ヨルシカ"
+        "抒情"
       ],
       "alt_artists": "Yorushika/夜鹿"
     },
@@ -978,7 +976,7 @@
       "artist": "周杰伦",
       "lang": "中文",
       "count": 9,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2023-04-29",
       "last": "2026-07-12",
       "tags": [
@@ -992,10 +990,11 @@
       "artist": "古川本舗/初音ミク",
       "lang": "日语",
       "count": 8,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2022-09-15",
       "last": "2026-07-05",
       "tags": [
+        "Vocaloid",
         "流行"
       ],
       "alt_artists": "初音未来"
@@ -1019,7 +1018,7 @@
       "artist": "宇多田ヒカル",
       "lang": "日语",
       "count": 10,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2022-09-08",
       "last": "2026-09-19",
       "tags": [
@@ -1034,7 +1033,7 @@
       "artist": "秦基博",
       "lang": "日语",
       "count": 8,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2023-12-16",
       "last": "2026-09-28",
       "tags": [
@@ -1067,7 +1066,8 @@
       "first": "2022-09-04",
       "last": "2025-09-30",
       "tags": [
-        "流行"
+        "Vocaloid",
+        "摇滚"
       ]
     },
     {
@@ -1081,8 +1081,7 @@
       "last": "2025-11-23",
       "tags": [
         "摇滚",
-        "流行",
-        "ヨルシカ"
+        "流行"
       ],
       "alt_artists": "Yorushika/夜鹿"
     },
@@ -1092,7 +1091,7 @@
       "artist": "泠鸢yousa",
       "lang": "中文",
       "count": 8,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2022-11-14",
       "last": "2026-11-18",
       "tags": [
@@ -1193,6 +1192,7 @@
       "first": "2022-09-04",
       "last": "2024-08-10",
       "tags": [
+        "摇滚",
         "流行"
       ]
     },
@@ -1230,10 +1230,11 @@
       "artist": "kemu/GUMI",
       "lang": "日语",
       "count": 9,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2022-10-15",
       "last": "2026-08-09",
       "tags": [
+        "Vocaloid",
         "流行"
       ],
       "alt_artists": "Megpoid/グミ/咕咪"
@@ -1244,7 +1245,7 @@
       "artist": "周杰伦",
       "lang": "中文",
       "count": 8,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2022-09-14",
       "last": "2026-06-16",
       "tags": [
@@ -1313,7 +1314,7 @@
       "artist": "尤长靖",
       "lang": "中文",
       "count": 8,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2022-09-16",
       "last": "2026-10-08",
       "tags": [
@@ -1380,7 +1381,7 @@
       "artist": "郭顶",
       "lang": "中文",
       "count": 8,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2023-02-06",
       "last": "2026-06-17",
       "tags": [
@@ -1393,7 +1394,7 @@
       "artist": "汉堡黄",
       "lang": "中文",
       "count": 8,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2023-03-11",
       "last": "2026-06-17",
       "tags": [
@@ -1419,7 +1420,7 @@
       "artist": "蔡健雅",
       "lang": "中文",
       "count": 8,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2023-01-29",
       "last": "2026-09-29",
       "tags": [
@@ -1438,8 +1439,7 @@
       "last": "2026-05-21",
       "tags": [
         "动画",
-        "摇滚",
-        "supercell"
+        "摇滚"
       ]
     },
     {
@@ -1476,7 +1476,7 @@
       "artist": "livetune/初音ミク",
       "lang": "日语",
       "count": 7,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2022-12-17",
       "last": "2026-09-04",
       "tags": [
@@ -1504,7 +1504,7 @@
       "artist": "KIRINJI",
       "lang": "日语",
       "count": 7,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2024-04-23",
       "last": "2026-08-04",
       "tags": [
@@ -1550,8 +1550,7 @@
       "last": "2026-05-18",
       "tags": [
         "摇滚",
-        "流行",
-        "ヨルシカ"
+        "流行"
       ],
       "alt_artists": "Yorushika/夜鹿"
     },
@@ -1561,7 +1560,7 @@
       "artist": "徐佳莹",
       "lang": "中文",
       "count": 7,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2023-09-29",
       "last": "2026-11-10",
       "tags": [
@@ -1644,7 +1643,7 @@
       "artist": "魏如昀",
       "lang": "中文",
       "count": 7,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2023-01-19",
       "last": "2026-09-20",
       "tags": [
@@ -1659,11 +1658,12 @@
       "artist": "Orangestar/初音ミク",
       "lang": "日语",
       "count": 7,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2022-09-10",
       "last": "2025-10-06",
       "tags": [
-        "流行"
+        "Vocaloid",
+        "摇滚"
       ],
       "alt_artists": "初音未来"
     },
@@ -1714,11 +1714,12 @@
       "artist": "みきとP/初音ミク",
       "lang": "日语",
       "count": 8,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2022-09-17",
       "last": "2026-10-06",
       "tags": [
-        "流行"
+        "Vocaloid",
+        "抒情"
       ],
       "alt_artists": "初音未来"
     },
@@ -1728,11 +1729,12 @@
       "artist": "みきとP/初音ミク",
       "lang": "日语",
       "count": 7,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2022-09-16",
       "last": "2026-07-18",
       "tags": [
-        "流行"
+        "Vocaloid",
+        "摇滚"
       ],
       "alt_artists": "初音未来"
     },
@@ -1774,7 +1776,8 @@
       "first": "2023-01-29",
       "last": "2025-11-27",
       "tags": [
-        "流行"
+        "Vocaloid",
+        "摇滚"
       ],
       "alt_artists": "初音未来"
     },
@@ -1789,8 +1792,7 @@
       "last": "2025-09-01",
       "tags": [
         "动画",
-        "抒情",
-        "EGOIST"
+        "抒情"
       ]
     },
     {
@@ -1827,10 +1829,11 @@
       "artist": "中島愛",
       "lang": "日语",
       "count": 6,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2022-10-04",
       "last": "2024-10-31",
       "tags": [
+        "动画",
         "抒情",
         "流行"
       ],
@@ -1842,7 +1845,7 @@
       "artist": "やなぎなぎ",
       "lang": "日语",
       "count": 7,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2022-09-07",
       "last": "2026-06-18",
       "tags": [
@@ -1888,6 +1891,7 @@
       "first": "2022-09-15",
       "last": "2026-02-24",
       "tags": [
+        "Vocaloid",
         "流行"
       ]
     },
@@ -1910,10 +1914,11 @@
       "artist": "doriko/初音ミク",
       "lang": "日语",
       "count": 7,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2022-09-12",
       "last": "2026-08-10",
       "tags": [
+        "Vocaloid",
         "流行"
       ],
       "alt_artists": "初音未来/Dorico"
@@ -2006,7 +2011,7 @@
       "artist": "松原みき",
       "lang": "日语",
       "count": 7,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2022-11-22",
       "last": "2026-09-12",
       "tags": [
@@ -2038,8 +2043,7 @@
       "last": "2025-06-26",
       "tags": [
         "动画",
-        "摇滚",
-        "supercell"
+        "摇滚"
       ]
     },
     {
@@ -2052,6 +2056,7 @@
       "first": "2022-09-12",
       "last": "2025-11-22",
       "tags": [
+        "Vocaloid",
         "流行",
         "阳炎Project"
       ]
@@ -2089,7 +2094,7 @@
       "artist": "ChiliChill",
       "lang": "中文",
       "count": 8,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2024-07-02",
       "last": "2026-09-18",
       "tags": [
@@ -2144,7 +2149,7 @@
       "artist": "陈绮贞",
       "lang": "中文",
       "count": 8,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2024-02-22",
       "last": "2026-06-23",
       "tags": [
@@ -2158,7 +2163,7 @@
       "artist": "林忆莲",
       "lang": "中文",
       "count": 7,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2024-11-01",
       "last": "2026-08-04",
       "tags": [
@@ -2171,7 +2176,7 @@
       "artist": "张惠妹",
       "lang": "中文",
       "count": 7,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2024-01-06",
       "last": "2026-10-06",
       "tags": [
@@ -2258,8 +2263,7 @@
       "last": "2026-04-07",
       "tags": [
         "动画",
-        "抒情",
-        "EGOIST"
+        "抒情"
       ]
     },
     {
@@ -2272,6 +2276,7 @@
       "first": "2023-08-16",
       "last": "2026-04-30",
       "tags": [
+        "Vocaloid",
         "流行"
       ],
       "alt_artists": "初音未来"
@@ -2282,7 +2287,7 @@
       "artist": "山崎まさよし",
       "lang": "日语",
       "count": 6,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2023-12-16",
       "last": "2026-10-13",
       "tags": [
@@ -2411,6 +2416,7 @@
       "first": "2023-01-25",
       "last": "2024-09-27",
       "tags": [
+        "摇滚",
         "流行"
       ]
     },
@@ -2461,7 +2467,7 @@
       "artist": "ChiliChill演唱",
       "lang": "中文",
       "count": 7,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2024-02-02",
       "last": "2026-07-31",
       "tags": [
@@ -2558,7 +2564,7 @@
       "artist": "告五人",
       "lang": "中文",
       "count": 6,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2022-11-03",
       "last": "2026-11-19",
       "tags": [
@@ -2576,7 +2582,8 @@
       "first": "2022-09-25",
       "last": "2025-11-27",
       "tags": [
-        "流行"
+        "Vocaloid",
+        "抒情"
       ],
       "alt_artists": "初音未来"
     },
@@ -2613,7 +2620,7 @@
       "artist": "范玮琪/张韶涵",
       "lang": "中文",
       "count": 6,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2022-09-14",
       "last": "2026-06-29",
       "tags": [
@@ -2671,7 +2678,8 @@
       "first": "2022-11-14",
       "last": "2023-08-15",
       "tags": [
-        "流行"
+        "独立",
+        "摇滚"
       ]
     },
     {
@@ -2680,7 +2688,7 @@
       "artist": "林宥嘉",
       "lang": "中文",
       "count": 7,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2023-01-25",
       "last": "2026-07-12",
       "tags": [
@@ -2725,6 +2733,7 @@
       "first": "2022-09-12",
       "last": "2025-11-01",
       "tags": [
+        "Vocaloid",
         "流行"
       ],
       "alt_artists": "初音未来"
@@ -2753,8 +2762,8 @@
       "first": "2023-04-25",
       "last": "2026-03-17",
       "tags": [
-        "摇滚",
-        "結束バンド"
+        "动画",
+        "摇滚"
       ]
     },
     {
@@ -2899,7 +2908,7 @@
       "artist": "泠鸢yousa",
       "lang": "中文",
       "count": 6,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2024-05-04",
       "last": "2026-09-17",
       "tags": [
@@ -2917,6 +2926,7 @@
       "first": "2022-11-03",
       "last": "2026-04-26",
       "tags": [
+        "Vocaloid",
         "流行"
       ],
       "alt_artists": "初音未来"
@@ -2941,7 +2951,7 @@
       "artist": "周杰伦",
       "lang": "中文",
       "count": 6,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2023-06-10",
       "last": "2026-07-13",
       "tags": [
@@ -2955,7 +2965,7 @@
       "artist": "许嵩",
       "lang": "中文",
       "count": 6,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2023-07-28",
       "last": "2026-08-24",
       "tags": [
@@ -2982,7 +2992,7 @@
       "artist": "林俊杰",
       "lang": "中文",
       "count": 6,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2022-09-12",
       "last": "2026-08-03",
       "tags": [
@@ -3000,7 +3010,8 @@
       "first": "2022-09-25",
       "last": "2025-11-28",
       "tags": [
-        "流行"
+        "Vocaloid",
+        "摇滚"
       ],
       "alt_artists": "初音未来"
     },
@@ -3028,6 +3039,7 @@
       "first": "2023-05-04",
       "last": "2024-11-14",
       "tags": [
+        "说唱",
         "流行"
       ]
     },
@@ -3037,7 +3049,7 @@
       "artist": "蔡健雅",
       "lang": "中文",
       "count": 6,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2023-08-01",
       "last": "2026-06-23",
       "tags": [
@@ -3051,7 +3063,7 @@
       "artist": "Vaundy",
       "lang": "日语",
       "count": 7,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2024-07-21",
       "last": "2026-09-11",
       "tags": [
@@ -3121,7 +3133,7 @@
       "artist": "魏如萱",
       "lang": "中文",
       "count": 7,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2022-10-22",
       "last": "2026-12-04",
       "tags": [
@@ -3135,7 +3147,7 @@
       "artist": "Lia",
       "lang": "日语",
       "count": 6,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2023-01-12",
       "last": "2026-06-22",
       "tags": [
@@ -3274,7 +3286,7 @@
       "artist": "竹内まりや",
       "lang": "日语",
       "count": 12,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2022-09-16",
       "last": "2026-07-30",
       "tags": [
@@ -3321,8 +3333,7 @@
       "last": "2025-07-05",
       "tags": [
         "动画",
-        "抒情",
-        "EGOIST"
+        "抒情"
       ]
     },
     {
@@ -3345,7 +3356,7 @@
       "artist": "木村弓",
       "lang": "日语",
       "count": 6,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2022-10-23",
       "last": "2026-11-16",
       "tags": [
@@ -3363,8 +3374,7 @@
       "last": "2026-04-26",
       "tags": [
         "摇滚",
-        "流行",
-        "ヨルシカ"
+        "流行"
       ],
       "alt_artists": "Yorushika/夜鹿"
     },
@@ -3378,6 +3388,7 @@
       "first": "2022-12-17",
       "last": "2023-10-16",
       "tags": [
+        "Vocaloid",
         "流行"
       ],
       "alt_artists": "初音未来"
@@ -3388,10 +3399,11 @@
       "artist": "40mP/GUMI",
       "lang": "日语",
       "count": 6,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2023-10-19",
       "last": "2026-11-19",
       "tags": [
+        "Vocaloid",
         "流行"
       ],
       "alt_artists": "Megpoid/グミ/咕咪"
@@ -3406,7 +3418,8 @@
       "first": "2024-07-11",
       "last": "2026-01-15",
       "tags": [
-        "流行"
+        "动画",
+        "摇滚"
       ]
     },
     {
@@ -3433,6 +3446,7 @@
       "first": "2023-08-05",
       "last": "2025-02-23",
       "tags": [
+        "Vocaloid",
         "流行"
       ],
       "alt_artists": "初音未来"
@@ -3443,7 +3457,7 @@
       "artist": "大冢爱",
       "lang": "日语",
       "count": 5,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2023-12-16",
       "last": "2026-06-30",
       "tags": [
@@ -3500,7 +3514,8 @@
       "first": "2023-02-08",
       "last": "2023-08-28",
       "tags": [
-        "流行"
+        "独立",
+        "摇滚"
       ]
     },
     {
@@ -3565,7 +3580,7 @@
       "artist": "wacci",
       "lang": "日语",
       "count": 5,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2022-09-25",
       "last": "2026-07-23",
       "tags": [
@@ -3738,7 +3753,7 @@
       "artist": "陈绮贞",
       "lang": "中文",
       "count": 5,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2025-07-18",
       "last": "2026-12-04",
       "tags": [
@@ -3752,7 +3767,7 @@
       "artist": "郭静",
       "lang": "中文",
       "count": 5,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2022-10-08",
       "last": "2026-06-18",
       "tags": [
@@ -3901,10 +3916,11 @@
       "artist": "n.k/IA",
       "lang": "日语",
       "count": 6,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2024-01-12",
       "last": "2026-08-09",
       "tags": [
+        "Vocaloid",
         "流行"
       ]
     },
@@ -3918,6 +3934,7 @@
       "first": "2022-09-12",
       "last": "2024-11-01",
       "tags": [
+        "Vocaloid",
         "流行"
       ],
       "alt_artists": "初音未来"
@@ -3928,7 +3945,7 @@
       "artist": "杨丞琳",
       "lang": "中文",
       "count": 6,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2022-11-14",
       "last": "2026-06-28",
       "tags": [
@@ -3945,6 +3962,7 @@
       "first": "2023-01-25",
       "last": "2025-10-28",
       "tags": [
+        "摇滚",
         "流行"
       ]
     },
@@ -4073,7 +4091,7 @@
       "artist": "陈粒",
       "lang": "中文",
       "count": 5,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2022-10-14",
       "last": "2026-11-18",
       "tags": [
@@ -4101,7 +4119,7 @@
       "artist": "王若琳",
       "lang": "中文",
       "count": 5,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2022-11-21",
       "last": "2026-08-29",
       "tags": [
@@ -4172,6 +4190,7 @@
       "first": "2023-08-15",
       "last": "2026-02-05",
       "tags": [
+        "Vocaloid",
         "流行",
         "阳炎Project"
       ],
@@ -4197,7 +4216,7 @@
       "artist": "陶喆",
       "lang": "中文",
       "count": 4,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2025-04-22",
       "last": "2026-08-29",
       "tags": [
@@ -4215,6 +4234,7 @@
       "first": "2022-10-16",
       "last": "2025-11-20",
       "tags": [
+        "Vocaloid",
         "流行"
       ],
       "alt_artists": "初音未来"
@@ -4243,7 +4263,8 @@
       "first": "2023-01-29",
       "last": "2025-11-27",
       "tags": [
-        "流行"
+        "Vocaloid",
+        "摇滚"
       ]
     },
     {
@@ -4252,13 +4273,12 @@
       "artist": "EGOIST",
       "lang": "日语",
       "count": 6,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2022-09-07",
       "last": "2026-08-25",
       "tags": [
         "动画",
-        "抒情",
-        "EGOIST"
+        "抒情"
       ]
     },
     {
@@ -4315,8 +4335,7 @@
       "last": "2026-05-09",
       "tags": [
         "动画",
-        "抒情",
-        "EGOIST"
+        "抒情"
       ]
     },
     {
@@ -4338,12 +4357,12 @@
       "artist": "ずっと真夜中でいいのに。",
       "lang": "日语",
       "count": 4,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2022-09-11",
       "last": "2026-07-04",
       "tags": [
-        "流行",
-        "ずっと真夜中でいいのに。"
+        "摇滚",
+        "流行"
       ]
     },
     {
@@ -4395,9 +4414,8 @@
       "first": "2022-09-11",
       "last": "2024-06-20",
       "tags": [
-        "流行",
-        "抒情",
-        "Mili"
+        "独立",
+        "抒情"
       ]
     },
     {
@@ -4410,9 +4428,8 @@
       "first": "2022-09-06",
       "last": "2023-09-09",
       "tags": [
-        "说唱",
-        "流行",
-        "独立"
+        "电子",
+        "流行"
       ]
     },
     {
@@ -4425,6 +4442,7 @@
       "first": "2022-09-12",
       "last": "2025-06-13",
       "tags": [
+        "Vocaloid",
         "流行"
       ],
       "alt_artists": "初音未来"
@@ -4462,7 +4480,7 @@
       "artist": "Aimer",
       "lang": "日语",
       "count": 4,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2022-09-05",
       "last": "2026-09-08",
       "tags": [
@@ -4481,6 +4499,7 @@
       "first": "2023-06-22",
       "last": "2026-04-19",
       "tags": [
+        "Vocaloid",
         "流行"
       ],
       "alt_artists": "镜音リン/镜音铃/镜音连"
@@ -4510,8 +4529,7 @@
       "last": "2025-06-28",
       "tags": [
         "动画",
-        "抒情",
-        "EGOIST"
+        "抒情"
       ]
     },
     {
@@ -4566,8 +4584,7 @@
       "last": "2024-12-19",
       "tags": [
         "动画",
-        "抒情",
-        "EGOIST"
+        "抒情"
       ]
     },
     {
@@ -4623,6 +4640,7 @@
       "first": "2022-10-04",
       "last": "2025-03-23",
       "tags": [
+        "动画",
         "流行"
       ]
     },
@@ -4636,6 +4654,7 @@
       "first": "2023-03-11",
       "last": "2025-11-27",
       "tags": [
+        "Vocaloid",
         "流行"
       ],
       "alt_artists": "Megpoid/グミ/咕咪"
@@ -4741,7 +4760,7 @@
       "artist": "戴佩妮",
       "lang": "中文",
       "count": 4,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2022-09-08",
       "last": "2026-08-13",
       "tags": [
@@ -4838,7 +4857,7 @@
       "artist": "卢广仲",
       "lang": "中文",
       "count": 4,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2024-07-01",
       "last": "2026-10-13",
       "tags": [
@@ -4855,6 +4874,7 @@
       "first": "2022-09-22",
       "last": "2023-04-09",
       "tags": [
+        "Vocaloid",
         "流行"
       ]
     },
@@ -4864,7 +4884,7 @@
       "artist": "蔡健雅",
       "lang": "中文",
       "count": 4,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2022-09-09",
       "last": "2026-07-07",
       "tags": [
@@ -4965,6 +4985,7 @@
       "first": "2022-10-22",
       "last": "2025-10-29",
       "tags": [
+        "Vocaloid",
         "流行"
       ]
     },
@@ -4978,6 +4999,7 @@
       "first": "2022-09-19",
       "last": "2025-05-27",
       "tags": [
+        "Vocaloid",
         "流行"
       ],
       "alt_artists": "Megpoid/グミ/咕咪"
@@ -4992,6 +5014,7 @@
       "first": "2023-06-21",
       "last": "2026-11-06",
       "tags": [
+        "Vocaloid",
         "流行"
       ],
       "alt_artists": "Megpoid/グミ/咕咪"
@@ -5016,7 +5039,7 @@
       "artist": "韦礼安",
       "lang": "中文",
       "count": 5,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2024-05-01",
       "last": "2026-08-28",
       "tags": [
@@ -5044,7 +5067,7 @@
       "artist": "泠鸢yousa",
       "lang": "中文",
       "count": 5,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2023-04-05",
       "last": "2026-11-01",
       "tags": [
@@ -5086,7 +5109,7 @@
       "artist": "陶喆",
       "lang": "中文",
       "count": 4,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2023-07-30",
       "last": "2026-06-28",
       "tags": [
@@ -5213,6 +5236,7 @@
       "first": "2023-11-04",
       "last": "2026-01-09",
       "tags": [
+        "Vocaloid",
         "流行"
       ]
     },
@@ -5278,13 +5302,12 @@
       "artist": "supercell",
       "lang": "日语",
       "count": 4,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2024-04-06",
       "last": "2026-08-09",
       "tags": [
         "动画",
-        "摇滚",
-        "supercell"
+        "摇滚"
       ]
     },
     {
@@ -5339,8 +5362,7 @@
       "last": "2025-12-02",
       "tags": [
         "摇滚",
-        "流行",
-        "ヨルシカ"
+        "流行"
       ],
       "alt_artists": "Yorushika/夜鹿"
     },
@@ -5350,10 +5372,11 @@
       "artist": "Bo Peep/洛天依",
       "lang": "中文",
       "count": 4,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2023-04-30",
       "last": "2026-09-06",
       "tags": [
+        "Vocaloid",
         "流行"
       ]
     },
@@ -5455,7 +5478,7 @@
       "artist": "郭静",
       "lang": "中文",
       "count": 4,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2026-01-09",
       "last": "2026-10-07",
       "tags": [
@@ -5495,7 +5518,7 @@
       "artist": "周杰伦",
       "lang": "中文",
       "count": 4,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2022-10-08",
       "last": "2026-08-11",
       "tags": [
@@ -5577,10 +5600,11 @@
       "artist": "ilem/洛天依",
       "lang": "中文",
       "count": 4,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2023-03-11",
       "last": "2026-07-13",
       "tags": [
+        "Vocaloid",
         "流行"
       ]
     },
@@ -5816,7 +5840,7 @@
       "artist": "ChiliChill",
       "lang": "中文",
       "count": 4,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2024-11-12",
       "last": "2026-08-11",
       "tags": [
@@ -5834,6 +5858,7 @@
       "first": "2023-01-25",
       "last": "2025-10-28",
       "tags": [
+        "摇滚",
         "流行"
       ]
     },
@@ -5848,8 +5873,7 @@
       "last": "2026-03-18",
       "tags": [
         "摇滚",
-        "流行",
-        "ヨルシカ"
+        "流行"
       ],
       "alt_artists": "Yorushika/夜鹿"
     },
@@ -5873,7 +5897,7 @@
       "artist": "周杰伦",
       "lang": "中文",
       "count": 4,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2023-10-02",
       "last": "2026-07-14",
       "tags": [
@@ -5989,8 +6013,7 @@
       "last": "2026-03-05",
       "tags": [
         "摇滚",
-        "流行",
-        "ヨルシカ"
+        "流行"
       ],
       "alt_artists": "Yorushika/夜鹿"
     },
@@ -6053,7 +6076,7 @@
       "artist": "陈绮贞",
       "lang": "中文",
       "count": 4,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2023-04-05",
       "last": "2026-08-18",
       "tags": [
@@ -6127,7 +6150,8 @@
       "first": "2023-01-11",
       "last": "2023-07-30",
       "tags": [
-        "流行"
+        "独立",
+        "摇滚"
       ]
     },
     {
@@ -6153,6 +6177,7 @@
       "first": "2022-11-19",
       "last": "2023-02-10",
       "tags": [
+        "Vocaloid",
         "流行"
       ]
     },
@@ -6202,7 +6227,7 @@
       "artist": "Oasis",
       "lang": "英文",
       "count": 5,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2024-08-10",
       "last": "2026-10-02",
       "tags": [
@@ -6258,12 +6283,12 @@
       "artist": "艾怡良",
       "lang": "中文",
       "count": 3,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2022-10-26",
       "last": "2026-08-16",
       "tags": [
         "经典",
-        "摇滚"
+        "抒情"
       ]
     },
     {
@@ -6317,7 +6342,8 @@
       "first": "2024-08-18",
       "last": "2025-12-25",
       "tags": [
-        "电子"
+        "流行",
+        "舞曲"
       ]
     },
     {
@@ -6340,7 +6366,7 @@
       "artist": "Yunomi-P/巡音ルカ",
       "lang": "日语",
       "count": 3,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2024-03-01",
       "last": "2026-06-22",
       "tags": [
@@ -6354,7 +6380,7 @@
       "artist": "Grover Washington Jr.",
       "lang": "英文",
       "count": 3,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2026-02-10",
       "last": "2026-07-07",
       "tags": [
@@ -6397,7 +6423,7 @@
       "artist": "Taylor Swift",
       "lang": "英文",
       "count": 4,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2022-09-06",
       "last": "2026-11-03",
       "tags": [
@@ -6511,7 +6537,7 @@
       "artist": "Reol/monaca:factory",
       "lang": "日语",
       "count": 3,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2023-08-26",
       "last": "2026-06-16",
       "tags": [
@@ -6570,9 +6596,8 @@
       "first": "2022-09-16",
       "last": "2022-10-26",
       "tags": [
-        "电子",
-        "摇滚",
-        "流行"
+        "影视",
+        "抒情"
       ]
     },
     {
@@ -6599,6 +6624,7 @@
       "first": "2023-10-16",
       "last": "2023-10-20",
       "tags": [
+        "K-Pop",
         "流行"
       ]
     },
@@ -6625,6 +6651,7 @@
       "first": "2022-11-26",
       "last": "2025-11-29",
       "tags": [
+        "Vocaloid",
         "抒情",
         "摇滚"
       ],
@@ -6653,8 +6680,8 @@
       "first": "2022-10-09",
       "last": "2023-08-13",
       "tags": [
-        "流行",
-        "EGOIST"
+        "动画",
+        "流行"
       ]
     },
     {
@@ -6663,7 +6690,7 @@
       "artist": "茅野愛衣/戸松遥/早見沙織",
       "lang": "日语",
       "count": 3,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2023-07-22",
       "last": "2026-08-01",
       "tags": [
@@ -6696,7 +6723,8 @@
       "first": "2022-09-11",
       "last": "2024-09-27",
       "tags": [
-        "流行"
+        "Vocaloid",
+        "抒情"
       ],
       "alt_artists": "初音未来"
     },
@@ -6733,7 +6761,7 @@
       "artist": "Kalafina",
       "lang": "日语",
       "count": 3,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2022-10-16",
       "last": "2026-09-04",
       "tags": [
@@ -6751,6 +6779,7 @@
       "first": "2023-09-04",
       "last": "2024-01-12",
       "tags": [
+        "Vocaloid",
         "流行"
       ],
       "alt_artists": "初音未来"
@@ -6765,6 +6794,7 @@
       "first": "2024-08-10",
       "last": "2026-01-18",
       "tags": [
+        "Vocaloid",
         "流行"
       ],
       "alt_artists": "初音未来"
@@ -6803,13 +6833,12 @@
       "artist": "EGOIST",
       "lang": "日语",
       "count": 4,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2024-11-18",
       "last": "2026-08-07",
       "tags": [
         "动画",
-        "抒情",
-        "EGOIST"
+        "抒情"
       ]
     },
     {
@@ -6835,7 +6864,8 @@
       "first": "2023-04-18",
       "last": "2025-10-31",
       "tags": [
-        "流行"
+        "Vocaloid",
+        "摇滚"
       ],
       "alt_artists": "初音未来/DECO27"
     },
@@ -6849,6 +6879,7 @@
       "first": "2023-08-16",
       "last": "2024-12-30",
       "tags": [
+        "Vocaloid",
         "流行"
       ],
       "alt_artists": "初音未来"
@@ -6864,8 +6895,7 @@
       "last": "2022-11-26",
       "tags": [
         "摇滚",
-        "流行",
-        "ヨルシカ"
+        "流行"
       ],
       "alt_artists": "Yorushika/夜鹿"
     },
@@ -6906,6 +6936,7 @@
       "first": "2022-09-12",
       "last": "2026-03-13",
       "tags": [
+        "Vocaloid",
         "流行"
       ],
       "alt_artists": "鏡音リン/镜音铃"
@@ -6963,6 +6994,7 @@
       "first": "2023-07-17",
       "last": "2023-09-04",
       "tags": [
+        "动画",
         "摇滚",
         "流行"
       ],
@@ -7015,7 +7047,7 @@
       "artist": "李宇春",
       "lang": "中文",
       "count": 3,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2025-04-27",
       "last": "2026-11-10",
       "tags": [
@@ -7191,10 +7223,11 @@
       "artist": "小桦啊小桦/洛天依",
       "lang": "中文",
       "count": 3,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2023-08-25",
       "last": "2026-08-13",
       "tags": [
+        "Vocaloid",
         "流行"
       ]
     },
@@ -7235,7 +7268,8 @@
       "first": "2022-11-22",
       "last": "2023-02-08",
       "tags": [
-        "流行"
+        "独立",
+        "摇滚"
       ]
     },
     {
@@ -7288,7 +7322,8 @@
       "first": "2024-11-30",
       "last": "2025-05-06",
       "tags": [
-        "流行"
+        "独立",
+        "摇滚"
       ]
     },
     {
@@ -7302,8 +7337,7 @@
       "last": "2025-11-28",
       "tags": [
         "摇滚",
-        "流行",
-        "ヨルシカ"
+        "流行"
       ],
       "alt_artists": "Yorushika/夜鹿"
     },
@@ -7357,6 +7391,7 @@
       "first": "2023-07-15",
       "last": "2024-01-12",
       "tags": [
+        "Vocaloid",
         "流行"
       ],
       "alt_artists": "Megpoid/グミ/咕咪"
@@ -7384,6 +7419,7 @@
       "first": "2022-09-08",
       "last": "2025-11-28",
       "tags": [
+        "Vocaloid",
         "流行"
       ],
       "alt_artists": "初音未来"
@@ -7439,6 +7475,7 @@
       "first": "2023-04-29",
       "last": "2025-02-28",
       "tags": [
+        "Vocaloid",
         "流行"
       ],
       "alt_artists": "Megpoid/グミ/咕咪"
@@ -7463,7 +7500,7 @@
       "artist": "Dorico/初音ミク",
       "lang": "日语",
       "count": 3,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2025-11-29",
       "last": "2026-08-23",
       "tags": [
@@ -7572,7 +7609,7 @@
       "artist": "Flower",
       "lang": "日语",
       "count": 3,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2022-12-10",
       "last": "2026-09-20",
       "tags": [
@@ -7934,7 +7971,7 @@
       "artist": "刘惜君",
       "lang": "中文",
       "count": 3,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2024-06-17",
       "last": "2026-08-16",
       "tags": [
@@ -8073,6 +8110,7 @@
       "first": "2023-03-21",
       "last": "2024-12-02",
       "tags": [
+        "摇滚",
         "流行"
       ]
     },
@@ -8124,7 +8162,7 @@
       "artist": "SolPie/初音ミク",
       "lang": "中文",
       "count": 3,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2023-05-07",
       "last": "2026-09-25",
       "tags": [
@@ -8286,7 +8324,7 @@
       "artist": "张韶涵",
       "lang": "中文",
       "count": 3,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2023-03-24",
       "last": "2026-07-07",
       "tags": [
@@ -8410,7 +8448,8 @@
       "first": "2023-01-11",
       "last": "2023-02-09",
       "tags": [
-        "流行"
+        "独立",
+        "摇滚"
       ]
     },
     {
@@ -8419,7 +8458,7 @@
       "artist": "张靓颖",
       "lang": "中文",
       "count": 3,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2023-05-06",
       "last": "2026-10-31",
       "tags": [
@@ -8460,12 +8499,12 @@
       "artist": "ずっと真夜中でいいのに。",
       "lang": "日语",
       "count": 3,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2022-11-20",
       "last": "2026-06-18",
       "tags": [
-        "流行",
-        "ずっと真夜中でいいのに。"
+        "摇滚",
+        "流行"
       ]
     },
     {
@@ -8595,7 +8634,7 @@
       "artist": "王力宏",
       "lang": "中文",
       "count": 3,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2024-03-09",
       "last": "2026-08-12",
       "tags": [
@@ -8636,7 +8675,7 @@
       "artist": "周杰伦",
       "lang": "中文",
       "count": 3,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2024-08-17",
       "last": "2026-11-19",
       "tags": [
@@ -8654,6 +8693,7 @@
       "first": "2022-12-17",
       "last": "2023-05-05",
       "tags": [
+        "Vocaloid",
         "流行"
       ],
       "alt_artists": "初音未来/镜音リン/镜音铃/巡音流歌/巡音露卡/Megpoid/グミ/咕咪"
@@ -8803,7 +8843,7 @@
       "artist": "田馥甄",
       "lang": "中文",
       "count": 3,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2023-07-27",
       "last": "2026-12-04",
       "tags": [
@@ -8902,7 +8942,8 @@
       "first": "2023-08-20",
       "last": "2024-03-01",
       "tags": [
-        "流行"
+        "Vocaloid",
+        "抒情"
       ]
     },
     {
@@ -8911,10 +8952,11 @@
       "artist": "COPY/洛天依/乐正绫",
       "lang": "中文",
       "count": 3,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2024-11-28",
       "last": "2026-07-05",
       "tags": [
+        "Vocaloid",
         "流行"
       ]
     },
@@ -8938,7 +8980,7 @@
       "artist": "つじあやの",
       "lang": "日语",
       "count": 3,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2023-10-13",
       "last": "2026-08-10",
       "tags": [
@@ -8983,8 +9025,8 @@
       "first": "2024-10-30",
       "last": "2024-12-19",
       "tags": [
-        "影视",
-        "动画"
+        "流行",
+        "R&B"
       ]
     },
     {
@@ -8998,8 +9040,7 @@
       "last": "2022-10-16",
       "tags": [
         "动画",
-        "摇滚",
-        "supercell"
+        "摇滚"
       ]
     },
     {
@@ -9052,7 +9093,8 @@
       "first": "2023-05-06",
       "last": "2023-05-06",
       "tags": [
-        "说唱"
+        "说唱",
+        "流行"
       ]
     },
     {
@@ -9061,7 +9103,7 @@
       "artist": "*Luna/v flower",
       "lang": "日语",
       "count": 2,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2026-02-28",
       "last": "2026-06-17",
       "tags": [
@@ -9104,7 +9146,7 @@
       "artist": "陈绮贞",
       "lang": "中文",
       "count": 3,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2024-01-26",
       "last": "2026-08-15",
       "tags": [
@@ -9163,9 +9205,8 @@
       "first": "2023-05-06",
       "last": "2023-05-06",
       "tags": [
-        "说唱",
-        "抒情",
-        "流行"
+        "流行",
+        "R&B"
       ]
     },
     {
@@ -9206,8 +9247,8 @@
       "first": "2022-09-11",
       "last": "2022-09-11",
       "tags": [
-        "流行",
-        "Mili"
+        "独立",
+        "流行"
       ]
     },
     {
@@ -9246,6 +9287,7 @@
       "first": "2022-09-25",
       "last": "2022-09-25",
       "tags": [
+        "Vocaloid",
         "流行"
       ],
       "alt_artists": "初音未来/镜音リン/镜音铃/巡音流歌/巡音露卡/镜音连"
@@ -9274,6 +9316,7 @@
       "first": "2022-09-25",
       "last": "2022-09-25",
       "tags": [
+        "Vocaloid",
         "流行"
       ],
       "alt_artists": "初音未来/鏡音リン/镜音铃/巡音流歌/巡音露卡"
@@ -9314,7 +9357,6 @@
       "first": "2022-09-10",
       "last": "2022-09-10",
       "tags": [
-        "电子",
         "抒情",
         "流行"
       ]
@@ -9325,12 +9367,12 @@
       "artist": "ずっと真夜中でいいのに。",
       "lang": "日语",
       "count": 2,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2024-06-20",
       "last": "2026-06-29",
       "tags": [
-        "流行",
-        "ずっと真夜中でいいのに。"
+        "摇滚",
+        "流行"
       ]
     },
     {
@@ -9410,6 +9452,7 @@
       "first": "2022-10-16",
       "last": "2022-10-16",
       "tags": [
+        "Vocaloid",
         "流行"
       ],
       "alt_artists": "Megpoid/グミ/咕咪"
@@ -9487,7 +9530,7 @@
       "artist": "Rosa Walton/Hallie Coggins",
       "lang": "英文",
       "count": 5,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2022-09-25",
       "last": "2026-06-29",
       "tags": [
@@ -9561,6 +9604,7 @@
       "first": "2022-09-25",
       "last": "2022-09-25",
       "tags": [
+        "Vocaloid",
         "流行"
       ],
       "alt_artists": "镜音リン/镜音铃/Megpoid/グミ/咕咪"
@@ -9600,7 +9644,7 @@
       "artist": "dorico/初音ミク",
       "lang": "日语",
       "count": 2,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2026-02-09",
       "last": "2026-09-06",
       "tags": [
@@ -9648,7 +9692,6 @@
       "last": "2022-10-26",
       "tags": [
         "电子",
-        "摇滚",
         "流行"
       ]
     },
@@ -9676,6 +9719,7 @@
       "first": "2022-09-25",
       "last": "2022-09-25",
       "tags": [
+        "Vocaloid",
         "流行"
       ],
       "alt_artists": "Megpoid/グミ/咕咪"
@@ -9713,13 +9757,13 @@
       "artist": "Audrey Hepburn",
       "lang": "英文",
       "count": 2,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2023-07-25",
       "last": "2026-10-02",
       "tags": [
-        "摇滚",
-        "流行",
-        "音乐剧"
+        "影视",
+        "抒情",
+        "爵士"
       ]
     },
     {
@@ -9732,6 +9776,7 @@
       "first": "2022-09-25",
       "last": "2022-09-25",
       "tags": [
+        "Vocaloid",
         "流行"
       ],
       "alt_artists": "初音未来/镜音リン/镜音铃/巡音流歌/巡音露卡/GUMI/グミ/咕咪/镜音连/歌爱雪"
@@ -9746,7 +9791,6 @@
       "first": "2023-05-06",
       "last": "2023-05-06",
       "tags": [
-        "电子",
         "影视",
         "抒情"
       ]
@@ -9761,8 +9805,7 @@
       "first": "2022-09-10",
       "last": "2022-09-10",
       "tags": [
-        "氛围",
-        "电子",
+        "摇滚",
         "流行"
       ]
     },
@@ -9776,6 +9819,7 @@
       "first": "2023-08-09",
       "last": "2023-08-09",
       "tags": [
+        "Vocaloid",
         "流行"
       ],
       "alt_artists": "巡音流歌/巡音露卡"
@@ -9818,6 +9862,7 @@
       "first": "2023-08-28",
       "last": "2023-08-28",
       "tags": [
+        "动画",
         "流行"
       ]
     },
@@ -9832,8 +9877,7 @@
       "last": "2023-05-18",
       "tags": [
         "电子",
-        "影视",
-        "爵士"
+        "影视"
       ]
     },
     {
@@ -9859,6 +9903,7 @@
       "first": "2022-10-31",
       "last": "2022-10-31",
       "tags": [
+        "K-Pop",
         "流行"
       ]
     },
@@ -9885,8 +9930,8 @@
       "first": "2022-10-31",
       "last": "2022-10-31",
       "tags": [
-        "流行",
-        "Mili"
+        "独立",
+        "流行"
       ]
     },
     {
@@ -10139,11 +10184,10 @@
       "artist": "にじさんじ",
       "lang": "日语",
       "count": 5,
-      "tier": "frequent",
+      "tier": "常唱",
       "first": "2022-09-09",
       "last": "2026-10-19",
       "tags": [
-        "动画",
         "流行"
       ],
       "alt_artists": "彩虹社"
@@ -10338,6 +10382,7 @@
       "first": "2023-01-14",
       "last": "2025-11-01",
       "tags": [
+        "Vocaloid",
         "抒情",
         "流行"
       ],
@@ -10375,7 +10420,7 @@
       "artist": "坂本真綾",
       "lang": "日语",
       "count": 2,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2024-12-07",
       "last": "2026-07-30",
       "tags": [
@@ -10424,8 +10469,8 @@
       "first": "2023-09-05",
       "last": "2023-09-05",
       "tags": [
-        "摇滚",
-        "結束バンド"
+        "动画",
+        "摇滚"
       ]
     },
     {
@@ -10491,6 +10536,7 @@
       "first": "2025-10-25",
       "last": "2026-11-28",
       "tags": [
+        "Vocaloid",
         "流行"
       ],
       "alt_artists": "Megpoid/グミ/咕咪"
@@ -10505,6 +10551,7 @@
       "first": "2022-12-17",
       "last": "2022-12-17",
       "tags": [
+        "Vocaloid",
         "流行"
       ],
       "alt_artists": "初音未来"
@@ -10590,6 +10637,7 @@
       "first": "2026-03-02",
       "last": "2026-03-02",
       "tags": [
+        "Vocaloid",
         "流行",
         "摇滚"
       ],
@@ -10619,6 +10667,7 @@
       "first": "2023-07-17",
       "last": "2023-07-17",
       "tags": [
+        "Vocaloid",
         "流行",
         "阳炎Project"
       ]
@@ -10633,6 +10682,7 @@
       "first": "2022-09-08",
       "last": "2022-09-08",
       "tags": [
+        "Vocaloid",
         "流行"
       ],
       "alt_artists": "初音未来"
@@ -10647,7 +10697,8 @@
       "first": "2022-09-25",
       "last": "2022-09-25",
       "tags": [
-        "流行"
+        "Vocaloid",
+        "摇滚"
       ],
       "alt_artists": "初音未来"
     },
@@ -10702,8 +10753,8 @@
       "first": "2022-11-14",
       "last": "2022-11-14",
       "tags": [
-        "流行",
-        "結束バンド"
+        "动画",
+        "摇滚"
       ]
     },
     {
@@ -10731,7 +10782,8 @@
       "first": "2023-07-08",
       "last": "2023-07-08",
       "tags": [
-        "流行"
+        "Vocaloid",
+        "抒情"
       ]
     },
     {
@@ -10756,7 +10808,7 @@
       "artist": "じん/初音ミク",
       "lang": "日语",
       "count": 2,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2025-11-20",
       "last": "2026-08-15",
       "tags": [
@@ -10804,6 +10856,7 @@
       "first": "2023-06-22",
       "last": "2023-06-22",
       "tags": [
+        "Vocaloid",
         "流行"
       ],
       "alt_artists": "镜音リン/镜音铃"
@@ -10916,6 +10969,7 @@
       "first": "2024-08-18",
       "last": "2024-08-18",
       "tags": [
+        "Vocaloid",
         "流行"
       ],
       "alt_artists": "初音未来"
@@ -10946,8 +11000,8 @@
       "first": "2024-02-02",
       "last": "2024-02-02",
       "tags": [
-        "流行",
-        "ずっと真夜中でいいのに。"
+        "摇滚",
+        "流行"
       ]
     },
     {
@@ -10974,6 +11028,7 @@
       "first": "2022-10-11",
       "last": "2022-10-11",
       "tags": [
+        "Vocaloid",
         "流行"
       ],
       "alt_artists": "初音未来"
@@ -10988,7 +11043,8 @@
       "first": "2023-07-08",
       "last": "2023-07-08",
       "tags": [
-        "流行"
+        "Vocaloid",
+        "抒情"
       ]
     },
     {
@@ -11014,6 +11070,7 @@
       "first": "2022-09-12",
       "last": "2022-09-12",
       "tags": [
+        "Vocaloid",
         "流行"
       ]
     },
@@ -11050,7 +11107,7 @@
       "artist": "ハチ（米津玄師）/初音ミク",
       "lang": "日语",
       "count": 2,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2025-11-28",
       "last": "2026-07-04",
       "tags": [
@@ -11065,7 +11122,7 @@
       "artist": "一億円P/初音ミク",
       "lang": "日语",
       "count": 2,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2024-10-07",
       "last": "2024-10-07",
       "tags": [
@@ -11110,7 +11167,8 @@
       "first": "2024-05-13",
       "last": "2024-05-13",
       "tags": [
-        "流行"
+        "Vocaloid",
+        "摇滚"
       ],
       "alt_artists": "初音未来"
     },
@@ -11124,6 +11182,7 @@
       "first": "2023-06-23",
       "last": "2023-06-23",
       "tags": [
+        "Vocaloid",
         "流行"
       ],
       "alt_artists": "鏡音リン/镜音铃"
@@ -11138,6 +11197,7 @@
       "first": "2022-09-10",
       "last": "2022-09-10",
       "tags": [
+        "Vocaloid",
         "流行"
       ],
       "alt_artists": "镜音リン/镜音铃"
@@ -11166,6 +11226,7 @@
       "first": "2024-11-24",
       "last": "2024-11-24",
       "tags": [
+        "摇滚",
         "流行"
       ]
     },
@@ -11282,7 +11343,7 @@
       "artist": "周杰伦",
       "lang": "中文",
       "count": 2,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2022-09-14",
       "last": "2024-06-03",
       "tags": [
@@ -11420,6 +11481,7 @@
       "first": "2022-09-05",
       "last": "2022-09-05",
       "tags": [
+        "Vocaloid",
         "流行"
       ],
       "alt_artists": "初音未来/DECO27"
@@ -11434,6 +11496,7 @@
       "first": "2023-02-06",
       "last": "2023-02-06",
       "tags": [
+        "Vocaloid",
         "流行"
       ]
     },
@@ -11471,7 +11534,7 @@
       "artist": "张韶涵",
       "lang": "中文",
       "count": 2,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2025-10-03",
       "last": "2026-07-23",
       "tags": [
@@ -11717,8 +11780,7 @@
       "last": "2024-12-06",
       "tags": [
         "动画",
-        "摇滚",
-        "supercell"
+        "摇滚"
       ]
     },
     {
@@ -11867,8 +11929,8 @@
       "first": "2023-04-21",
       "last": "2023-04-21",
       "tags": [
-        "独立",
-        "古风"
+        "动画",
+        "摇滚"
       ]
     },
     {
@@ -11908,7 +11970,7 @@
       "first": "2022-09-21",
       "last": "2022-09-21",
       "tags": [
-        "影视",
+        "动画",
         "摇滚",
         "流行"
       ]
@@ -11947,7 +12009,7 @@
       "artist": "周深",
       "lang": "中文",
       "count": 2,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2025-12-10",
       "last": "2026-07-14",
       "tags": [
@@ -12048,6 +12110,7 @@
       "first": "2023-04-22",
       "last": "2023-04-22",
       "tags": [
+        "摇滚",
         "流行"
       ]
     },
@@ -12186,6 +12249,7 @@
       "first": "2023-07-15",
       "last": "2023-07-15",
       "tags": [
+        "Vocaloid",
         "流行"
       ],
       "alt_artists": "Megpoid/グミ/咕咪"
@@ -12324,8 +12388,8 @@
       "first": "2026-03-16",
       "last": "2026-03-16",
       "tags": [
-        "流行",
-        "古风"
+        "独立",
+        "流行"
       ]
     },
     {
@@ -12379,6 +12443,7 @@
       "first": "2025-08-08",
       "last": "2025-08-08",
       "tags": [
+        "摇滚",
         "流行"
       ]
     },
@@ -12405,6 +12470,7 @@
       "first": "2023-07-25",
       "last": "2023-07-25",
       "tags": [
+        "Vocaloid",
         "流行"
       ],
       "alt_artists": "初音未来"
@@ -12514,6 +12580,7 @@
       "first": "2023-06-22",
       "last": "2023-06-22",
       "tags": [
+        "Vocaloid",
         "流行"
       ],
       "alt_artists": "初音未来"
@@ -12542,7 +12609,8 @@
       "first": "2023-08-01",
       "last": "2023-08-01",
       "tags": [
-        "电子"
+        "流行",
+        "舞曲"
       ]
     },
     {
@@ -12577,7 +12645,7 @@
       "artist": "Mitchie M/初音ミク",
       "lang": "日语",
       "count": 3,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2023-05-06",
       "last": "2025-12-24",
       "tags": [
@@ -12852,6 +12920,7 @@
       "first": "2025-07-13",
       "last": "2025-07-13",
       "tags": [
+        "Vocaloid",
         "流行"
       ]
     },
@@ -12916,7 +12985,7 @@
       "artist": "ChiliChill",
       "lang": "中文",
       "count": 2,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2026-01-12",
       "last": "2026-10-12",
       "tags": [
@@ -12969,7 +13038,7 @@
       "artist": "杨丞琳",
       "lang": "中文",
       "count": 2,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2023-05-31",
       "last": "2026-11-01",
       "tags": [
@@ -12999,6 +13068,7 @@
       "first": "2026-02-10",
       "last": "2026-11-06",
       "tags": [
+        "Vocaloid",
         "流行",
         "舞曲"
       ]
@@ -13116,7 +13186,7 @@
       "artist": "元若蓝",
       "lang": "中文",
       "count": 2,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2026-05-02",
       "last": "2026-06-17",
       "tags": [
@@ -13130,7 +13200,7 @@
       "artist": "蝶々P/初音ミク",
       "lang": "日语",
       "count": 3,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2022-12-17",
       "last": "2026-08-01",
       "tags": [
@@ -13149,7 +13219,8 @@
       "first": "2023-02-09",
       "last": "2023-02-09",
       "tags": [
-        "流行"
+        "独立",
+        "摇滚"
       ]
     },
     {
@@ -13258,6 +13329,7 @@
       "first": "2022-11-21",
       "last": "2022-11-21",
       "tags": [
+        "动画",
         "流行"
       ],
       "alt_artists": "花泽香菜"
@@ -13368,6 +13440,7 @@
       "first": "2022-10-31",
       "last": "2022-10-31",
       "tags": [
+        "Vocaloid",
         "流行"
       ],
       "alt_artists": "初音未来"
@@ -13382,6 +13455,7 @@
       "first": "2022-12-10",
       "last": "2022-12-10",
       "tags": [
+        "Vocaloid",
         "流行"
       ],
       "alt_artists": "初音未来/DECO27"
@@ -13452,6 +13526,7 @@
       "first": "2024-04-28",
       "last": "2024-04-28",
       "tags": [
+        "Vocaloid",
         "流行"
       ]
     },
@@ -13514,7 +13589,7 @@
       "artist": "方大同",
       "lang": "中文",
       "count": 2,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2025-06-08",
       "last": "2026-07-17",
       "tags": [
@@ -13759,6 +13834,7 @@
       "first": "2025-07-13",
       "last": "2025-07-13",
       "tags": [
+        "Vocaloid",
         "流行"
       ],
       "alt_artists": "初音未来"
@@ -13856,6 +13932,7 @@
       "first": "2023-07-25",
       "last": "2023-07-25",
       "tags": [
+        "Vocaloid",
         "流行"
       ],
       "alt_artists": "初音未来"
@@ -13879,7 +13956,7 @@
       "artist": "米白",
       "lang": "中文",
       "count": 2,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2023-05-07",
       "last": "2026-07-05",
       "tags": [
@@ -14019,7 +14096,8 @@
       "first": "2023-01-25",
       "last": "2023-01-25",
       "tags": [
-        "流行"
+        "独立",
+        "摇滚"
       ]
     },
     {
@@ -14069,7 +14147,7 @@
       "artist": "牛佳钰",
       "lang": "中文",
       "count": 2,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2022-09-24",
       "last": "2026-10-01",
       "tags": [
@@ -14099,6 +14177,7 @@
       "first": "2023-09-21",
       "last": "2023-09-21",
       "tags": [
+        "动画",
         "流行"
       ]
     },
@@ -14126,6 +14205,7 @@
       "first": "2023-04-18",
       "last": "2023-04-18",
       "tags": [
+        "Vocaloid",
         "流行"
       ]
     },
@@ -14139,6 +14219,7 @@
       "first": "2024-09-26",
       "last": "2024-09-26",
       "tags": [
+        "Vocaloid",
         "流行"
       ],
       "alt_artists": "初音未来"
@@ -14504,6 +14585,7 @@
       "first": "2022-10-24",
       "last": "2022-10-24",
       "tags": [
+        "Vocaloid",
         "流行"
       ],
       "alt_artists": "镜音リン/镜音铃/镜音连"
@@ -14518,6 +14600,7 @@
       "first": "2023-05-04",
       "last": "2023-05-04",
       "tags": [
+        "说唱",
         "流行"
       ]
     },
@@ -14624,7 +14707,7 @@
       "artist": "郑钧",
       "lang": "中文",
       "count": 2,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2023-04-22",
       "last": "2026-12-08",
       "tags": [
@@ -14655,8 +14738,7 @@
       "first": "2023-04-19",
       "last": "2023-04-19",
       "tags": [
-        "流行",
-        "说唱"
+        "流行"
       ]
     },
     {
@@ -14856,7 +14938,7 @@
       "artist": "A-Lin",
       "lang": "中文",
       "count": 2,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2025-10-10",
       "last": "2026-11-19",
       "tags": [
@@ -14946,8 +15028,7 @@
       "last": "2025-01-12",
       "tags": [
         "动画",
-        "摇滚",
-        "supercell"
+        "摇滚"
       ]
     },
     {
@@ -15084,6 +15165,7 @@
       "first": "2023-04-22",
       "last": "2023-04-22",
       "tags": [
+        "摇滚",
         "流行"
       ]
     },
@@ -15235,7 +15317,7 @@
       "last": "2023-01-26",
       "tags": [
         "经典",
-        "说唱"
+        "流行"
       ]
     },
     {
@@ -15452,6 +15534,7 @@
       "first": "2022-09-25",
       "last": "2022-09-25",
       "tags": [
+        "Vocaloid",
         "流行"
       ],
       "alt_artists": "Megpoid/グミ/咕咪"
@@ -15529,7 +15612,7 @@
       "artist": "双笙",
       "lang": "中文",
       "count": 2,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2026-03-08",
       "last": "2026-07-14",
       "tags": [
@@ -15687,6 +15770,7 @@
       "first": "2022-09-21",
       "last": "2022-09-21",
       "tags": [
+        "Vocaloid",
         "流行"
       ],
       "alt_artists": "初音未来"
@@ -15751,7 +15835,7 @@
       "artist": "泠鸢yousa",
       "lang": "中文",
       "count": 2,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2025-03-26",
       "last": "2026-03-17",
       "tags": [
@@ -15780,13 +15864,12 @@
       "artist": "ヨルシカ",
       "lang": "日语",
       "count": 2,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2026-02-26",
       "last": "2026-10-23",
       "tags": [
         "摇滚",
-        "流行",
-        "ヨルシカ"
+        "流行"
       ],
       "alt_artists": "Yorushika/夜鹿"
     },
@@ -15850,7 +15933,7 @@
       "artist": "DECO*27/初音未来",
       "lang": "日语",
       "count": 1,
-      "tier": "rare",
+      "tier": "稀有",
       "first": "2026-06-13",
       "last": "2026-06-13",
       "tags": [
@@ -15865,9 +15948,13 @@
       "artist": "りりあ。",
       "lang": "日语",
       "count": 3,
-      "tier": "rare",
+      "tier": "稀有",
       "first": "2026-06-22",
-      "last": "2026-06-22"
+      "last": "2026-06-22",
+      "tags": [
+        "流行",
+        "抒情"
+      ]
     },
     {
       "name": "落泪",
@@ -15875,9 +15962,12 @@
       "artist": "康熙＆TOYOKI",
       "lang": "中文",
       "count": 1,
-      "tier": "rare",
+      "tier": "稀有",
       "first": "2026-07-11",
-      "last": "2026-07-11"
+      "last": "2026-07-11",
+      "tags": [
+        "流行"
+      ]
     },
     {
       "name": "犯错",
@@ -15885,9 +15975,13 @@
       "artist": "顾峰、沈丹丹",
       "lang": "中文",
       "count": 1,
-      "tier": "rare",
+      "tier": "稀有",
       "first": "2026-07-17",
-      "last": "2026-07-17"
+      "last": "2026-07-17",
+      "tags": [
+        "流行",
+        "抒情"
+      ]
     },
     {
       "name": "Lover Girl",
@@ -15895,9 +15989,13 @@
       "artist": "Laufey",
       "lang": "英文",
       "count": 2,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2026-07-18",
-      "last": "2026-09-29"
+      "last": "2026-09-29",
+      "tags": [
+        "爵士",
+        "流行"
+      ]
     },
     {
       "name": "最佳损友",
@@ -15905,9 +16003,13 @@
       "artist": "陈奕迅",
       "lang": "中文",
       "count": 1,
-      "tier": "rare",
+      "tier": "稀有",
       "first": "2026-07-25",
-      "last": "2026-07-25"
+      "last": "2026-07-25",
+      "tags": [
+        "流行",
+        "抒情"
+      ]
     },
     {
       "name": "Ditto",
@@ -15915,9 +16017,13 @@
       "artist": "NewJeans",
       "lang": "韩语",
       "count": 1,
-      "tier": "rare",
+      "tier": "稀有",
       "first": "2026-07-25",
-      "last": "2026-07-25"
+      "last": "2026-07-25",
+      "tags": [
+        "K-Pop",
+        "流行"
+      ]
     },
     {
       "name": "我不难过",
@@ -15925,9 +16031,13 @@
       "artist": "孙燕姿",
       "lang": "中文",
       "count": 2,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2026-07-30",
-      "last": "2026-10-20"
+      "last": "2026-10-20",
+      "tags": [
+        "抒情",
+        "流行"
+      ]
     },
     {
       "name": "蜜月アン・ドゥ・トロワ",
@@ -15935,10 +16045,14 @@
       "artist": "DATEKEN/鏡音リン",
       "lang": "日语",
       "count": 1,
-      "tier": "rare",
+      "tier": "稀有",
       "first": "2026-07-31",
       "last": "2026-07-31",
-      "alt_artists": "镜音リン/镜音铃"
+      "alt_artists": "镜音リン/镜音铃",
+      "tags": [
+        "Vocaloid",
+        "流行"
+      ]
     },
     {
       "name": "JANE DOE",
@@ -15946,10 +16060,14 @@
       "artist": "米津玄師、宇多田ヒカル",
       "lang": "日语",
       "count": 1,
-      "tier": "rare",
+      "tier": "稀有",
       "first": "2026-08-01",
       "last": "2026-08-01",
-      "alt_artists": "宇多田光/Utada/ハチ/Kenshi Yonezu"
+      "alt_artists": "宇多田光/Utada/ハチ/Kenshi Yonezu",
+      "tags": [
+        "摇滚",
+        "流行"
+      ]
     },
     {
       "name": "思念是一种病",
@@ -15957,9 +16075,12 @@
       "artist": "张震岳",
       "lang": "中文",
       "count": 1,
-      "tier": "rare",
+      "tier": "稀有",
       "first": "2026-08-18",
-      "last": "2026-08-18"
+      "last": "2026-08-18",
+      "tags": [
+        "流行"
+      ]
     },
     {
       "name": "希望有羽毛和翅膀",
@@ -15967,9 +16088,13 @@
       "artist": "知更鸟",
       "lang": "英文",
       "count": 2,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2026-08-25",
-      "last": "2026-12-06"
+      "last": "2026-12-06",
+      "tags": [
+        "流行",
+        "游戏"
+      ]
     },
     {
       "name": "星降る海",
@@ -15977,10 +16102,13 @@
       "artist": "月見ヤチヨ（CV.早見沙織）",
       "lang": "日语",
       "count": 1,
-      "tier": "rare",
+      "tier": "稀有",
       "first": "2026-09-04",
       "last": "2026-09-04",
-      "alt_artists": "早见沙织"
+      "alt_artists": "早见沙织",
+      "tags": [
+        "流行"
+      ]
     },
     {
       "name": "我的秘密",
@@ -15988,10 +16116,14 @@
       "artist": "邓紫棋",
       "lang": "中文",
       "count": 1,
-      "tier": "rare",
+      "tier": "稀有",
       "first": "2026-09-08",
       "last": "2026-09-08",
-      "alt_artists": "G.E.M."
+      "alt_artists": "G.E.M.",
+      "tags": [
+        "流行",
+        "抒情"
+      ]
     },
     {
       "name": "泪海",
@@ -15999,9 +16131,13 @@
       "artist": "许茹芸",
       "lang": "中文",
       "count": 1,
-      "tier": "rare",
+      "tier": "稀有",
       "first": "2026-09-13",
-      "last": "2026-09-13"
+      "last": "2026-09-13",
+      "tags": [
+        "抒情",
+        "流行"
+      ]
     },
     {
       "name": "独自美丽",
@@ -16009,9 +16145,13 @@
       "artist": "祁紫檀",
       "lang": "中文",
       "count": 2,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2026-09-14",
-      "last": "2026-11-16"
+      "last": "2026-11-16",
+      "tags": [
+        "独立",
+        "流行"
+      ]
     },
     {
       "name": "我",
@@ -16019,9 +16159,12 @@
       "artist": "蔡依林",
       "lang": "中文",
       "count": 1,
-      "tier": "rare",
+      "tier": "稀有",
       "first": "2026-10-17",
-      "last": "2026-10-17"
+      "last": "2026-10-17",
+      "tags": [
+        "流行"
+      ]
     },
     {
       "name": "雪の轍",
@@ -16029,9 +16172,13 @@
       "artist": "茶太",
       "lang": "日语",
       "count": 1,
-      "tier": "rare",
+      "tier": "稀有",
       "first": "2026-10-19",
-      "last": "2026-10-19"
+      "last": "2026-10-19",
+      "tags": [
+        "流行",
+        "抒情"
+      ]
     },
     {
       "name": "我爱你",
@@ -16039,9 +16186,13 @@
       "artist": "卢广仲",
       "lang": "中文",
       "count": 1,
-      "tier": "rare",
+      "tier": "稀有",
       "first": "2026-10-25",
-      "last": "2026-10-25"
+      "last": "2026-10-25",
+      "tags": [
+        "独立",
+        "流行"
+      ]
     },
     {
       "name": "绝对占有，相对自由",
@@ -16049,9 +16200,13 @@
       "artist": "陈粒",
       "lang": "中文",
       "count": 1,
-      "tier": "rare",
+      "tier": "稀有",
       "first": "2026-10-25",
-      "last": "2026-10-25"
+      "last": "2026-10-25",
+      "tags": [
+        "独立",
+        "摇滚"
+      ]
     },
     {
       "name": "那个女孩",
@@ -16059,9 +16214,12 @@
       "artist": "张泽熙",
       "lang": "中文",
       "count": 1,
-      "tier": "rare",
+      "tier": "稀有",
       "first": "2026-10-25",
-      "last": "2026-10-25"
+      "last": "2026-10-25",
+      "tags": [
+        "流行"
+      ]
     },
     {
       "name": "Innocence",
@@ -16069,9 +16227,13 @@
       "artist": "Avril Lavigne",
       "lang": "英文",
       "count": 1,
-      "tier": "rare",
+      "tier": "稀有",
       "first": "2026-10-27",
-      "last": "2026-10-27"
+      "last": "2026-10-27",
+      "tags": [
+        "摇滚",
+        "流行"
+      ]
     },
     {
       "name": "那天下雨了",
@@ -16079,10 +16241,13 @@
       "artist": "周杰伦",
       "lang": "中文",
       "count": 1,
-      "tier": "rare",
+      "tier": "稀有",
       "first": "2026-11-10",
       "last": "2026-11-10",
-      "tags": []
+      "tags": [
+        "流行",
+        "R&B"
+      ]
     },
     {
       "name": "You'll see",
@@ -16118,9 +16283,13 @@
       "artist": "杨丞琳",
       "lang": "中文",
       "count": 1,
-      "tier": "rare",
+      "tier": "稀有",
       "first": "2026-12-02",
-      "last": "2026-12-02"
+      "last": "2026-12-02",
+      "tags": [
+        "流行",
+        "抒情"
+      ]
     },
     {
       "name": "Poker Face",
@@ -16128,7 +16297,7 @@
       "artist": "Lady Gaga",
       "lang": "英文",
       "count": 2,
-      "tier": "occasional",
+      "tier": "偶尔",
       "first": "2026-12-06",
       "last": "2026-12-07",
       "tags": [
@@ -16143,7 +16312,7 @@
       "artist": "知更鸟",
       "lang": "英文",
       "count": 1,
-      "tier": "rare",
+      "tier": "稀有",
       "first": "2026-12-06",
       "last": "2026-12-06",
       "tags": [
@@ -16157,7 +16326,7 @@
       "artist": "范晓萱",
       "lang": "中文",
       "count": 1,
-      "tier": "rare",
+      "tier": "稀有",
       "first": "2026-12-07",
       "last": "2026-12-07",
       "tags": [
@@ -16172,7 +16341,7 @@
       "artist": "知更鸟",
       "lang": "英文",
       "count": 1,
-      "tier": "rare",
+      "tier": "稀有",
       "first": "2026-12-07",
       "last": "2026-12-07",
       "tags": [
@@ -16186,10 +16355,12 @@
       "artist": "芮恩",
       "lang": "中文",
       "count": 1,
-      "tier": "rare",
+      "tier": "稀有",
       "first": "2026-12-08",
       "last": "2026-12-08",
-      "tags": ["R&B"]
+      "tags": [
+        "R&B"
+      ]
     },
     {
       "name": "在雨中",
@@ -16197,10 +16368,13 @@
       "artist": "汪峰",
       "lang": "中文",
       "count": 1,
-      "tier": "rare",
+      "tier": "稀有",
       "first": "2026-12-08",
       "last": "2026-12-08",
-      "tags": ["流行"]
+      "tags": [
+        "摇滚",
+        "流行"
+      ]
     }
   ]
 }
