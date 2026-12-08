@@ -14623,10 +14623,10 @@
       "translated": "",
       "artist": "郑钧",
       "lang": "中文",
-      "count": 1,
-      "tier": "稀有",
+      "count": 2,
+      "tier": "occasional",
       "first": "2023-04-22",
-      "last": "2023-04-22",
+      "last": "2026-12-08",
       "tags": [
         "流行"
       ]
@@ -16179,6 +16179,28 @@
         "流行",
         "游戏"
       ]
+    },
+    {
+      "name": "讨厌",
+      "translated": "",
+      "artist": "芮恩",
+      "lang": "中文",
+      "count": 1,
+      "tier": "rare",
+      "first": "2026-12-08",
+      "last": "2026-12-08",
+      "tags": ["R&B"]
+    },
+    {
+      "name": "在雨中",
+      "translated": "",
+      "artist": "汪峰",
+      "lang": "中文",
+      "count": 1,
+      "tier": "rare",
+      "first": "2026-12-08",
+      "last": "2026-12-08",
+      "tags": ["流行"]
     }
   ]
 }

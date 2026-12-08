@@ -4921,10 +4921,10 @@
     "song_name": "私奔",
     "song_translated_name": null,
     "artist": "郑钧",
-    "date_list": "2023/4/22",
+    "date_list": "2023/4/22，2026/12/8",
     "remarks": null,
     "language": "华语",
-    "song_count": 1,
+    "song_count": 2,
     "BVID": null
   },
   {
@@ -13723,6 +13723,28 @@
     "song_translated_name": null,
     "artist": "知更鸟",
     "language": "英文",
+    "song_count": 1,
+    "remarks": null,
+    "BVID": ""
+  },
+  {
+    "song_name": "讨厌",
+    "date_list": "2026/12/8",
+    "index": 1251,
+    "song_translated_name": null,
+    "artist": "芮恩",
+    "language": "华语",
+    "song_count": 1,
+    "remarks": null,
+    "BVID": ""
+  },
+  {
+    "song_name": "在雨中",
+    "date_list": "2026/12/8",
+    "index": 1252,
+    "song_translated_name": null,
+    "artist": "汪峰",
+    "language": "华语",
     "song_count": 1,
     "remarks": null,
     "BVID": ""

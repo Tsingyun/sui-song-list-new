@@ -1,9 +1,9 @@
 {
   "stats": {
-    "total_songs": 1176,
-    "matched_songs": 926,
+    "total_songs": 1178,
+    "matched_songs": 928,
     "unmatched_songs": 250,
-    "total_clips": 2733
+    "total_clips": 2737
   },
   "matches": {
     "君の知らない物語": [
@@ -951,6 +951,12 @@
       }
     ],
     "366日": [
+      {
+        "bvid": "BV1ySkfzwEqA",
+        "title": "【岁己SUI】366日【20261207歌切】",
+        "duration": 353,
+        "date": "2026-12-07"
+      },
       {
         "bvid": "BV1UWSXBnEs6",
         "title": "【岁己SUI】366日【20260405歌切】",
@@ -18234,6 +18240,12 @@
     ],
     "Poker Face": [
       {
+        "bvid": "BV1U6kfzMEdU",
+        "title": "【岁己SUI】Poker Face【20261207歌切】",
+        "duration": 239,
+        "date": "2026-12-07"
+      },
+      {
         "bvid": "BV1bzCgzBEok",
         "title": "【岁己SUI】Poker Face【20261206歌切】",
         "duration": 241,
@@ -18254,6 +18266,22 @@
         "title": "【岁己SUI】“也许这一次能真的拥有”｜《也许》 翻唱【20261128歌切】",
         "duration": 345,
         "date": "2026-11-28"
+      }
+    ],
+    "使一颗心免于哀伤": [
+      {
+        "bvid": "BV1zFCFzsEmQ",
+        "title": "【岁己SUI】使一颗心免于哀伤【20261207歌切】",
+        "duration": 206,
+        "date": "2026-12-07"
+      }
+    ],
+    "眼泪": [
+      {
+        "bvid": "BV1ySkfzwEBt",
+        "title": "【岁己SUI】眼泪【20261207歌切】",
+        "duration": 278,
+        "date": "2026-12-07"
       }
     ]
   },
@@ -18506,7 +18534,7 @@
     "香水",
     "鲜花",
     "黑色柳丁",
-    "眼泪",
-    "使一颗心免于哀伤"
+    "讨厌",
+    "在雨中"
   ]
 }
