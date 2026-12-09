@@ -643,16 +643,19 @@ build_site.py ──► sitegen.builder.build()
     JS `localeCompare('zh-Hans-CN')`（中文序），在页面里用 JS 自己比；③ 软件渲染（SwiftShader）
     只有 ~7fps，涉及 WebGL 的断言时序敏感，失败先重跑两次再判定，别急着改站点。
 
-35. **封面双源与列表交互契约（2026-12-05 固化）**：
-    ① **封面两个源，口径都是准确优先**：`scripts/fetch_artwork.py`（MusicBrainz + Cover Art
-       Archive）为第一源，`scripts/fetch_artwork_itunes.py`（Apple Music / iTunes）只补第一源
-       补不到的。第二源的确认条件见 README「本轮改动」；最容易踩的三个错配是
-       **版本变体**（重唱 / 现场 / rerecord / first take）、**精选辑**、**群星合辑**，
-       分别用「括号噪声正则」「精选辑正则 + 曲目数 > 18」「collectionArtistName 必须是本人」
-       拦住；同一首命中多张专辑时取**最早发行的非精选发行**。华语歌查询与比较都要先
-       简→繁（opencc），否则「林俊杰 / 林俊傑」永远对不上。产物规格必须与第一源一致
-       （640px / 补 (16,18,23) 底 / WebP q82 / `assets/covers/<前2位>/<12位slug>.webp`）。
-       两源都不得覆盖 `confirmed` 记录（除非 `--force`）。
+35. **封面三源与列表交互契约（2026-12-05 立，2026-12-09 扩为三源）**：
+    ① **封面三个源，口径都是准确优先**：`scripts/fetch_artwork.py`（MusicBrainz + Cover Art
+       Archive）为第一源，`scripts/fetch_artwork_itunes.py`（Apple Music / iTunes）补第一源
+       补不到的，`scripts/fetch_artwork_netease.py`（网易云音乐）作最后兜底 —— 华语独立/
+       Vocaloid/动画角色歌在 MB 与 iTunes 常常没有独立发行，网易云目录最全。最容易踩的
+       错配是**版本变体**（重唱 / 现场 / rerecord / Encore / 巡演）、**精选辑**、**群星合辑**
+       /**综艺节目现场**，分别用「括号噪声正则」「精选辑正则 + 曲目数」「collectionArtistName
+       必须是本人 / 专辑名黑名单」拦住；同一首命中多张专辑时取**最早发行的非精选发行**。
+       华语歌查询与比较必须**简繁双向**：`s2twp` 对人名等词表外串不转换（林俊杰≠林俊傑），
+       必须再走 `t2s` 兜底；艺名/译名（曾轶可=Yico Tseng、黄绮珊=小霞）走 `ARTIST_ALIAS`。
+       产物规格必须一致（640px / 补 (16,18,23) 底 / WebP q82 /
+       `assets/covers/<前2位>/<12位slug>.webp`）。三源都不得覆盖 `confirmed` 记录（除非
+       `--force`）；并行跑第三源时用 `--db` 写独立副本，最后合并，别让两个进程同时写主库。
     ② **歌曲列表整行可点**（`page.js` 表体委托）：行内 `button/a/[data-wish]` 保持自己的行为；
        有文字选区（拖选复制）时**不跳页**；`tr[data-song]` 的 `cursor` 是 pointer。
        新增列时不要把可点区域做成 `<a>` 之外的第二套跳转。

@@ -3,6 +3,20 @@
 > 每次歌曲/点歌数据的变更都在此留痕：日期、变更内容、涉及文件。
 > 自 2026-09-19 起按「固定提交流程」维护（见 README「数据更新」段），更早的历史改动见 git log。
 
+## 2026-12-09 · 泠鸢古风标签修正 / ChiliChill 原唱合并 / 封面补全至 1014 首
+
+- 泠鸢yousa 13 首一刀切的「古风」按百科与专辑逐首修正：《社畜烧酒》《黑猫》不再是古风，
+  《小丑的品格》电子/摇滚、《与你有关》动画/抒情等；仅《萤梦》保留国风流行。
+- 原唱「ChiliChill演唱」与「ChiliChill」合并（丑马 / Pink Flavor / 眼镜的葬礼 3 首），
+  封面映射键与图片文件同步迁移；Pink Flavor 的路径前缀写错已修。
+- 封面三源补全：`fetch_artwork_itunes.py` 简繁双向 + 艺名别名，`fetch_artwork_netease.py`
+  新增（网易云，`--db` 并行副本 + suggest 限流兜底）。覆盖率 **71.7% → 86.1%**
+  （845 → 1014 首，+169）；网易云 136 / iTunes 34（同曲去重后净增）。
+- 4 首只命中合辑/节目精选的封面（说唱脸谱 / 从前慢 / 横竖撇点折 / 繁华唱遍）按准确优先回退。
+- 新增 `qa/check_artwork_coverage.py`（14 项），`check_tags_clean.py` 摇滚总数 168→169。
+- 涉及：`data/song_data.json`、`data/song_artwork.json`、`data/sui_song_list_complete.json`、
+  `docs/assets/covers|wall/`、`docs/index.html`、`README.md`、`AGENTS.md`（规则 35 扩为三源）。
+
 ## 2026-12-09 · 标签清洗：汪峰两首改摇滚 + 全库排查（206 首）
 
 - 用户要求：《在雨中》《花火》可以标摇滚；同时排查还有哪些 tag 该改。

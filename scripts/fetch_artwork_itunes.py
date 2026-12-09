@@ -45,12 +45,14 @@ from fetch_artwork import (  # noqa: E402
 try:
     from opencc import OpenCC
     _CC = OpenCC('s2twp')
+    _T2S = OpenCC('t2s')
 except Exception:                                   # noqa: BLE001
     _CC = None
+    _T2S = None
 
 API = 'https://itunes.apple.com/search'
 UA = 'SuiSongArchive/1.0 ( https://suijisui.uk )'
-SLEEP = 3.2          # iTunes 约 20 次/分钟；留余量
+SLEEP = 1.2          # 实测 1.2s 足够（偶发 429 由 fetch() 退避处理）
 BAD_ALBUM = re.compile(
     r'(karaoke|カラオケ|オルゴール|instrumental|インスト|tribute|best\s*hits?|piano|'
     r'remix|live\s*(at|version|album)?|ライブ|演唱会|演唱會|伴奏|鋼琴|钢琴)', re.I)
@@ -64,10 +66,45 @@ BAD_VER = re.compile(r'(live|duet|ver\.?\b|version|remaster|rerecord|re-record|a
 BRACKET = re.compile(r'[\(（\[【]([^\)）\]】]*)[\)）\]】]')
 
 COUNTRY = {'中文': 'TW', '粤语': 'HK', '日语': 'JP', '韩语': 'KR', '英语': 'US'}
+# 同一人的艺名 / 译名：iTunes 目录里只登记艺名，直接按中文名检索会漏。
+ARTIST_ALIAS = {
+    '曾轶可': ['Yico Tseng'],
+    '黄绮珊': ['小霞'],
+    '温岚': ['温嵐'],
+    '汪峰': ['Wang Feng'],
+}
+TITLE_ALIAS = {
+    '夏天的风': ['夏日の風'],
+}
+FEAT_TAIL = re.compile(r'\s*feat\.?.*$', re.I)
 
 
 def s2t(s):
     return _CC.convert(s) if _CC and s else s
+
+
+def t2s(s):
+    return _T2S.convert(s) if _T2S and s else s
+
+
+def _variants(s, zh, title=False):
+    """简繁双向候选：s2twp 的词表不覆盖人名（林俊杰->林俊傑），必须 t2s 兜底。"""
+    if not zh:
+        return [norm_title(s) if title else s]
+    vals = [s2t(s), t2s(s), s]
+    if title:
+        vals = [norm_title(v) for v in vals]
+    return list(dict.fromkeys(v for v in vals if v))
+
+
+def _artist_ok(want, got, zh):
+    wants = _variants(want, zh) + [a for alias in ARTIST_ALIAS.get(want, []) for a in _variants(alias, zh)]
+    return any(artist_match(w, [g]) for w in wants for g in _variants(got, zh))
+
+
+def _match_title(s):
+    """供比对用：去掉 feat. 后接的guest名（iTunes 常把 feat. 写进 trackName）。"""
+    return norm_title(FEAT_TAIL.sub('', s or ''))
 
 
 def fetch(term, country, entity='song', limit=25):
@@ -136,21 +173,22 @@ def pick(song, results, country):
     name = song.get('name', '')
     artist = song.get('artist', '') or ''
     zh = song.get('lang') in ('中文', '粤语')
-    want = norm_title(s2t(name) if zh else name)
-    want_artist = s2t(artist) if zh else artist
+    wants = set(_variants(name, zh, title=True))
+    for alias in TITLE_ALIAS.get(name, []):
+        wants |= set(_variants(alias, zh, title=True))
 
     ok = []
     for it in results:
         tn = it.get('trackName') or ''
         tn2 = s2t(tn) if zh else tn
-        if norm_title(tn2) != want:
+        if _match_title(tn2) not in wants:
             continue
         # 版本变体：括号里出现 live / duet / ver. / remix … 就不是原曲本体
         vers = BRACKET.findall(tn2)
         if any(BAD_VER.search(v) for v in vers):
             continue
         an = it.get('artistName') or ''
-        if not artist_match(want_artist, [s2t(an) if zh else an]):
+        if not _artist_ok(artist, an, zh):
             continue
         album = it.get('collectionName') or ''
         if BAD_ALBUM.search(album) or BAD_ALBUM.search(tn):
@@ -158,7 +196,7 @@ def pick(song, results, country):
         # 合辑的破绽：collectionArtistName = 群星 / 别人的名字。
         # 原专辑这一项要么没有，要么就是本人。
         ca = it.get('collectionArtistName') or ''
-        if ca and not artist_match(want_artist, [s2t(ca) if zh else ca]):
+        if ca and not _artist_ok(artist, ca, zh):
             continue
         if not art_url(it):
             continue
@@ -198,7 +236,10 @@ def clean_album(a):
     return a.strip()
 
 
-def run(limit=0, only='', dry=False, force=False):
+def run(limit=0, only='', dry=False, force=False, db=''):
+    if db:
+        import fetch_artwork
+        fetch_artwork.ARTWORK_JSON = db
     doc = load_artwork()
     songs_doc = json.load(open(os.path.join(ROOT, 'data', 'song_data.json'), encoding='utf-8'))
     songs = songs_doc if isinstance(songs_doc, list) else songs_doc.get('songs', [])
@@ -233,7 +274,8 @@ def run(limit=0, only='', dry=False, force=False):
 
         best, used = None, ''
         for c in countries:
-            term = ('%s %s' % (q_name, q_artist)).strip()
+            q_alias = ARTIST_ALIAS.get(artist, [])[0] if ARTIST_ALIAS.get(artist) else q_artist
+            term = ('%s %s' % (q_name, q_alias)).strip()
             res = fetch(term, c)
             time.sleep(SLEEP)
             best = pick(s, res, c)
@@ -309,8 +351,9 @@ def main():
     ap.add_argument('--only', default='')
     ap.add_argument('--dry', action='store_true', help='只打印匹配结果，不下载不写盘')
     ap.add_argument('--force', action='store_true', help='今天已查过的也重查')
+    ap.add_argument('--db', default='', help='写独立封面库副本（并行跑避免互相覆盖）')
     a = ap.parse_args()
-    run(a.limit, a.only, a.dry, a.force)
+    run(a.limit, a.only, a.dry, a.force, a.db)
 
 
 if __name__ == '__main__':

@@ -63,12 +63,12 @@ with sync_playwright() as p:
     flag = pg.evaluate("() => (document.querySelector('#ins-tags .flag-link')||{}).textContent||''")
     R.ok('26' in flag, '标签分布写「26 个标签」', flag.strip())
 
-    # 筛选：摇滚 → 总数 168，且两首歌都在摇滚集合里
+    # 筛选：摇滚 → 总数 169，且两首歌都在摇滚集合里
     sitelib.goto(pg, URL + '#/songs?tag=%E6%91%87%E6%BB%9A')
     pg.wait_for_timeout(600)
     meta = pg.evaluate("() => (document.querySelector('#songMeta')||{}).textContent||''")
     rows = pg.evaluate("() => Array.from(document.querySelectorAll('#songTable tr[data-song]')).map(tr => tr.dataset.song)")
-    R.ok('共 168 首' in meta, '筛选「摇滚」总数 168', meta.strip())
+    R.ok('共 169 首' in meta, '筛选「摇滚」总数 169', meta.strip())
     R.ok(len(rows) > 0, '摇滚筛选有结果行', 'rows=%d' % len(rows))
     R.ok(all(('摇滚' in (d['wangfeng'][n]['tags'])) for n in ('在雨中', '花火')),
          '两首歌都在「摇滚」集合内')
