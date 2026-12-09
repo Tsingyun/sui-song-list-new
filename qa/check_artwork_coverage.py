@@ -33,6 +33,7 @@ PAYLOAD = """() => {
     withWall: S.songs.filter(s => s.wall).length,
     yousa: ['社畜烧酒', '黑猫', '萤梦'].map(n => by[n]),
     chili: chili,
+    faxue: (() => { const x = by['发如雪']; return x && { art: x.art, artist: x.artist }; })(),
     anyOld: S.songs.filter(s => /ChiliChill演唱/.test(s.artist)).map(s => s.name)
   };
 }"""
@@ -71,6 +72,8 @@ with sync_playwright() as p:
     loaded = pg.evaluate("""() => Array.from(document.images).some(
         im => /Pink|3cd67f6/.test(im.src) && im.naturalWidth > 0)""")
     R.ok(loaded, '详情页《Pink Flavor》封面可加载')
+    R.ok(bool(d['faxue'] and d['faxue'].get('art')),
+         '《发如雪》有封面（異體字 髮/發 双向匹配回归）', str(d['faxue']))
     R.ok(not errs, '无控制台错误', str(errs[:3])[:200])
     pg.close()
     b.close()

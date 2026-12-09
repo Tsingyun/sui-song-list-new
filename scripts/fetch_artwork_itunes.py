@@ -181,7 +181,10 @@ def pick(song, results, country):
     for it in results:
         tn = it.get('trackName') or ''
         tn2 = s2t(tn) if zh else tn
-        if _match_title(tn2) not in wants:
+        # 双向比对：iTunes 用「髮如雪」（头发义），s2twp 会把我们的「发如雪」转成
+        # 「發如雪」（发出义），异体字对不上。用 t2s 把返回名也归一回简体再比。
+        got_titles = (_variants(tn, zh) if zh else [tn])
+        if not any(_match_title(v) in wants for v in got_titles):
             continue
         # 版本变体：括号里出现 live / duet / ver. / remix … 就不是原曲本体
         vers = BRACKET.findall(tn2)

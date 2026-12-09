@@ -643,16 +643,24 @@ build_site.py ──► sitegen.builder.build()
     JS `localeCompare('zh-Hans-CN')`（中文序），在页面里用 JS 自己比；③ 软件渲染（SwiftShader）
     只有 ~7fps，涉及 WebGL 的断言时序敏感，失败先重跑两次再判定，别急着改站点。
 
-35. **封面三源与列表交互契约（2026-12-05 立，2026-12-09 扩为三源）**：
+35. **封面四源与列表交互契约（2026-12-05 立，2026-12-09 三源，12-09 再扩为四源）**：
     ① **封面三个源，口径都是准确优先**：`scripts/fetch_artwork.py`（MusicBrainz + Cover Art
        Archive）为第一源，`scripts/fetch_artwork_itunes.py`（Apple Music / iTunes）补第一源
-       补不到的，`scripts/fetch_artwork_netease.py`（网易云音乐）作最后兜底 —— 华语独立/
-       Vocaloid/动画角色歌在 MB 与 iTunes 常常没有独立发行，网易云目录最全。最容易踩的
+       补不到的，`scripts/fetch_artwork_netease.py`（网易云音乐）作第三源，
+       `scripts/fetch_artwork_qq.py`（QQ音乐）作第四源 —— 华语独立/Vocaloid/动画角色歌
+       在 MB 与 iTunes 常常没有独立发行，网易云与 QQ音乐目录最全。最容易踩的
        错配是**版本变体**（重唱 / 现场 / rerecord / Encore / 巡演）、**精选辑**、**群星合辑**
        /**综艺节目现场**，分别用「括号噪声正则」「精选辑正则 + 曲目数」「collectionArtistName
        必须是本人 / 专辑名黑名单」拦住；同一首命中多张专辑时取**最早发行的非精选发行**。
        华语歌查询与比较必须**简繁双向**：`s2twp` 对人名等词表外串不转换（林俊杰≠林俊傑），
-       必须再走 `t2s` 兜底；艺名/译名（曾轶可=Yico Tseng、黄绮珊=小霞）走 `ARTIST_ALIAS`。
+       而且会把「发如雪」转成「發如雪」，iTunes 却收录「髮如雪」（头发义的异体字）——
+       所以**搜索结果里的歌名也要走 `_variants(tn)` 的 t2s 兜底**，不能只把我们的查询词转繁，
+       否则《发如雪》这种超级热的歌都会误判为无封面（2026-12-09 踩坑）。
+       艺名/译名（曾轶可=Yico Tseng、黄绮珊=小霞）走 `ARTIST_ALIAS`。
+       **拼盘/节目/合辑封面必须回退**：QQ音乐命中「拜年祭」「精彩音乐汇」「中华百年歌乐经典」
+       「中文儿歌」「cover」等合集名时，封面是拼盘图不是原曲，宁缺勿错；
+       但「影视/动画/游戏 OST」若该曲就是为作品创作（《不能说的秘密》《CLANNAD OST》
+       《Frozen 2》）则保留，新歌+精选（《下雨天》收录于《优の良曲》）也算原版。
        产物规格必须一致（640px / 补 (16,18,23) 底 / WebP q82 /
        `assets/covers/<前2位>/<12位slug>.webp`）。三源都不得覆盖 `confirmed` 记录（除非
        `--force`）；并行跑第三源时用 `--db` 写独立副本，最后合并，别让两个进程同时写主库。
