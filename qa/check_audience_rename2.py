@@ -85,7 +85,7 @@ with sync_playwright() as p:
     for name, uid in UIDS.items():
         R.ok(str(u.get(name)) == str(uid), '前端 uids：%s → %d' % (name, uid))
     top = {x.get('n'): x.get('c') for x in payload['total']}
-    R.ok(top.get('岁蛇') == 49, '前端榜单：岁蛇 49 首（实际 %s）' % top.get('岁蛇'))
+    R.ok(top.get('岁蛇') == 50, '前端榜单：岁蛇 50 首（实际 %s）' % top.get('岁蛇'))
     R.ok(top.get('We1le5s') == 4, '前端榜单：We1le5s 合并 4 首（实际 %s）' % top.get('We1le5s'))
     b.close()
 

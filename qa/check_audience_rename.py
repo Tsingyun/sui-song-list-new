@@ -80,7 +80,9 @@ with sync_playwright() as p:
     }""")
     pg.wait_for_timeout(500)
     href = pg.evaluate("""() => {
-      const a = document.querySelector('a[href*="space.bilibili.com/9669499"], a[href*="search.bilibili.com"]');
+      const root = document.querySelector('.modal, .pal') || document;
+      const a = [...root.querySelectorAll('a[href*="bilibili.com"]')]
+        .find(x => /space\.bilibili\.com\/9669499|search\.bilibili\.com/.test(x.href));
       return a ? a.href : '';
     }""")
     R.ok('space.bilibili.com/9669499' in href,

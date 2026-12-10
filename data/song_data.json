@@ -3214,7 +3214,7 @@
     {
       "name": "Henceforth",
       "translated": "从今往后",
-      "artist": "orangestar/IA",
+      "artist": "Orangestar/IA",
       "lang": "日语",
       "count": 4,
       "tier": "偶尔",
@@ -3603,7 +3603,7 @@
     {
       "name": "可愛くなりたい",
       "translated": "想变可爱",
-      "artist": "鎖那（sana）",
+      "artist": "鎖那",
       "lang": "日语",
       "count": 4,
       "tier": "偶尔",
@@ -3791,7 +3791,7 @@
     {
       "name": "愛言葉",
       "translated": "爱言叶",
-      "artist": "DECO27/初音未来",
+      "artist": "DECO*27/初音未来",
       "lang": "日语",
       "count": 4,
       "tier": "偶尔",
@@ -4630,20 +4630,6 @@
         "摇滚"
       ],
       "alt_artists": "Megpoid/グミ/咕咪"
-    },
-    {
-      "name": "ダイヤモンド クレバス",
-      "translated": "钻石裂痕",
-      "artist": "May'n",
-      "lang": "日语",
-      "count": 3,
-      "tier": "偶尔",
-      "first": "2022-10-04",
-      "last": "2025-03-23",
-      "tags": [
-        "动画",
-        "流行"
-      ]
     },
     {
       "name": "ワールド・ランプシェード",
@@ -6930,7 +6916,7 @@
     {
       "name": "メランコリック",
       "translated": "忧郁症患者",
-      "artist": "Junky/镜音リン",
+      "artist": "Junky/鏡音リン",
       "lang": "日语",
       "count": 2,
       "tier": "偶尔",
@@ -7469,7 +7455,7 @@
     {
       "name": "夏恋花火",
       "translated": "",
-      "artist": "40mp/GUMI",
+      "artist": "40mP/GUMI",
       "lang": "日语",
       "count": 2,
       "tier": "偶尔",
@@ -7498,7 +7484,7 @@
     {
       "name": "夕日坂",
       "translated": "",
-      "artist": "Dorico/初音ミク",
+      "artist": "doriko/初音ミク",
       "lang": "日语",
       "count": 3,
       "tier": "偶尔",
@@ -9310,7 +9296,7 @@
     {
       "name": "Connecting",
       "translated": "",
-      "artist": "halyosy/初音ミク/镜音リン/镜音レン/巡音ルカ/KAITO/MEIKO",
+      "artist": "halyosy/初音ミク/鏡音リン/鏡音レン/巡音ルカ/KAITO/MEIKO",
       "lang": "日语",
       "count": 1,
       "tier": "稀有",
@@ -10865,7 +10851,7 @@
     {
       "name": "スキキライ",
       "translated": "喜欢讨厌",
-      "artist": "HoneyWorks/镜音リン",
+      "artist": "HoneyWorks/鏡音リン",
       "lang": "日语",
       "count": 1,
       "tier": "稀有",
@@ -10908,13 +10894,14 @@
     {
       "name": "ダイアモンド クレバス",
       "translated": "钻石裂痕",
-      "artist": "May'n/中島愛",
+      "artist": "May'n",
       "lang": "日语",
-      "count": 1,
-      "tier": "稀有",
-      "first": "2025-03-23",
+      "count": 4,
+      "tier": "偶尔",
+      "first": "2022-10-04",
       "last": "2025-03-23",
       "tags": [
+        "动画",
         "流行"
       ],
       "alt_artists": "中岛爱"
@@ -11176,7 +11163,7 @@
     {
       "name": "リモコン",
       "translated": "遥控器",
-      "artist": "じーざす/镜音リン",
+      "artist": "じーざす/鏡音リン",
       "lang": "日语",
       "count": 1,
       "tier": "稀有",
@@ -12379,29 +12366,16 @@
       ]
     },
     {
-      "name": "地狱先生",
-      "translated": "",
-      "artist": "相対性理論",
-      "lang": "日语",
-      "count": 1,
-      "tier": "稀有",
-      "first": "2026-03-16",
-      "last": "2026-03-16",
-      "tags": [
-        "独立",
-        "流行"
-      ]
-    },
-    {
       "name": "地獄先生",
       "translated": "",
       "artist": "相対性理論",
       "lang": "日语",
-      "count": 1,
-      "tier": "稀有",
+      "count": 2,
+      "tier": "偶尔",
       "first": "2025-07-08",
-      "last": "2025-07-08",
+      "last": "2026-03-16",
       "tags": [
+        "独立",
         "流行"
       ]
     },
