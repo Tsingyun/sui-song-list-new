@@ -910,7 +910,8 @@ v3.0 采用「演出场刊 / 唱片目录」式的编辑排版系统，与旧版
 - **歌曲详情**：谁点过这首歌（次数 / 最近日期），直达 B站 歌切搜索
 - **搜索**：观众 / 歌曲 / 日期跨类型检索（含「谁是点歌大王」彩蛋）
 - **导出**：CSV / JSON / Excel（SheetJS 惰性加载）/ PNG 截图（html2canvas 惰性加载，纸墨版式）
-- 数据构建期从 `raw_data` 实时派生；原独立统计站 `sui-song-stats` 已于 2026-09 完整并入本页
+- 数据构建期从 `raw_data` 实时派生；原独立统计站 `sui-song-stats` 已于 2026-09 完整并入本页，
+  并于 2026-12-11 彻底切断数据依赖（旧项目已归档，不再参与本站任何数据更新）
 
 ### 工具
 - **导出**：CSV（BOM）/ JSON（含时间戳）/ XLSX（SheetJS 惰性加载），导出当前筛选结果
@@ -953,7 +954,7 @@ sui-song-list-new/
 │   └── request_stats.json                    ← 点歌数据主源（raw_data/live_dates/uids）
 ├── scripts/
 │   ├── build_site.py                         ← 构建入口（Actions 调用此路径）
-│   ├── import_request_stats.py               ← 从 sui-song-stats 导入点歌主源
+│   ├── import_request_stats.py               ← [已停用] 仅历史占位，调用一律拒绝、不写数据
 │   ├── add_songs.py 等维护脚本                ← 加歌 / 审计 / 匹配（沿用）
 │   └── sitegen/                              ← 新构建器（纯标准库）
 │       ├── datalayer.py                        歌曲数据层：合并 bilibili、日期归一化、聚合统计
@@ -998,8 +999,8 @@ python -X utf8 scripts/add_songs.py --name "流沙" --date "2026-06-14"
 # 全新歌曲
 python -X utf8 scripts/add_songs.py --name "新歌" --artist "原唱" --lang "中文" --date "2026-06-14"
 
-# 同步点歌数据（从 sui-song-stats 仓库）
-python -X utf8 scripts/import_request_stats.py <song_data_processed.json 路径>
+# 注意：旧项目 sui-song-stats 已归档，import_request_stats.py 已永久停用（禁止覆盖本站数据）。
+# 点歌数据的唯一合法入口是 process_submission.py（见「数据更新固定流程」）。
 ```
 
 也可以在 GitHub 网页上编辑 `data/song_data.json` 提交，Actions 会自动重建并提交 `docs/index.html`。
@@ -1061,7 +1062,7 @@ python -X utf8 scripts/import_request_stats.py <song_data_processed.json 路径>
 - 歌曲基础数据：[suijisui.space](https://www.suijisui.space)（[PQL87/sui-song-list](https://github.com/PQL87/sui-song-list)）
 - 演唱日期：suijisui.space + 本地统计表（2024-06 起以本地表为准）
 - B站录播：岁己SUI 的投稿合集（标题归一化多策略匹配）
-- 点歌数据：[Tsingyun/sui-song-stats](https://github.com/Tsingyun/sui-song-stats)
+- 点歌数据：本站 `data/request_stats.json` 为唯一权威（旧项目 Tsingyun/sui-song-stats 已归档，仅供历史追溯）
 - [岁己SUI](https://space.bilibili.com/1954091502) — 小岁小岁我们喜欢你
 
 ## 友情站点

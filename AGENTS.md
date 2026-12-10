@@ -30,10 +30,10 @@ sui-song-list-new/
 │   ├── song_data.json                  核心歌曲库（stats/tier/lang_counts 为冗余字段，构建时重算）
 │   ├── song_bilibili_map.json          matches[歌名] = [{bvid,title,duration,date}]
 │   ├── sui_song_list_complete.json     源站原始数据（date_list 是逐日演唱日期的唯一来源）
-│   └── request_stats.json              点歌主源（raw_data/live_dates/user_uids），来自 sui-song-stats
+│   └── request_stats.json              点歌主源（raw_data/live_dates/user_uids），本站唯一权威，不再来自旧项目
 ├── scripts/
 │   ├── build_site.py                   构建入口（Actions 固定调用此路径）
-│   ├── import_request_stats.py         导入/更新点歌主源（只保留主源字段）
+│   ├── import_request_stats.py         [已停用 2026-12-11] 仅历史占位，调用一律拒绝、不写数据
 │   ├── add_songs.py                    加歌 CLI（自动更新 count/last/complete 表并重建）
 │   ├── match_songs.py / fetch_bilibili.py / match_tags.py / apply_tags_fast.py
 │   ├── audit_*.py / fix_*.py / rebuild_final.py   数据审计与修复工具
@@ -71,11 +71,17 @@ sui-song-list-new/
 
 主源字段：`raw_data`（{date, song, audience} 三元组）、`live_dates`（含纯主播场）、
 `user_uids`、`data_version`。**所有榜单/占比/🔥/等级等一律在构建期从 raw_data 派生，
-禁止手补**（stats 仓库的历史教训：手补数据曾严重漂移）。更新方式：
+禁止手补**（stats 仓库的历史教训：手补数据曾严重漂移）。
+
+**唯一权威与隔离规则（2026-12-11 固化）**：本站是点歌数据的唯一权威来源，
+旧项目 sui-song-stats 已归档，其 song_data_processed.json 为旧快照，禁止导入/覆盖本站数据。
+`import_request_stats.py` 已永久停用（调用即退出码 2、不读写任何文件）。
+点歌数据的唯一合法更新入口是 §3.5 的 `process_submission.py`，更新方式：
 
 ```bash
-python -X utf8 scripts/import_request_stats.py <sui-song-stats仓库>/song_data_processed.json
-python -X utf8 scripts/build_site.py
+python -X utf8 scripts/process_submission.py --date 2026-12-10 \
+    --songs "画沙,成全" --audiences "KorokkeSUI-3-,,"
+python -X utf8 scripts/build_site.py   # 通常 process_submission.py 已含重建，可省略
 ```
 
 ### 3.5 点歌提交即触歌切匹配（process_submission.py）

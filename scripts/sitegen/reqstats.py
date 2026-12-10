@@ -2,9 +2,10 @@
 """Point-song (点歌) statistics layer.
 
 Source of truth: data/request_stats.json — `raw_data` records
-{date, song, audience} plus `live_dates` and `user_uids`, imported from the
-sister repo Tsingyun/sui-song-stats. Everything below is DERIVED from
-raw_data at build time (the stats repo's own rule: derive, never hand-patch).
+{date, song, audience} plus `live_dates` and `user_uids`. This project is the
+sole authority since 2026-12-11; the archived sister repo Tsingyun/sui-song-stats
+is NOT read at build time. Everything below is DERIVED from raw_data at build
+time (the stats repo's own rule: derive, never hand-patch).
 
 Business rules (fixed, see REBUILD_NOTES.md §4):
 

@@ -97,8 +97,8 @@ scripts/add_songs.py           日常加歌 CLI（更新 count/last/tier → 追
 
 - 保留"单文件 HTML + 零运行时框架 + Actions 自动重建"的部署形态；但源码层拆分为
   `scripts/sitegen/`（数据层 / 点歌规则层 / 组装器 + CSS/JS 资产），构建时内联
-- 点歌数据（stats 仓库 `song_data_processed.json`）以 `data/request_stats.json` 引入，
-  在构建期从 raw_data 派生全部榜单/占比/🔥streak——新站原生具备点歌统计能力，同时保留外链
+- 点歌数据以本站 `data/request_stats.json` 为唯一权威（2026-12-11 起不再从 stats 仓库引入，
+  旧项目已归档、禁止反向覆盖）；在构建期从 raw_data 派生全部榜单/占比/🔥streak
 - 视觉彻底更换：**场刊/档案簿编辑风**（暖纸底、墨色文字、衬线标题、等宽数据字、朱红单强调色、
   细线分隔、无卡片堆砌/无霓虹/无玻璃拟态/无 CRT）
 - hash 路由（`#/songs?q=…`、`#/song/<名>`、`#/requests` …）：筛选状态与歌曲详情可分享、可前进后退
