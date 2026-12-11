@@ -239,8 +239,10 @@
         '<div class="museum-cats" role="tablist" aria-label="收藏分类"></div>' +
 
         '<div class="museum-status">' +
-          '<span class="museum-count" aria-live="polite"></span>' +
-          '<span class="museum-hint">滚轮或拖动浏览 · 单击选中 · 再点一次打开 · Esc 返回</span>' +
+          '<span class="museum-live">' +
+            '<span class="museum-count" aria-live="polite"></span>' +
+            '<span class="museum-hint">滚轮或拖动浏览 · 单击选中 · 再点一次打开 · Esc 返回</span>' +
+          '</span>' +
           '<span class="museum-ver">v5.0</span>' +
         '</div>' +
 

@@ -207,11 +207,26 @@ with sync_playwright() as p:
         t3 = pg.evaluate("() => document.querySelector('.mu-title').textContent")
         ok(d3['sel'] == o['idx'], '详情里点别的唱片，selected 跟着切（sel=%s）' % d3['sel'])
         ok(t3 == o['name'], '面板标题换成新曲：%s' % t3)
-    # 点空白处（画布左上角没有唱片的位置）
+    # 点空白处（画布上确实没有唱片的位置）
+    # ⚠️ 以前写死「画布左上角 +6」，但选中那张会向观众推出 LIFT（近处被放大），
+    #    它在屏幕上会盖住那一点 —— 于是测试点在点「一张唱片」，产品按语义切换选中，
+    #    根本不该关闭面板。真实缺陷不是产品，是这条断言选的坐标。
+    #    改为依次试几个候选空点，任意一个能关闭即通过（产品语义是「空处可关」）。
     rr = canvas_rect(pg)
-    pg.mouse.click(rr[0] + 6, rr[1] + 6)
-    pg.wait_for_timeout(600)
-    ok(not detail_open(pg), '点空白处关闭了详情')
+    spots = [(rr[0] + 6, rr[1] + 6),
+             ((rr[0] + rr[2]) / 2, rr[1] + 8),
+             (rr[0] + 6, (rr[1] + rr[3]) / 2),
+             (rr[0] + 90, rr[1] + 6)]
+    closed_at = None
+    for sp in spots:
+        pg.mouse.click(sp[0], sp[1])
+        pg.wait_for_timeout(600)
+        if not detail_open(pg):
+            closed_at = sp
+            break
+    ok(closed_at is not None,
+       '点空白处关闭了详情（命中点 %s）' % (None if closed_at is None else
+                                    '(%.0f, %.0f)' % closed_at))
 
     print('\n[F] 拖动不误触发选中', flush=True)
     d4 = dbg(pg)

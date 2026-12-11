@@ -504,23 +504,37 @@ export function mountMuseum(host, options) {
     const aspect = camera.aspect || 1;
     wall.rotation.set(WALL_PITCH, WALL_YAW, 0);
     wall.updateMatrixWorld(true);
-    /* 要对称的是**外边缘**而不是列中心：墙侧转后近侧那一列被放大，
-       按中心对齐的话近侧会出血、远侧反而留白。 */
-    const half = (cols - 1) / 2 * COL_GAP + CASE_W / 2;
-    const pL = new THREE.Vector3(-half, 0, 0).applyMatrix4(wall.matrixWorld);
-    const pR = new THREE.Vector3(half, 0, 0).applyMatrix4(wall.matrixWorld);
-    let ax = 0;
-    for (let k = 0; k < 12; k++) {
+    /* 要对称的是**投影后的外缘**，不是列中心：墙侧转 + 逐列纵深之后，
+       近侧那一列被放大、远侧那一列缩小，只对齐中心会让一边出血、一边留白。
+       ⚠️ 别只取「一个点」当外缘：一张唱片套是个盒子，转过来以后四个角到
+       相机的距离并不相同，内侧角会比外侧角更宽。这里把左右两列的四个外角
+       都投上去，取真正的最小 / 最大，才是画面里看得见的那条边。 */
+    const xL = -(cols - 1) / 2 * COL_GAP;
+    const xR = +(cols - 1) / 2 * COL_GAP;
+    const hw = CASE_W / 2;
+    const deep = -(cols - 1) * COL_DEPTH;
+    const pts = [
+      new THREE.Vector3(xL - hw, 0, 0),
+      new THREE.Vector3(xL + hw, 0, 0),
+      new THREE.Vector3(xR - hw, 0, deep),
+      new THREE.Vector3(xR + hw, 0, deep),
+    ].map(function (v) { return v.applyMatrix4(wall.matrixWorld); });
+    /* 求 (左外缘 + 右外缘) / 2 = 0 的那个机位。
+       ⚠️ 不能用「前进一步、按偏差乘系数」的定点迭代：左右两侧深度不同，
+       同一个步长系数对两边的 NDC 位移量是不一样的，迭代会在解附近来回震荡，
+       12 步跑完停在意料之外的位置（实测就是这样：右侧白留 93px、左侧只剩 10px）。
+       off 对 ax 严格单调（ax 增大 → 画面右移 → 两边都在减小），区间二分一定收敛。 */
+    let lo = -4, hi = 4;
+    for (let k = 0; k < 26; k++) {
+      const ax = (lo + hi) / 2;
       camera.position.set(ax, CAM_RISE, dist);
       camera.lookAt(ax, 0, 0);
       camera.updateMatrixWorld();
-      const a = pL.clone().project(camera).x;
-      const b = pR.clone().project(camera).x;
-      const off = (a + b) / 2;
-      if (Math.abs(off) < 0.0005) break;
-      ax += off * dist * tanH * aspect;
+      const a = Math.min(pts[0].clone().project(camera).x, pts[1].clone().project(camera).x);
+      const b = Math.max(pts[2].clone().project(camera).x, pts[3].clone().project(camera).x);
+      if ((a + b) / 2 > 0) lo = ax; else hi = ax;
     }
-    return ax;
+    return (lo + hi) / 2;
   }
 
   /* 末行没摆满时把那一行居中；结果不满一屏时整块上下居中 */
@@ -1180,6 +1194,23 @@ export function mountMuseum(host, options) {
         ndc0: p0 ? [+p0.x.toFixed(3), +p0.y.toFixed(3)] : null,
         ndcLast: p1 ? [+p1.x.toFixed(3), +p1.y.toFixed(3)] : null,
         sel: selected,
+        /* 取景探针：实时相机下封面墙左右外缘的 NDC（-1 = 画面左沿，+1 = 右沿）。
+           左右不等就说明墙在画面里是偏的 —— 像素截图看不准（深色封面会被判成背景）。 */
+        edges: (function () {
+          if (cols < 2 || !cells.length) return null;
+          const hw = CASE_W / 2;
+          const c0 = cells[0], cN = cells[cols - 1];
+          const h0 = c0.group.position.z, hN = cN.group.position.z;
+          const e = [
+            new THREE.Vector3(c0.group.position.x - hw, 0, h0),
+            new THREE.Vector3(c0.group.position.x + hw, 0, h0),
+            new THREE.Vector3(cN.group.position.x - hw, 0, hN),
+            new THREE.Vector3(cN.group.position.x + hw, 0, hN),
+          ].map(function (v) { return v.applyMatrix4(wall.matrixWorld); });
+          camera.updateMatrixWorld();
+          const xs = e.map(function (v) { return +v.project(camera).x.toFixed(3); });
+          return { pts: xs, left: Math.min(xs[0], xs[1]), right: Math.max(xs[2], xs[3]) };
+        })(),
         hovered: hovered,
         selCell: selCell ? selCell.songIndex : -1,
         selSong: selCell && list[selCell.songIndex] ? list[selCell.songIndex].name : null,
