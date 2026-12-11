@@ -4035,7 +4035,14 @@ html.is-home .site-foot { margin-top: 0; }
 .stage-vignette {
   position: absolute; inset: 0;
   pointer-events: none;
+  /* v6：加一道左侧聚光（横向渐变）。
+     原来只有「上下暗 + 四角暗」，画面中间那一竖条是透明的 —— 封面墙亮起来
+     以后直接压在「岁己」与档案号上，标题读不清。现在左侧 0–40% 压到近黑，
+     右侧保持通透：读作「灯打在左边，唱片墙在右边」。这一层是文字可读性的
+     唯一保障，不要为了「多露出几张封面」把它调淡。 */
   background:
+    linear-gradient(90deg, rgba(10, 9, 8, .90) 0%, rgba(10, 9, 8, .70) 24%,
+                    rgba(10, 9, 8, .20) 42%, rgba(10, 9, 8, 0) 56%),
     linear-gradient(180deg, rgba(10, 9, 8, .82) 0%, rgba(10, 9, 8, .18) 26%, rgba(10, 9, 8, 0) 44%,
                     rgba(10, 9, 8, .28) 68%, rgba(10, 9, 8, .88) 100%),
     radial-gradient(120% 90% at 50% 50%, transparent 52%, rgba(10, 9, 8, .7) 100%);
@@ -4061,10 +4068,27 @@ html.is-home .site-foot { margin-top: 0; }
 .hud-code em { font-style: normal; color: var(--plate-ink-3); }
 .hud-sep { flex: 0 0 56px; height: 1px; background: var(--plate-line); }
 .hud-gap { flex: 1; }
-.hud-stat { letter-spacing: .1em; }
+/* 首屏读数：数值大、标签小，竖排两层 —— 读作「仪表读数」而不是一句话。
+   两者之间只隔一道 1px 竖线（不用第二个分隔点，免得又多一个装饰）。 */
+.hud-stat {
+  display: inline-flex; flex-direction: column; align-items: flex-start;
+  gap: .16rem; letter-spacing: 0;
+}
 .hud-stat b {
-  font-family: var(--mono); font-weight: 500; letter-spacing: 0;
-  color: var(--plate-ink); margin-right: .35em;
+  font-family: var(--display); font-weight: 500;
+  font-size: 1.35rem; line-height: 1;
+  letter-spacing: .01em;
+  font-variant-numeric: tabular-nums;
+  color: var(--plate-ink);
+}
+.hud-stat i {
+  font-style: normal;
+  font-size: .625rem; letter-spacing: .22em;
+  color: var(--plate-ink-3);
+}
+.hud-stat + .hud-stat {
+  padding-left: 1.15rem;
+  border-left: 1px solid var(--plate-line);
 }
 
 /* 巨型标题：两行，第一行实色、第二行描边 —— 描边是这版的签名 */
@@ -4613,8 +4637,18 @@ html.is-home .site-foot { margin-top: 0; }
 @media (max-width: 640px) {
   .stage { height: 200vh; }
   .stage-hud { padding: calc(var(--head-h) + 1rem) 1rem 2rem; }
-  .hud-top .hud-stat { display: none; }
-  .hud-top .hud-sep { flex: 0 0 24px; }
+  /* v6：手机上也保留两个核心数字 —— 原来直接 display:none，等于首屏不告诉
+     用户「这里有多少东西」。
+     ⚠️ 不能换行：读数是两行文字，多占一行会把标题顶下去 35px，
+     标题底边越过 `.canvasTop + .45H`，压到立绘脸上（qa/check_home_v5 抓的
+     就是这条）。所以让它们留在档案号同一行，靠隐藏装饰性的「COVER」腾位置。 */
+  .hud-top { flex-wrap: nowrap; row-gap: 0; gap: .9rem; }
+  .hud-top .hud-en { display: none; }   /* COVER 只是版口英文，窄屏让位给读数 */
+  .hud-top .hud-sep { display: none; }
+  .hud-top .hud-gap { flex: 1; }
+  .hud-top .hud-stat b { font-size: 1.05rem; }
+  .hud-top .hud-stat i { font-size: .5rem; letter-spacing: .16em; }
+  .hud-top .hud-stat + .hud-stat { padding-left: .8rem; }
   /* 窄屏立绘在正中：标题留在中间会压在她脸上。改成「标题贴上、说明贴下」，
      中间那截让给立绘（v5 移动端首版实测：标题与头部重叠）。 */
   .stage-title { margin: 1.4rem 0 auto; }
@@ -11189,8 +11223,11 @@ html.is-museum #backTop { display: none !important; }
       '<span class="hud-sep"></span>' +
       '<span class="hud-en">COVER</span>' +
       '<span class="hud-gap"></span>' +
-      '<span class="hud-stat"><b>' + D.fmtInt(S.total) + '</b> 首收录</span>' +
-      '<span class="hud-stat"><b>' + D.fmtInt(S.performances) + '</b> 次演唱</span>' +
+      /* v6：数字与标签拆成两层（<b> 数值 / <i> 标签），才能让数字真正可读 ——
+         原来 12px 一行「1,175 首收录」，在 1440 屏上要凑近才看得清，
+         而它恰恰是首屏最重要的两个事实。 */
+      '<span class="hud-stat"><b>' + D.fmtInt(S.total) + '</b><i>首收录</i></span>' +
+      '<span class="hud-stat"><b>' + D.fmtInt(S.performances) + '</b><i>次演唱</i></span>' +
       '</div>' +
 
       '<h1 class="stage-title" aria-label="岁己SUI 歌单档案">' +

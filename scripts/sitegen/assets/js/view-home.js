@@ -106,8 +106,11 @@
       '<span class="hud-sep"></span>' +
       '<span class="hud-en">COVER</span>' +
       '<span class="hud-gap"></span>' +
-      '<span class="hud-stat"><b>' + D.fmtInt(S.total) + '</b> 首收录</span>' +
-      '<span class="hud-stat"><b>' + D.fmtInt(S.performances) + '</b> 次演唱</span>' +
+      /* v6：数字与标签拆成两层（<b> 数值 / <i> 标签），才能让数字真正可读 ——
+         原来 12px 一行「1,175 首收录」，在 1440 屏上要凑近才看得清，
+         而它恰恰是首屏最重要的两个事实。 */
+      '<span class="hud-stat"><b>' + D.fmtInt(S.total) + '</b><i>首收录</i></span>' +
+      '<span class="hud-stat"><b>' + D.fmtInt(S.performances) + '</b><i>次演唱</i></span>' +
       '</div>' +
 
       '<h1 class="stage-title" aria-label="岁己SUI 歌单档案">' +

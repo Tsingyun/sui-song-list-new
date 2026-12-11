@@ -57,7 +57,10 @@ export function createStage(opts) {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(FOG_COLOR, mobile ? 0.092 : 0.088);
+  /* 雾密度：v6 从 .092/.088 收到 .088/.084（只收一档）。
+     收太多（试过 .078）整面墙会亮到压住标题与读数 —— 真正让「一墙唱片」
+     读得出来的是暗角的分区（左侧聚光、右侧透出封面），不是把雾抽干。 */
+  scene.fog = new THREE.FogExp2(FOG_COLOR, mobile ? 0.088 : 0.084);
 
   const camera = new THREE.PerspectiveCamera(mobile ? 50 : 42, 1, 0.1, 60);
   const CAM_Z0 = mobile ? 7.6 : 6.9;
