@@ -23,7 +23,10 @@
   padding: .7rem var(--pad-x);
   display: flex;
   align-items: center;
-  gap: var(--space-5);
+  /* v6：间距从 1.5rem 收到 .9rem —— 十个入口 + 检索框 + 两个动作要在 1180
+     版心内一次站完，留 24px 间距就会把最后两项挤出可视区（实测 1440 下
+     导航 scrollWidth 638 > 可用 559）。 */
+  gap: .9rem;
 }
 
 /* 品牌位 = 整块可点（外链 B站空间），悬停给轻微反馈：徽标微抬 + 文字转强调色 */
@@ -70,6 +73,7 @@
 
 .site-nav {
   display: flex;
+  align-items: center;
   gap: .15rem;
   overflow-x: auto;
   scrollbar-width: none;
@@ -78,7 +82,8 @@
 }
 .site-nav::-webkit-scrollbar { display: none; }
 .site-nav a {
-  padding: .45rem .7rem;
+  /* v6：.7rem → .56rem，为十个入口腾出约 48px；悬停底色仍是整颗 chip 的宽度 */
+  padding: .45rem .56rem;
   font-size: var(--fs-md);
   color: var(--ink-2);
   white-space: nowrap;
@@ -89,6 +94,34 @@
 .site-nav a.active {
   color: var(--ink);
   font-weight: 700;
+}
+
+/* ── 导航分组（v6）──────────────────────────────────────────────
+   十个入口平铺成一行时，用户读到的是「十个同级的东西」，核心功能
+   （歌曲 / 点歌 / 洞察 / 音乐馆）与索引类入口（常唱 / 语言 / 原唱）
+   混在一起。这里只用「字重 + 字号 + 一道竖线」建立两级，不删任何入口：
+   · 前五个（含首页入口）＝ 主路径：正文字号、墨色、500 字重
+   · 后五个 ＝ 索引与附属：小一档字号、ink-2
+   竖线是唯一的层级标记，不用底色块（那会变成第二个「按钮」抢视觉）。 */
+.site-nav a:is([data-nav="home"], [data-nav="songs"], [data-nav="requests"],
+               [data-nav="insights"], [data-nav="museum"]) {
+  font-weight: 500;
+  color: var(--ink);
+}
+.site-nav a:is([data-nav="frequent"], [data-nav="languages"], [data-nav="artists"],
+               [data-nav="me"], [data-nav="about"]) {
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+}
+.site-nav a:is([data-nav="frequent"], [data-nav="languages"], [data-nav="artists"],
+               [data-nav="me"], [data-nav="about"]):hover { color: var(--ink); }
+/* 分组竖线：只做分隔，不进阅读顺序 */
+.nav-div {
+  flex: 0 0 1px;
+  align-self: center;
+  height: 13px;
+  margin: 0 .45rem;
+  background: var(--line-strong);
 }
 /* 激活下划线不「有/无」硬切：常驻一条从左侧展开的 2px 线 */
 .site-nav a::after {

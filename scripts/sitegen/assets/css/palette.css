@@ -302,11 +302,27 @@ html.is-pal body { overflow: hidden; }
 .me-badge[hidden] { display: none; }
 
 /* ═══════ 顶栏检索入口 ═══════════════════════════════════════════════════ */
+/* v6：从「一个小幽灵按钮」改成「看起来就是搜索框」。
+   站内最重要的动作是检索，而它原来只是一行 13px 的「检索 ⌘K」，
+   被右边的实心红按钮完全压住。现在按输入框的样子画（hollow field），
+   点开仍是同一个面板，行为一点没变。 */
 .head-search {
   display: inline-flex;
   align-items: center;
   flex-shrink: 0;            /* 导航是横向可滚的，入口不能被它挤扁 */
-  gap: .42rem;
+  gap: .46rem;
+  color: var(--ink-3);
+  background: var(--paper-2);
+  border-color: var(--line);
+  padding: .34rem .46rem .34rem .6rem;
+}
+@media (min-width: 821px) {
+  .head-search { width: clamp(146px, 12vw, 178px); }
+}
+.site-head .head-search:hover {
+  color: var(--ink);
+  background: var(--paper-2);
+  border-color: var(--ink);
 }
 .head-search svg {
   width: 14px;
@@ -315,12 +331,41 @@ html.is-pal body { overflow: hidden; }
   stroke: currentColor;
   stroke-width: 1.8;
   stroke-linecap: round;
+  flex-shrink: 0;
+}
+.head-search .hs-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: left;
+  font-size: var(--fs-sm);
+  letter-spacing: .01em;
+  white-space: nowrap;
 }
 .head-search kbd {
   font-family: var(--mono);
   font-size: .625rem;
   letter-spacing: .04em;
   opacity: .55;
+  flex-shrink: 0;
+  padding: 0 .26rem;
+  border: 1px solid var(--line);
+  border-radius: 1px;
+  line-height: 1.5;
+}
+.site-head .head-search:hover kbd { border-color: var(--line-strong); opacity: .8; }
+
+/* 「我要补充」：静音按钮。顶栏里不再放实心红 —— 绯红只给「当前 / 选中 / 播放中」 */
+.btn-contribute i {
+  font-style: normal;
+  font-size: .92em;
+  color: var(--ink-3);
+  transition: color var(--dur), transform var(--dur);
+}
+.btn-contribute:hover i { color: var(--accent); transform: translate(1px, -1px); }
+@media (prefers-reduced-motion: reduce) {
+  .btn-contribute i { transition: none; }
 }
 
 /* ═══════ 播放器队列 ═════════════════════════════════════════════════════ */

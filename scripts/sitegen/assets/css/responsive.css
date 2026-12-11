@@ -90,11 +90,35 @@
   .pg-main .side-album .alb-stats > :is(div, a) { padding: .6rem .1rem; }
   .pg-main .side-album .alb-stats b { font-size: 1.35rem; }
 
-  /* 顶栏折叠：品牌 + 横滚导航 + 收纳更多入口 */
+  /* 顶栏折叠（v6 起两行）
+     第一行：品牌 + 检索 + 主题；第二行：导航独占整行。
+     单行时导航只剩 160px 左右，一次只能看见两个标签（「常唱金曲」还会被
+     截成半个词），用户以为导航只有这几项。让导航独占一行后，390px 下
+     可见 5 项 + 右缘渐隐提示可横滚，可发现性立刻不同。
+     ⚠️ 高度会从 ~70px 涨到 ~100px：--head-h 由 components.js 实测写回，
+     所以弹层让位、语言页锚点条、首页 stage-pin 全部自动跟上，别写死常数。 */
+  .site-head-inner {
+    flex-wrap: wrap;
+    row-gap: 0;
+    padding-top: .42rem;
+    padding-bottom: .3rem;
+    column-gap: .5rem;
+  }
+  .brand { order: 1; }
+  .head-search { order: 2; margin-left: auto; }
+  .theme-toggle { order: 3; }
   .head-actions { display: none; }
+  .site-nav {
+    order: 4;
+    flex: 1 0 100%;
+    gap: .1rem;
+    margin-top: .1rem;
+  }
+  /* 分组竖线在窄屏仍要留：它是「五个核心 / 五个索引」的唯一提示 */
+  .nav-div { height: 11px; margin: 0 .3rem; }
   .brand-text em { display: none; }
-  .site-nav { gap: .1rem; }
-  .site-nav a { padding: .4rem .46rem; font-size: var(--fs-sm); }
+  .site-nav a { padding: .46rem .5rem; font-size: var(--fs-sm); min-height: 34px; display: inline-flex; align-items: center; }
+  .site-nav a.active { font-weight: 700; }
 
   /* 标签栏：默认折叠为 1 行左右，点"更多标签"展开全部 */
   .tagbar .chip-extra { display: none; }

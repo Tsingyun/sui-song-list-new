@@ -42,15 +42,20 @@
       <img class="brand-mark" src="__LOGO_DATA_URI__" alt="岁己SUI" width="34" height="34">
       <span class="brand-text">岁己SUI<em>歌单档案</em></span>
     </a>
+    <!-- 导航分两组（v6）：前一组是四个核心功能 + 首页入口，后一组是索引类
+         （常唱 / 语言 / 原唱）与附属性入口（我的档案 / 关于）。
+         分组只影响排版与字重，**不删任何入口**；data-nav 是路由高亮的唯一依据，
+         改顺序时不要动这些键。 -->
     <nav class="site-nav" id="siteNav" aria-label="站内导航">
       <a href="#/" data-nav="home">首页</a>
       <a href="#/songs" data-nav="songs">歌曲</a>
+      <a href="#/requests" data-nav="requests">点歌</a>
+      <a href="#/insights" data-nav="insights">洞察</a>
+      <a href="#/museum" data-nav="museum">音乐馆<em class="nav-demo" title="该页面仍在开发与实验阶段">DEMO</em></a>
+      <span class="nav-div" aria-hidden="true"></span>
       <a href="#/frequent" data-nav="frequent">常唱金曲</a>
       <a href="#/languages" data-nav="languages">语言</a>
       <a href="#/artists" data-nav="artists">原唱</a>
-      <a href="#/insights" data-nav="insights">洞察</a>
-      <a href="#/requests" data-nav="requests">点歌</a>
-      <a href="#/museum" data-nav="museum">音乐馆<em class="nav-demo" title="该页面仍在开发与实验阶段">DEMO</em></a>
       <a href="#/me" data-nav="me">我的档案<em class="me-badge" id="meBadge" hidden></em></a>
       <a href="#/about" data-nav="about">关于</a>
     </nav>
@@ -59,7 +64,7 @@
     <button type="button" class="btn btn-ghost btn-sm head-search" id="globalSearch"
             aria-label="全局检索（⌘K 或 Ctrl+K）" title="全局检索 · ⌘K / Ctrl+K">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.4"/><path d="M16 16l4.4 4.4"/></svg>
-      <span>检索</span><kbd>⌘K</kbd>
+      <span class="hs-label">搜索全站</span><kbd>⌘K</kbd>
     </button>
     <button type="button" class="theme-toggle" id="themeToggle" aria-pressed="false" aria-label="切换深色模式" title="切换浅色 / 深色模式">
       <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.4 14.2A8.4 8.4 0 0 1 9.8 3.6a8.4 8.4 0 1 0 10.6 10.6z"/></svg>
@@ -67,7 +72,9 @@
     </button>
     <div class="head-actions">
       <button type="button" class="btn btn-ghost btn-sm" id="globalRandom">盲盒抽歌</button>
-      <button type="button" class="btn btn-primary btn-sm" id="globalContribute">我要补充</button>
+      <!-- 提交入口用静音样式：绯红的语义固定为「当前 / 选中 / 播放中」，
+           顶栏里再放一块红，等于把唯一的强调色让给一个次要动作。 -->
+      <button type="button" class="btn btn-ghost btn-sm btn-contribute" id="globalContribute">我要补充 <i aria-hidden="true">↗</i></button>
     </div>
   </div>
 </header>

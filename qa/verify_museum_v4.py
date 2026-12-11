@@ -72,8 +72,11 @@ with sync_playwright() as p:
         demoVisible: dr ? (dr.width > 0 && dr.height > 0) : false,
       };
     }""")
-    ok(nav['order'] == ['home', 'songs', 'frequent', 'languages', 'artists',
-                        'insights', 'requests', 'museum', 'me', 'about'],
+    # v6 导航按「核心 / 索引」分两组重排：核心 = 首页·歌曲·点歌·洞察·音乐馆，
+    # 索引 = 常唱·语言·原唱·我的档案·关于。断言随之更新，但**意图不变**：
+    # 音乐馆必须仍在「点歌」之后、且 DEMO 在音乐馆链接内。
+    ok(nav['order'] == ['home', 'songs', 'requests', 'insights', 'museum',
+                        'frequent', 'languages', 'artists', 'me', 'about'],
        '导航顺序：音乐馆在「点歌」之后（%s）' % ','.join(nav['order']))
     ok(nav['hasDemo'] and nav['demoText'] == 'DEMO' and nav['demoInMuseumLink'],
        '导航项内含 DEMO 标识（不是独立导航项）')
