@@ -243,7 +243,9 @@
             '<span class="museum-count" aria-live="polite"></span>' +
             '<span class="museum-hint">滚轮或拖动浏览 · 单击选中 · 再点一次打开 · Esc 返回</span>' +
           '</span>' +
-          '<span class="museum-ver">v5.0</span>' +
+          /* 版本号跟界面版本走（构建期替换），不要写死 —— 写死之后每升一版
+             这里的标签就开始说假话，用户看到的「v5.0」其实是 v5.3.0 的站。 */
+          '<span class="museum-ver">__SITE_VERSION__</span>' +
         '</div>' +
 
         '<div class="museum-loading" id="muLoading">' +

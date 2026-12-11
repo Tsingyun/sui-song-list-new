@@ -255,7 +255,9 @@ with sync_playwright() as p:
     grain = pg.evaluate("() => document.querySelectorAll('.museum-grain').length")
     ok(grain == 0, '已移除 .museum-grain（mix-blend-mode 叠加层）')
     ver = pg.evaluate("() => (document.querySelector('.museum-ver')||{}).textContent || ''")
-    ok(ver == 'v5.0', '页面版本号显示 %s' % ver)
+    foot = pg.evaluate("() => (document.querySelector('.foot-ver')||{}).textContent || ''")
+    # 不再写死 'v5.0'：音乐馆 HUD 的版本号跟界面版本走，写死会在每次升版后说假话
+    ok(bool(ver) and ver in foot, '页面版本号显示 %s（页脚：%s）' % (ver, foot))
 
     print('\n错误：', errs[:8] if errs else '无', flush=True)
     ok(not errs, '全程无 JS 报错')

@@ -157,8 +157,11 @@ with sync_playwright() as p:
     R.ok(js(pg, "getComputedStyle(document.querySelector('.museum-title .t-stroke')).color")
            == 'rgba(0, 0, 0, 0)', '描边行文字是透明的（只有描边）')
     R.ok(js(pg, "!!document.querySelector('.museum .mu-demo')"), 'DEMO 标识仍在')
-    R.ok(js(pg, "(document.querySelector('.museum-ver')||{}).textContent||''") == 'v5.0',
-         '版本号 v5.0')
+    # 音乐馆 HUD 的版本号跟界面版本走（构建期注入），不再写死 v5.0 ——
+    # 断言只保证「它和页脚版本是同一个」，升版后不需要改测试。
+    R.ok(js(pg, "(document.querySelector('.museum-ver')||{}).textContent||''") ==
+         js(pg, "((document.querySelector('.foot-ver')||{}).textContent||'').replace('界面版本 ','')"),
+         '音乐馆版本号与界面版本一致')
 
     # ── 分类编号 ──
     ncat = js(pg, "document.querySelectorAll('.mu-cat').length")
