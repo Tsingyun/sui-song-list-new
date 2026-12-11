@@ -274,6 +274,12 @@
   C.registerView('live', {
     stage: true,
     render: render,
-    title: function (p, parsed) { return decodeURIComponent(parsed.parts[1] || '') + ' 演出'; }
+    title: function (p, parsed) { return decodeURIComponent(parsed.parts[1] || '') + ' 演出'; },
+    desc: function (p, parsed) {
+      var d = decodeURIComponent(parsed.parts[1] || '');
+      var n = (D.songsOnDay(d) || []).length;
+      return d.replace(/-/g, '.') + ' 这场直播' + (n ? '唱了 ' + n + ' 首歌' : '的演出')
+        + '：完整歌单、录播片段与点歌记录。';
+    },
   });
 })();

@@ -96,7 +96,7 @@
       '<div class="stage-pin">' +
       '<canvas class="stage-canvas" aria-hidden="true"></canvas>' +
       '<div class="stage-fallback" aria-hidden="true">' +
-      '<img class="stage-fallback-art" src="' + esc(art) + '" alt="">' +
+      '<img class="stage-fallback-art" src="' + esc(art) + '" alt="" decoding="async">' +
       '</div>' +
       '<div class="stage-vignette" aria-hidden="true"></div>' +
 

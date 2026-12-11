@@ -610,7 +610,8 @@
       '<span class="foot-sign-quote">「可以邀请你跟我一起飞行吗？」</span>' +
       '</div></div>' +
       '<div class="foot-base"><div class="foot-base-inner">' +
-      '<span><img class="foot-bird" src="assets/sui-bird.png" alt="" aria-hidden="true">suijisui.uk</span>' +
+      '<span><img class="foot-bird" src="assets/sui-bird.png" alt="" aria-hidden="true" ' +
+        'width="372" height="265" loading="lazy" decoding="async">suijisui.uk</span>' +
       '<span><span class="foot-sakura" aria-hidden="true"></span>为虚拟主播 岁己SUI 而建 · 小岁小岁我们喜欢你</span>' +
       '</div></div>';
     foot.querySelector('#footContribute').addEventListener('click', function (e) {

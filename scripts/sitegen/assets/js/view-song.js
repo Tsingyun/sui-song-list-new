@@ -454,6 +454,18 @@
   C.registerView('song', {
     stage: true,
     render: render,
-    title: function (p, parsed) { return decodeURIComponent(parsed.parts[1] || ''); }
+    title: function (p, parsed) { return decodeURIComponent(parsed.parts[1] || ''); },
+    /* 分享描述用真实数据拼，不写套话：歌名 / 原唱 / 唱过几次 / 首唱与最近。 */
+    desc: function (p, parsed) {
+      var nm = decodeURIComponent(parsed.parts[1] || '');
+      var s = D.findSong(nm);
+      if (!s) return '岁己SUI 演唱过的歌曲档案。';
+      var parts = [];
+      if (s.artist) parts.push('原唱 ' + s.artist);
+      parts.push('岁己SUI 演唱 ' + (s.count || 0) + ' 次');
+      if (s.first) parts.push('首唱 ' + s.first.replace(/-/g, '.'));
+      if (s.last) parts.push('最近 ' + s.last.replace(/-/g, '.'));
+      return '《' + s.name + '》· ' + parts.join(' · ') + '。';
+    },
   });
 })();

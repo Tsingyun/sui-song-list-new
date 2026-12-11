@@ -63,7 +63,11 @@ HOME_ASSETS = 'home'
 MUSEUM_ASSETS = 'museum'
 
 # 界面版本号：唯一来源。页脚与关于页都读它（构建时把 __SITE_VERSION__ 替换掉）。
-SITE_VERSION = 'v5.2.0'
+SITE_VERSION = 'v5.3.0'
+
+# 站点规范域名（与 docs/CNAME 一致）。canonical / og:url / sitemap 都用它，
+# 别在这里写死成带 www 或带尾斜杠的变体 —— 三者必须完全同一个写法。
+SITE_URL = 'https://suijisui.uk'
 
 
 def read_asset(*parts):
@@ -181,6 +185,38 @@ def check_js_syntax(code):
             pass
 
 
+def write_seo_files(stats):
+    """robots.txt + sitemap.xml。
+
+    ⚠️ 站点是 hash 路由：`#/songs`、`#/song/xxx` 都不是独立文档，
+    搜索引擎与社交平台只会抓 index.html 一份。所以 sitemap 里**只放首页** ——
+    把带 # 的地址塞进 sitemap 是无效条目，会降低整个 sitemap 的可信度。
+    lastmod 用曲库最后一次演出的日期（数据变了它就会变，不需要手改）。"""
+    robots = ('User-agent: *\n'
+              'Allow: /\n'
+              '\n'
+              '# hash 路由不是独立文档，索引一份就够\n'
+              'Sitemap: %s/sitemap.xml\n' % SITE_URL)
+    with open(os.path.join(DOCS_DIR, 'robots.txt'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(robots)
+
+    lastmod = stats.get('last') or ''
+    sitemap = ('<?xml version="1.0" encoding="UTF-8"?>\n'
+               '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+               '  <url>\n'
+               '    <loc>%s/</loc>\n'
+               '%s'
+               '    <changefreq>weekly</changefreq>\n'
+               '    <priority>1.0</priority>\n'
+               '  </url>\n'
+               '</urlset>\n'
+               % (SITE_URL,
+                  ('    <lastmod>%s</lastmod>\n' % lastmod) if lastmod else ''))
+    with open(os.path.join(DOCS_DIR, 'sitemap.xml'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(sitemap)
+    print('Written: robots.txt / sitemap.xml')
+
+
 def build():
     js = js_bundle().replace('__SITE_VERSION__', SITE_VERSION)
     check_js_syntax(js)          # 先验后写：语法坏了宁可不出产物
@@ -194,6 +230,7 @@ def build():
 
     html = read_asset('skeleton.html')
     html = html.replace('__BILI_SPACE_URL__', BILI_SPACE_URL)
+    html = html.replace('__SITE_URL__', SITE_URL)
     html = html.replace('__LOGO_DATA_URI__', logo_uri)
     html = html.replace('<!--INLINE_CSS-->', '<style>\n' + css_bundle() + '\n</style>')
     html = html.replace('<!--INLINE_DATA-->',
@@ -206,5 +243,6 @@ def build():
     copy_static_assets()
     copy_museum_assets()
     copy_home_assets()
+    write_seo_files(payload['songs']['stats'])
     print('Written: %s (%.1f KB)' % (out, os.path.getsize(out) / 1024))
     return out

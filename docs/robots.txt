@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+# hash 路由不是独立文档，索引一份就够
+Sitemap: https://suijisui.uk/sitemap.xml

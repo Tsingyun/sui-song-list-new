@@ -6,6 +6,35 @@
   var views = {};         // name -> {render(params, container)}
   var currentRoute = null;
 
+  /* ── 分享元信息 ──
+     单页应用换页时 title 会变，但 <meta name="description"> 与 og:* 不会自己变，
+     分享出去永远是一句通用文案。这里按路由把它们一起改掉。
+     canonical 故意**不动**：hash 片段不是独立文档，canonical 必须恒为站根。 */
+  var SITE_URL = 'https://suijisui.uk/';
+  var DESC_HOME = '虚拟主播岁己SUI的完整歌单档案：演唱记录、录播片段、数据洞察与点歌统计。';
+
+  function setMeta(attr, key, val) {
+    if (!val) return;
+    var el = document.head.querySelector('meta[' + attr + '="' + key + '"]');
+    if (!el) {
+      el = document.createElement('meta');
+      el.setAttribute(attr, key);
+      document.head.appendChild(el);
+    }
+    el.setAttribute('content', val);
+  }
+
+  function syncMeta(title, desc) {
+    var text = desc || DESC_HOME;
+    var url = SITE_URL + (location.hash || '');
+    setMeta('name', 'description', text);
+    setMeta('property', 'og:title', title);
+    setMeta('property', 'og:description', text);
+    setMeta('property', 'og:url', url);
+    setMeta('name', 'twitter:title', title);
+    setMeta('name', 'twitter:description', text);
+  }
+
   /* ---------- DOM 助手 ---------- */
   C.esc = function (s) { return window.SUIDomain.esc(s); };
 
@@ -372,13 +401,20 @@
       container.style.transform = '';
     }
 
-    // 页面标题
+    // 页面标题 + 分享元信息
     var t = '岁己SUI · 歌单档案';
     if (view.title) {
       var vt = typeof view.title === 'function' ? view.title(parsed.params, parsed) : view.title;
       if (vt) t = vt + ' · 岁己SUI 歌单档案';
     }
     document.title = t;
+    /* 描述跟着换页走：视图可以提供 view.desc（字符串或函数）。
+       拿不到就退回站级描述 —— 宁可通用，也不要留上一篇的文案。 */
+    var vd = '';
+    try {
+      vd = view.desc ? (typeof view.desc === 'function' ? view.desc(parsed.params, parsed) : view.desc) : '';
+    } catch (e) { vd = ''; }
+    syncMeta(t, vd);
 
     var skip = _skipScroll;
     _skipScroll = false;

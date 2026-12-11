@@ -4,7 +4,31 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>岁己SUI · 歌单档案</title>
-<meta name="description" content="虚拟主播岁己SUI的完整歌单档案：演唱记录、录播片段、数据洞察与点歌统计。">
+<meta name="description" content="虚拟主播岁己SUI的完整歌单档案：1175 首歌的演唱记录、录播片段、数据洞察与点歌统计。">
+<meta name="author" content="岁己SUI 歌单档案">
+<!-- 规范网址：hash 路由不是独立文档，所有页面共用这一个 canonical（片段被搜索引擎忽略，
+     写 /#/song/xxx 只会让爬虫多抓一堆等价网址）。分享时具体到哪一页由 og:url 负责。 -->
+<link rel="canonical" href="__SITE_URL__/">
+<meta name="theme-color" content="#f6f3eb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121211" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<!-- 社交卡片：站点是单页 hash 路由，爬虫抓不到「每一首歌」的独立 HTML，
+     所以分享图固定用一张 1200×630 的站级大图（scripts/build_og.py 生成）。 -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="岁己SUI · 歌单档案">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:title" content="岁己SUI · 歌单档案">
+<meta property="og:description" content="虚拟主播岁己SUI的完整歌单档案：演唱记录、录播片段、数据洞察与点歌统计。">
+<meta property="og:url" content="__SITE_URL__/">
+<meta property="og:image" content="__SITE_URL__/assets/og.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="岁己SUI 歌单档案：唱片墙与收录统计">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="岁己SUI · 歌单档案">
+<meta name="twitter:description" content="虚拟主播岁己SUI的完整歌单档案：演唱记录、录播片段、数据洞察与点歌统计。">
+<meta name="twitter:image" content="__SITE_URL__/assets/og.jpg">
 <link rel="icon" type="image/png" href="__LOGO_DATA_URI__">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -27,6 +51,19 @@
   try { t = localStorage.getItem('sui-theme'); } catch (e) {}
   if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
 })();
+</script>
+<!-- 结构化数据：告诉搜索引擎这是一个「网站 + 一个虚拟主播」，
+     并声明站内搜索入口（Google 会在结果页给出站内搜索框）。 -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebSite",
+ "name":"岁己SUI · 歌单档案","alternateName":"岁己SUI 歌单档案",
+ "url":"__SITE_URL__/","inLanguage":"zh-CN",
+ "description":"虚拟主播岁己SUI的完整歌单档案：演唱记录、录播片段、数据洞察与点歌统计。",
+ "author":{"@type":"Person","name":"岁己SUI","alternateName":"岁己",
+   "url":"__BILI_SPACE_URL__","sameAs":["__BILI_SPACE_URL__"]},
+ "potentialAction":{"@type":"SearchAction",
+   "target":{"@type":"EntryPoint","urlTemplate":"__SITE_URL__/#/songs?q={search_term_string}"},
+   "query-input":"required name=search_term_string"}}
 </script>
 <!--INLINE_CSS-->
 </head>
@@ -107,7 +144,9 @@
     </div>
   </div>
   <div class="player-body">
-    <iframe id="playerIframe" title="B站录播播放器" allowfullscreen scrolling="no" frameborder="0"
+    <!-- 全屏权限只写在 allow 里：同时留 allowfullscreen 会让 Chromium 每次加载
+         都报一条「Allow attribute will take precedence」，控制台看起来像有报错。 -->
+    <iframe id="playerIframe" title="B站录播播放器" scrolling="no" frameborder="0"
       allow="autoplay; encrypted-media; fullscreen" referrerpolicy="no-referrer"></iframe>
   </div>
 </div>
@@ -118,7 +157,8 @@
 <div class="tip" id="globalTip" hidden></div>
 
 <button type="button" class="back-top" id="backTop" aria-label="返回顶部" title="返回顶部">↑<img
-  class="back-top-perch" src="assets/sui-bird.png" alt="" aria-hidden="true"></button>
+  class="back-top-perch" src="assets/sui-bird.png" alt="" aria-hidden="true"
+  width="372" height="265" decoding="async"></button>
 
 <!--INLINE_DATA-->
 <!--INLINE_JS-->
