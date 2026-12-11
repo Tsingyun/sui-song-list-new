@@ -1510,8 +1510,12 @@ html.theme-shifting .tip {
 .chip.active .num { color: rgba(var(--paper-rgb), .6); }
 .chip:active { transform: scale(.97); }
 
-/* 标签栏折叠开关（仅移动端由 responsive.css 启用） */
-.tagbar-toggle { display: none; }
+/* 标签栏折叠（v6 起所有宽度都启用）
+   33 个标签铺开是 3 排 chip，每排 44px —— 桌面首屏也被它吃掉一大块。
+   只展示前 8 个高频标签 + 「更多标签 · N」，需要时一次点开，能力一点没少。 */
+.tagbar .chip-extra { display: none; }
+.tagbar--open .chip-extra { display: inline-flex; }
+.tagbar-toggle { display: inline-flex; }
 .tagbar-toggle .lbl-less { display: none; }
 .tagbar--open .tagbar-toggle .lbl-more { display: none; }
 .tagbar--open .tagbar-toggle .lbl-less { display: inline; }
@@ -2266,6 +2270,12 @@ a.lang-tag:focus-visible, a.tag-tag:focus-visible { outline: 2px solid var(--acc
 /* ─── 歌曲浏览 ─── */
 .toolbar { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; margin-bottom: var(--space-3); }
 .toolbar .chipbar { flex: 1 1 100%; }
+/* v6：quick 与语言并排一行，标签独占一行（它随时可能展开成三排）。
+   两行比原来的三行省 44px，且「常唱 5+ / 日语」这类组合更容易一起读。 */
+.filter-row { display: flex; flex-wrap: wrap; gap: 0 .2rem; align-items: center; }
+.filter-row .toolbar { display: block; margin-bottom: .45rem; }
+.filter-row .toolbar-tags { flex: 1 0 100%; }
+.filter-row .toolbar-tags .chipbar { flex-wrap: wrap; }
 .toolbar-spacer { flex: 1; }
 .export-wrap { position: relative; }
 
@@ -3807,10 +3817,34 @@ a.ins-bar:hover .ib-fill { background: var(--accent); }
   .site-nav a { padding: .46rem .5rem; font-size: var(--fs-sm); min-height: 34px; display: inline-flex; align-items: center; }
   .site-nav a.active { font-weight: 700; }
 
-  /* 标签栏：默认折叠为 1 行左右，点"更多标签"展开全部 */
-  .tagbar .chip-extra { display: none; }
-  .tagbar--open .chip-extra { display: block; }
-  .tagbar-toggle { display: inline-flex; }
+  /* 标签栏折叠规则已上移到 components.css（所有宽度生效），这里只留窄屏差异：
+     展开时允许换行成多排，收起时也不挤压。 */
+  .tagbar--open .chip-extra { display: inline-flex; }
+
+  /* 筛选行：窄屏每个 chipbar 只占一行，超出横向滚动。
+     五个「常唱」+ 五个语言各占两排时，光筛选就吃掉 170px，首屏一首歌都看不到。
+     横滚配右缘渐隐（同 .site-nav 的手法），仍能看到「还有更多」。 */
+  .filter-row { gap: 0; }
+  .filter-row .toolbar { margin-bottom: .4rem; width: 100%; }
+  .filter-row .toolbar .chipbar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 26px), transparent 100%);
+    mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 26px), transparent 100%);
+    padding-right: 26px;
+  }
+  .filter-row .toolbar .chipbar::-webkit-scrollbar { display: none; }
+  /* 展开的标签栏改回换行：一整排 33 个 chip 横滚等于让人盲找 */
+  .filter-row .toolbar-tags .chipbar {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    -webkit-mask-image: none;
+    mask-image: none;
+    padding-right: 0;
+  }
+  .filter-row .chip { padding: .28rem .58rem; font-size: var(--fs-xs); }
 
   /* 歌单行：两行堆叠 */
   .rowrow {
@@ -4738,6 +4772,16 @@ html.is-stage .page-code { display: none; }
   gap: 2rem;
 }
 /* 页头右下角的一圈暖光：唯一目的让巨型标题读得清，不是装饰 */
+/* v6 紧凑页头：列表型页面（歌曲 / 常唱 / 语言 / 原唱）用。
+   620px 页头 + 四排筛选，会把表格压到 900 视口之外；这里把上下空隙收到
+   「档案号一行 + 标题 + 锚点行」刚够的高度，锚点与动作行位置不变。 */
+.pg-head--compact .pg-head-in {
+  min-height: min(48vh, 380px);
+  padding: calc(var(--head-h) + 1.5rem) var(--pad-x) 1.9rem;
+  gap: 1.3rem;
+}
+.pg-head--compact .pgh-lede { line-height: 1.75; }
+
 .pg-head::before {
   content: '';
   position: absolute; inset: 0;
@@ -5905,6 +5949,14 @@ a.pgh-anchor:active .pgh-num { opacity: .82; }
   .pgh-num { font-size: clamp(2.6rem, 15vw, 4rem); }
   .pgh-actions { width: 100%; }
   .pgh-actions .btn { flex: 1 1 100%; justify-content: center; }
+  /* v6 列表型页头在窄屏再瘦一档：动作两个并排（省 52px）、导语降一级字号。
+     目标是 390×844 下「筛选之后至少看见两行歌」。 */
+  .pg-head--compact .pg-head-in { padding: calc(var(--head-h) + .9rem) 1rem 1.3rem; gap: .9rem; }
+  .pg-head--compact .pgh-actions .btn { flex: 1 1 0; min-width: 0; padding-left: .5rem; padding-right: .5rem; }
+  .pg-head--compact .pgh-lede { font-size: var(--fs-sm); line-height: 1.65; }
+  /* 副标题（「每一首都有档案号 · 可搜歌名 / 译名 / 原唱」）与搜索框占位符
+     说的是同一件事，窄屏留一份就够 —— 省下的 40px 让表格更早进入首屏。 */
+  .pg-head--compact .pgh-title .t-sub { display: none; }
   .kpi > :is(div, a) { padding: 1rem .8rem; }
   .kpi b { font-size: clamp(1.6rem, 8vw, 2.2rem); }
   .tbl thead th, .tbl tbody td { padding: .65rem .5rem; }
@@ -9177,7 +9229,12 @@ html.is-museum #backTop { display: none !important; }
         o.unobserve(entries[i].target);
         show(entries[i].target);
       }
-    }, { threshold: .05, rootMargin: '0px 0px -6% 0px' }));
+    /* ⚠️ threshold 必须是 0（v6 修）：表格是「50 行」的高元素，首屏只露出
+       两三行 ≈ 全表面积的 4%，永远达不到 .05 的阈值 —— 于是整张表一直是
+       `fx-rv` 而没 `fx-in`，行全是 opacity:0。用户看到的是一个只有表头、
+       下面全空的页面，要等 6s 兜底定时器才亮。
+       触发语义本来就是「表进入视口那一刻」，任何像素相交都算，threshold 0 才对。 */
+    }, { threshold: 0, rootMargin: '0px 0px -6% 0px' }));
     tables.forEach(function (t) { o.observe(t); });
     /* 兜底：observer 没回调也不能把整张表永久藏住 */
     setTimeout(function () { tables.forEach(show); }, 6000);
@@ -10167,7 +10224,10 @@ html.is-museum #backTop { display: none !important; }
       else anchorHtml = '<div class="pgh-anchor">' + numInner + '</div>';
     }
 
-    return '<header class="pg-head">' +
+    /* v6：列表型页头（歌曲 / 常唱 / 语言 / 原唱）比叙事型矮一档。
+       它们的第一屏任务是「马上看到列表」，620px 的页头会把表格推到折线以下。
+       只减空隙，不减内容（档案号 / 标题 / 锚点 / 导语 / 动作一个不少）。 */
+    return '<header class="pg-head' + (o.compact ? ' pg-head--compact' : '') + '">' +
       '<div class="pg-head-in' + (o.cover ? ' has-cover' : '') + '">' +
       '<div class="pgh-top">' +
       '<span class="pgh-no">' + esc(o.no || '') + '</span>' +
@@ -12070,6 +12130,7 @@ html.is-museum #backTop { display: none !important; }
 
     container.innerHTML =
       P.head({
+        compact: true,
         no: 'ARCHIVE 02 / 09',
         kicker: 'COMPLETE INDEX',
         cn: '全部歌曲',
@@ -12105,6 +12166,10 @@ html.is-museum #backTop { display: none !important; }
       '<span>只看原唱 <b class="nm" id="songScopeName"></b> 的歌</span>' +
       '<button type="button" class="scope-x" id="songScopeClear">✕ 清除原唱筛选</button>' +
       '</div>' +
+      /* v6：quick / 语言 / 标签三行并成「一行主筛选 + 一行标签」。
+         原来三行各占 44px，加上工具行，表格被推到 700px 以下 ——
+         进页面先看到的是四排筛选器，而不是歌。 */
+      '<div class="filter-row">' +
       '<div class="toolbar"><div class="chipbar" id="quickChips">' + QUICKS.map(function (q) {
         return '<button type="button" class="chip' + (state.quick === q[0] ? ' active' : '') + '" data-quick="' + q[0] + '">' + q[1] + '</button>';
       }).join('') + '</div></div>' +
@@ -12114,7 +12179,8 @@ html.is-museum #backTop { display: none !important; }
         return '<button type="button" class="chip' + (state.lang === l.lang ? ' active' : '') + '" data-lang="' + esc(l.lang) + '">' + esc(l.lang) + ' <span class="num">' + l.count + '</span></button>';
       }).join('') +
       '</div></div>' +
-      '<div class="toolbar"><div class="chipbar" id="tagChips"></div></div>' +
+      '<div class="toolbar toolbar-tags"><div class="chipbar" id="tagChips"></div></div>' +
+      '</div>' +
 
       '<div id="songTableBox">' + P.songTable({ id: 'songTable', sort: state.sort }) + '</div>' +
       '<div class="pager" id="songPager"></div>' +
@@ -12270,8 +12336,12 @@ html.is-museum #backTop { display: none !important; }
   function renderTagChips(container, state, onChange) {
     var box = container.querySelector('#tagChips');
     box.classList.add('tagbar');
-    /* 移动端默认收起：只展示前 VISIBLE 个高频标签，其余进「更多标签」开关 */
-    var VISIBLE = 8;
+    /* 默认收起：只展示前 VISIBLE 个高频标签，其余进「更多标签」开关。
+       v6 起所有宽度都收起（原来只在窄屏），窄屏再少两个 —— 390px 上
+       8 个标签 + 开关会铺成三排，5 个正好两排。 */
+    /* 390px 上连 5 个标签都要铺两排，干脆收成「全部标签 + 更多标签 · N」
+       一行抽屉：要看标签就点开，不看时只占 44px。 */
+    var VISIBLE = (window.matchMedia && window.matchMedia('(max-width: 640px)').matches) ? 0 : 8;
     var tags = window.SUI.songs.tags;
     var open = _tagsOpen || state.tag !== 'all';
     box.innerHTML =
@@ -13136,6 +13206,7 @@ html.is-museum #backTop { display: none !important; }
 
     container.innerHTML =
       P.head({
+        compact: true,
         no: 'ARCHIVE 03 / 09',
         kicker: 'HITS · 5+',
         cn: '常唱金曲',
@@ -13499,6 +13570,7 @@ html.is-museum #backTop { display: none !important; }
 
     container.innerHTML =
       P.head({
+        compact: true,
         no: 'ARCHIVE 04 / 09',
         kicker: 'BY LANGUAGE',
         cn: '语言分类',
@@ -13652,6 +13724,7 @@ html.is-museum #backTop { display: none !important; }
 
     container.innerHTML =
       P.head({
+        compact: true,
         no: 'ARCHIVE 05 / 09',
         kicker: 'BY ORIGINAL ARTIST',
         cn: '原唱分类',

@@ -62,6 +62,12 @@
 /* ─── 歌曲浏览 ─── */
 .toolbar { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; margin-bottom: var(--space-3); }
 .toolbar .chipbar { flex: 1 1 100%; }
+/* v6：quick 与语言并排一行，标签独占一行（它随时可能展开成三排）。
+   两行比原来的三行省 44px，且「常唱 5+ / 日语」这类组合更容易一起读。 */
+.filter-row { display: flex; flex-wrap: wrap; gap: 0 .2rem; align-items: center; }
+.filter-row .toolbar { display: block; margin-bottom: .45rem; }
+.filter-row .toolbar-tags { flex: 1 0 100%; }
+.filter-row .toolbar-tags .chipbar { flex-wrap: wrap; }
 .toolbar-spacer { flex: 1; }
 .export-wrap { position: relative; }
 

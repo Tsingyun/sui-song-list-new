@@ -41,6 +41,7 @@
 
     container.innerHTML =
       P.head({
+        compact: true,
         no: 'ARCHIVE 02 / 09',
         kicker: 'COMPLETE INDEX',
         cn: '全部歌曲',
@@ -76,6 +77,10 @@
       '<span>只看原唱 <b class="nm" id="songScopeName"></b> 的歌</span>' +
       '<button type="button" class="scope-x" id="songScopeClear">✕ 清除原唱筛选</button>' +
       '</div>' +
+      /* v6：quick / 语言 / 标签三行并成「一行主筛选 + 一行标签」。
+         原来三行各占 44px，加上工具行，表格被推到 700px 以下 ——
+         进页面先看到的是四排筛选器，而不是歌。 */
+      '<div class="filter-row">' +
       '<div class="toolbar"><div class="chipbar" id="quickChips">' + QUICKS.map(function (q) {
         return '<button type="button" class="chip' + (state.quick === q[0] ? ' active' : '') + '" data-quick="' + q[0] + '">' + q[1] + '</button>';
       }).join('') + '</div></div>' +
@@ -85,7 +90,8 @@
         return '<button type="button" class="chip' + (state.lang === l.lang ? ' active' : '') + '" data-lang="' + esc(l.lang) + '">' + esc(l.lang) + ' <span class="num">' + l.count + '</span></button>';
       }).join('') +
       '</div></div>' +
-      '<div class="toolbar"><div class="chipbar" id="tagChips"></div></div>' +
+      '<div class="toolbar toolbar-tags"><div class="chipbar" id="tagChips"></div></div>' +
+      '</div>' +
 
       '<div id="songTableBox">' + P.songTable({ id: 'songTable', sort: state.sort }) + '</div>' +
       '<div class="pager" id="songPager"></div>' +
@@ -241,8 +247,12 @@
   function renderTagChips(container, state, onChange) {
     var box = container.querySelector('#tagChips');
     box.classList.add('tagbar');
-    /* 移动端默认收起：只展示前 VISIBLE 个高频标签，其余进「更多标签」开关 */
-    var VISIBLE = 8;
+    /* 默认收起：只展示前 VISIBLE 个高频标签，其余进「更多标签」开关。
+       v6 起所有宽度都收起（原来只在窄屏），窄屏再少两个 —— 390px 上
+       8 个标签 + 开关会铺成三排，5 个正好两排。 */
+    /* 390px 上连 5 个标签都要铺两排，干脆收成「全部标签 + 更多标签 · N」
+       一行抽屉：要看标签就点开，不看时只占 44px。 */
+    var VISIBLE = (window.matchMedia && window.matchMedia('(max-width: 640px)').matches) ? 0 : 8;
     var tags = window.SUI.songs.tags;
     var open = _tagsOpen || state.tag !== 'all';
     box.innerHTML =

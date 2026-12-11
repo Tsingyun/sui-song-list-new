@@ -120,10 +120,34 @@
   .site-nav a { padding: .46rem .5rem; font-size: var(--fs-sm); min-height: 34px; display: inline-flex; align-items: center; }
   .site-nav a.active { font-weight: 700; }
 
-  /* 标签栏：默认折叠为 1 行左右，点"更多标签"展开全部 */
-  .tagbar .chip-extra { display: none; }
-  .tagbar--open .chip-extra { display: block; }
-  .tagbar-toggle { display: inline-flex; }
+  /* 标签栏折叠规则已上移到 components.css（所有宽度生效），这里只留窄屏差异：
+     展开时允许换行成多排，收起时也不挤压。 */
+  .tagbar--open .chip-extra { display: inline-flex; }
+
+  /* 筛选行：窄屏每个 chipbar 只占一行，超出横向滚动。
+     五个「常唱」+ 五个语言各占两排时，光筛选就吃掉 170px，首屏一首歌都看不到。
+     横滚配右缘渐隐（同 .site-nav 的手法），仍能看到「还有更多」。 */
+  .filter-row { gap: 0; }
+  .filter-row .toolbar { margin-bottom: .4rem; width: 100%; }
+  .filter-row .toolbar .chipbar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 26px), transparent 100%);
+    mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 26px), transparent 100%);
+    padding-right: 26px;
+  }
+  .filter-row .toolbar .chipbar::-webkit-scrollbar { display: none; }
+  /* 展开的标签栏改回换行：一整排 33 个 chip 横滚等于让人盲找 */
+  .filter-row .toolbar-tags .chipbar {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    -webkit-mask-image: none;
+    mask-image: none;
+    padding-right: 0;
+  }
+  .filter-row .chip { padding: .28rem .58rem; font-size: var(--fs-xs); }
 
   /* 歌单行：两行堆叠 */
   .rowrow {

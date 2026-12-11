@@ -85,7 +85,10 @@
       else anchorHtml = '<div class="pgh-anchor">' + numInner + '</div>';
     }
 
-    return '<header class="pg-head">' +
+    /* v6：列表型页头（歌曲 / 常唱 / 语言 / 原唱）比叙事型矮一档。
+       它们的第一屏任务是「马上看到列表」，620px 的页头会把表格推到折线以下。
+       只减空隙，不减内容（档案号 / 标题 / 锚点 / 导语 / 动作一个不少）。 */
+    return '<header class="pg-head' + (o.compact ? ' pg-head--compact' : '') + '">' +
       '<div class="pg-head-in' + (o.cover ? ' has-cover' : '') + '">' +
       '<div class="pgh-top">' +
       '<span class="pgh-no">' + esc(o.no || '') + '</span>' +

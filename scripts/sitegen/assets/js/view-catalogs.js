@@ -30,6 +30,7 @@
 
     container.innerHTML =
       P.head({
+        compact: true,
         no: 'ARCHIVE 03 / 09',
         kicker: 'HITS · 5+',
         cn: '常唱金曲',
@@ -393,6 +394,7 @@
 
     container.innerHTML =
       P.head({
+        compact: true,
         no: 'ARCHIVE 04 / 09',
         kicker: 'BY LANGUAGE',
         cn: '语言分类',
@@ -546,6 +548,7 @@
 
     container.innerHTML =
       P.head({
+        compact: true,
         no: 'ARCHIVE 05 / 09',
         kicker: 'BY ORIGINAL ARTIST',
         cn: '原唱分类',

@@ -96,8 +96,12 @@
 .chip.active .num { color: rgba(var(--paper-rgb), .6); }
 .chip:active { transform: scale(.97); }
 
-/* 标签栏折叠开关（仅移动端由 responsive.css 启用） */
-.tagbar-toggle { display: none; }
+/* 标签栏折叠（v6 起所有宽度都启用）
+   33 个标签铺开是 3 排 chip，每排 44px —— 桌面首屏也被它吃掉一大块。
+   只展示前 8 个高频标签 + 「更多标签 · N」，需要时一次点开，能力一点没少。 */
+.tagbar .chip-extra { display: none; }
+.tagbar--open .chip-extra { display: inline-flex; }
+.tagbar-toggle { display: inline-flex; }
 .tagbar-toggle .lbl-less { display: none; }
 .tagbar--open .tagbar-toggle .lbl-more { display: none; }
 .tagbar--open .tagbar-toggle .lbl-less { display: inline; }

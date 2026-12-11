@@ -94,8 +94,12 @@ with sync_playwright() as p:
     R.ok(a['foot'][0]['state'] == 'more' and a['foot'][1]['state'] == 'idle',
          '脚注状态：已载入的表 = more，未载入 = idle',
          '%s / %s' % (a['foot'][0]['state'], a['foot'][1]['state']))
-    R.ok('已显示 48 / 701' in a['foot'][0]['text'], '脚注写明「已显示 N / 总数」',
-         a['foot'][0]['text'])
+    # 总量不再写死：曲库每加一首歌这条就会过期（旧值 701，现值 703）。
+    # 改为「已显示 48 / <真实总数>」，总量从页面 payload 现取。
+    real_total = page.evaluate("() => (window.SUI.songs.langs || [])[0].count")
+    R.ok(('已显示 48 / %d' % real_total) in a['foot'][0]['text'],
+         '脚注写明「已显示 N / 总数」',
+         '%s（期望 48 / %d）' % (a['foot'][0]['text'], real_total))
 
     # ══════════ B. 续载一批：+60 行、旧行一个不换 ══════════
     page.evaluate("() => { window.__lb = Array.from(document.querySelectorAll('#langTable-0 tbody tr')); }")

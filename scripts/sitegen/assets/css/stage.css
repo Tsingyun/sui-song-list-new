@@ -46,6 +46,16 @@ html.is-stage .page-code { display: none; }
   gap: 2rem;
 }
 /* 页头右下角的一圈暖光：唯一目的让巨型标题读得清，不是装饰 */
+/* v6 紧凑页头：列表型页面（歌曲 / 常唱 / 语言 / 原唱）用。
+   620px 页头 + 四排筛选，会把表格压到 900 视口之外；这里把上下空隙收到
+   「档案号一行 + 标题 + 锚点行」刚够的高度，锚点与动作行位置不变。 */
+.pg-head--compact .pg-head-in {
+  min-height: min(48vh, 380px);
+  padding: calc(var(--head-h) + 1.5rem) var(--pad-x) 1.9rem;
+  gap: 1.3rem;
+}
+.pg-head--compact .pgh-lede { line-height: 1.75; }
+
 .pg-head::before {
   content: '';
   position: absolute; inset: 0;
@@ -1213,6 +1223,14 @@ a.pgh-anchor:active .pgh-num { opacity: .82; }
   .pgh-num { font-size: clamp(2.6rem, 15vw, 4rem); }
   .pgh-actions { width: 100%; }
   .pgh-actions .btn { flex: 1 1 100%; justify-content: center; }
+  /* v6 列表型页头在窄屏再瘦一档：动作两个并排（省 52px）、导语降一级字号。
+     目标是 390×844 下「筛选之后至少看见两行歌」。 */
+  .pg-head--compact .pg-head-in { padding: calc(var(--head-h) + .9rem) 1rem 1.3rem; gap: .9rem; }
+  .pg-head--compact .pgh-actions .btn { flex: 1 1 0; min-width: 0; padding-left: .5rem; padding-right: .5rem; }
+  .pg-head--compact .pgh-lede { font-size: var(--fs-sm); line-height: 1.65; }
+  /* 副标题（「每一首都有档案号 · 可搜歌名 / 译名 / 原唱」）与搜索框占位符
+     说的是同一件事，窄屏留一份就够 —— 省下的 40px 让表格更早进入首屏。 */
+  .pg-head--compact .pgh-title .t-sub { display: none; }
   .kpi > :is(div, a) { padding: 1rem .8rem; }
   .kpi b { font-size: clamp(1.6rem, 8vw, 2.2rem); }
   .tbl thead th, .tbl tbody td { padding: .65rem .5rem; }

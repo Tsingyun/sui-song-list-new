@@ -491,7 +491,12 @@
         o.unobserve(entries[i].target);
         show(entries[i].target);
       }
-    }, { threshold: .05, rootMargin: '0px 0px -6% 0px' }));
+    /* ⚠️ threshold 必须是 0（v6 修）：表格是「50 行」的高元素，首屏只露出
+       两三行 ≈ 全表面积的 4%，永远达不到 .05 的阈值 —— 于是整张表一直是
+       `fx-rv` 而没 `fx-in`，行全是 opacity:0。用户看到的是一个只有表头、
+       下面全空的页面，要等 6s 兜底定时器才亮。
+       触发语义本来就是「表进入视口那一刻」，任何像素相交都算，threshold 0 才对。 */
+    }, { threshold: 0, rootMargin: '0px 0px -6% 0px' }));
     tables.forEach(function (t) { o.observe(t); });
     /* 兜底：observer 没回调也不能把整张表永久藏住 */
     setTimeout(function () { tables.forEach(show); }, 6000);
