@@ -35,7 +35,6 @@ ROUTES = [
     ('artists', '#/artists'),
     ('insights', '#/insights'),
     ('requests', '#/requests'),
-    ('museum', '#/museum'),
     ('about', '#/about'),
     ('song', '#/song/%E6%B5%81%E6%B2%99'),
 ]

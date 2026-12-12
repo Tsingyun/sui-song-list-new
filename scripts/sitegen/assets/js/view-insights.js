@@ -560,7 +560,7 @@
 
     container.innerHTML =
       P.head({
-        no: 'ARCHIVE 06 / 09',
+        no: 'ARCHIVE 06 / 08',
         kicker: 'INSIGHTS · SINCE 2022.09',
         cn: '数据洞察',
         en: 'INSIGHTS',

@@ -52,7 +52,7 @@ with sync_playwright() as p:
     R.ok(js(pg, "!!document.querySelector('.pgh-title .t-stroke')"), '页头有描边标题行')
     R.ok(js(pg, "!!document.querySelector('.pgh-anchor .pgh-num')"), '页头有巨型锚点数字')
     R.ok(js(pg, "(document.querySelector('.pgh-no')||{}).textContent||''")
-           .replace(' ', '') == 'ARCHIVE09/09', '档案号是 ARCHIVE 09 / 09')
+           .replace(' ', '') == 'ARCHIVE08/08', '档案号是 ARCHIVE 08 / 08')
     R.ok(js(pg, "document.querySelectorAll('.pgh-stat').length") == 2,
          '页头指标两格（首收录 / 次演唱）')
     R.ok(js(pg, "document.documentElement.scrollWidth <= window.innerWidth + 1"), '桌面无横向溢出')
@@ -142,117 +142,6 @@ with sync_playwright() as p:
     R.ok(js(pg, "document.querySelectorAll('.pg-sec').length") == 4, '换页回来仍是四个章节（无堆积）')
     R.ok(js(pg, "document.getElementById('chlogRest').hidden"), '换页回来日志回到收起态')
 
-    # ══════════════════════════ 音乐馆 ══════════════════════════
-    pg.goto(URL + '#/museum', wait_until='domcontentloaded', timeout=60000)
-    pg.wait_for_selector('.museum.is-ready', timeout=60000)
-    pg.wait_for_timeout(3000)
-
-    # ── E 外壳 ──
-    R.ok(js(pg, "(document.querySelector('.museum-kicker b')||{}).textContent||''")
-           .replace(' ', '') == 'ARCHIVE08/09', '顶栏档案号是 ARCHIVE 08 / 09')
-    R.ok(js(pg, "(document.querySelector('.museum-title .t-line')||{}).textContent||''") == '岁己SUI',
-         '标题实色行是「岁己SUI」')
-    R.ok(js(pg, "(document.querySelector('.museum-title .t-stroke')||{}).textContent||''") == '音乐档案馆',
-         '标题描边行是「音乐档案馆」')
-    R.ok(js(pg, "getComputedStyle(document.querySelector('.museum-title .t-stroke')).color")
-           == 'rgba(0, 0, 0, 0)', '描边行文字是透明的（只有描边）')
-    R.ok(js(pg, "!!document.querySelector('.museum .mu-demo')"), 'DEMO 标识仍在')
-    # 音乐馆 HUD 的版本号跟界面版本走（构建期注入），不再写死 v5.0 ——
-    # 断言只保证「它和页脚版本是同一个」，升版后不需要改测试。
-    R.ok(js(pg, "(document.querySelector('.museum-ver')||{}).textContent||''") ==
-         js(pg, "((document.querySelector('.foot-ver')||{}).textContent||'').replace('界面版本 ','')"),
-         '音乐馆版本号与界面版本一致')
-
-    # ── 分类编号 ──
-    ncat = js(pg, "document.querySelectorAll('.mu-cat').length")
-    R.ok(ncat == 7, '分类 tab 7 个（实得 %s）' % ncat)
-    nos = js(pg, "Array.from(document.querySelectorAll('.mu-cat i')).map(x => x.textContent)")
-    R.ok(nos == ['01', '02', '03', '04', '05', '06', '07'], '分类编号 01–07（%s）' % ' '.join(nos))
-    R.ok(js(pg, "document.querySelector('.mu-cat.active').dataset.cat") == 'all', '默认激活「全部」')
-
-    # ── F 强调色全线绯红 ──
-    R.ok(js(pg, """(() => { const s = getComputedStyle(document.querySelector('.museum'));
-                            return s.getPropertyValue('--mu-accent').trim(); })()""") == '#d9544a',
-         '--mu-accent 是 #d9544a')
-    R.ok(js(pg, "getComputedStyle(document.querySelector('.mu-cat.active')).color") == ACCENT,
-         '激活分类字色是绯红')
-    R.ok(js(pg, "getComputedStyle(document.querySelector('.museum-count')).color")
-           == 'rgba(217, 84, 74, 0.88)', '状态行计数是绯红')
-    R.ok(js(pg, "getComputedStyle(document.querySelector('.museum-kicker b')).color")
-           != BRASS, '档案号不是黄铜')
-    # 全页扫一遍：不许再出现黄铜色
-    brass = js(pg, """(() => { const hit = [];
-        document.querySelectorAll('.museum, .museum *').forEach(el => {
-          const s = getComputedStyle(el);
-          [s.color, s.backgroundColor, s.borderTopColor, s.borderBottomColor,
-           s.borderLeftColor, s.borderRightColor].forEach(c => {
-            if (c && c.indexOf('217, 179, 108') !== -1) hit.push(el.className + ' :: ' + c);
-          });
-        });
-        return hit; })()""")
-    R.ok(len(brass) == 0, '页面里已无黄铜色残留（命中 %d）' % len(brass))
-    # 源码里也不该再有旧色
-    R.ok(js(pg, """fetch('assets/museum/museum.js').then(r => r.text())
-                      .then(t => t.indexOf('e2bd78') === -1)""") is True,
-         'museum.js 里的选中框已不是黄铜 0xe2bd78')
-
-    # ── G 详情面板是纸面档案卡 ──
-    rect = js(pg, """(() => { const r = document.querySelector('.museum-canvas').getBoundingClientRect();
-                          return [r.left, r.top, r.right, r.bottom]; })()""")
-    cells = js(pg, "window.__museum.debug().screen")
-    # screen 里可能有 null 占位（被裁掉的格子），必须先滤掉再取坐标
-    tg = [c for c in cells if c and rect[0] + 60 < c['x'] < rect[2] - 60
-          and rect[1] + 60 < c['y'] < rect[3] - 60]
-    R.ok(len(tg) >= 3, '画布内可点唱片 %d 张' % len(tg))
-    c = tg[len(tg) // 2]
-    pg.mouse.click(c['x'], c['y'])
-    pg.wait_for_timeout(400)
-    pg.mouse.click(c['x'], c['y'])
-    pg.wait_for_timeout(1500)
-    R.ok(js(pg, "!document.getElementById('muDetail').hidden"), '双击打开详情')
-
-    R.ok(js(pg, "getComputedStyle(document.querySelector('.mu-detail')).backgroundColor") == PAPER,
-         '详情面板底色是纸面 #f6f3eb')
-    R.ok(js(pg, "getComputedStyle(document.querySelector('.mu-detail')).color") == PAPER_INK,
-         '详情面板字色是墨色')
-    R.ok(js(pg, """(() => { const s = getComputedStyle(document.querySelector('.mu-detail'), '::before');
-                            return s.content !== 'none' && s.backgroundColor === 'rgb(174, 49, 50)'; })()"""),
-         '面板顶部有一条绯红线（::before）')
-    R.ok(js(pg, "getComputedStyle(document.querySelector('.mu-serial')).color") == 'rgb(174, 49, 50)',
-         '序号是纸面绯红')
-    R.ok(js(pg, "getComputedStyle(document.querySelector('.mu-title')).color") == PAPER_INK,
-         '标题是墨色')
-    R.ok(js(pg, "getComputedStyle(document.querySelector('.mu-rec-act')).color") == 'rgb(174, 49, 50)',
-         '「▶ 录播」是纸面绯红')
-    R.ok(js(pg, "document.querySelectorAll('.mu-rec').length > 0"), '演唱记录有行')
-    R.ok(js(pg, "document.querySelector('.mu-open-song').href.indexOf('#/song/') !== -1"),
-         '「在歌单档案中查看」链接指向 #/song/')
-    R.ok(js(pg, "document.querySelector('.mu-detail').getBoundingClientRect().right <= window.innerWidth"),
-         '详情面板不超出视口')
-
-    pg.keyboard.press('Escape')
-    pg.wait_for_timeout(500)
-    R.ok(js(pg, "document.getElementById('muDetail').hidden"), 'Esc 关闭详情')
-
-    # 换分类：激活态跟着走
-    pg.click('.mu-cat[data-cat="ja"]')
-    pg.wait_for_timeout(1200)
-    R.ok(js(pg, "document.querySelector('.mu-cat.active').dataset.cat") == 'ja', '切到「日语」')
-    R.ok(js(pg, "location.hash.indexOf('cat=ja') !== -1"), 'URL 同步 cat=ja')
-
-    # 搜索不重建输入框（重建会打断 IME、把光标弹到末尾）
-    js(pg, "window.__muSearchRef = document.getElementById('muSearch')")
-    pg.fill('#muSearch', 'love')
-    pg.wait_for_timeout(600)
-    R.ok(js(pg, "document.getElementById('muSearch') === window.__muSearchRef"),
-         '搜索后输入框节点没被重建')
-    R.ok(js(pg, "document.getElementById('muSearch').value") == 'love',
-         '搜索后输入框内容还在')
-
-    R.ok(not errs, '全程无控制台报错（%d 条）' % len(errs))
-    if errs:
-        for e in errs[:6]:
-            print('      ' + e)
     ctx.close()
 
     # ══════════════════════════ H 移动端 ══════════════════════════
@@ -269,17 +158,6 @@ with sync_playwright() as p:
          '移动端关于页无横向溢出')
     R.ok(js(mp, "document.querySelectorAll('.pg-sec').length") == 4, '移动端关于页四个章节')
 
-    mp.goto(URL + '#/museum', wait_until='domcontentloaded', timeout=60000)
-    mp.wait_for_selector('.museum.is-ready', timeout=60000)
-    mp.wait_for_timeout(3000)
-    R.ok(js(mp, "document.documentElement.scrollWidth <= window.innerWidth + 1"),
-         '移动端音乐馆无横向溢出')
-    R.ok(js(mp, "getComputedStyle(document.querySelector('.museum-title .t-stroke')).display") != 'none',
-         '移动端保留描边标题行')
-    R.ok(js(mp, "getComputedStyle(document.querySelector('.mu-cat i')).display") == 'none',
-         '移动端隐藏分类编号（放不下）')
-    R.ok(js(mp, "getComputedStyle(document.querySelector('.mu-cat em')).display") == 'none',
-         '移动端隐藏分类计数')
 
     R.ok(not merrs, '移动端无控制台报错（%d 条）' % len(merrs))
     if merrs:

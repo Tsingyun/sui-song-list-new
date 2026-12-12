@@ -53,7 +53,7 @@ TOL = 12               # 顶栏高度取整 + 页头动画带来的误差
 
 # 与 C.registerView 注册的 13 个路由对齐（漏一个就会把正常链接误判成死链）
 ROUTES_OK = {'', 'home', 'songs', 'frequent', 'languages', 'artists', 'insights',
-             'requests', 'museum', 'about', 'song', 'live', 'me', 'review'}
+             'requests', 'about', 'song', 'live', 'me', 'review'}
 
 
 def anchors(page):
@@ -241,7 +241,7 @@ with sync_playwright() as p:
         # ── D2 站内链接白名单 ────────────────────────────────────────
         bad = []
         for frag in ('#/', '#/songs', '#/requests', '#/live/2025-10-28',
-                     '#/song/%E5%8F%8C%E4%BA%BA%E8%88%B9', '#/insights', '#/museum'):
+                     '#/song/%E5%8F%8C%E4%BA%BA%E8%88%B9', '#/insights'):
             sitelib.goto(page, URL + frag)
             page.wait_for_timeout(400)
             for href in hash_links(page):

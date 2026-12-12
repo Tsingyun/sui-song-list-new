@@ -123,6 +123,11 @@
 
   /* 旧站锚点兼容：#lang-日语 -> #/languages?_anchor=日语 */
   function compatHash(hash) {
+    /* v5.4.0：3D 音乐档案馆下线。老书签与分享出去的 #/museum 直接换成首页 ——
+       视图层本来就会把未知路由兜到首页（routeName），这里只是把地址栏也收干净，
+       避免用户对着一个已经不存在的地址反复刷新。location.replace 不进历史，
+       所以「后退」不会在两个死地址之间来回跳。 */
+    if (/^#\/museum(\?|$)/.test(hash)) return '#/';
     var m = hash.match(/^#lang-(.+)$/);
     if (m) {
       var lang;
@@ -217,7 +222,7 @@
      统一在路由层挂载，视图自己不用管：
        ① 标题区的大光环水印（data-page 决定每页的位置/朝向变体，符号定义在 css/sui.css）
        ② v4 的「版口」：档案号 + 页面中英名。档案感来自真实的编号体系，不是伪造机密。
-     音乐馆是整屏独立版面，两样都不要。 */
+       整屏版面（首页）两样都不要。 */
   var PAGE_META = {
     home:      { no: '01', en: 'COVER',        cn: '封面' },
     songs:     { no: '02', en: 'SONG INDEX',   cn: '全部歌曲' },
@@ -226,22 +231,22 @@
     artists:   { no: '05', en: 'ARTISTS',      cn: '原唱分类' },
     insights:  { no: '06', en: 'INSIGHTS',     cn: '数据洞察' },
     requests:  { no: '07', en: 'REQUESTS',     cn: '点歌统计' },
-    about:     { no: '09', en: 'ABOUT',        cn: '关于' },
+    about:     { no: '08', en: 'ABOUT',        cn: '关于' },
     song:      { no: '',   en: 'TRACK RECORD', cn: '歌曲档案' },
     live:      { no: '',   en: 'STAGE LOG',    cn: '演出日档案' }
   };
   function decoratePage(container, page, view) {
-    /* 整屏版面（音乐馆、v5 首页）自己就是版面，不要版口行和水印。
+    /* 整屏版面（v5 首页）自己就是版面，不要版口行和水印。
        v5 内页（view.stage）同理：页头自带档案号与巨型标题，再插一行版口
        只会变成重复的编号。 */
-    if (page === 'museum' || (view && (view.bare || view.stage))) return;
+    if (view && (view.bare || view.stage)) return;
     container.insertAdjacentHTML('afterbegin',
       '<span class="sui-watermark" data-page="' + C.esc(page) + '" aria-hidden="true"></span>');
     var m = PAGE_META[page];
     if (!m) return;
     container.insertAdjacentHTML('afterbegin',
       '<div class="page-code" aria-hidden="true">' +
-      '<span class="pc-no">' + (m.no ? 'ARCHIVE ' + m.no + ' <em>/ 09</em>' : m.en) + '</span>' +
+      '<span class="pc-no">' + (m.no ? 'ARCHIVE ' + m.no + ' <em>/ 08</em>' : m.en) + '</span>' +
       (m.no ? '<span class="pc-en">' + m.en + '</span>' : '') +
       '<span class="pc-sep"></span>' +
       '<span class="pc-cn">' + m.cn + '</span>' +

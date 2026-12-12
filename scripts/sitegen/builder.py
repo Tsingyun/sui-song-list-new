@@ -54,16 +54,15 @@ LIVE_ART = [
 ]
 
 # 首页舞台：ES 模块整目录发布到 docs/assets/home/，只在进入 #/ 时才 import。
-# three.js 运行时直接复用 assets/museum/vendor/（相对路径 import），不重复 vendor 一份。
 HOME_ASSETS = 'home'
 
-# 3D 音乐档案馆：ES 模块整目录发布到 docs/assets/museum/，只在进入 #/museum 时才 import。
-# three.js r171 运行时 vendor 在 assets/museum/vendor/ 里，模块内用相对路径 import，
-# 不依赖 importmap。
-MUSEUM_ASSETS = 'museum'
+# three.js r171 运行时：assets/vendor/three/ 发布到 docs/assets/vendor/three/。
+# 首页舞台用相对路径 ../vendor/three/ import。单独放一处而不是塞进 home/ ——
+# 它是第三方运行时（约 1.3 MB 源码），不属于本站代码，升级时整目录替换即可。
+THREE_VENDOR = os.path.join('vendor', 'three')
 
 # 界面版本号：唯一来源。页脚与关于页都读它（构建时把 __SITE_VERSION__ 替换掉）。
-SITE_VERSION = 'v5.3.0'
+SITE_VERSION = 'v5.4.0'
 
 # 站点规范域名（与 docs/CNAME 一致）。canonical / og:url / sitemap 都用它，
 # 别在这里写死成带 www 或带尾斜杠的变体 —— 三者必须完全同一个写法。
@@ -85,13 +84,11 @@ def payload_json(payload):
 
 
 def css_bundle():
-    # museum.css 放最后：音乐馆是独立视觉版面，允许覆盖通用排版。
     # stage.css 紧跟 home.css：内页 v5 版面与首页共用 .band / .sec-flag / .ch-rail，
     # 必须在 home.css 之后才能拿到同名选择器的最终值。
-    # palette.css 在 stage.css 之后：全局面板与内页共用 .row-wish 等件，顺序不能反。
+    # palette.css 放最后：全局面板与内页共用 .row-wish 等件，顺序不能反。
     files = ['tokens.css', 'base.css', 'sui.css', 'layout.css', 'components.css',
-             'views.css', 'responsive.css', 'home.css', 'stage.css', 'palette.css',
-             'museum.css']
+             'views.css', 'responsive.css', 'home.css', 'stage.css', 'palette.css']
     return '\n'.join(read_asset('css', f) for f in files)
 
 
@@ -103,7 +100,7 @@ def js_bundle():
     files = ['domain.js', 'core.js', 'fx.js', 'palette.js', 'card.js', 'page.js', 'components.js',
              'view-home.js', 'view-songs.js', 'view-song.js', 'view-live.js',
              'view-catalogs.js', 'view-insights.js', 'view-requests.js',
-             'view-about.js', 'view-me.js', 'view-review.js', 'view-museum.js', 'app.js']
+             'view-about.js', 'view-me.js', 'view-review.js', 'app.js']
     return '\n'.join(read_asset('js', f) for f in files)
 
 
@@ -125,31 +122,30 @@ def copy_static_assets():
             shutil.copy(src, dst)
 
 
-def copy_museum_assets():
-    """3D 音乐档案馆：模块目录（含 vendor 的 three.js r171）整目录拷贝。
-
-    模块内 `import * as THREE from './vendor/three.module.js'`，走相对路径而不是
-    importmap。真找不到 three 时只打印警告：前端会降级成封面网格，整站不受影响。
-    """
-    src = os.path.join(ASSETS_DIR, MUSEUM_ASSETS)
-    if not os.path.isdir(src):
-        print('WARN: 缺少 assets/museum/，音乐馆不可用')
-        return
-    shutil.copytree(src, os.path.join(DOCS_DIR, 'assets', MUSEUM_ASSETS),
-                    dirs_exist_ok=True)
-    for fn in ('three.module.js', 'three.core.js'):
-        if not os.path.exists(os.path.join(src, 'vendor', fn)):
-            print('WARN: 缺少 three 运行时 %s，音乐馆将降级为封面网格' % fn)
-
-
 def copy_home_assets():
-    """首页舞台模块整目录拷贝（stage.js；three.js 走 ../museum/vendor/ 相对路径）。"""
+    """首页舞台模块整目录拷贝（stage.js + three.js 运行时）。
+
+    stage.js 内 `import * as THREE from '../vendor/three/three.module.js'`，
+    所以 vendor 必须一起发布；缺 three 时前端会退化成 CSS 立绘，整站不受影响。
+    """
     src = os.path.join(ASSETS_DIR, HOME_ASSETS)
     if not os.path.isdir(src):
         print('WARN: 缺少 assets/home/，首页将退化为 CSS 立绘')
+    else:
+        shutil.copytree(src, os.path.join(DOCS_DIR, 'assets', HOME_ASSETS),
+                        dirs_exist_ok=True)
+
+    vsrc = os.path.join(ASSETS_DIR, THREE_VENDOR)
+    if not os.path.isdir(vsrc):
+        print('WARN: 缺少 assets/vendor/three/，首页舞台三维不可用')
         return
-    shutil.copytree(src, os.path.join(DOCS_DIR, 'assets', HOME_ASSETS),
-                    dirs_exist_ok=True)
+    vdst = os.path.join(DOCS_DIR, 'assets', THREE_VENDOR)
+    os.makedirs(vdst, exist_ok=True)
+    for fn in ('three.module.js', 'three.core.js'):
+        if not os.path.exists(os.path.join(vsrc, fn)):
+            print('WARN: 缺少 three 运行时 %s，首页舞台将退化为 CSS 立绘' % fn)
+            continue
+        shutil.copy(os.path.join(vsrc, fn), os.path.join(vdst, fn))
 
 
 def check_js_syntax(code):
@@ -241,7 +237,6 @@ def build():
     with open(out, 'w', encoding='utf-8') as f:
         f.write(html)
     copy_static_assets()
-    copy_museum_assets()
     copy_home_assets()
     write_seo_files(payload['songs']['stats'])
     print('Written: %s (%.1f KB)' % (out, os.path.getsize(out) / 1024))

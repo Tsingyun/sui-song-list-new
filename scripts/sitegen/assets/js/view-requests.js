@@ -122,7 +122,7 @@
 
     container.innerHTML =
       P.head({
-        no: 'ARCHIVE 07 / 09',
+        no: 'ARCHIVE 07 / 08',
         kicker: 'REQUESTS',
         cn: '点歌统计',
         en: 'REQUESTS',

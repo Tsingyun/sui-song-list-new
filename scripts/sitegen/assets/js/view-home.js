@@ -102,7 +102,7 @@
 
       '<div class="stage-hud">' +
       '<div class="hud-row hud-top">' +
-      '<span class="hud-code">ARCHIVE 01 <em>/ 09</em></span>' +
+      '<span class="hud-code">ARCHIVE 01 <em>/ 08</em></span>' +
       '<span class="hud-sep"></span>' +
       '<span class="hud-en">COVER</span>' +
       '<span class="hud-gap"></span>' +

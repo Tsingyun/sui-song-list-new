@@ -151,10 +151,10 @@ build_site.py ──► sitegen.builder.build()
 - JSON 注入时转义 `</`、U+2028/2029，防止提前闭合 script 标签
 - 前端源码按序拼接（**顺序是硬约束，改之前先看规则 33**）：
   `domain.js → core.js → fx.js → palette.js → card.js → page.js → components.js →
-  view-home/songs/song/live/catalogs/insights/requests/about/me/review/museum.js → app.js`
+  view-home/songs/song/live/catalogs/insights/requests/about/me/review.js → app.js`
   （domain = 纯函数域层；core = hash 路由/工具；fx = 动效引擎；palette = 检索/想听/队列；
   card = Canvas 分享卡片；page = 表格页公用件；components = 播放器/弹层/导出/页脚；
-  view-* = 十一个视图；app = 启动）
+  view-* = 十个视图；app = 启动）
 - **可配置常量集中在 `builder.py` 顶部**：`BILI_SPACE_URL`（左上角品牌位外链 → B站空间，
   骨架里是 `__BILI_SPACE_URL__` 占位）、`HERO_ART`（首页立绘轮换候选）。改这两处即可，
   不要散落硬编码到前端源码
@@ -501,68 +501,20 @@ build_site.py ──► sitegen.builder.build()
     旧脚本里 `view-in`、3 张立绘白名单、`.song-sui` 等断言已被后续版本取代，
     不要据此回滚实现。
 
-27. **3D 音乐档案馆与封面体系（v3.9.0 立，v3.10.0 重写，v3.10.1 再修）**：`#/museum` 是独立视觉版面
-    （`css/museum.css` 最后加载），数据仍然只来自构建期 payload，**不允许**在前端硬编码或
-    另存一份歌曲列表。
-    ① **数据口径**：分类/搜索/计数全部走 `window.SUI.songs`；`data/song_artwork.json`
-    只做封面映射，键是「归一化歌名+原唱」的哈希，**绝不能改数组下标做键**；构建时只把
+27. **歌曲封面体系（v3.9.0 立）**：`data/song_artwork.json` 是封面映射的唯一来源，
+    数据仍然只来自构建期 payload，**不允许**在前端硬编码或另存一份歌曲列表。
+    ① **数据口径**：键是「归一化歌名+原唱」的哈希，**绝不能改数组下标做键**；构建时只把
     `status=confirmed` 且文件真实存在的记录挂到 payload 的 `art` 字段，`review` 一律不挂。
     ② **封面准确性**：自动确认必须同时满足「标题归一化后完全相等 + 原唱匹配（繁简/别名可由
     MusicBrainz 检索别名兜底）+ 正式发行（Single/EP/Album，且非 Live/Compilation/DJ-mix/
     Soundtrack/Remix）+ Cover Art Archive 有 front 图并成功下载」。缺一条就留在 `review`，
-    用默认封面。宁可覆盖率低，不允许配错图。
-    ③ **默认封面**：`museum/covers.js` 按歌名+原唱哈希确定性生成（8 套色 × 4 种版式），
-    同一首歌每次打开必须完全一致。
-    ④ **射线检测只能传叶子 Mesh（v3.10.0 血泪）**：`Raycaster.intersectObjects(groups, false)`
-    命中数**恒为 0** —— Group 的 `raycast` 是空实现。必须传 Mesh 数组。拾取前先
-    `camera.updateMatrixWorld()` + `wall.updateMatrixWorld(true)`，否则滚动中点的是上一帧的位置。
-    **验收必须用真实鼠标/触摸事件点画布**，不能靠键盘驱动选中：v3.9 的 29 项全绿就是这么
-    漏掉「完全点不动」的（悬停、单击、双击同时失效）。
-    ⑤ **封面贴图不许「先 A 后 B」**：贴图进 LRU 缓存 + 提前预取；格子该显示真实封面而图还没到
-    时**空着等**（超 2.5s 才退回程序化封面），绝不先摆一张马上要被换掉的 —— 那就是滚动闪烁。
-    **环形复用**：第 r 行的格子负责「绝对行号 ≡ r (mod rows)」的行，每滚一行只重画 `cols` 张；
-    写成 `idx = base + slot` 会让整池每滚一行全部重画（实测 288 → 78 次）。
-    来不及重画时让格子淡出，不许顶着别人的封面站在自己的位置上。
-    ⑥ **按需渲染**：没有变化就不 `render`，连续几帧干净后停掉 `setAnimationLoop`；**不许**有常驻
-    呼吸位移或镜头漂移。验收断言「封面到齐后 2 秒内渲染 0 帧」。
-    ⑦ **材质与性能边界**：不用 transmission（要多渲染一遍全场景，且让封面发虚）、不用阴影贴图；
-    封面用 `MeshBasicMaterial` + `toneMapped:false`（原图颜色原样输出，ACES 会压暗偏色）；
-    透明物体只有三层且 `renderOrder` 全局固定；封面与盒面留 0.008 并开 `polygonOffset`。
-    ⑧ **WebGL 生命周期**：模块只在进入 `#/museum` 时 `import`；`C.onRoute` + `pagehide` 必须销毁
-    renderer / 贴图缓存 / 几何（来回切几趟不能累积上下文）。
-    ⑨ **降级**：WebGL2 不可用 / 模块加载失败 / `?fallback=1` → 同数据 CSS 封面网格（分页 48），
-    详情、分类、搜索、录播入口全部保持可用；降级必须静默，不弹错误。
-    ⑩ **交互**：点击语义**不依赖时间** —— 点没选中的立即选中，点已选中的打开详情（双击必然
-    落在这条上，手慢也照样能开）；拖动阈值 6px，**阈值之前不动滚动和视角**；`pointercancel`
-    不算点击；键盘事件在输入框内一律不拦截。
-    ⑪ **DEMO 标识**：导航项内的 `<em class="nav-demo">` 与页面 kicker 内的 `.mu-demo` 用同一套
-    视觉（1px 细框 + 等宽小字 + 黄铜）；不许做成独立导航项，不许撑高导航。
-    ⑫ 录播一律 `C.openPlayer(song, clipIdx)` 复用现有播放器。播放器是跨域 iframe，打开后必须把
-    焦点收回详情面板，否则键盘事件留在 iframe 里、Esc 失效。
-    ⑬ **v3.10.1 追加的四条血泪**（都是无头测试测不出、只有真实浏览器/真实网络才暴露的）：
-    · **预取必须滚动途中也做**。v3.10.0 只在循环完全停下时预取，于是连续滚动时新进视野的
-      那一行永远没缓存 → 格子空着等图 → 图到了淡入 = 用户看到的「闪」。现在按顶行变化持续预取
-      （按离视线远近排优先级）；没缓存时**立刻画程序化封面顶上、绝不留空洞**，真封面只在格子
-      **还没进画面**时才换（`swapPendingArt`），屏内永不换图。
-    · **悬停必须随滚动失效**。画面在滚而鼠标没动时，`hovered` 指的还是旧下标，会有张唱片莫名
-      一直抬着跟内容滑走 —— 看着也像闪。滚动即置 -1。
-    · **选中框不能用 `LineSegments`**：WebGL 线宽恒为 1 个**设备像素**，2 倍屏上只有半个 CSS 像素，
-      几乎看不见（「点了像没反应」的视觉根因）。改用四根有真实宽度的细条；选中时其余压暗到 80%。
-    · **点击要三层保险**：`pointerup` + `click` + `dblclick` 都汇到同一个 `handleTap`；拖动阈值
-      6→10px；按下时先记 `downIdx`，抬起拾取失败退回它；双击按**第一次点的那张**打开（第一次
-      点击可能把墙带着滚了，第二次落点下面已换成别的唱片）；`ensureVisible` 只在唱片没完整
-      进画面时才滚墙；详情打开时点别的唱片要同步 `select()`（v3.10.0 漏了，面板切了三维不切）；
-      点空白处关详情。**另外 `wake()` 必须同步补一帧 + 挂 rAF 看门狗**：Edge 的效率模式/睡眠
-      标签页会节流甚至暂停 `requestAnimationFrame`，只靠 `setAnimationLoop` 会「点了没反应」。
-    · **去掉叠在 WebGL 画布上的 `mix-blend-mode` 颗粒层**：会逼合成器每帧重新混合整层。
-    回归：`.zcode/workspace/default/_verify_museum_v4.py`（47 项，**全部走真实鼠标/触摸事件**：
-    导航顺序与 DEMO / 悬停 / 单击 / 双击 / 详情往返 / 滚轮 / 拖动不误触 / 滚动中点击 / 快速滚动后
-    点击 / 贴图零翻转 / 画面静止 / 分类切换 / 搜索 / 生命周期 / 控制台 / 移动端触摸 / 降级 / 减弱动效）；
-    v3.10.1 追加 `_verify_museum_v5.py`（21 项：慢网络连续滚动零空洞零换图 / 手抖 8px 仍选中 /
-    双击开的是第一次点的那张 / 拖动不误触）、`_v5c.py`（8 项：三种双击）、`_v5d.py`（9 项：边缘
-    半露唱片）、`_v5e.py`（14 项：详情里点旁边专辑三维跟着切 / pointer 全被吞只靠 click /
-    rAF 完全停摆仍立刻有反馈）。**测试取点铁律**：只点「中心在画布内」的格子 —— 中心在画布底边
-    之下的那半张，点它露出来的部分命中的是上一行；软件渲染只有 ~7fps，相机回位要等 4 秒再取坐标。
+    页面不挂封面。宁可覆盖率低，不允许配错图。
+    ③ **封面只有两种结局**：真原曲封面，或者干脆没有（`art` 缺席，前端画排印占位）。
+    **不许**「先摆一张差不多的、以后再换」—— 那正是滚动闪烁的来源。
+    ④ **消费方只有两处**，各有各的尺寸纪律：歌曲详情页封套读 `assets/covers/` 640 原图
+    （显示宽 × DPR ≤ 640，见规则 39）；首页唱片墙只读 `assets/wall/` 256 小图（见规则 45）。
+    原来还有第三个消费方（3D 音乐档案馆），v5.4.0 已整体下线；三维运行时仍在
+    `assets/vendor/three/`，只服务首页舞台。
 
 28. **首页舞台（v5 立）**：`#/` 是整屏版面，**不走 `.view` 的页宽与版口**——
     `view-home.js` 注册时带 `bare: true`，`core.js` 的 `decoratePage()` 见到 `bare`
@@ -570,10 +522,10 @@ build_site.py ──► sitegen.builder.build()
     离开首页时由 `C.onRoute` 清掉。**改首页时不要顺手给别的页面加 `bare`**。
 
     三维部分在 `assets/home/stage.js`（ES 模块，进首页才 import；three.js 走
-    `../museum/vendor/three.module.js` 相对路径，不重复 vendor）。四条硬规矩：
+    `../vendor/three/three.module.js` 相对路径）。四条硬规矩：
     · **封面只放有真实封面的歌**（`song.art`）。没贴图之前格子保持暗着，到货后
       从正前方往两侧错峰亮起；**绝不做「先程序化封面、后换真实封面」** —— 那是
-      音乐馆踩过的闪烁根因。
+      被下线的那套三维模块踩过的闪烁根因，教训照旧有效。
     · **舞台上的文字不用 `mix-blend-mode`**：叠在 WebGL 画布上会逼合成器每帧重新
       混合整层。文字用实色 + 四周暗角保证可读。
     · **钉住高度要减掉顶栏**：`.stage-pin` 是 `top: var(--head-h); height: calc(100vh - var(--head-h))`。
@@ -643,10 +595,8 @@ build_site.py ──► sitegen.builder.build()
     `qa/smoke.py`（120）· `qa/check_home_v5.py`（55）· `qa/check_home_hero.py`（19）·
     `qa/check_home_figs.py`（48）· `qa/check_home_wall.py`（20）· `qa/check_home_rail.py`（20）· `qa/check_song_art.py`（87）· `qa/check_live.py`（21）·
     `qa/check_s3_pages.py`（73）· `qa/check_s4_insights.py`（83）· `qa/check_s5_requests.py`（83）·
-    `qa/check_s6_about.py`（73）· `qa/check_s7_palette.py`（80）· `qa/check_s8_review.py`（59）·
-    `qa/check_s8_polish.py`（40）· `qa/verify_museum_v4.py`（47）·
-    `qa/verify_museum_v5.py`（21，**其中 2 项为基线既有失败**，已用 `git stash` 在未改动代码上复现）·
-    `v5c`（8）· `v5d`（9）· `v5e`（14）。测试支撑库 `qa/sitelib.py`
+    `qa/check_s6_about.py`（37）· `qa/check_s7_palette.py`（80）· `qa/check_s8_review.py`（59）·
+    `qa/check_s8_polish.py`（40）· `qa/check_seo.py`（36）。测试支撑库 `qa/sitelib.py`
     （`setup()` / `goto` / `settle` / `Report` / `hush_stdout` / `GL_ARGS`）。
     **QA 断言自身的三条纪律**：① `js()` helper 是 `pg.evaluate('() => ' + expr)`，传 `() => {...}`
     会变成返回函数，要写 IIFE；② 排序断言别用 Python `sorted()`（UTF-16 码元序）去比
@@ -688,7 +638,7 @@ build_site.py ──► sitegen.builder.build()
        「用细线画出来的几何字」（用户原话），不是展示字体该有的样子。分工固定为：
        首页签名 `SUI` → `--block`（**Archivo Black**，宽块面，与中文黑体同族）；
        页头镂空英文 `TRACK RECORD` / `STAGE …` → `--display`（**Oswald 700**，窄体，
-       十来个字母一行放得下）。中文描边（音乐馆「音乐档案馆」）继续走 `--sans`。
+       十来个字母一行放得下）。中文描边（内页页头的巨型标题）继续走 `--sans`。
     ② **Archivo Black 只有 400 一个字重**：用在 `.stage-title .t-b` 时必须显式写
        `font-weight: 400`，否则继承 `.stage-title` 的 900 会合成伪粗体，笔画糊成一团。
     ③ **描边宽度只准用变量**：`--stroke-lg`（2）/ `--stroke-sm`（1）/ `--stroke-xs`（.8），
@@ -939,7 +889,7 @@ build_site.py ──► sitegen.builder.build()
        色（冰蓝→绯红 1px，**全站只有一处**：页脚署名条上边线）／
        鸟（关于页年轮外圈上的一只，**全站仅此一只**）。
     ③ ⚠ **同特异性会被后加载文件整条盖掉**：bundle 顺序是
-       `tokens → base → sui → layout → components → views → responsive → home → stage → palette → museum`。
+       `tokens → base → sui → layout → components → views → responsive → home → stage → palette`。
        `sui.css` 里给 `.pg-head::before` 写的背景会被 `stage.css` 的同名规则覆盖（实测背景被重置），
        正确写法是 `header.pg-head::before`；`.foot-sign` 同理要写 `.site-foot .foot-sign`
        （layout.css 用 `background` 简写会抹掉那条渐变线）。**改完必须看计算样式，不能只看源码**。

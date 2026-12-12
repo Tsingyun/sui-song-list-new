@@ -8,6 +8,10 @@
 >
 > **进度：S1–S8 全部完成。** 阶段标签 `s1` → `s2` → `v5-home` → `v5-s3-infra` → `v5-s3-pages`
 > → `v5-s4-insights` → `v5-s5-requests` → `v5-s6-about-museum` → `v5-s7-palette` → `v5-s8-review`。
+>
+> ⚠️ **本文是 v5 重构当时的计划书，保留原样作为历史记录**：其中提到的 3D 音乐档案馆
+> （`#/museum`、`assets/museum/`）已于 v5.4.0 整体下线。现状以 `AGENTS.md` 与
+> `DESIGN.md` 为准，不要照本文的目录结构去改代码。
 
 ---
 

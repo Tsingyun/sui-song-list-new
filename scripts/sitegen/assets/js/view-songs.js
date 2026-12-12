@@ -42,7 +42,7 @@
     container.innerHTML =
       P.head({
         compact: true,
-        no: 'ARCHIVE 02 / 09',
+        no: 'ARCHIVE 02 / 08',
         kicker: 'COMPLETE INDEX',
         cn: '全部歌曲',
         en: 'SONG INDEX',
