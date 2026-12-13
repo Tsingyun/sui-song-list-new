@@ -3,6 +3,28 @@
 > 每次歌曲/点歌数据的变更都在此留痕：日期、变更内容、涉及文件。
 > 自 2026-09-19 起按「固定提交流程」维护（见 README「数据更新」段），更早的历史改动见 git log。
 
+## 2026-12-13 · 原唱合并：東京事変 / 东京事变 + 全库原唱写法排查
+
+- 按用户要求，把《群青日和》的 artist 从简体 `东京事变` 统一到官方写法 `東京事変`；
+  简体写法移到 `alt_artists`，搜索仍可命中（实测 `#/songs?q=东京事变` 出 3 首）。
+  《修羅場》《落日》原本已是官方写法，`alt_artists=东京事变` 不变。
+- 三个数据文件同步：`song_data`（artist + alt 对调）、`sui_song_list_complete`（artist）、
+  `song_artwork`（该条 status=none、无封面文件，仅把 key 从 `f93b4c5be0bfa700`
+  迁到 `c05e9fe1ad89f7dc` 并改内部 artist；两条 confirmed 封面未动）。
+  歌名、唱次（6/6/1）、日期、点歌记录、语言分布一律未变。
+- 备份：工作区 `_backup_merge_tokyojihen_2026-12-13/`（五个文件原件）。
+- **全库原唱写法排查结论**（日文新字体 + 繁简 + 大小写 + NBSP + 标点归一化）：
+  `song_data` 657 个 artist 中，真正同实体分裂仅 **2 组** ——
+  ① 東京事変/东京事变（本次合并）；② ヰ世界情緒/ヰ世界情绪（各 1 首，待用户定夺）。
+  `song_artwork` 同样 2 组；`sui_song_list_complete` 另有 27 组写法变体
+  （NBSP/大小写/繁简，该文件只提供日期、artist 不参与展示，未改）。
+  另有 23 组「别名仍作为独立 artist 存活」，均属既有 `alt_artists` 设计
+  （如 鎖那↔锁那、早見沙織↔早见沙织），不是漏合并。
+- 验收：artwork 15 / song_art 87 / lang_lazy 34 / smoke 108 / s3 74 /
+  links 105 / song_related 21 / text_wrap 26 / seo 36 全通过；
+  真实浏览器实测 `#/songs?artist=東京事変` 出 3 首（落日/修羅場/群青日和）、
+  简体别名搜同 3 首、`#/song/群青日和` 显示官方写法且零破图零报错。
+
 ## 2026-12-13 · 原唱纠错：《黑猫》泠鸢yousa → 赤髮/GUMI
 
 - 用户指出《黑猫》原唱应为 **赤髮/GUMI**。联网核实：VocaDB song 24329
