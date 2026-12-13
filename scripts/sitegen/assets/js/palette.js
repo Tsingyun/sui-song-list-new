@@ -143,7 +143,8 @@
       return {
         s: s,
         lc: s.name.toLowerCase(),
-        hay: [s.name, s.t, s.artist, (s.artists || []).join(' '), s.alt, (s.tags || []).join(' ')]
+        hay: [s.name, s.t, s.artist, (s.artists || []).join(' '), s.alt, (s.tags || []).join(' '),
+              (s.en || []).join(' ')]
           .filter(Boolean).join(' ').toLowerCase()
       };
     });
@@ -192,6 +193,8 @@
       var it = list[i];
       var sc = score(it.lc, q);
       if (it.hay && sc < 3) sc = Math.max(sc, score(it.hay, q) - 0.5);
+      /* 英文别名/拼写偏差：只给低分，日文原名命中仍排在前面。 */
+      if (sc <= 0 && it.s && D.matchEn(it.s, q)) sc = 0.8;
       if (sc > 0) out.push({ it: it, sc: sc });
     }
     out.sort(function (a, b) {

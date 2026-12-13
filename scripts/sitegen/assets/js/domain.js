@@ -112,6 +112,70 @@
   D.tierOf = function (count) { return count >= 5 ? 'frequent' : (count >= 2 ? 'occasional' : 'rare'); };
   D.tierName = function (count) { return count >= 5 ? '常唱' : (count >= 2 ? '偶尔' : '稀有'); };
 
+  /* ---------- 片假名歌名的英文 / 罗马字检索（v5.6） ----------
+     别名由构建期从歌名派生（song.en）；这里只做归一化与宽松匹配。
+     日文原名仍走原来的 indexOf，不受这层影响。 */
+  D.enNorm = function (s) {
+    return String(s == null ? '' : s).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  };
+
+  /* 编辑距离 <= limit（含相邻字母颠倒）；字符串很短，直接 DP。 */
+  function _editWithin(a, b, limit) {
+    if (a === b) return true;
+    if (Math.abs(a.length - b.length) > limit) return false;
+    var la = a.length, lb = b.length, prev = [], cur = [], i, j;
+    for (j = 0; j <= lb; j++) prev[j] = j;
+    for (i = 1; i <= la; i++) {
+      cur[0] = i;
+      var best = cur[0];
+      for (j = 1; j <= lb; j++) {
+        cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1,
+          prev[j - 1] + (a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1));
+        if (cur[j] < best) best = cur[j];
+      }
+      if (best > limit) return false;
+      var t = prev; prev = cur; cur = t;
+    }
+    if (prev[lb] <= limit) return true;
+    if (la === lb && limit >= 1) {              /* sugra -> sugar */
+      for (i = 0; i < la - 1 && a.charAt(i) === b.charAt(i); i++) { /* 找首个差异 */ }
+      if (i < la - 1 && a.charAt(i) === b.charAt(i + 1) &&
+          a.charAt(i + 1) === b.charAt(i) && a.slice(i + 2) === b.slice(i + 2)) return true;
+    }
+    return false;
+  }
+
+  /* 只查英文别名：大小写 / 空格 / 连字符不敏感，容忍常见拼写偏差。 */
+  D.matchEn = function (s, q) {
+    var nq = D.enNorm(q);
+    if (!nq || nq.replace(/ /g, '').length < 3) return false;
+    var raw = s && s.en;
+    var list = !raw ? [] : (Array.isArray(raw) ? raw : [raw]);
+    if (!list.length) return false;
+    var qt = nq.split(' ').filter(function (t) { return t.length >= 3; });
+    if (!qt.length) return false;
+    var qCompact = nq.replace(/ /g, '');   /* 短词（to / &）也要留在紧凑串里 */
+    for (var i = 0; i < list.length; i++) {
+      var na = D.enNorm(list[i]);
+      if (!na) continue;
+      if (na === nq || (nq.length >= 4 && na.indexOf(nq) !== -1)) return true;
+      var naCompact = na.replace(/ /g, '');
+      if (qCompact.length >= 4 && naCompact.indexOf(qCompact) !== -1) return true;
+      if (qCompact.length >= 8 && _editWithin(qCompact, naCompact, 2)) return true;
+      var at = na.split(' '), all = true;
+      for (var k = 0; k < qt.length; k++) {
+        var tok = qt[k], lim = tok.length >= 8 ? 2 : 1, hit = false;
+        for (var j = 0; j < at.length; j++) {
+          if (Math.abs(at[j].length - tok.length) <= lim &&
+              _editWithin(at[j], tok, lim)) { hit = true; break; }
+        }
+        if (!hit) { all = false; break; }
+      }
+      if (all) return true;
+    }
+    return false;
+  };
+
   /* songs 视图状态 -> 过滤排序结果。state: {q,lang,tag,quick,sort} */
   D.querySongs = function (state) {
     var list = D.songs().slice();
@@ -146,7 +210,8 @@
           (s.artist || '').toLowerCase().indexOf(q) !== -1 ||
           ((s.artists || []).join(' ')).toLowerCase().indexOf(q) !== -1 ||
           (s.t || '').toLowerCase().indexOf(q) !== -1 ||
-          (s.alt || '').toLowerCase().indexOf(q) !== -1;
+          (s.alt || '').toLowerCase().indexOf(q) !== -1 ||
+          D.matchEn(s, q);
       });
     }
     if (state.quick !== 'dormant') {

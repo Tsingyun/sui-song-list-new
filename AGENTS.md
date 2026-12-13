@@ -1087,3 +1087,16 @@ build_site.py ──► sitegen.builder.build()
        `datalayer` 的 artists 聚合。今后新增读取 `artist` 的地方必须同时读 `artists`。
     ④ 验收 `qa/check_multi_artist.py`（28 项）；QA 的独苗用例是《恶作剧》(王蓝茵)，
        旧用例《想和你迎着台风去看海》因洛天依拆分后已有 15 首同原唱，不再是独苗。
+54. **片假名歌名的英文 / 罗马字检索（2026-12-13 固化）**：
+    ① 原始 `song_data.json` 一字不改；构建期 `scripts/sitegen/katakana_en.py` 的
+       `en_aliases()` 给含片假名的歌派生 `song.en`（当前 112 首）。官方 / 公认译名放
+       `data/song_en_aliases.json`，其余走常见片假名词表 + Hepburn 罗马字（长音双写 /
+       不双写各一版）。别名只用于匹配，**不出现在页面上**。
+    ② `domain.js` 的 `D.enNorm` / `D.matchEn` 是唯一匹配入口：大小写、空格、连字符
+       不敏感，编辑距离 ≤ 1（长词 ≤ 2，含相邻颠倒，如 `suger` / `sugr` / `sugra`）。
+       日文原名仍走原来的 `indexOf`，**不许改成模糊匹配**。
+    ③ 新消费方必须同时接 `D.matchEn`：`querySongs` 的 q、`palette.js` 候选项
+       （只给 0.8 低分，日文原名命中仍优先）、`view-catalogs.js` 常唱搜索、
+       `view-requests.js` 自动补全。不含片假名的歌没有 `en`，天然不受影响。
+    ④ 验收 `qa/check_katakana_en.py`（33 项）；改词表后必须重建并盯住产物体积
+       （docs/index.html 约 1.68 MB，别名净增约 8 KB）。

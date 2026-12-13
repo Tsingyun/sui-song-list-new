@@ -72,7 +72,8 @@
         return s.name.toLowerCase().indexOf(kw) !== -1 ||
           (s.artist || '').toLowerCase().indexOf(kw) !== -1 ||
           ((s.artists || []).join(' ')).toLowerCase().indexOf(kw) !== -1 ||
-          (s.t || '').toLowerCase().indexOf(kw) !== -1;
+          (s.t || '').toLowerCase().indexOf(kw) !== -1 ||
+          D.matchEn(s, kw);
       });
       sortList(list, state.sort);
       var totalPages = Math.max(1, Math.ceil(list.length / PAGE));

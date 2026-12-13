@@ -17,6 +17,8 @@ import re
 from collections import Counter
 from datetime import date, timedelta
 
+from .katakana_en import en_aliases
+
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJECT_ROOT = os.path.dirname(os.path.dirname(SCRIPT_DIR))
 DATA_DIR = os.path.join(PROJECT_ROOT, 'data')
@@ -185,6 +187,11 @@ def build_song_payload():
             'first': s.get('first', '') or '',
             'last': s.get('last', '') or '',
         }
+        # 片假名歌名（v5.6）：构建期派生英文/罗马字检索别名，显示名永不变。
+        # 没有片假名的歌不会带 en 字段，日文检索路径完全不受影响。
+        en = en_aliases(name)
+        if en:
+            song['en'] = en
         alt = (s.get('alt_artists') or '').strip()
         if alt:
             song['alt'] = alt  # 关联歌手（可搜索，不改变 artist 显示）

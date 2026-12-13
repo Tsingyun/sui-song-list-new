@@ -908,6 +908,8 @@
       (R.raw || []).forEach(function (r) { songs[r.s] = 1; auds[r.a] = 1; dates[r.d] = 1; });
       return {
         songs: Object.keys(songs).sort(),
+        songRows: Object.keys(songs).sort()
+          .map(function (n) { return D.findSong(n); }).filter(Boolean),
         audiences: Object.keys(auds).sort(),
         dates: Object.keys(dates).sort()
       };
@@ -927,8 +929,17 @@
     var lv = v.toLowerCase();
     var idx = searchIndex(R);
     var hits = [];
+    var songHits = {};
     (idx.songs || []).forEach(function (s) {
-      if (hits.length < 20 && s.toLowerCase().indexOf(lv) >= 0) hits.push({ t: '歌曲', n: s });
+      if (hits.length < 20 && s.toLowerCase().indexOf(lv) >= 0) {
+        hits.push({ t: '歌曲', n: s }); songHits[s] = 1;
+      }
+    });
+    /* 英文别名候选：同一首歌不重复上榜。 */
+    (idx.songRows || []).forEach(function (s) {
+      if (hits.length < 20 && !songHits[s.name] && D.matchEn(s, lv)) {
+        hits.push({ t: '歌曲', n: s.name }); songHits[s.name] = 1;
+      }
     });
     (idx.audiences || []).forEach(function (a) {
       if (hits.length < 20 && a.toLowerCase().indexOf(lv) >= 0) {

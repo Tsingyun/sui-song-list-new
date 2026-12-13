@@ -3,6 +3,26 @@
 > 每次歌曲/点歌数据的变更都在此留痕：日期、变更内容、涉及文件。
 > 自 2026-09-19 起按「固定提交流程」维护（见 README「数据更新」段），更早的历史改动见 git log。
 
+## 2026-12-13 · 片假名歌名支持英文 / 罗马字检索
+
+- 用户要求《シュガーソングとビターステップ》输入 `Sugar Song and Bitter Step` 或
+  `suger` 都能成为候选项，并把规则推广到所有含片假名的歌曲。
+- **原始歌曲数据一字未改**：构建期 `scripts/sitegen/katakana_en.py`（SHA-256
+  `3c2677174f7ecd03e75eb1462534e18b6ac3eb7432fdbb11b34f2543f1bcfb3e`）为 112 首
+  含片假名的歌派生 `song.en`。官方 / 公认译名维护在 `data/song_en_aliases.json`
+  （SHA-256 `eb863d9d0b5ec4d4304feb656a15e77891c48620cdafb2aeac607086396e8bf5`），
+  其余用常见片假名词表 + Hepburn 罗马字兜底；别名只参与匹配，页面显示名不变。
+- `domain.js` 统一 `D.enNorm` / `D.matchEn`：大小写、空格、连字符不敏感，编辑距离
+  ≤ 1（长词 ≤ 2，含相邻字母颠倒），覆盖 `suger` / `sugr` / 无空格全串；日文原名
+  仍走原来的 `indexOf`，检索行为不变。
+- 接入全链路：全部歌曲 q 搜索、⌘K 候选项（低分，日文命中优先）、常唱金曲页搜索、
+  点歌统计自动补全；无片假名歌曲不带 `en` 字段。产物只增大约 8 KB。
+- 新增 `qa/check_katakana_en.py`（33 项）：译名 / 拼写偏差 / 大小写 / 空格 / 罗马字 /
+  日文回归 / 详情页 / 零报错；全量回归 smoke 108 / s3 74 / links 105 /
+  song_related 21 / text_wrap 26 / artwork 15 / song_art 87 / lang_lazy 168 /
+  seo 36 / multi_artist 28 / palette 80 全通过。
+- 规则固化：AGENTS 规则 54。
+
 ## 2026-12-13 · 多歌手拆分：任一位歌手都能搜索 / 筛选 / 统计
 
 - 用户指出《不该》的 artist 是 `周杰伦 & 张惠妹`，按「周杰伦」或「张惠妹」单独筛选
