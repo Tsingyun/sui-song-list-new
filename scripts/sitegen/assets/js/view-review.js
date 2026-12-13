@@ -80,7 +80,10 @@
       .sort(function (a, b) { return (b.n - a.n) || a.s.name.localeCompare(b.s.name, 'zh-Hans-CN'); });
 
     var artists = {};
-    topSongs.forEach(function (x) { if (x.s.artist) artists[x.s.artist] = (artists[x.s.artist] || 0) + 1; });
+    topSongs.forEach(function (x) {
+      var names = (x.s.artists && x.s.artists.length) ? x.s.artists : (x.s.artist ? [x.s.artist] : []);
+      names.forEach(function (a) { if (a) artists[a] = (artists[a] || 0) + 1; });
+    });
 
     var maxMonth = 0;
     for (var mm = 1; mm <= 12; mm++) maxMonth = Math.max(maxMonth, months[mm] || 0);

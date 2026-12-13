@@ -143,18 +143,20 @@
       return {
         s: s,
         lc: s.name.toLowerCase(),
-        hay: [s.name, s.t, s.artist, s.alt, (s.tags || []).join(' ')]
+        hay: [s.name, s.t, s.artist, (s.artists || []).join(' '), s.alt, (s.tags || []).join(' ')]
           .filter(Boolean).join(' ').toLowerCase()
       };
     });
 
     var am = {};
     songs.forEach(function (s) {
-      var a = s.artist;
-      if (!a) return;
-      var o = am[a] || (am[a] = { name: a, lc: a.toLowerCase(), n: 0, c: 0 });
-      o.n++;
-      o.c += (s.count || 0);
+      var names = (s.artists && s.artists.length) ? s.artists : (s.artist ? [s.artist] : []);
+      names.forEach(function (a) {
+        if (!a) return;
+        var o = am[a] || (am[a] = { name: a, lc: a.toLowerCase(), n: 0, c: 0 });
+        o.n++;
+        o.c += (s.count || 0);
+      });
     });
 
     var raw = (D.requests() && D.requests().raw) || [];

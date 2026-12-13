@@ -833,6 +833,7 @@ build_site.py ──► sitegen.builder.build()
     ⑧ **原唱筛选是 `?artist=` 精确匹配**，不是 `?q=` 模糊搜 —— 后者会带出翻唱、同名歌、
        以及歌名里含这几个字的别的曲子。`D.querySongs` 的 `artist` 项、`view-songs.js` 的
        state / syncUrl / 「当前范围」条三处要同步加，缺一处就会出现「点了但筛选没生效」。
+       多歌手由构建期 `artists` 数组拆开后逐位匹配（整串老链接仍兼容），见规则 53。
     ⑨ **不做假入口**：页面上没有对应区块就不给入口。演出日页的「累计演唱 / 首唱」至今不可点，
        就是因为没有可去的地方 —— 假入口比没有入口更坏。
     ⑩ **滚动带 / marquee 里有链接必须 `:hover` 暂停动画**，否则滑着点不中。
@@ -1073,3 +1074,16 @@ build_site.py ──► sitegen.builder.build()
        新名条数、uid 增删、产物同步、前端榜单与 uids；点歌页回归 check_s5_requests.py。
     ⑤ 改名/合并后必须重建 docs/index.html 并 commit+push；user_uids 的 B站链接
        由搜索页改为直达空间。
+53. **多歌手按独立歌手参与搜索 / 筛选 / 统计（2026-12-13 固化）**：
+    ① `artist` 字段保留原始显示串（如 `周杰伦 & 张惠妹`），**不为了拆分去改原始数据**；
+       构建期 `datalayer.split_artists()` 派生 `song.artists` 数组，前端所有匹配都读它。
+    ② 分隔符：`/`、`&`、`、`、`，`、`feat.`。团名里恰好带顿号 / 逗号的用
+       `_ARTIST_NO_SPLIT` 白名单挡掉（如 `接个吻，开一枪`）；括号里的合唱者仍单独拆出
+       （`25時、ナイトコードで。（初音ミク）` → 团名 + 初音ミク）。
+       遇到新写法先补白名单 / 分隔符，别在前端临时 `split()`。
+    ③ 消费方全链路：`domain.js` 的 `?artist=`（整串兼容老链接 + 任一片段命中）与 `q` 搜索、
+       `palette.js` 的检索 hay 与原唱索引、`view-catalogs.js` 原唱页搜索 / 卡片、
+       `view-song.js` 同原唱（有共同歌手即算）、`view-me.js` / `view-review.js` 的原唱计数、
+       `datalayer` 的 artists 聚合。今后新增读取 `artist` 的地方必须同时读 `artists`。
+    ④ 验收 `qa/check_multi_artist.py`（28 项）；QA 的独苗用例是《恶作剧》(王蓝茵)，
+       旧用例《想和你迎着台风去看海》因洛天依拆分后已有 15 首同原唱，不再是独苗。

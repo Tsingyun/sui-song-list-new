@@ -117,7 +117,9 @@ with sync_playwright() as p:
          '换页回来每行仍可见', ','.join(again.get('opacities', [])[:4]))
 
     # ── D. 独苗歌手：没有同原唱时区块和表都不该出现空壳 ──────────────────
-    sitelib.goto(pg, song_url('想和你迎着台风去看海'))
+    # 用《恶作剧》(王蓝茵)：旧用例《想和你迎着台风去看海》的 artist 是
+    # 桑拿猫黑糖/洛天依，多歌手拆分后洛天依名下有 15 首，已不再是独苗。
+    sitelib.goto(pg, song_url('恶作剧'))
     pg.wait_for_timeout(900)
     lone = pg.evaluate("""() => ({
       sec: !!document.querySelector('.sd-sec[data-anchor="related"]'),
@@ -127,7 +129,7 @@ with sync_playwright() as p:
     R.ok(lone['sec'] is False and lone['rel'] is False,
          '没有同原唱时不渲染空区块',
          'sec=%s rel=%s' % (lone['sec'], lone['rel']))
-    R.ok('想和你迎着台风去看海' in lone['title'], '独苗歌详情页本身正常', lone['title'])
+    R.ok('恶作剧' in lone['title'], '独苗歌详情页本身正常', lone['title'])
 
     # ── E. reduced-motion 下内容直接可见 ────────────────────────────────
     pg2 = b.new_page(viewport={'width': 1440, 'height': 900}, reduced_motion='reduce')

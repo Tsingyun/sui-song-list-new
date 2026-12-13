@@ -71,6 +71,7 @@
       if (kw) list = list.filter(function (s) {
         return s.name.toLowerCase().indexOf(kw) !== -1 ||
           (s.artist || '').toLowerCase().indexOf(kw) !== -1 ||
+          ((s.artists || []).join(' ')).toLowerCase().indexOf(kw) !== -1 ||
           (s.t || '').toLowerCase().indexOf(kw) !== -1;
       });
       sortList(list, state.sort);
@@ -589,7 +590,10 @@
 
     /* 每位原唱的派生指标一次算好（避免每次搜索都重扫全库） */
     var rows = known.map(function (a) {
-      var songs = D.songs().filter(function (s) { return (s.artist || '未知') === a.name; });
+      var songs = D.songs().filter(function (s) {
+      return (s.artist || '未知') === a.name ||
+        (s.artists && s.artists.indexOf(a.name) !== -1);
+    });
       var last = '';
       songs.forEach(function (s) { if (s.last && s.last > last) last = s.last; });
       return { name: a.name, songs: a.songs, perf: a.perf, last: last };
@@ -682,7 +686,10 @@
   function openArtistCard(name) {
     var a = window.SUI.songs.artists.filter(function (x) { return x.name === name; })[0];
     if (!a) return;
-    var songs = D.songs().filter(function (s) { return (s.artist || '未知') === name; })
+    var songs = D.songs().filter(function (s) {
+      return (s.artist || '未知') === name ||
+        (s.artists && s.artists.indexOf(name) !== -1);
+    })
       .sort(function (x, y) { return y.count - x.count; });
     var first = null, last = null;
     songs.forEach(function (s) {

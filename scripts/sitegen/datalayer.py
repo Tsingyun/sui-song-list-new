@@ -13,6 +13,7 @@ Business rules preserved from the old system (see REBUILD_NOTES.md §4):
 """
 import json
 import os
+import re
 from collections import Counter
 from datetime import date, timedelta
 
@@ -43,6 +44,37 @@ def _span_months(a, b):
     if b.day < a.day:
         months -= 1
     return max(months, 0)
+
+
+# 多歌手拆分：显示仍保留原始 artist 字符串，匹配/统计用拆好的独立歌手。
+# 写法有 / & 、 ， feat. 几种；团名里恰好带顿号/逗号的用白名单挡掉，
+# 但括号里的合唱者（如「25時、ナイトコードで。（初音ミク）」）仍单独拆出。
+_ARTIST_SEP = re.compile(r'\s*(?:/|&|、|，)\s*')
+_ARTIST_FEAT = re.compile(r'\s+feat\.?\s+', re.I)
+_ARTIST_NO_SPLIT = {
+    '25時、ナイトコードで。（初音ミク）',
+    '接个吻，开一枪',
+}
+
+
+def split_artists(raw):
+    """artist 字段 -> 独立歌手数组（去重保序）。"""
+    a = (raw or '').strip()
+    if not a:
+        return []
+    if a in _ARTIST_NO_SPLIT:
+        base = re.sub(r'[（(].*?[）)]', '', a).strip()
+        parts = [base] + [x.strip() for x in re.findall(r'[（(](.*?)[）)]', a) if x.strip()]
+    else:
+        s = _ARTIST_FEAT.sub('/', a)
+        s = _ARTIST_SEP.sub('/', s)
+        # 只去空白、不去括号：括号里常是译名/CV，去掉会留下半个名字
+        parts = [p.strip() for p in s.split('/')]
+    out = []
+    for p in parts:
+        if p and p not in out:
+            out.append(p)
+    return out
 
 
 def norm_tilde(s):
@@ -147,6 +179,7 @@ def build_song_payload():
             'name': name,
             't': s.get('translated', '') or '',
             'artist': s.get('artist', '') or '',
+            'artists': split_artists(s.get('artist', '')),
             'lang': s.get('lang', '未知'),
             'count': s.get('count', 1),
             'first': s.get('first', '') or '',
@@ -211,9 +244,11 @@ def build_song_payload():
     tags = Counter(t for s in out_songs for t in s.get('tags', []))
     artists = {}
     for s in out_songs:
-        a = artists.setdefault(s['artist'] or '未知', {'n': 0, 'perf': 0})
-        a['n'] += 1
-        a['perf'] += s['count']
+        # 多歌手：每位歌手都记一次这首歌（同一次演出分别计入各自名下）。
+        for name in (s.get('artists') or ['未知']):
+            a = artists.setdefault(name, {'n': 0, 'perf': 0})
+            a['n'] += 1
+            a['perf'] += s['count']
 
     # --- recent performance days (for the home view) ---
     by_day = {}

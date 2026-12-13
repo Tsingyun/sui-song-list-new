@@ -130,7 +130,12 @@
        点「ヨルシカ」会连带搜出歌名里带这三个字的别的歌 ——
        「看这位原唱的全部歌曲」必须精确等于，不能是「顺便搜到」。 */
     if (state.artist && state.artist !== 'all') {
-      list = list.filter(function (s) { return (s.artist || '') === state.artist; });
+      /* 多歌手（v5.5）：artists 是构建期拆好的独立歌手数组。
+         整串写法仍兼容：表格/详情页的旧链接 ?artist=周杰伦 & 张惠妹 照常命中。 */
+      list = list.filter(function (s) {
+        return (s.artist || '') === state.artist ||
+          (s.artists && s.artists.indexOf(state.artist) !== -1);
+      });
     }
     if (state.tag && state.tag !== 'all') {
       list = list.filter(function (s) { return s.tags && s.tags.indexOf(state.tag) !== -1; });
@@ -139,6 +144,7 @@
       list = list.filter(function (s) {
         return s.name.toLowerCase().indexOf(q) !== -1 ||
           (s.artist || '').toLowerCase().indexOf(q) !== -1 ||
+          ((s.artists || []).join(' ')).toLowerCase().indexOf(q) !== -1 ||
           (s.t || '').toLowerCase().indexOf(q) !== -1 ||
           (s.alt || '').toLowerCase().indexOf(q) !== -1;
       });

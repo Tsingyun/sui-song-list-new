@@ -99,7 +99,10 @@
 
     /* 相关：同原唱（前 8，排除自身） */
     var related = D.songs().filter(function (s) {
-      return s.artist && s.artist === song.artist && s.name !== song.name;
+      if (s.name === song.name) return false;
+      var mine = song.artists || (song.artist ? [song.artist] : []);
+      var theirs = s.artists || (s.artist ? [s.artist] : []);
+      return mine.some(function (a) { return theirs.indexOf(a) !== -1; });
     }).sort(function (a, b) { return b.count - a.count; }).slice(0, 8);
 
     /* 点歌人（v5.1）：这首歌被谁点过、各点了几次、最后一次是哪天。

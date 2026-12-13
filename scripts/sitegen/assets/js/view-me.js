@@ -53,7 +53,8 @@
       list.forEach(function (s) {
         if (s.bili && s.bili.length) playable++;
         sings += (s.count || 0);
-        if (s.artist) artists[s.artist] = 1;
+        var names = (s.artists && s.artists.length) ? s.artists : (s.artist ? [s.artist] : []);
+        names.forEach(function (a) { if (a) artists[a] = 1; });
       });
       return { playable: playable, sings: sings, artists: Object.keys(artists).length };
     }
