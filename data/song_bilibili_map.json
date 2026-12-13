@@ -3,7 +3,7 @@
     "total_songs": 1175,
     "matched_songs": 931,
     "unmatched_songs": 244,
-    "total_clips": 2744
+    "total_clips": 2746
   },
   "matches": {
     "君の知らない物語": [
@@ -12578,6 +12578,12 @@
     ],
     "黑猫": [
       {
+        "bvid": "BV1LgC1zLEUn",
+        "title": "【岁己SUI】黑猫【20261212歌切】",
+        "duration": 295,
+        "date": "2026-12-12"
+      },
+      {
         "bvid": "BV1qNPnz5Ex4",
         "title": "【岁己SUI】黑猫【20260302歌切】",
         "duration": 294,
@@ -12999,6 +13005,12 @@
       }
     ],
     "WHITE ALBUM": [
+      {
+        "bvid": "BV153C1zyEDU",
+        "title": "【岁己SUI】WHITE ALBUM【20261212歌切】",
+        "duration": 280,
+        "date": "2026-12-12"
+      },
       {
         "bvid": "BV1vfBXBTEiC",
         "title": "【岁己SUI】WHITE ALBUM【20251225直播歌切】",
