@@ -73,6 +73,12 @@
   .dy-days { gap: .25rem; }
   .dy-day { font-size: var(--fs-xs); padding: .18rem .4rem; }
   .detail-side { grid-template-columns: minmax(0, 1fr); }
+  /* 关联歌曲行：原唱折到第二行（不隐藏），次数与箭头留在第一行右侧 */
+  .sd-link-row { grid-template-columns: minmax(0, 1fr) 3.4rem 1.2rem; row-gap: .12rem; }
+  .sd-link-song { grid-column: 1; grid-row: 1; }
+  .sd-link-count { grid-column: 2; grid-row: 1; }
+  .sd-link-artist { grid-column: 1 / 3; grid-row: 2; }
+  .sd-link-go { grid-column: 3; grid-row: 1 / span 2; align-self: center; }
 }
 
 /* 手机 */

@@ -1100,3 +1100,19 @@ build_site.py ──► sitegen.builder.build()
        `view-requests.js` 自动补全。不含片假名的歌没有 `en`，天然不受影响。
     ④ 验收 `qa/check_katakana_en.py`（33 项）；改词表后必须重建并盯住产物体积
        （docs/index.html 约 1.68 MB，别名净增约 8 KB）。
+
+55. **详情页关联歌曲（v5.7，2026-12-13 固化）**：
+    ① 两条互不相干的路径：同专辑读 `song.album`（构建期从 confirmed 封面带出，
+       源头 `song_artwork.json`）；同系列 / 同出处读 `song.series`
+       （源头 `data/song_series.json` 显式登记）。原始 `song_data.json` 不改。
+    ② 新增作品 / 动画 / 系列只允许往 `song_series.json` 加组，必须有可查来源；
+       组内 `songs` 至少 2 首、写标准歌名。`datalayer` 原样注入，前端 `D.findSong`
+       找不到的条目直接跳过，不产生死链。
+    ③ `view-song.js` 的 `04 LINKS` 区块展示分组名（专辑名 / 作品名 + note）与
+       歌曲行（歌名 / 原唱 / 次数）；整行是 `<a href="#/song/…">`，
+       **跨页必须走 hash，不许用 `data-jump`**（后者只用于同页锚点，见规则 40）。
+    ④ 渲染时必须排除当前歌曲、组内按歌名去重；一个关联都没有就不渲染区块，
+       不留空壳。窄屏原唱折到第二行而不是隐藏（见 responsive.css 的 `.sd-link-row`）。
+    ⑤ 验收 `qa/check_song_links.py`（33 项）：双向推荐、点击跳转、排除自身、
+       href 结构、无封面无系列不空壳、390 宽不溢出。
+

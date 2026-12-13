@@ -105,6 +105,41 @@
       return mine.some(function (a) { return theirs.indexOf(a) !== -1; });
     }).sort(function (a, b) { return b.count - a.count; }).slice(0, 8);
 
+    /* 关联歌曲（v5.7）：两条互不相干的路径 ——
+       专辑读构建期从 confirmed 封面带出的 song.album；
+       系列读 song_series.json 显式登记的 song.series。
+       两组都在渲染时排除当前歌，绝不「推荐自己」；同组内按歌名去重。 */
+    var byCount = function (a, b) {
+      return (b.count || 0) - (a.count || 0) || a.name.localeCompare(b.name, 'zh');
+    };
+    var links = [];
+    if (song.album) {
+      var seenAlbum = {};
+      var albumMates = D.songs().filter(function (s) {
+        if (s.name === song.name || s.album !== song.album || seenAlbum[s.name]) return false;
+        seenAlbum[s.name] = 1;
+        return true;
+      }).sort(byCount);
+      if (albumMates.length) links.push({
+        kind: 'album', label: '同专辑', name: song.album,
+        note: '《' + song.album + '》', songs: albumMates
+      });
+    }
+    (song.series || []).forEach(function (g) {
+      var seenSeries = {}, mates = [];
+      (g.songs || []).forEach(function (n) {
+        var t = D.findSong(n);
+        if (t && t.name !== song.name && !seenSeries[t.name]) {
+          seenSeries[t.name] = 1;
+          mates.push(t);
+        }
+      });
+      if (mates.length) links.push({
+        kind: 'series', label: '同系列 / 同出处', name: g.name,
+        note: g.note || g.name, songs: mates.sort(byCount)
+      });
+    });
+
     /* 点歌人（v5.1）：这首歌被谁点过、各点了几次、最后一次是哪天。
        数据来自 requests.raw —— 与演出日页同一份、同一口径（按标准歌名精确对）。
        不在构建期新增字段：一次全表扫描，页面只算一次。
@@ -301,6 +336,30 @@
           P.sec('03', 'RELATED', '同原唱歌曲') +
           P.songTable({ id: 'relTable', rank: true, lang: false, sort: 'count-desc',
             caption: 'SAME ORIGINAL ARTIST' }) +
+          '</section>'
+        : '') +
+
+      (links.length
+        ? '<section class="sd-sec" data-anchor="links">' +
+          P.sec('04', 'LINKS', '关联歌曲',
+            '<span class="flag-link">' + links.length + ' 组</span>') +
+          links.map(function (g) {
+            return '<div class="sd-link-group" data-kind="' + esc(g.kind) + '">' +
+              '<div class="sd-link-head">' +
+              '<span class="sd-link-kind">' + esc(g.label) + '</span>' +
+              '<b class="sd-link-name">' + esc(g.name) + '</b>' +
+              '<span class="sd-link-note">' + esc(g.note) + '</span>' +
+              '</div><div class="sd-link-list">' +
+              g.songs.map(function (t) {
+                return '<a class="sd-link-row" href="' + songUrl(t) +
+                  '" title="打开《' + esc(t.name) + '》的歌曲档案">' +
+                  '<span class="sd-link-song">' + esc(t.name) + '</span>' +
+                  '<span class="sd-link-artist">' + esc(t.artist || '未知原唱') + '</span>' +
+                  '<span class="sd-link-count num">' + (t.count || 0) + ' 次</span>' +
+                  '<span class="sd-link-go" aria-hidden="true">↗</span>' +
+                  '</a>';
+              }).join('') + '</div></div>';
+          }).join('') +
           '</section>'
         : '') +
       '</div>' +

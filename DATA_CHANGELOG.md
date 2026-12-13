@@ -3,6 +3,28 @@
 > 每次歌曲/点歌数据的变更都在此留痕：日期、变更内容、涉及文件。
 > 自 2026-09-19 起按「固定提交流程」维护（见 README「数据更新」段），更早的历史改动见 git log。
 
+## 2026-12-13 · 详情页新增「关联歌曲」（同专辑 / 同系列）
+
+- 需求：歌曲详情页要能直接跳到相关歌曲，关联分两类 —— 同专辑（如《晴天》/《东风破》
+  同属《葉惠美》）与同系列或同出处（如《Kiss Me》/《The Loneliest Girl》均出自
+  TV 动画《CAROLE & TUESDAY》），都要双向推荐、清晰标注所属专辑或系列、排除当前歌。
+- **同专辑**沿用构建期从 confirmed 封面带出的 `song.album`，不新增字段、不动原始
+  `song_data.json`；当前 91 张专辑含 2 首以上，《葉惠美》5 首。
+- **同系列**新增 `data/song_series.json`（SHA-256
+  `1330a9f887af6895476e9aaeb5a5eb62bf4b14e38d5c98a57efcc2f3b74e0ed3`），
+  只登记联网核实过的出处（AnisonList / 百度百科 / Anime News Network），当前一组
+  CAROLE & TUESDAY（2019，BONES）：Kiss Me（OP1）/ The Loneliest Girl（IN）。
+  `datalayer.py` 注入 `song.series`（SHA-256
+  `dede955246e3d33e574f8c57dbaa889ccfcff5b3b1f88ca2691723fc7d8ee660`），
+  未登记的歌不带该字段。
+- `view-song.js`（SHA-256
+  `18a6396c68d308693a3c411c2d406402f7476e7b3ad414c09c0a4311de4c1090`）新增
+  `04 LINKS` 区块；`views.css` / `responsive.css` 配套展签样式（窄屏原唱折行不隐藏）。
+  所有关联行都是可点歌曲链接，点击直接进对应详情页；一个关联都没有就不渲染区块。
+- 验收 `qa/check_song_links.py` 33/33；全量回归 12 项全过（`check_links` 的
+  mobile A2 落点断言在改动前产物上也稳定复现 top=73/期望 102，属既有环境差异，
+  desktop 全过，与本次改动无关）。统计口径未变：1,175 首 / 3,476 次演唱 / 920 条点歌。
+
 ## 2026-12-13 · 《Kiss Me》原唱纠错：Sixpence None the Richer → Nai Br.XX / Celeina Ann
 
 - 用户指出《Kiss Me》原唱应为 **Nai Br.XX / Celeina Ann**。联网核实：Billboard 与

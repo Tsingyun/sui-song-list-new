@@ -137,6 +137,24 @@ def build_song_payload():
     songs = data['songs']
     artwork = load_artwork_map()
 
+    # --- series / 出处索引（v5.7）---
+    # 同系列 / 同出处：显式元数据，只认 song_series.json 里确凿登记的组。
+    # 专辑关联另走 artwork.album（只取 confirmed 封面），两条路径互不污染。
+    series_map = {}
+    try:
+        for grp in (load_json('song_series.json').get('series') or []):
+            info = {
+                'name': (grp.get('name') or '').strip(),
+                'note': (grp.get('note') or '').strip(),
+                'songs': [x.strip() for x in (grp.get('songs') or []) if x and x.strip()],
+            }
+            if not info['name'] or len(info['songs']) < 2:
+                continue
+            for nm in info['songs']:
+                series_map.setdefault(nm, []).append(info)
+    except OSError:
+        pass
+
     # --- merge B站 clips (tilde-normalized keys) ---
     bili_map = {}
     try:
@@ -195,6 +213,8 @@ def build_song_payload():
         alt = (s.get('alt_artists') or '').strip()
         if alt:
             song['alt'] = alt  # 关联歌手（可搜索，不改变 artist 显示）
+        if name in series_map:
+            song['series'] = series_map[name]
         tags = s.get('tags') or []
         if tags:
             song['tags'] = tags

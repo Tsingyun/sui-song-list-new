@@ -1486,3 +1486,43 @@ a.ins-bar:hover .ib-fill { background: var(--accent); }
     color: var(--ink-3);
   }
 }
+
+/* ── 详情页关联歌曲（v5.7）──
+   同专辑 / 同系列各成一块展签；整行是 <a>，hover 覆盖整行
+   （与 .aud-row 同一纪律：不能只有歌名看起来能点）。
+   分组名即「所属专辑或系列信息」，歌名行只补原唱与次数。 */
+.sd-link-group {
+  border: 1px solid var(--line);
+  padding: .7rem .95rem .85rem;
+  margin-bottom: var(--space-3);
+}
+.sd-link-head {
+  display: flex; flex-wrap: wrap; align-items: baseline;
+  gap: .3rem .7rem; padding-bottom: .55rem;
+  border-bottom: 1px solid var(--line);
+}
+.sd-link-kind {
+  font-family: var(--mono); font-size: var(--fs-xs);
+  letter-spacing: .06em; color: var(--accent-deep);
+}
+.sd-link-name { font-size: var(--fs-base); }
+.sd-link-note { font-size: var(--fs-xs); color: var(--ink-3); }
+.sd-link-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 8rem) 3.4rem 1.2rem;
+  gap: .5rem; align-items: baseline;
+  padding: .48rem .15rem; border-bottom: 1px solid var(--line);
+  transition: background-color .18s var(--ease), color .18s var(--ease);
+}
+.sd-link-row:last-child { border-bottom: 0; }
+.sd-link-row:hover { background: var(--surface); color: var(--accent-deep); }
+.sd-link-song {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.sd-link-artist {
+  font-size: var(--fs-xs); color: var(--ink-3);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.sd-link-count { font-size: var(--fs-xs); color: var(--ink-3); text-align: right; }
+.sd-link-go { text-align: right; color: var(--ink-3); }
+.sd-link-row:hover .sd-link-go { color: var(--accent); }
