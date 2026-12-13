@@ -3,6 +3,23 @@
 > 每次歌曲/点歌数据的变更都在此留痕：日期、变更内容、涉及文件。
 > 自 2026-09-19 起按「固定提交流程」维护（见 README「数据更新」段），更早的历史改动见 git log。
 
+## 2026-12-13 · 原唱纠错：《黑猫》泠鸢yousa → 赤髮/GUMI
+
+- 用户指出《黑猫》原唱应为 **赤髮/GUMI**。联网核实：VocaDB song 24329
+  「黒猫」= 赤髪 feat. GUMI，2013-03-14 投稿、VOCALOID 原创曲；
+  泠鸢yousa 是中文填词翻唱版。按项目「artist 标原唱」铁律纠正。
+- 改动三处数据文件：`song_data`（artist + lang 中文→日语）、
+  `sui_song_list_complete`（artist + language 华语→日语）、
+  `song_artwork`（原封面是泠鸢《填词作品集》翻唱专辑，撤下：status none + 去 file）。
+  曲库歌名、演唱次数（4）、点歌记录一律未动；语言分布 中文 703→702 / 日语 393→394。
+- 封面：联网找过原唱专辑《NEXUS UTILITY》在 iTunes / 网易云 / MusicBrainz 均无可靠图，
+  按「封面准确性优先于覆盖率，拿不准交给默认封面」撤下失配封面；详情页干净降级，
+  用户选「以后找到原唱图再补」。
+- 备份：工作区 `_backup_artist_heima_2026-12-13/`（三个数据文件原件）。
+- 验收：coverage 15 / song_art 87 / lang_lazy 34 / s3 74 / smoke 108 / links 105 /
+  seo 36 / song_related 21 / text_wrap 26 全通过；详情页实测原唱、语种、无残留封面
+  正确，无 JS 报错。
+
 ## 2026-12-13 · 点歌录入（WHITE ALBUM / 黑猫）
 
 - 两首均为库内已有歌曲，count 各 +1：WHITE ALBUM 5→6、黑猫 3→4，
