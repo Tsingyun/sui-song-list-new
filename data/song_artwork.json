@@ -4663,7 +4663,6 @@
       ],
       "checked": "2026-12-04",
       "confirmed": true,
-      "file": "assets/covers/14/14ef153bbba1.webp",
       "key": "14ef153bbba107b1",
       "lang": "英文",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
@@ -4671,7 +4670,8 @@
       "release_group": "061c57a8-d345-3747-83b4-96db053abb0f",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/e2e687af-08c4-44db-88be-2735cde931b6/40450527943.jpg",
-      "status": "confirmed"
+      "status": "none",
+      "note": "2026-12-13 原唱纠正为 Nai Br.XX / Celeina Ann（TV动画《CAROLE & TUESDAY》片头曲）；原封面是 Sixpence None the Richer 同名旧歌，已撤下；暂无可靠原唱封面。"
     },
     "15615c25a2df9b49": {
       "album": "Delirium",

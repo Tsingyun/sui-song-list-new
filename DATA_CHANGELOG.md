@@ -3,6 +3,29 @@
 > 每次歌曲/点歌数据的变更都在此留痕：日期、变更内容、涉及文件。
 > 自 2026-09-19 起按「固定提交流程」维护（见 README「数据更新」段），更早的历史改动见 git log。
 
+## 2026-12-13 · 《Kiss Me》原唱纠错：Sixpence None the Richer → Nai Br.XX / Celeina Ann
+
+- 用户指出《Kiss Me》原唱应为 **Nai Br.XX / Celeina Ann**。联网核实：Billboard 与
+  MusicBrainz 均写明该曲是 TV 动画《CAROLE & TUESDAY》第 1–12 话片头曲，
+  由饰演 Carole / Tuesday 的 Nai Br.XX 与 Celeina Ann 演唱，Nulbarich 词曲，
+  2019-05-29 随单曲《Kiss Me / Hold Me Now》发行；语言为英语。
+  Sixpence None the Richer 的《Kiss Me》是 1999 年另一首同名歌，非本条曲目。
+- 改动 `data/song_data.json`（artist）与 `data/sui_song_list_complete.json`（artist）；
+  歌名、译名、语种（英文）、唱次（1）、首唱/最近日期（2025-11-08）、标签、歌切与点歌记录
+  一律未动。SHA-256：song_data `1daf31cad920a473bc6b94e3c6b53fa36c3692af1edecf7b9d10fe2769f5f46d`、
+  complete `b07ed596189efa91328eb844a05027cd11d6440137c1e1b3c5ce26231e53254a`。
+- `data/song_artwork.json`（SHA-256 `fa12d2ae770be27eb89f19809909ce27dc683c57695ca2701cfcdc6baa0be5b6`）：
+  原 confirmed 封面是 Sixpence 同名旧歌专辑《There She Goes》，属错配，撤下
+  （status none + 去 file + 留 note），详情页走默认封面；按「封面准确性优先于覆盖率」处理。
+- 聚合口径：Sixpence None the Richer 1→0 首；Nai Br.XX、Celeina Ann 各 2 首（含原《The Loneliest Girl》），
+  两位歌手在 `?artist=` 与多歌手拆分下都能单独命中《Kiss Me》。
+  README 统计实算复核：1,175 首 / 3,476 次演唱 / 920 条点歌，均未变化。
+- 备份：工作区 `_backup_artist_kissme_2026-12-13/`（三个数据文件 + README + CHANGELOG 原件）。
+- 验收：专项 14/14（payload / 两位歌手筛选 / 老原唱为空 / 详情 / 无错配封面 / 零报错）；
+  全量回归 smoke 108 / s3 74 / links 105 / song_related 21 / text_wrap 26 /
+  artwork 15 / song_art 87 / lang_lazy 168 / seo 36 / multi_artist 28 / katakana_en 33 全通过。
+  `check_links` 的 mobile A2 落点断言偶发 top=73（与本次数据无关，重跑 105/105 通过）。
+
 ## 2026-12-13 · 片假名歌名支持英文 / 罗马字检索
 
 - 用户要求《シュガーソングとビターステップ》输入 `Sugar Song and Bitter Step` 或
