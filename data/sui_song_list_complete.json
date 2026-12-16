@@ -6626,7 +6626,7 @@
     "song_name": "雛鳥",
     "song_translated_name": "雏鸟",
     "artist": "花譜",
-    "date_list": "2022/9/12",
+    "date_list": "2022/9/12，2026/12/16",
     "remarks": null,
     "language": "日语",
     "song_count": 1,
@@ -9156,7 +9156,7 @@
     "song_name": "最幸运的人",
     "song_translated_name": null,
     "artist": "林二汶",
-    "date_list": "2024/2/5，2024/7/22，2026/1/5",
+    "date_list": "2024/2/5，2024/7/22，2026/1/5，2026/12/16",
     "remarks": null,
     "language": "华语",
     "song_count": 3,
@@ -11642,7 +11642,7 @@
     "song_name": "From The Start",
     "song_translated_name": null,
     "artist": "Laufey",
-    "date_list": "2026/2/5，2026/4/26，2026/4/6",
+    "date_list": "2026/2/5，2026/4/26，2026/4/6，2026/12/16",
     "remarks": null,
     "language": "英文",
     "song_count": 3,
@@ -11807,7 +11807,7 @@
     "song_name": "For フルーツバスケット",
     "song_translated_name": "For 水果篮子",
     "artist": "岡崎律子",
-    "date_list": "2026/2/5，2026/5/24",
+    "date_list": "2026/2/5，2026/5/24，2026/12/16",
     "remarks": null,
     "language": "日语",
     "song_count": 2,
@@ -13715,5 +13715,13 @@
     "song_count": 1,
     "remarks": null,
     "BVID": ""
+  },
+  {
+    "song_name": "岁月成碑",
+    "date_list": "2026/12/16"
+  },
+  {
+    "song_name": "time machine",
+    "date_list": "2026/12/16"
   }
 ]

@@ -4316,10 +4316,10 @@
       "translated": "",
       "artist": "Laufey",
       "lang": "英文",
-      "count": 3,
+      "count": 4,
       "tier": "偶尔",
       "first": "2026-02-05",
-      "last": "2026-04-26",
+      "last": "2026-12-16",
       "tags": [
         "爵士",
         "流行"
@@ -5385,10 +5385,10 @@
       "translated": "",
       "artist": "林二汶",
       "lang": "中文",
-      "count": 3,
+      "count": 4,
       "tier": "偶尔",
       "first": "2024-02-05",
-      "last": "2026-01-05",
+      "last": "2026-12-16",
       "tags": [
         "流行"
       ]
@@ -6254,10 +6254,10 @@
       "translated": "For 水果篮子",
       "artist": "岡崎律子",
       "lang": "日语",
-      "count": 2,
+      "count": 3,
       "tier": "偶尔",
       "first": "2026-02-05",
-      "last": "2026-05-24",
+      "last": "2026-12-16",
       "tags": [
         "动画",
         "抒情"
@@ -15695,10 +15695,10 @@
       "translated": "雏鸟",
       "artist": "カンザキイオリ/花譜",
       "lang": "日语",
-      "count": 1,
-      "tier": "稀有",
+      "count": 2,
+      "tier": "偶尔",
       "first": "2022-09-12",
-      "last": "2022-09-12",
+      "last": "2026-12-16",
       "tags": [
         "流行"
       ],
@@ -16333,6 +16333,34 @@
       "tags": [
         "摇滚",
         "流行"
+      ]
+    },
+    {
+      "name": "岁月成碑",
+      "translated": "",
+      "artist": "不才/乐正绫",
+      "lang": "中文",
+      "count": 1,
+      "tier": "稀有",
+      "first": "2026-12-16",
+      "last": "2026-12-16",
+      "tags": [
+        "古风",
+        "抒情"
+      ]
+    },
+    {
+      "name": "time machine",
+      "translated": "",
+      "artist": "mj apanay / aren park",
+      "lang": "英文",
+      "count": 1,
+      "tier": "稀有",
+      "first": "2026-12-16",
+      "last": "2026-12-16",
+      "tags": [
+        "流行",
+        "抒情"
       ]
     }
   ]

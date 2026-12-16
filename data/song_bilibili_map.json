@@ -1,9 +1,9 @@
 {
   "stats": {
-    "total_songs": 1175,
+    "total_songs": 1177,
     "matched_songs": 931,
-    "unmatched_songs": 244,
-    "total_clips": 2746
+    "unmatched_songs": 246,
+    "total_clips": 2749
   },
   "matches": {
     "君の知らない物語": [
@@ -5007,6 +5007,12 @@
       }
     ],
     "修羅場": [
+      {
+        "bvid": "BV1u4CmzGE6E",
+        "title": "【岁己SUI】修羅場【20261213歌切】",
+        "duration": 287,
+        "date": "2026-12-13"
+      },
       {
         "bvid": "BV1X8m2BNEPN",
         "title": "【岁己SUI】修羅場【20251212直播歌切】",
@@ -13260,6 +13266,12 @@
     ],
     "シュガーソングとビターステップ": [
       {
+        "bvid": "BV13HCmz1E1Y",
+        "title": "【岁己SUI】シュガーソングとビターステップ【20261213歌切】",
+        "duration": 259,
+        "date": "2026-12-13"
+      },
+      {
         "bvid": "BV1MLUhBWEQY",
         "title": "【岁己SUI】シュガーソングとビターステップ【20251125直播歌切】",
         "duration": 246,
@@ -15321,6 +15333,12 @@
       }
     ],
     "Kiss Me": [
+      {
+        "bvid": "BV1oZCSzZENi",
+        "title": "【岁己SUI】Kiss Me【20261213歌切】",
+        "duration": 241,
+        "date": "2026-12-13"
+      },
       {
         "bvid": "BV1ToCEBuETh",
         "title": "【岁己SUI】Kiss Me【20251108直播歌切】",
@@ -18589,6 +18607,8 @@
     "风吹麦浪",
     "香水",
     "鲜花",
-    "黑色柳丁"
+    "黑色柳丁",
+    "岁月成碑",
+    "time machine"
   ]
 }
