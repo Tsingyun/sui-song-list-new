@@ -1,9 +1,9 @@
 {
   "stats": {
     "total_songs": 1177,
-    "matched_songs": 931,
-    "unmatched_songs": 246,
-    "total_clips": 2749
+    "matched_songs": 933,
+    "unmatched_songs": 244,
+    "total_clips": 2755
   },
   "matches": {
     "君の知らない物語": [
@@ -10324,6 +10324,12 @@
     ],
     "From The Start": [
       {
+        "bvid": "BV1oJmdzXEEe",
+        "title": "【岁己SUI】From The Start【20261216歌切】",
+        "duration": 172,
+        "date": "2026-12-16"
+      },
+      {
         "bvid": "BV1R4DcBnEGt",
         "title": "【岁己SUI】From The Start【20260406歌切】",
         "duration": 169,
@@ -11664,6 +11670,12 @@
     ],
     "最幸运的人": [
       {
+        "bvid": "BV1PNmdzPEVZ",
+        "title": "【岁己SUI】最幸运的人【20261216歌切】",
+        "duration": 346,
+        "date": "2026-12-16"
+      },
+      {
         "bvid": "BV15mqKBKEfJ",
         "title": "【岁己SUI】最幸运的人【20260105直播歌切】",
         "duration": 298,
@@ -12691,6 +12703,12 @@
       }
     ],
     "For フルーツバスケット": [
+      {
+        "bvid": "BV1qJmdz9EFe",
+        "title": "【岁己SUI】For フルーツバスケット【20261216歌切】",
+        "duration": 265,
+        "date": "2026-12-16"
+      },
       {
         "bvid": "BV17kG16sEVB",
         "title": "【岁己SUI】For フルーツバスケット【20260524歌切】",
@@ -17864,6 +17882,12 @@
     ],
     "雛鳥": [
       {
+        "bvid": "BV1PNmdzPEH9",
+        "title": "【岁己SUI】雛鳥【20261216歌切】",
+        "duration": 250,
+        "date": "2026-12-16"
+      },
+      {
         "bvid": "BV1Uqa4z9EM8",
         "title": "【岁己SUI】雛鳥",
         "duration": 0,
@@ -18361,6 +18385,22 @@
         "duration": 261,
         "date": "2026-12-08"
       }
+    ],
+    "time machine": [
+      {
+        "bvid": "BV1LHmdzpEmC",
+        "title": "【岁己SUI】time machine【20261216歌切】",
+        "duration": 197,
+        "date": "2026-12-16"
+      }
+    ],
+    "岁月成碑": [
+      {
+        "bvid": "BV1PNmdzPEsN",
+        "title": "【岁己SUI】岁月成碑【20261216歌切】",
+        "duration": 209,
+        "date": "2026-12-16"
+      }
     ]
   },
   "unmatched": [
@@ -18607,8 +18647,6 @@
     "风吹麦浪",
     "香水",
     "鲜花",
-    "黑色柳丁",
-    "岁月成碑",
-    "time machine"
+    "黑色柳丁"
   ]
 }
