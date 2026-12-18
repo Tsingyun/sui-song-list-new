@@ -33,13 +33,13 @@ FIGS = """() => {
 }"""
 
 PAL = """() => {
-  const p = document.getElementById('palRoot');
+  const p = document.getElementById('palResults');
   if (!p) return null;
   const res = document.getElementById('palResults');
   return {
     exists: true,
     hidden: p.hasAttribute('hidden'),
-    open: p.classList.contains('open'),
+    open: document.getElementById('palInput').getAttribute('aria-expanded') === 'true',
     isPal: document.documentElement.classList.contains('is-pal'),
     inlineLock: document.body.style.overflow || '',
     bodyOverflow: getComputedStyle(document.body).overflow,
@@ -90,12 +90,16 @@ def run(vw_name, vp):
 
     # ── 场景 A：起始屏 + 面板打开 ────────────────────────────────────
     open_pal(page)
+    # 空查询展示短推荐区，切到歌曲分类以形成可滚动列表。
+    page.locator('#palInput').fill('爱')
+    page.locator('.pal-tabs [data-pal-scope="songs"]').click()
+    page.locator('.pal-item').nth(10).wait_for()
     st = page.evaluate(PAL)
     R.ok(st and not st['hidden'] and st['open'], tag + '检索面板已打开')
     R.ok(st and st['isPal'] and st['inlineLock'] == '',
          tag + '面板是靠 CSS 类 is-pal 锁滚动（内联为空，正是旧判据漏掉的那条）',
          'inline=%r body.overflow=%s' % (st and st['inlineLock'], st and st['bodyOverflow']))
-    R.ok(st and st['rows'] > 0, tag + '面板默认有结果行', 'rows=%s' % (st and st['rows']))
+    R.ok(st and st['rows'] > 0, tag + '歌曲分类有结果行', 'rows=%s' % (st and st['rows']))
     R.ok(st and st['resMax'] > 0, tag + '结果列表本身可滚（否则下面测不出列表在滚）',
          'resMax=%s' % (st and st['resMax']))
 

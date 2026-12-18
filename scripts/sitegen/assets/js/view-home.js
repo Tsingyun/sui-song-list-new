@@ -23,6 +23,20 @@
   var scrollBound = false;
   var railChapter = null;    /* 轨当前所在章节，留给滚动中的几何判色用 */
 
+  /* 同一次浏览保持印章不变，同标签页刷新避开上一枚。 */
+  var stamp;
+  function stageStamp() {
+    if (stamp) return stamp;
+    var choices = ['halo', 'wing', 'cookie'];
+    try {
+      var last = sessionStorage.getItem('sui-stage-stamp');
+      choices = choices.filter(function (name) { return name !== last; });
+    } catch (e) { /* 禁用存储时仍可随机 */ }
+    stamp = choices[Math.floor(Math.random() * choices.length)];
+    try { sessionStorage.setItem('sui-stage-stamp', stamp); } catch (e) {}
+    return stamp;
+  }
+
   function reduced() {
     return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   }
@@ -116,7 +130,8 @@
       '<h1 class="stage-title" aria-label="岁己SUI 歌单档案">' +
       '<span class="t-line t-a"><i>岁</i><i>己</i></span>' +
       '<span class="t-line t-b"><i>S</i><i>U</i><i>I</i></span>' +
-      '<span class="t-sub">歌单档案</span>' +
+      '<span class="t-sub">歌单档案<span class="sui-imprint" aria-hidden="true">' +
+      '<span class="sui-imprint-art" data-sui-print="' + stageStamp() + '"></span></span></span>' +
       '</h1>' +
 
       '<div class="hud-row hud-bottom">' +
@@ -127,8 +142,9 @@
       '<p class="stage-lede">完整收录每一次演唱、每一首歌。<br>' +
       '从 2022 年 9 月的第一场，到昨天。</p>' +
       '<div class="stage-actions">' +
-      '<button type="button" class="btn btn-primary btn-lg" id="homeRandomLive">↻ 随机一场演出</button>' +
-      '<a class="btn btn-plate btn-lg" href="' + C.buildHash('songs') + '">浏览全部歌曲 →</a>' +
+      '<button type="button" class="btn btn-primary btn-lg" id="homeRandomLive">随机演出</button>' +
+      '<a class="btn btn-plate btn-lg" href="' + C.buildHash('songs') + '">浏览曲库</a>' +
+      '<button type="button" class="btn btn-plate btn-lg" id="stageBlindbox">盲盒抽歌</button>' +
       '</div>' +
       '</div>' +
       '</div>' +
@@ -827,6 +843,7 @@
       });
     });
 
+    container.querySelector('#stageBlindbox').addEventListener('click', C.openBlindbox);
     var draw = container.querySelector('#homeBlindbox');
     if (draw) draw.addEventListener('click', function () {
       if (C.openBlindbox) C.openBlindbox();

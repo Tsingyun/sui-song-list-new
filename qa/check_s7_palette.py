@@ -36,25 +36,23 @@ with sync_playwright() as p:
 
     R.ok(js(pg, "!!document.getElementById('globalSearch')"), '顶栏有检索入口')
     R.ok(js(pg, "!!document.getElementById('globalSearch').querySelector('svg')"), '入口带放大镜图标')
-    R.ok(js(pg, "document.getElementById('palRoot') === null"), '面板初始未挂载（懒建）')
+    R.ok(js(pg, "document.getElementById('palResults').hidden"), '顶栏面板初始收起')
 
     pg.keyboard.press('Control+k')
     pg.wait_for_timeout(450)
-    R.ok(js(pg, "!!document.getElementById('palRoot') && !document.getElementById('palRoot').hidden"),
+    R.ok(js(pg, "!!document.getElementById('palResults') && !document.getElementById('palResults').hidden"),
          'Ctrl+K 打开面板')
-    R.ok(js(pg, "document.getElementById('palRoot').classList.contains('open')"), '面板有 .open 入场态')
+    R.ok(js(pg, "document.getElementById('palInput').getAttribute('aria-expanded') === 'true'"), '输入框标记面板已展开')
     R.ok(js(pg, "document.documentElement.classList.contains('is-pal')"), '打开时锁住页面滚动')
     R.ok(js(pg, "document.activeElement.id === 'palInput'"), '焦点落在输入框')
 
-    # 空查询：四组默认推荐
-    groups = js(pg, "Array.from(document.querySelectorAll('.pal-group')).map(g => g.dataset.g)")
-    R.ok(groups == ['songs', 'artists', 'audiences', 'days'],
-         '空查询给四组推荐（%s）' % '/'.join(groups))
-    n0 = js(pg, "document.querySelectorAll('.pal-item').length")
-    R.ok(n0 > 10, '空查询有推荐条目（%d 条）' % n0)
-    R.ok(js(pg, "document.querySelectorAll('.pal-item.is-active').length") == 1, '默认高亮第一项')
-    R.ok(js(pg, "(document.querySelector('.pal-no')||{}).textContent") == 'ARCHIVE · INDEX',
-         '顶条有档案标识')
+    # 空查询展示示例、随机歌曲和场次，换一组时两项都不重复。
+    links = pg.locator('.pal-discover-links a')
+    before = links.evaluate_all('nodes => nodes.map(a => a.hash)')
+    pg.click('[data-pal-pick]')
+    after = links.evaluate_all('nodes => nodes.map(a => a.hash)')
+    R.ok(len(before) == len(after) == 2 and all(a != b for a, b in zip(before, after)), '换一组更新两项')
+    R.ok(pg.locator('.sui-panel-art').is_visible(), '空查询展示岁己插画')
 
     # 输入：只重画结果区
     js(pg, "window.__palInputRef = document.getElementById('palInput')")
@@ -62,34 +60,17 @@ with sync_playwright() as p:
     pg.wait_for_timeout(350)
     R.ok(js(pg, "document.getElementById('palInput') === window.__palInputRef"),
          '输入后输入框节点没被重建（IME / 光标不会被打断）')
-    n1 = js(pg, "document.querySelectorAll('.pal-item').length")
-    R.ok(0 < n1 < n0, '过滤后条目变少（%d → %d）' % (n0, n1))
-    first = js(pg, "document.querySelector('.pal-item .pal-item-main').textContent")
+    first = pg.locator('.pal-item strong').first.inner_text()
     R.ok('Plastic' in first, '首条命中「%s」' % first)
-    R.ok(js(pg, "document.querySelector('.pal-item.is-active').getAttribute('aria-selected')") == 'true',
-         '高亮项 aria-selected=true')
-
-    # 键盘导航（在空查询、23 条的时候测 —— 只剩 1 条时 ↓ 当然没反应）
-    pg.fill('#palInput', '')
-    pg.wait_for_timeout(350)
-    R.ok(js(pg, "document.querySelectorAll('.pal-item').length") > 3, '清空后恢复推荐列表')
+    R.ok(not pg.locator('.sui-panel-art').count(), '结果列表收起装饰')
     pg.keyboard.press('ArrowDown')
-    pg.wait_for_timeout(120)
-    R.ok(js(pg, "Array.from(document.querySelectorAll('.pal-item')).indexOf(document.querySelector('.pal-item.is-active'))") == 1,
-         '↓ 移到第二项')
+    R.ok(js(pg, "document.activeElement === document.querySelector('.pal-item')"), '↓ 选中首项')
     pg.keyboard.press('ArrowUp')
-    pg.wait_for_timeout(120)
-    R.ok(js(pg, "Array.from(document.querySelectorAll('.pal-item')).indexOf(document.querySelector('.pal-item.is-active'))") == 0,
-         '↑ 回到第一项')
-    pg.keyboard.press('ArrowUp')
-    pg.wait_for_timeout(120)
-    R.ok(js(pg, "Array.from(document.querySelectorAll('.pal-item')).indexOf(document.querySelector('.pal-item.is-active'))")
-         == js(pg, "document.querySelectorAll('.pal-item').length") - 1,
-         '↑ 在首项时绕到末项')
+    R.ok(js(pg, "document.activeElement === [...document.querySelectorAll('.pal-item')].pop()"), '↑ 绕回末项')
     pg.keyboard.press('ArrowDown')
-    pg.wait_for_timeout(120)
-    R.ok(js(pg, "Array.from(document.querySelectorAll('.pal-item')).indexOf(document.querySelector('.pal-item.is-active'))") == 0,
-         '↓ 在末项时绕回首项')
+    R.ok(js(pg, "document.activeElement === document.querySelector('.pal-item')"), '↓ 绕回首项')
+    pg.click('.pal-clear')
+    R.ok(links.count() == 2, '清空后恢复推荐')
 
     # 搜原唱 / 观众 / 演出日（观众名从索引里取，不手写 —— 拼错就测不到）
     aud = js(pg, "window.SUIPalette.index().audiences.slice().sort((a, b) => b.n - a.n)[0].name")
@@ -101,36 +82,36 @@ with sync_playwright() as p:
     R.ok(js(pg, "!!document.querySelector('.pal-group[data-g=audiences]')"),
          '搜观众命中「观众」分组（%s）' % aud)
     pg.fill('#palInput', '2026-11')
-    pg.wait_for_timeout(350)
+    pg.locator('.pal-group[data-g=days]').wait_for(timeout=3000)
     R.ok(js(pg, "!!document.querySelector('.pal-group[data-g=days]')"), '搜日期命中「演出日」分组')
     pg.fill('#palInput', 'zzzz不存在的歌zzz')
     pg.wait_for_timeout(350)
-    R.ok(js(pg, "!!document.querySelector('.pal-none')"), '无匹配时显示空态')
+    R.ok(js(pg, "!!document.querySelector('.pal-suggest .sui-panel-art')"), '无匹配时显示空态')
 
     # Esc 关闭
     pg.keyboard.press('Escape')
     pg.wait_for_timeout(400)
-    R.ok(js(pg, "document.getElementById('palRoot').hidden"), 'Esc 关闭面板')
+    R.ok(js(pg, "document.getElementById('palResults').hidden"), 'Esc 关闭面板')
     R.ok(not js(pg, "document.documentElement.classList.contains('is-pal')"), '关闭后解除滚动锁')
 
     # 顶栏按钮打开 + 点条目跳转
     pg.click('#globalSearch')
     pg.wait_for_timeout(400)
-    R.ok(js(pg, "!document.getElementById('palRoot').hidden"), '顶栏按钮也能打开')
+    R.ok(js(pg, "!document.getElementById('palResults').hidden"), '顶栏按钮也能打开')
     pg.fill('#palInput', 'Plastic Love')
     pg.wait_for_timeout(350)
-    pg.click('.pal-item[data-kind="song"]')
+    pg.locator('.pal-group[data-g=songs] .pal-item').first.click()
     pg.wait_for_timeout(900)
     R.ok(js(pg, "location.hash.indexOf('#/song/') === 0"), '点条目跳到歌曲详情（%s）' % js(pg, "location.hash")[:40])
-    R.ok(js(pg, "document.getElementById('palRoot').hidden"), '跳转后面板已关闭')
+    R.ok(js(pg, "document.getElementById('palResults').hidden"), '跳转后面板已关闭')
 
     # ⌘K 再开关一次（面板已建好，不应重复挂载）
     pg.keyboard.press('Control+k')
     pg.wait_for_timeout(350)
     pg.keyboard.press('Control+k')
     pg.wait_for_timeout(350)
-    R.ok(js(pg, "document.querySelectorAll('#palRoot').length") == 1, '反复开关只有一个面板节点')
-    R.ok(js(pg, "document.getElementById('palRoot').hidden"), 'Ctrl+K 再按一次是关闭')
+    R.ok(js(pg, "document.querySelectorAll('#palResults').length") == 1, '反复开关只有一个面板节点')
+    R.ok(js(pg, "document.getElementById('palResults').hidden"), 'Ctrl+K 再按一次是关闭')
 
     # ══════════════════════ B. 想听清单 ══════════════════════
     sitelib.goto(pg, URL + '#/songs')
@@ -273,12 +254,12 @@ with sync_playwright() as p:
     mp.wait_for_timeout(1200)
     R.ok(js(mp, "document.documentElement.scrollWidth <= window.innerWidth + 1"),
          '移动端歌曲页无横向溢出')
-    R.ok(js(mp, "getComputedStyle(document.querySelector('.head-search span')).display") == 'none',
-         '移动端检索按钮只留图标')
+    R.ok(js(mp, "getComputedStyle(document.querySelector('.pal-form kbd')).display") == 'none',
+         '移动端隐藏快捷键提示')
     mp.click('#globalSearch')
     mp.wait_for_timeout(500)
-    R.ok(js(mp, "!document.getElementById('palRoot').hidden"), '移动端能打开面板')
-    R.ok(js(mp, "document.querySelector('.pal-panel').getBoundingClientRect().right <= window.innerWidth + 1"),
+    R.ok(js(mp, "!document.getElementById('palResults').hidden"), '移动端能打开面板')
+    R.ok(js(mp, "document.querySelector('.pal-results').getBoundingClientRect().right <= window.innerWidth + 1"),
          '移动端面板不超出视口')
     mp.fill('#palInput', 'Plastic')
     mp.wait_for_timeout(350)

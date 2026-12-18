@@ -6411,258 +6411,191 @@ html.is-stage:has(.ch-rail) .pg-head-in {
   .pgh-cover { width: clamp(128px, 40vw, 176px); }
 }
 
-/* ═══════════════════════════════════════════════════════════════════════════
-   v5 · 全局面板：⌘K 检索 / 想听清单 / 播放队列 / 我的档案
-   ───────────────────────────────────────────────────────────────────────────
-   与 stage.css 同一套语言：黑场 + 硬边细线 + 绯红唯一强调色（当前 / 选中）。
-   面板浮在内容之上，所以额外守两条纪律：
-     ① 动效只走 transform / opacity；结果项的入场用 `backwards` 而不是 `both`
-        —— `both` 的 forwards 会把 `to { transform: none }` 永久留住，
-        之后任何写进 inline style 的 transform 都会被它盖掉（踩过）。
-     ② 不用 backdrop-filter：全屏模糊每帧一次，开着面板打字时最吃性能。
-   ═══════════════════════════════════════════════════════════════════════════ */
-
+/* 顶栏搜索 / 想听清单 / 播放队列 / 我的档案 */
 /* ── 打开面板时锁住页面滚动 ─────────────────────────────────────────────── */
 html.is-pal,
 html.is-pal body { overflow: hidden; }
 
-/* ═══════ ⌘K 检索面板 ═══════════════════════════════════════════════════ */
-.pal {
-  position: fixed;
-  inset: 0;
-  z-index: 940;                       /* 高于顶栏 910，低于 toast */
-  display: grid;
-  grid-template-rows: minmax(0, 1fr);
-  justify-items: center;
-  align-items: start;
-  padding: calc(var(--head-h) + 2.2rem) var(--pad-x) 2rem;
-  pointer-events: none;
+/* 顶栏搜索、同组按钮尺寸及岁己印章 */
+.pal { --pal-paper: #f7f4ed; --pal-ink: #22221f; --pal-muted: #5f6058; --pal-line: #d8d3c7; --pal-soft: #eee9df; --pal-accent: #89353d; color: var(--pal-ink); }
+html[data-theme='dark'] .pal { --pal-paper: #211f1e; --pal-ink: #f3ede4; --pal-muted: #c5bdb0; --pal-line: #534d45; --pal-soft: #2f2927; --pal-accent: #f194a5; }
+.pal [hidden] { display: none !important; }
+.pal button { font: inherit; cursor: pointer; color: inherit; }
+.pal a { color: inherit; }
+.pal a:hover { color: var(--pal-accent); }
+.pal button:focus-visible,
+.pal a:focus-visible { outline: 2px solid var(--pal-accent); outline-offset: 2px; }
+.pal-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.pal-form { position: relative; margin: 0; display: flex; align-items: center; gap: 12px; min-height: 51px; background: var(--pal-paper); color: var(--pal-ink); border: 1px solid var(--pal-line); padding: 4px 4px 4px 13px; isolation: isolate; }
+.pal-form:focus-within { border-color: #558a91; box-shadow: 0 0 0 2px #87eaff80; }
+.pal-form input { min-width: 0; flex: 1; outline: none !important; box-shadow: none !important; border: 0; background: none; color: var(--pal-ink); font: inherit; font-size: 15px; font-weight: 530; min-height: 40px; padding: 1px 0; border-radius: 0; }
+.pal-form input::-webkit-search-cancel-button { display: none; }
+.pal-form input::placeholder { color: var(--pal-muted); opacity: 1; }
+.pal-form kbd { white-space: nowrap; color: var(--pal-muted); font-family: var(--mono); font-size: 11px; padding: 1px 5px; border: 1px solid var(--pal-line); }
+.pal .pal-clear { flex: none; width: 32px; min-height: 40px; background: none; border: 0; font-size: 22px; color: var(--pal-muted); }
+.pal-results { background: var(--pal-paper); color: var(--pal-ink); border: 1px solid var(--pal-line); border-top: 0; box-shadow: 0 10px 24px #17120e2b; }
+.pal-tabs { display: flex; align-items: center; gap: 3px; padding: 0 13px; min-height: 45px; border-bottom: 1px solid var(--pal-line); background: var(--pal-paper); position: sticky; top: 0; z-index: 1; }
+.pal .pal-tabs button { border: 0; background: none; padding: 4px 10px; min-height: 39px; white-space: nowrap; font-size: 13px; }
+.pal .pal-tabs button[aria-pressed='true'] { font-weight: 720; color: var(--pal-accent); box-shadow: inset 0 -2px var(--pal-accent); }
+.pal .pal-tabs button:hover { background: var(--pal-soft); }
+.pal-status { padding: 6px 14px 4px; color: var(--pal-muted); font: 12px/1.6 var(--mono); }
+.pal-status[hidden] { display: none; }
+.pal-group h3 { margin: 0; padding: 5px 14px; background: var(--pal-soft); color: var(--pal-accent); font-size: 13px; font-weight: 680; letter-spacing: 0.04em; }
+.pal-group h3 small { color: var(--pal-muted); font: 11px var(--mono); margin-left: 6px; }
+.pal-row { display: flex; gap: 8px; align-items: center; padding: 3px 12px 3px 14px; border-bottom: 1px solid var(--pal-line); min-height: 57px; }
+.pal-row:hover,
+.pal-row:focus-within { background: var(--pal-soft); }
+.pal-item { scroll-margin-top: 48px; display: flex; flex: 1; min-width: 0; align-items: center; gap: 10px; min-height: 46px; text-decoration: none; }
+.pal-cover { width: 39px; height: 39px; object-fit: cover; flex: none; border: 1px solid var(--pal-line); }
+.pal-disc { display: grid; place-items: center; color: var(--pal-accent); background: var(--pal-soft); font-size: 19px; }
+.pal-item > span:not(.pal-cover) { min-width: 0; }
+.pal-item strong,
+.pal-item small { display: block; overflow-wrap: anywhere; }
+.pal-item strong { font-size: 14px; line-height: 1.28; }
+.pal-item small { font-size: 11px; color: var(--pal-muted); line-height: 1.43; margin-top: 3px; }
+.pal-row-tools { display: flex; align-items: center; gap: 4px; }
+.pal-row-tools .pal-play,
+.pal-row-tools .pal-wish { display: grid; place-items: center; flex: none; width: 40px; height: 44px; padding: 0; border: 1px solid transparent; background: transparent; color: var(--pal-accent); text-decoration: none; }
+.pal-row-tools :is(.pal-play, .pal-wish):hover { border-color: var(--pal-line); background: var(--pal-paper); }
+.pal-row-tools .pal-play { font-size: 13px; }
+.pal-row-tools .pal-wish { font-size: 21px; }
+.pal .pal-more,
+.pal .pal-link-button { display: inline-flex; align-items: center; min-height: 37px; padding: 0 14px; background: none; border: 0; color: var(--pal-accent); font-size: 12px; font-weight: 650; }
+.pal .pal-link-button { padding: 0; }
+.pal-suggest { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 99px; align-items: center; min-height: 125px; padding: 14px 14px 10px; gap: 9px; }
+.pal-suggest h3 { margin: 0; font-size: 19px; letter-spacing: -0.03em; }
+.pal-suggest p { color: var(--pal-muted); line-height: 1.45; margin: 5px 0; font-size: 13px; }
+.pal-examples { display: flex; gap: 5px 8px; flex-wrap: wrap; margin-top: 6px; }
+.pal-examples button { padding: 0 6px; min-height: 35px; border: 1px solid var(--pal-line); background: none; white-space: nowrap; font-size: 12px; }
+.pal-examples button span { color: var(--pal-accent); }
+@media (max-width: 640px) {
+  .pal-tabs { padding: 0 6px; gap: 0; justify-content: space-between; }
+  .pal .pal-tabs button { padding-inline: 6px; font-size: 12px; min-height: 43px; }
+  .pal-row { padding: 3px 6px 3px 9px; gap: 4px; }
+  .pal-row-tools { gap: 0; }
+  .pal-row-tools :is(.pal-play, .pal-wish) { width: 38px; }
+  .pal-cover { width: 33px; height: 33px; }
+  .pal-item { gap: 6px; }
+  .pal-suggest { grid-template-columns: minmax(0, 1fr) 67px; padding: 8px 8px 9px; gap: 3px; }
+  .pal-suggest h3 { font-size: 16px; }
+  .pal-examples { gap: 4px; }
+  .pal-examples button { min-height: 38px; font-size: 11px; }
 }
-.pal[hidden] { display: none; }
-.pal > * { pointer-events: auto; }
-
-.pal-veil {
-  position: absolute;
-  inset: 0;
-  background: rgba(8, 8, 7, .72);
-  opacity: 0;
-  transition: opacity .22s var(--ease);
+html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
+.site-head .site-head-inner { max-width: 1504px; padding-inline: clamp(14px, 3.2vw, 46px); gap: 12px; }
+.site-head .theme-toggle,
+.site-head .head-actions .btn,
+.pal .pal-form { height: var(--pal-control); min-height: var(--pal-control); border-radius: var(--pal-radius); }
+.site-head .theme-toggle { width: var(--pal-control); flex: 0 0 var(--pal-control); background: var(--paper-2); border-color: var(--line-strong); }
+.site-head .head-actions .btn { margin: 0; padding: 0 10px; display: inline-flex; align-items: center; justify-content: center; line-height: 1; white-space: nowrap; }
+.site-head .theme-toggle:hover,
+.site-head .head-actions .btn:hover { transform: none; }
+.pal-search { width: clamp(232px, 21vw, 345px); flex: 0 0 auto; min-width: 0; position: relative; z-index: 2; }
+.pal-search .pal-form { padding: 0 7px 0 2px; gap: 6px; background: var(--paper-2); border-color: var(--line-strong); box-shadow: none; transition: border-color 0.14s ease; }
+.pal-search .pal-form:hover { border-color: var(--ink-3); }
+.pal-search .pal-form:focus-within { border-color: #54838a; box-shadow: 0 0 0 1px #7aabb297; }
+.pal-search .pal-form input { font-size: 14px; min-height: 0; padding: 0; height: 100%; font-weight: 500; }
+.pal-search .pal-form input::placeholder { color: var(--ink-3); }
+.pal-search .pal-form kbd { border-color: var(--line); font-size: 10px; letter-spacing: 0; line-height: 1.35; }
+.pal-search .pal-magnifier,
+.pal-search .pal-clear { padding: 0; border: 0; display: grid; place-items: center; background: none; align-self: stretch; min-height: 0; width: 30px; color: var(--ink-2); }
+.pal-search .pal-magnifier svg { width: 17px; height: 17px; }
+.pal-search .pal-clear { width: 24px; font-size: 21px; }
+.pal-search .pal-clear:not([hidden]) + kbd { display: none; }
+.pal-search .pal-results { position: absolute; width: min(540px, calc(100vw - 28px)); inset: calc(100% + 8px) 0 auto auto; max-height: min(518px, calc(var(--pal-vh, 100dvh) - var(--head-h, 58px) - 18px)); overflow: auto; overscroll-behavior: contain; border: 1px solid var(--pal-line); border-radius: var(--pal-radius); }
+.pal-search .pal-tabs { padding-inline: 11px; }
+.pal-search .pal-suggest h3 { font-size: 16px; }
+.pal-search .pal-examples button { min-height: 33px; border-radius: var(--pal-radius); }
+.pal-search .pal-row-tools :is(.pal-play, .pal-wish) { width: 36px; height: 36px; border: 1px solid var(--pal-line); border-radius: var(--pal-radius); }
+.pal-search .pal-row-tools .pal-play { background: var(--pal-paper); }
+.pal-search .pal-row-tools .pal-wish { font-size: 18px; }
+.pal-search .pal-row-tools :is(.pal-play, .pal-wish):hover { border-color: var(--pal-accent); }
+.pal-discover { border-top: 1px solid var(--pal-line); padding: 0 13px 12px; }
+.pal-discover > div:first-child { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pal-discover h3 { font-size: 13px; font-weight: 680; margin: 0; }
+.pal-discover button { font-size: 12px; color: var(--pal-accent); background: none; border: 0; min-height: 37px; padding: 0 4px; }
+.pal-discover-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.pal-discover-links a { border: 1px solid var(--pal-line); padding: 5px 8px; text-decoration: none; line-height: 1.45; }
+.pal-discover-links small,
+.pal-discover-links strong { display: block; overflow-wrap: anywhere; }
+.pal-discover-links small { color: var(--pal-muted); font-size: 11px; }
+.pal-discover-links strong { font-weight: 700; font-size: 13px; }
+.pal-nav-action { display: none; }
+#homeStage .stage-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: center; }
+#homeStage .stage-actions .btn { border-radius: var(--pal-radius); display: inline-flex; height: var(--pal-stage-control); min-height: var(--pal-stage-control); align-items: center; justify-content: center; padding: 0 14px; line-height: 1; margin: 0; white-space: nowrap; }
+#homeStage .stage-actions .btn:hover { transform: none; }
+#homeStage .stage-title { margin-block: auto; }
+#homeStage .stage-cue { z-index: 3; }
+.tbl-tools:has(#songSort) { align-items: center; gap: 8px; }
+.tbl-tools:has(#songSort) :is(.select, .export-btn, .search input) { min-height: var(--pal-control); height: var(--pal-control); border-radius: var(--pal-radius); }
+.tbl-tools:has(#songSort) .export-btn { display: inline-flex; align-items: center; justify-content: center; padding-block: 0; }
+#songTableBox .tbl .c-act :is(.row-wish, .row-play) { box-sizing: border-box; width: 34px; height: 34px; min-height: 34px; vertical-align: middle; border: 1px solid var(--line-strong); border-radius: var(--pal-radius); display: inline-grid; place-items: center; padding: 0; }
+@media (max-width: 1210px) {
+  .site-head .site-head-inner { flex-wrap: wrap; gap: 2px 10px; padding-block: 6px 2px; }
+  .site-head .brand { order: 0; }
+  .site-head .pal-search { order: 1; margin-left: auto; width: clamp(232px, 31vw, 345px); }
+  .site-head .theme-toggle { order: 2; }
+  .site-head .head-actions { order: 3; }
+  .site-head .site-nav { order: 4; flex: 1 0 100%; scrollbar-width: thin; }
+  .site-head .site-nav a { white-space: nowrap; display: inline-flex; align-items: center; }
 }
-.pal.open .pal-veil { opacity: 1; }
-
-.pal-panel {
-  position: relative;
-  width: min(920px, 100%);
-  max-height: min(74vh, 720px);
-  display: flex;
-  flex-direction: column;
-  background: var(--plate);
-  color: var(--plate-ink);
-  border: 1px solid var(--plate-line);
-  box-shadow: 0 40px 120px rgba(0, 0, 0, .6);
-  opacity: 0;
-  transform: translateY(-14px) scale(.985);
-  transition: opacity .2s var(--ease), transform .32s var(--ease-expo);
+@media (min-width: 861px) and (max-width: 1210px) {
+  .pal-search .pal-results { top: calc(var(--head-h, 90px) - 6px); }
 }
-.pal.open .pal-panel { opacity: 1; transform: none; }
-
-/* ── 顶条：档案号 + 规模 + ESC ── */
-.pal-top {
-  display: flex;
-  align-items: center;
-  gap: .9rem;
-  padding: .85rem 1.2rem;
-  border-bottom: 1px solid var(--plate-line);
-  font-family: var(--display);
-  font-size: var(--fs-xs);
-  letter-spacing: .22em;
-  text-transform: uppercase;
-  color: var(--plate-ink-3);
+@media (max-width: 860px) {
+  html { --pal-control: 44px; }
+  .site-head .site-head-inner { position: relative; padding-inline: 12px; gap: 1px 8px; }
+  .site-head .brand { margin-inline: -4px; gap: 3px; }
+  .site-head .brand-mark { width: 28px; height: 30px; }
+  .site-head .brand-text { font-size: 13px; }
+  .site-head .brand-text em { display: none; }
+  .site-head .pal-search { flex: 1 1 0; width: auto; position: static; margin: 0; }
+  .site-head .head-actions { display: none; }
+  .site-head .site-nav { min-height: 34px; }
+  .site-head .pal-nav-action { display: block; min-height: 34px; border: 0; background: none; font: inherit; font-size: var(--fs-sm); white-space: nowrap; color: var(--ink-2); padding: 0 8px; }
+  .pal-search .pal-results { width: auto; inset: 100% 12px auto; max-height: min(560px, calc(var(--pal-vh, 100dvh) - var(--head-h, 85px) - 12px)); }
+  .pal-search .pal-form input { font-size: 16px; }
+  .pal-search .pal-form kbd { display: none; }
+  .pal-search .pal-magnifier { width: 29px; }
+  .pal-search .pal-row-tools :is(.pal-play, .pal-wish) { width: 44px; height: 44px; }
+  .pal-search .pal-tabs button { min-height: 44px; }
+  .pal-discover-links a { min-height: 44px; }
 }
-.pal-no { color: var(--gold); font-weight: 500; }
-.pal-sep { flex: 0 0 34px; height: 1px; background: var(--plate-line); }
-.pal-total { letter-spacing: .08em; font-family: var(--mono); text-transform: none; }
-.pal-gap { flex: 1; }
-.pal-esc {
-  padding: .22rem .55rem;
-  border: 1px solid var(--plate-line);
-  background: transparent;
-  color: var(--plate-ink-3);
-  font-family: var(--mono);
-  font-size: .625rem;
-  letter-spacing: .12em;
-  cursor: pointer;
-  transition: color var(--dur), border-color var(--dur);
+@media (max-width: 640px) {
+  #homeStage .stage-title { margin: 1.35rem 0 auto; }
+  #homeStage .stage-actions { width: 100%; gap: 6px; }
+  #homeStage .stage-actions .btn { font-size: 13px; padding: 0 5px; }
+  #songTableBox .tbl .c-act { width: 4.65rem; }
+  #songTableBox .tbl .c-act :is(.row-wish, .row-play) { width: 32px; height: 32px; min-height: 32px; }
 }
-.pal-esc:hover { color: var(--plate-ink); border-color: var(--accent); }
-.pal-esc:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
-
-/* ── 输入：字号给到标题级 —— 检索面板的「主角」是这行字 ── */
-.pal-input {
-  display: flex;
-  align-items: center;
-  gap: .9rem;
-  padding: 1.15rem 1.2rem;
-  border-bottom: 1px solid var(--plate-line);
-  transition: border-color var(--dur);
+@media (prefers-reduced-motion: reduce) {
+  .pal-search .pal-form { transition: none; }
 }
-.pal-input:focus-within { border-bottom-color: var(--accent); }
-.pal-input svg {
-  flex: 0 0 auto;
-  width: 22px; height: 22px;
-  fill: none;
-  stroke: var(--plate-ink-3);
-  stroke-width: 1.7;
-  stroke-linecap: round;
-  transition: stroke var(--dur);
+:root { --sui-atlas: url(assets/home/sui-stamps.webp); --sui-gold: #c3a477; --sui-ice: #a6c7d6; --sui-rose: #ce9ea7; }
+.stage-title .t-sub { position: relative; width: max-content; max-width: 100%; overflow: visible; }
+.sui-imprint { display: inline-block; position: absolute; left: calc(100% + 11px); bottom: 3px; width: 87px; height: 1px; background: #c3a4778c; pointer-events: none; vertical-align: baseline; }
+.sui-imprint::before { content: ''; position: absolute; left: 0; top: -1px; width: 3px; height: 3px; background: var(--sui-gold); }
+.sui-imprint-art,
+.sui-panel-art { background-image: var(--sui-atlas); background-repeat: no-repeat; background-size: 200% 200%; border: 0; display: block; }
+.stage-hud .sui-imprint-art { position: absolute; right: -2px; bottom: -6px; width: 67px; height: 67px; padding: 0; background-color: transparent; }
+.sui-imprint-art[data-sui-print='halo'] { background-position: left top; }
+.sui-imprint-art[data-sui-print='wing'] { background-position: right top; }
+.sui-imprint-art[data-sui-print='cookie'] { background-position: left bottom; }
+.sui-imprint:has([data-sui-print='wing']) { background: #a6c7d68c; }
+.sui-imprint:has([data-sui-print='wing'])::before { background: var(--sui-ice); }
+.sui-imprint:has([data-sui-print='cookie']) { background: #ce9ea78c; }
+.sui-imprint:has([data-sui-print='cookie'])::before { background: var(--sui-rose); }
+.pal-search .pal-suggest { grid-template-columns: minmax(0, 1fr) 78px; padding-block: 9px 7px; isolation: isolate; align-items: center; overflow: hidden; min-height: 91px; }
+.sui-panel-art { position: relative; display: block; width: 77px; height: 77px; align-self: end; justify-self: end; background-position: right bottom; pointer-events: none; }
+.pal-suggest:has(.sui-panel-art)::after { content: ''; position: absolute; right: 12px; bottom: 16px; width: 67px; height: 1px; background: var(--pal-line); z-index: -1; }
+@media (max-width: 860px) {
+  .pal-search .pal-suggest { grid-template-columns: minmax(0, 1fr) 59px; padding-block: 8px 6px; min-height: 81px; }
+  .sui-panel-art { width: 58px; height: 58px; }
+  .pal-suggest:has(.sui-panel-art)::after { width: 48px; right: 7px; bottom: 12px; }
 }
-.pal-input:focus-within svg { stroke: var(--accent); }
-.pal-input input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: var(--plate-ink);
-  font-family: var(--sans);
-  font-size: clamp(1.15rem, 2.2vw, 1.7rem);
-  font-weight: 500;
-  letter-spacing: .01em;
-}
-.pal-input input::placeholder { color: var(--plate-ink-3); font-weight: 400; }
-.pal-input input::-webkit-search-cancel-button { filter: invert(.75); }
-.pal-n {
-  flex: 0 0 auto;
-  font-family: var(--mono);
-  font-size: var(--fs-sm);
-  font-variant-numeric: tabular-nums;
-  color: var(--accent);
-}
-
-/* ── 结果区 ── */
-.pal-results {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: .4rem 0 .6rem;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(241, 237, 228, .2) transparent;
-}
-.pal-results::-webkit-scrollbar { width: 6px; }
-.pal-results::-webkit-scrollbar-thumb { background: rgba(241, 237, 228, .18); }
-
-.pal-group { padding: .5rem 0 0; }
-.pal-group header {
-  display: flex;
-  align-items: baseline;
-  gap: .6rem;
-  padding: .5rem 1.2rem .4rem;
-  font-family: var(--display);
-  font-size: var(--fs-xs);
-  letter-spacing: .2em;
-  text-transform: uppercase;
-  color: var(--plate-ink-3);
-}
-.pal-gno { color: var(--accent); font-weight: 500; }
-.pal-gcn { letter-spacing: .1em; }
-.pal-gline { flex: 1; height: 1px; background: var(--plate-line); align-self: center; }
-.pal-group header em {
-  font-family: var(--mono);
-  font-style: normal;
-  letter-spacing: 0;
-  font-variant-numeric: tabular-nums;
-  color: var(--plate-ink-3);
-}
-
-/* 结果项：三段式 —— 主信息 / 副信息 / 右对齐等宽数值。
-   当前项左侧长出一条绯红竖线（内页表格同一个 hover 语言）。 */
-.pal-item {
-  width: 100%;
-  display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) auto;
-  align-items: baseline;
-  gap: 1rem;
-  padding: .62rem 1.2rem .62rem 1.1rem;
-  border: 0;
-  border-left: 2px solid transparent;
-  background: transparent;
-  color: var(--plate-ink-2);
-  font-family: var(--sans);
-  font-size: var(--fs-base);
-  text-align: left;
-  cursor: pointer;
-  transition: color var(--dur), background-color var(--dur), border-color var(--dur);
-  animation: palIn .46s var(--ease-expo) backwards;
-  animation-delay: calc(var(--i, 0) * 14ms);
-}
-@keyframes palIn {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: none; }
-}
-.pal-item:hover,
-.pal-item.is-active {
-  color: var(--plate-ink);
-  background: rgba(var(--accent-rgb), .12);
-  border-left-color: var(--accent);
-}
-.pal-item:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
-.pal-item-main {
-  min-width: 0;
-  font-weight: 500;
-  color: var(--plate-ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.pal-item-sub {
-  min-width: 0;
-  font-size: var(--fs-sm);
-  color: var(--plate-ink-3);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.pal-item-num {
-  font-family: var(--mono);
-  font-size: var(--fs-sm);
-  font-variant-numeric: tabular-nums;
-  color: var(--plate-ink-2);
-  white-space: nowrap;
-}
-.pal-item.is-active .pal-item-num { color: var(--accent); }
-
-.pal-none {
-  padding: 3.4rem 1.2rem;
-  text-align: center;
-}
-.pal-none p {
-  margin: 0 0 .5rem;
-  font-family: var(--display);
-  font-size: 1.25rem;
-  color: var(--plate-ink-2);
-}
-.pal-none span { font-size: var(--fs-sm); color: var(--plate-ink-3); }
-
-.pal-foot {
-  display: flex;
-  gap: 1.4rem;
-  padding: .7rem 1.2rem;
-  border-top: 1px solid var(--plate-line);
-  font-family: var(--mono);
-  font-size: var(--fs-xs);
-  color: var(--plate-ink-3);
-}
-.pal-foot kbd {
-  display: inline-block;
-  min-width: 1.5em;
-  margin-right: .25em;
-  padding: .08em .35em;
-  border: 1px solid var(--plate-line);
-  font-family: var(--mono);
-  font-size: .6875rem;
-  color: var(--plate-ink-2);
-  text-align: center;
+@media (max-width: 640px) {
+  .sui-imprint { left: calc(100% + 5px); width: 55px; bottom: 2px; }
+  .stage-hud .sui-imprint-art { width: 46px; height: 46px; bottom: -4px; right: -1px; }
 }
 
 /* ═══════ 想听按钮 ═══════════════════════════════════════════════════════
@@ -6713,61 +6646,6 @@ html.is-pal body { overflow: hidden; }
   font-variant-numeric: tabular-nums;
 }
 .me-badge[hidden] { display: none; }
-
-/* ═══════ 顶栏检索入口 ═══════════════════════════════════════════════════ */
-/* v6：从「一个小幽灵按钮」改成「看起来就是搜索框」。
-   站内最重要的动作是检索，而它原来只是一行 13px 的「检索 ⌘K」，
-   被右边的实心红按钮完全压住。现在按输入框的样子画（hollow field），
-   点开仍是同一个面板，行为一点没变。 */
-.head-search {
-  display: inline-flex;
-  align-items: center;
-  flex-shrink: 0;            /* 导航是横向可滚的，入口不能被它挤扁 */
-  gap: .46rem;
-  color: var(--ink-3);
-  background: var(--paper-2);
-  border-color: var(--line);
-  padding: .34rem .46rem .34rem .6rem;
-}
-@media (min-width: 821px) {
-  .head-search { width: clamp(146px, 12vw, 178px); }
-}
-.site-head .head-search:hover {
-  color: var(--ink);
-  background: var(--paper-2);
-  border-color: var(--ink);
-}
-.head-search svg {
-  width: 14px;
-  height: 14px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  flex-shrink: 0;
-}
-.head-search .hs-label {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  text-align: left;
-  font-size: var(--fs-sm);
-  letter-spacing: .01em;
-  white-space: nowrap;
-}
-.head-search kbd {
-  font-family: var(--mono);
-  font-size: .625rem;
-  letter-spacing: .04em;
-  opacity: .55;
-  flex-shrink: 0;
-  padding: 0 .26rem;
-  border: 1px solid var(--line);
-  border-radius: 1px;
-  line-height: 1.5;
-}
-.site-head .head-search:hover kbd { border-color: var(--line-strong); opacity: .8; }
 
 /* 「我要补充」：静音按钮。顶栏里不再放实心红 —— 绯红只给「当前 / 选中 / 播放中」 */
 .btn-contribute i {
@@ -7069,29 +6947,6 @@ html.is-pal body { overflow: hidden; }
 
 /* ── 窄屏 ──────────────────────────────────────────────────────────────── */
 @media (max-width: 820px) {
-  /* 检索按钮只留放大镜 */
-  .head-search span,
-  .head-search kbd { display: none; }
-  .head-search { padding: 0 .62rem; }
-
-  .pal { padding: calc(var(--head-h) + .8rem) .6rem 1rem; }
-  .pal-panel { max-height: 82vh; }
-  .pal-total { display: none; }
-  .pal-sep { flex-basis: 18px; }
-  .pal-top { padding: .7rem .9rem; }
-  .pal-input { padding: .95rem .9rem; gap: .6rem; }
-  .pal-item {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: .2rem .8rem;
-    padding: .6rem .9rem .6rem .8rem;
-  }
-  /* 窄屏副信息换到第二行，主信息不再被挤 */
-  .pal-item-main { grid-column: 1; grid-row: 1; }
-  .pal-item-num { grid-column: 2; grid-row: 1; }
-  .pal-item-sub { grid-column: 1 / -1; grid-row: 2; }
-  /* 触屏没有键盘，快捷键提示整条拿掉，把高度让给结果 */
-  .pal-foot { display: none; }
-
   /* 窄屏：月度柱图保留 12 根但收窄间距；年度之最改单列 */
   .rv-months { gap: .25rem; height: 220px; }
   .rv-m b { font-size: .625rem; }
@@ -7105,9 +6960,6 @@ html.is-pal body { overflow: hidden; }
 
 /* ── 减少动态效果 ──────────────────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
-  .pal-veil { transition: none; }
-  .pal-panel { transition: opacity .1s linear; transform: none; }
-  .pal-item { animation: none; }
   .row-wish:hover, .row-wish:active { transform: none; }
   .player-qbtn:hover:not(:disabled) { transform: none; }
   /* 月度柱图不做生长，直接就是最终高度 */
@@ -7145,13 +6997,7 @@ html.is-pal body { overflow: hidden; }
       <a href="#/me" data-nav="me">我的档案<em class="me-badge" id="meBadge" hidden></em></a>
       <a href="#/about" data-nav="about">关于</a>
     </nav>
-    <!-- 检索入口独立于 .head-actions：窄屏 .head-actions 整体隐藏，
-         但全局检索在手机上同样有用，所以跟主题切换一样常驻顶栏。 -->
-    <button type="button" class="btn btn-ghost btn-sm head-search" id="globalSearch"
-            aria-label="全局检索（⌘K 或 Ctrl+K）" title="全局检索 · ⌘K / Ctrl+K">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.4"/><path d="M16 16l4.4 4.4"/></svg>
-      <span class="hs-label">搜索全站</span><kbd>⌘K</kbd>
-    </button>
+    <div class="pal pal-search" id="globalSearch"></div>
     <button type="button" class="theme-toggle" id="themeToggle" aria-pressed="false" aria-label="切换深色模式" title="切换浅色 / 深色模式">
       <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.4 14.2A8.4 8.4 0 0 1 9.8 3.6a8.4 8.4 0 1 0 10.6 10.6z"/></svg>
       <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M19.1 4.9l-1.6 1.6M6.5 17.5l-1.6 1.6"/></svg>
@@ -9066,32 +8912,6 @@ html.is-pal body { overflow: hidden; }
     return __idx;
   }
 
-  /* 命中打分：0 = 不中；3 = 前缀；2 = 词首；1 = 包含 */
-  function score(lc, q) {
-    var i = lc.indexOf(q);
-    if (i < 0) return 0;
-    if (i === 0) return 3;
-    var p = lc.charAt(i - 1);
-    return (p === ' ' || p === '·' || p === '-' || p === '(' || p === '、' || p === '，') ? 2 : 1;
-  }
-
-  function top(list, q, limit) {
-    var out = [];
-    for (var i = 0; i < list.length; i++) {
-      var it = list[i];
-      var sc = score(it.lc, q);
-      if (it.hay && sc < 3) sc = Math.max(sc, score(it.hay, q) - 0.5);
-      /* 英文别名/拼写偏差：只给低分，日文原名命中仍排在前面。 */
-      if (sc <= 0 && it.s && D.matchEn(it.s, q)) sc = 0.8;
-      if (sc > 0) out.push({ it: it, sc: sc });
-    }
-    out.sort(function (a, b) {
-      return (b.sc - a.sc) ||
-        ((b.it.c || b.it.n || 0) - (a.it.c || a.it.n || 0));
-    });
-    return out.slice(0, limit).map(function (x) { return x.it; });
-  }
-
   function search(q) {
     q = (q || '').trim().toLowerCase();
     var ix = index();
@@ -9106,218 +8926,385 @@ html.is-pal body { overflow: hidden; }
         days: ix.days.slice(-5).reverse()
       };
     }
-    return {
-      songs: top(ix.songs, q, 10),
-      artists: top(ix.artists, q, 5),
-      audiences: top(ix.audiences, q, 5),
-      days: top(ix.days, q, 5)
-    };
+    var hits = find(q);
+    return Object.fromEntries(groups.map(([key]) =>
+      [key, hits[key].slice(0, key === 'songs' ? 10 : 5).map(item => item.row)]));
   }
 
-  /* ═══════ 检索面板 ═══════ */
-  var GROUPS = [
-    { key: 'songs', no: '01', en: 'SONGS', cn: '歌曲' },
-    { key: 'artists', no: '02', en: 'ARTISTS', cn: '原唱' },
-    { key: 'audiences', no: '03', en: 'AUDIENCES', cn: '观众' },
-    { key: 'days', no: '04', en: 'LIVE DAYS', cn: '演出日' }
+  /* 顶栏检索：保持输入节点稳定，按需构建归一化索引。 */
+  const head = document.querySelector('#globalSearch');
+  const icon =
+    '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.3"/><path d="m15.5 15.5 4.5 4.5"/></svg>';
+  const groups = [
+    ['songs', '歌曲'],
+    ['artists', '原唱'],
+    ['days', '演出日'],
+    ['audiences', '观众'],
   ];
+  const labels = Object.fromEntries(groups);
+  const mx = () => (/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K');
+  let query = '',
+    scope = 'all',
+    discovery;
+  const songList = new Map();
+  let cache;
+  const makeKey = (v) =>
+    String(v || '')
+      .normalize('NFKC')
+      .toLowerCase()
+      .replace(/[〜～]/g, '~')
+      .trim();
+  const dateKey = (v) =>
+    makeKey(v)
+      .replace(/[年月/.]/g, '-')
+      .replace(/[日-]$/, '')
+      .replace(/-(\d)(?=-|$)/g, '-0$1');
 
-  var pal = null;
-  var activeIdx = -1;
-  var lastFocus = null;
-
-  function rowHtml(kind, it) {
-    if (kind === 'songs') {
-      var s = it.s;
-      return '<button type="button" class="pal-item" role="option" data-kind="song" ' +
-        'data-go="' + esc(C.buildHash('song', {}, encodeURIComponent(s.name))) + '">' +
-        '<span class="pal-item-main">' + esc(s.name) + '</span>' +
-        '<span class="pal-item-sub">' + esc(s.artist || '—') + (s.lang ? ' · ' + esc(s.lang) : '') + '</span>' +
-        '<span class="pal-item-num">' + (s.count || 0) + ' 次</span>' +
-        '</button>';
-    }
-    if (kind === 'artists') {
-      return '<button type="button" class="pal-item" role="option" data-kind="artist" ' +
-        'data-go="' + esc(C.buildHash('artists', { q: it.name })) + '">' +
-        '<span class="pal-item-main">' + esc(it.name) + '</span>' +
-        '<span class="pal-item-sub">' + it.n + ' 首</span>' +
-        '<span class="pal-item-num">' + it.c + ' 次</span>' +
-        '</button>';
-    }
-    if (kind === 'audiences') {
-      return '<button type="button" class="pal-item" role="option" data-kind="audience" ' +
-        'data-go="' + esc(C.buildHash('requests', { q: it.name, kind: 'total' })) + '">' +
-        '<span class="pal-item-main">' + esc(it.name) + '</span>' +
-        '<span class="pal-item-sub">观众</span>' +
-        '<span class="pal-item-num">' + it.n + ' 次点歌</span>' +
-        '</button>';
-    }
-    return '<button type="button" class="pal-item" role="option" data-kind="day" ' +
-      'data-go="' + esc(C.buildHash('live', {}, it.date)) + '">' +
-      '<span class="pal-item-main">' + esc(it.date) + '</span>' +
-      '<span class="pal-item-sub">演出日</span>' +
-      '<span class="pal-item-num">' + it.n + ' 首</span>' +
-      '</button>';
+  function makeIndex() {
+    if (cache) return cache;
+    const source = index();
+    cache = Object.fromEntries(
+      groups.map(([key]) => [
+        key,
+        source[key].map((row) => {
+          const song = row.s;
+          if (song) songList.set(String(song.i), song);
+          return {
+            row,
+            name: makeKey(song?.name || row.name || row.date),
+            body: song ? makeKey(row.hay) : '',
+            translated: makeKey(song?.t),
+            aliases: (song?.en || []).map(makeKey),
+          };
+        }),
+      ]),
+    );
+    return cache;
   }
-
-  function items() { return pal ? pal.querySelectorAll('.pal-item') : []; }
-
-  function setActive(i) {
-    var list = items();
-    if (!list.length) { activeIdx = -1; return; }
-    if (i < 0) i = list.length - 1;
-    if (i >= list.length) i = 0;
-    for (var k = 0; k < list.length; k++) {
-      var on = k === i;
-      list[k].classList.toggle('is-active', on);
-      list[k].setAttribute('aria-selected', on ? 'true' : 'false');
+  function find(text) {
+    const q = makeKey(text),
+      dk = dateKey(text),
+      tokens = q.split(/\s+/);
+    const isDate = /^\d{2,4}(?:-\d{1,2}){0,2}$/.test(dk);
+    const output = {};
+    for (const [key] of groups) {
+      const found = [];
+      for (const item of makeIndex()[key]) {
+        const { row, name, body } = item;
+        if (key === 'days') {
+          if (!isDate) continue;
+          const score = name === dk ? 110 : name.startsWith(dk) ? 65 : name.includes(dk) ? 60 : 0;
+          if (score) found.push({ row, score });
+          continue;
+        }
+        let score = name === q ? 120 : name.startsWith(q) ? 95 : name.includes(q) ? 78 : 0;
+        if (row.s && score === 0) {
+          const { translated, aliases } = item;
+          if (translated === q || aliases.includes(q)) score = 91;
+          else if (body.includes(q)) score = 62;
+          else if (tokens.length > 1 && tokens.every((word) => body.includes(word))) score = 49;
+          else if (D.matchEn(row.s, q)) score = 39;
+        }
+        if (score) found.push({ row, score });
+      }
+      found.sort(
+        (a, b) =>
+          b.score - a.score ||
+          (b.row.s?.count || b.row.c || b.row.n || 0) - (a.row.s?.count || a.row.c || a.row.n || 0),
+      );
+      output[key] = found;
     }
-    activeIdx = i;
-    /* block:'nearest' 只在真的出界时才滚，面板自己不会跟着跳 */
-    if (list[i].scrollIntoView) list[i].scrollIntoView({ block: 'nearest' });
+    return output;
   }
-
-  function paint(q) {
-    var res = search(q);
-    var html = '';
-    var n = 0;
-    GROUPS.forEach(function (g) {
-      var list = res[g.key] || [];
-      if (!list.length) return;
-      n += list.length;
-      html += '<section class="pal-group" data-g="' + g.key + '">' +
-        '<header><span class="pal-gno">' + g.no + '</span>' +
-        '<span class="pal-gen">' + g.en + '</span>' +
-        '<span class="pal-gcn">' + g.cn + '</span>' +
-        '<i class="pal-gline"></i><em>' + list.length + '</em></header>' +
-        '<div class="pal-list">' +
-        list.map(function (it) { return rowHtml(g.key, it); }).join('') +
-        '</div></section>';
-    });
-    if (!n) {
-      html = '<div class="pal-none"><p>没有匹配的条目</p>' +
-        '<span>换个歌名、原唱、观众或演出日试试</span></div>';
+  const action = (href, name, detail, cover = '') =>
+    `<a class="pal-item" href="${esc(href)}">${cover}<span><strong>${esc(name)}</strong><small>${esc(detail)}</small></span></a>`;
+  function row(key, item) {
+    const { row: r } = item;
+    if (key === 'songs') {
+      const s = r.s;
+      const href = C.buildHash('song', {}, encodeURIComponent(s.name));
+      const art = s.art
+        ? `<img class="pal-cover" src="${esc(s.art)}" alt="" width="39" height="39">`
+        : '<span class="pal-cover pal-disc" aria-hidden="true">♫</span>';
+      const meta = [s.artist, s.lang, `${s.count} 次演唱`].filter(Boolean).join(' · ');
+      const sub = s.t ? `${s.t} · ${meta}` : meta;
+      const play = s.bili?.length
+        ? `<button class="pal-play" type="button" data-pal-play="${s.i}" aria-label="试听 ${esc(s.name)}">▶</button>`
+        : `<a class="pal-play" href="https://search.bilibili.com/all?keyword=${encodeURIComponent('岁己SUI ' + s.name + ' 歌切')}" target="_blank" rel="noopener" aria-label="在 B站搜索 ${esc(s.name)}">↗</a>`;
+      const saved = window.SUIMe.has(s.name);
+      return `<div class="pal-row">${action(href, s.name, sub, art)}<div class="pal-row-tools">${play}<button class="pal-wish ${saved ? 'is-on' : ''}" type="button" data-wish="${esc(s.name)}" aria-pressed="${saved}" aria-label="${saved ? '从想听清单移除' : '加入想听清单'} ${esc(s.name)}">${saved ? '♥' : '♡'}</button></div></div>`;
     }
-    var box = pal.querySelector('#palResults');
-    box.innerHTML = html;
-    /* 错峰只给前 24 条 —— 再多也不铺，铺了反而显得乱 */
-    var rows = box.querySelectorAll('.pal-item');
-    for (var i = 0; i < rows.length && i < 24; i++) rows[i].style.setProperty('--i', i);
-    var cnt = pal.querySelector('.pal-n');
-    if (cnt) cnt.textContent = String(n);
-    setActive(n ? 0 : -1);
+    if (key === 'artists')
+      return `<div class="pal-row">${action(C.buildHash('artists', { q: r.name }), r.name, `${r.n} 首歌曲 · ${r.c} 次演唱`)}</div>`;
+    if (key === 'days')
+      return `<div class="pal-row">${action(C.buildHash('live', {}, r.date), r.date.replaceAll('-', '.'), `${r.n} 首歌曲 · 演出日`)}</div>`;
+    return `<div class="pal-row">${action(C.buildHash('requests', { q: r.name, kind: 'total' }), r.name, `${r.n} 次点歌 · 观众`)}</div>`;
   }
-
-  function buildPanel() {
-    var ix = index();
-    var total = D.fmtInt(ix.songs.length) + ' 首 · ' + D.fmtInt(ix.artists.length) + ' 位原唱 · ' +
-      D.fmtInt(ix.days.length) + ' 场演出';
-    return C.h(
-      '<div class="pal" id="palRoot" hidden>' +
-        '<div class="pal-veil" data-pal-close></div>' +
-        '<div class="pal-panel" role="dialog" aria-modal="true" aria-label="全局检索">' +
-          '<div class="pal-top">' +
-            '<span class="pal-no">ARCHIVE · INDEX</span>' +
-            '<i class="pal-sep" aria-hidden="true"></i>' +
-            '<span class="pal-total">' + esc(total) + '</span>' +
-            '<span class="pal-gap"></span>' +
-            '<button type="button" class="pal-esc" data-pal-close aria-label="关闭检索">ESC</button>' +
-          '</div>' +
-          '<label class="pal-input">' +
-            '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.4"/>' +
-            '<path d="M16 16l4.4 4.4"/></svg>' +
-            '<input type="search" id="palInput" placeholder="歌名 / 译名 / 原唱 / 标签 / 观众 / 演出日" ' +
-              'autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" ' +
-              'aria-label="检索歌名、原唱、观众或演出日">' +
-            '<span class="pal-n" aria-hidden="true">0</span>' +
-          '</label>' +
-          '<div class="pal-results" id="palResults" role="listbox" aria-label="检索结果"></div>' +
-          '<div class="pal-foot">' +
-            '<span><kbd>↑</kbd><kbd>↓</kbd> 选择</span>' +
-            '<span><kbd>↵</kbd> 打开</span>' +
-            '<span><kbd>ESC</kbd> 关闭</span>' +
-          '</div>' +
-        '</div>' +
-      '</div>');
+  function sampleMarkup() {
+    return `<div class="pal-suggest"><div><h3>从一首歌开始</h3><div class="pal-examples">${['流沙', '宇多田', D.dayList().at(-1)].map((v) => `<button type="button" data-pal-example="${v}">${v} <span aria-hidden="true">↗</span></button>`).join('')}</div></div><span class="sui-panel-art" aria-hidden="true"></span></div>`;
   }
-
-  var timer = 0;
-  function bindPanel() {
-    var input = pal.querySelector('#palInput');
-    input.addEventListener('input', function () {
+  function notFound() {
+    return `<div class="pal-suggest"><div><h3>没有找到匹配结果</h3><p>试试原唱、译名，或用“${D.dayList().at(-1)}”这样的日期找一场演出。</p>${scope === 'all' ? '' : '<button class="pal-link-button" type="button" data-pal-scope="all">搜索全部类型 →</button>'}</div><span class="sui-panel-art" aria-hidden="true"></span></div>`;
+  }
+  function searchBar(id) {
+    return `<form class="pal-form" role="search"><button type="submit" class="pal-magnifier" aria-label="搜索">${icon}</button><label class="pal-sr" for="${id}">搜索歌名、原唱、观众或演出日</label><input id="${id}" type="search" placeholder="搜索歌名、原唱或演出日期" autocomplete="off" autocapitalize="none" spellcheck="false" aria-expanded="false" aria-controls="palResults"><button class="pal-clear" type="button" hidden aria-label="清空搜索">×</button><kbd>${mx()}</kbd></form><div class="pal-results" id="palResults" aria-label="搜索结果" role="region" hidden><div class="pal-tabs" role="group" aria-label="搜索范围">${[['all', '全部'], ...groups].map(([key, name]) => `<button type="button" data-pal-scope="${key}" aria-pressed="${scope === key}">${name}</button>`).join('')}</div><div class="pal-status" role="status" aria-live="polite"></div><div class="pal-results-body"></div></div>`;
+  }
+  function view(root) {
+    const input = root.querySelector('input'),
+      panel = root.querySelector('.pal-results');
+    const content = root.querySelector('.pal-results-body'),
+      status = root.querySelector('.pal-status');
+    const clear = root.querySelector('.pal-clear');
+    let composing = false;
+    let timer = 0;
+    let pageSize = 12;
+    let focusedFromOpen = false;
+    function markTabs() {
+      root
+        .querySelectorAll('.pal-tabs button')
+        .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.palScope === scope)));
+    }
+    function draw(expand = false) {
+      if (!expand) {
+        pageSize = 12;
+        panel.scrollTop = 0;
+      }
       clearTimeout(timer);
-      var v = input.value;
-      timer = setTimeout(function () { paint(v); }, 110);
+      timer = 0;
+      clear.hidden = !input.value;
+      markTabs();
+      if (!query.trim()) {
+        status.hidden = true;
+        content.innerHTML = withDiscovery();
+        return;
+      }
+      const found = find(query);
+      const keys = (scope === 'all' ? groups.map((g) => g[0]) : [scope]).filter((key) => found[key].length);
+      if (scope === 'all') keys.sort((a, b) => found[b][0].score - found[a][0].score);
+      const count = keys.reduce((n, key) => n + found[key].length, 0);
+      status.hidden = false;
+      status.textContent = `${D.fmtInt(count)} 项结果`;
+      content.innerHTML = count
+        ? keys
+            .map((key) => {
+              const list = found[key],
+                limit = scope === 'all' ? 5 : pageSize;
+              const more = list.length > limit;
+              const footer =
+                more && scope === 'all'
+                  ? `<button type="button" class="pal-more" data-pal-scope="${key}">查看全部${labels[key]} →</button>`
+                  : more
+                    ? '<button type="button" class="pal-more" data-more>加载更多 →</button>'
+                    : '';
+              return `<section class="pal-group" data-g="${key}"><h3>${labels[key]} <small>${D.fmtInt(list.length)}</small></h3>${list
+                .slice(0, limit)
+                .map((it) => row(key, it))
+                .join('')}${footer}</section>`;
+            })
+            .join('')
+        : notFound();
+    }
+    function open({ focus = false } = {}) {
+      input.value = query;
+      panel.hidden = false;
+      input.setAttribute('aria-expanded', 'true');
+      document.documentElement.classList.add('is-pal');
+
+      draw();
+      if (focus) {
+        focusedFromOpen = true;
+        input.focus({ preventScroll: true });
+        focusedFromOpen = false;
+      }
+    }
+    function close() {
+      clearTimeout(timer);
+      panel.hidden = true;
+      content.replaceChildren();
+      input.setAttribute('aria-expanded', 'false');
+      document.documentElement.classList.remove('is-pal');
+    }
+    function changed() {
+      query = input.value;
+      if (panel.hidden) {
+        open();
+        return;
+      }
+      clearTimeout(timer);
+      timer = setTimeout(draw, 65);
+    }
+    input.addEventListener('click', () => {
+      if (panel.hidden) open();
     });
-    input.addEventListener('keydown', function (e) {
-      if (e.key === 'ArrowDown') { e.preventDefault(); setActive(activeIdx + 1); }
-      else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(activeIdx - 1); }
-      else if (e.key === 'Enter') {
-        e.preventDefault();
-        var list = items();
-        if (activeIdx >= 0 && list[activeIdx]) list[activeIdx].click();
+    input.addEventListener('focus', () => {
+      if (!focusedFromOpen && panel.hidden) open();
+    });
+    input.addEventListener('compositionstart', () => {
+      composing = true;
+      clearTimeout(timer);
+    });
+    input.addEventListener('compositionend', () => {
+      composing = false;
+      changed();
+    });
+    input.addEventListener('input', (event) => {
+      if (!composing && !event.isComposing) changed();
+    });
+    root.querySelector('form').addEventListener('submit', (event) => {
+      event.preventDefault();
+      if (composing) return;
+      if (panel.hidden) {
+        open({ focus: true });
+        return;
+      }
+      if (!query.trim()) {
+        input.focus();
+        return;
+      }
+      draw();
+      content.querySelector('.pal-item')?.click();
+    });
+    root.addEventListener('keydown', (event) => {
+      if (event.isComposing || composing || panel.hidden) return;
+      if (event.key === 'Escape' && !panel.hidden) {
+        event.preventDefault();
+        event.stopPropagation();
+        close();
+        input.blur();
+      }
+      if (!['ArrowDown', 'ArrowUp'].includes(event.key)) return;
+      if (timer) {
+        clearTimeout(timer);
+        timer = 0;
+        draw();
+      }
+      const hits = [...content.querySelectorAll('.pal-item')];
+      const current = hits.indexOf(document.activeElement);
+      if (!hits.length || (document.activeElement !== input && current < 0)) return;
+      event.preventDefault();
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      const from = current < 0 && step < 0 ? 0 : current;
+      hits[(from + step + hits.length) % hits.length].focus();
+    });
+    root.addEventListener('click', (event) => {
+      const target = event.target.closest('button,a');
+      if (!target) return;
+      if (target.hasAttribute('data-more')) {
+        const next = pageSize;
+        pageSize += 24;
+        draw(true);
+        content.querySelectorAll('.pal-item')[next]?.focus();
+        return;
+      }
+      if (target.matches('.pal-clear')) {
+        query = '';
+        input.value = '';
+        scope = 'all';
+        draw();
+        input.focus();
+      }
+      if (target.dataset.palScope) {
+        scope = target.dataset.palScope;
+        draw();
+        if (!target.isConnected) input.focus();
+      }
+      if (target.dataset.palExample) {
+        scope = 'all';
+        query = target.dataset.palExample;
+        input.value = query;
+        draw();
+        input.focus();
+      }
+      if (target.dataset.palPlay) {
+        const song = songList.get(target.dataset.palPlay);
+        close();
+        if (song) C.openPlayer(song, 0);
+      }
+      if (target.matches('a[href^="#"]')) {
+        close();
       }
     });
-    pal.querySelector('#palResults').addEventListener('click', function (e) {
-      var b = e.target.closest && e.target.closest('.pal-item');
-      if (!b) return;
-      var go = b.getAttribute('data-go');
-      close();
-      if (go) location.hash = go;
-    });
-    pal.addEventListener('click', function (e) {
-      if (e.target.closest && e.target.closest('[data-pal-close]')) close();
-    });
+    return { root, input, panel, open, close };
   }
 
-  function open() {
-    if (!pal) { pal = buildPanel(); document.body.appendChild(pal); bindPanel(); }
-    if (!pal.hidden) return;
-    lastFocus = document.activeElement && document.activeElement !== document.body
-      ? document.activeElement : null;
-    pal.hidden = false;
-    document.documentElement.classList.add('is-pal');
-    var input = pal.querySelector('#palInput');
-    input.value = '';
-    paint('');
-    requestAnimationFrame(function () {
-      pal.classList.add('open');
-      try { input.focus({ preventScroll: true }); } catch (e) { /* 忽略 */ }
-    });
+  const drawFrom = (items, previous) => {
+    if (items.length < 2) return items[0];
+    const eligible = items.filter((item) => item !== previous);
+    return eligible[Math.floor(Math.random() * eligible.length)];
+  };
+  let playable;
+  function refreshDiscovery() {
+    playable ||= D.songs().filter((song) => song.bili?.length);
+    discovery = { song: drawFrom(playable, discovery?.song), date: drawFrom(D.dayList(), discovery?.date) };
+  }
+  function withDiscovery() {
+    if (!discovery) refreshDiscovery();
+    const { song, date } = discovery;
+    if (!song || !date) return sampleMarkup();
+    return (
+      sampleMarkup() +
+      `<section class="pal-discover"><div><h3>随手发现</h3><button type="button" data-pal-pick>换一组 ↻</button></div><div class="pal-discover-links"><a href="${esc(C.buildHash('song', {}, encodeURIComponent(song.name)))}"><small>抽一首</small><strong>${esc(song.name)}</strong></a><a href="${esc(C.buildHash('live', {}, date))}"><small>抽一场</small><strong>${esc(date.replaceAll('-', '.'))}</strong></a></div></section>`
+    );
   }
 
-  function close() {
-    if (!pal || pal.hidden) return;
-    pal.classList.remove('open');
-    document.documentElement.classList.remove('is-pal');
-    setTimeout(function () {
-      if (!pal.classList.contains('open')) pal.hidden = true;
-    }, 200);
-    if (lastFocus && lastFocus.isConnected) {
-      try { lastFocus.focus({ preventScroll: true }); } catch (e) { /* 元素已不可聚焦 */ }
-    }
-    lastFocus = null;
+  head.innerHTML = searchBar('palInput');
+  const nav = document.querySelector('#siteNav');
+  for (const [id, name] of [
+    ['globalRandom', '盲盒抽歌'],
+    ['globalContribute', '我要补充'],
+  ]) {
+    const extra = document.createElement('button');
+    extra.className = 'pal-nav-action';
+    extra.type = 'button';
+    extra.textContent = name;
+    extra.addEventListener('click', () => document.getElementById(id).click());
+    nav.appendChild(extra);
   }
-
-  window.SUIPalette = { open: open, close: close, search: search, index: index };
-
-  /* 全局快捷键：⌘K / Ctrl+K 开关；Esc 关闭（弹层开着时让给弹层） */
-  document.addEventListener('keydown', function (e) {
-    if ((e.metaKey || e.ctrlKey) && (e.key === 'k' || e.key === 'K')) {
-      e.preventDefault();
-      if (pal && !pal.hidden) close(); else open();
-      return;
-    }
-    if (e.key === 'Escape' && pal && !pal.hidden) {
-      if (document.querySelector('.overlay:not(.closing)')) return;
-      e.preventDefault();
-      close();
-    }
+  const panelView = view(head);
+  const narrow = matchMedia('(max-width: 600px)');
+  const syncPlaceholder = () => {
+    panelView.input.placeholder = narrow.matches ? '搜索曲目或日期' : '搜索歌名、原唱或日期';
+  };
+  narrow.addEventListener('change', syncPlaceholder);
+  syncPlaceholder();
+  head.addEventListener('click', (event) => {
+    if (!event.target.closest('[data-pal-pick]')) return;
+    refreshDiscovery();
+    panelView.open();
+    head.querySelector('[data-pal-pick]').focus();
   });
+  document.addEventListener('pointerdown', (event) => {
+    if (!head.contains(event.target) && !panelView.panel.hidden) panelView.close();
+  });
+  document.addEventListener('focusin', (event) => {
+    if (!head.contains(event.target) && !panelView.panel.hidden) panelView.close();
+  });
+  document.addEventListener(
+    'keydown',
+    (event) => {
+      if (event.isComposing || (!event.ctrlKey && !event.metaKey) || event.key.toLowerCase() !== 'k') return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (document.querySelector('.overlay:not(.closing)')) return;
+      if (panelView.panel.hidden) panelView.open({ focus: true });
+      else {
+        panelView.close();
+        panelView.input.blur();
+      }
+    },
+    true,
+  );
+  C.onRoute(() => {
+    panelView.close();
+    panelView.input.value = query;
+  });
+  if (window.visualViewport) {
+    const height = () => document.documentElement.style.setProperty('--pal-vh', `${visualViewport.height}px`);
+    visualViewport.addEventListener('resize', height);
+    height();
+  }
 
-  /* ═══════ 入口绑定（骨架里的按钮 / 播放器上的队列按钮）═══════ */
-  var gs = document.getElementById('globalSearch');
-  if (gs) gs.addEventListener('click', open);
+  window.SUIPalette = { index, search, open: () => panelView.open({ focus: true }), close: panelView.close };
 
   var pPrev = document.getElementById('playerPrev');
   var pNext = document.getElementById('playerNext');
@@ -10658,6 +10645,20 @@ html.is-pal body { overflow: hidden; }
   var scrollBound = false;
   var railChapter = null;    /* 轨当前所在章节，留给滚动中的几何判色用 */
 
+  /* 同一次浏览保持印章不变，同标签页刷新避开上一枚。 */
+  var stamp;
+  function stageStamp() {
+    if (stamp) return stamp;
+    var choices = ['halo', 'wing', 'cookie'];
+    try {
+      var last = sessionStorage.getItem('sui-stage-stamp');
+      choices = choices.filter(function (name) { return name !== last; });
+    } catch (e) { /* 禁用存储时仍可随机 */ }
+    stamp = choices[Math.floor(Math.random() * choices.length)];
+    try { sessionStorage.setItem('sui-stage-stamp', stamp); } catch (e) {}
+    return stamp;
+  }
+
   function reduced() {
     return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   }
@@ -10751,7 +10752,8 @@ html.is-pal body { overflow: hidden; }
       '<h1 class="stage-title" aria-label="岁己SUI 歌单档案">' +
       '<span class="t-line t-a"><i>岁</i><i>己</i></span>' +
       '<span class="t-line t-b"><i>S</i><i>U</i><i>I</i></span>' +
-      '<span class="t-sub">歌单档案</span>' +
+      '<span class="t-sub">歌单档案<span class="sui-imprint" aria-hidden="true">' +
+      '<span class="sui-imprint-art" data-sui-print="' + stageStamp() + '"></span></span></span>' +
       '</h1>' +
 
       '<div class="hud-row hud-bottom">' +
@@ -10762,8 +10764,9 @@ html.is-pal body { overflow: hidden; }
       '<p class="stage-lede">完整收录每一次演唱、每一首歌。<br>' +
       '从 2022 年 9 月的第一场，到昨天。</p>' +
       '<div class="stage-actions">' +
-      '<button type="button" class="btn btn-primary btn-lg" id="homeRandomLive">↻ 随机一场演出</button>' +
-      '<a class="btn btn-plate btn-lg" href="' + C.buildHash('songs') + '">浏览全部歌曲 →</a>' +
+      '<button type="button" class="btn btn-primary btn-lg" id="homeRandomLive">随机演出</button>' +
+      '<a class="btn btn-plate btn-lg" href="' + C.buildHash('songs') + '">浏览曲库</a>' +
+      '<button type="button" class="btn btn-plate btn-lg" id="stageBlindbox">盲盒抽歌</button>' +
       '</div>' +
       '</div>' +
       '</div>' +
@@ -11462,6 +11465,7 @@ html.is-pal body { overflow: hidden; }
       });
     });
 
+    container.querySelector('#stageBlindbox').addEventListener('click', C.openBlindbox);
     var draw = container.querySelector('#homeBlindbox');
     if (draw) draw.addEventListener('click', function () {
       if (C.openBlindbox) C.openBlindbox();
