@@ -3,7 +3,7 @@
     "total_songs": 1177,
     "matched_songs": 933,
     "unmatched_songs": 244,
-    "total_clips": 2755
+    "total_clips": 2758
   },
   "matches": {
     "君の知らない物語": [
@@ -6994,6 +6994,12 @@
     ],
     "不可思議のカルテ": [
       {
+        "bvid": "BV11VUVzDEah",
+        "title": "【岁己SUI】不可思議のカルテ【20261218歌切】",
+        "duration": 245,
+        "date": "2026-12-18"
+      },
+      {
         "bvid": "BV1xx9RBaE2x",
         "title": "【岁己SUI】不可思議のカルテ【20260502歌切】",
         "duration": 236,
@@ -7097,6 +7103,12 @@
       }
     ],
     "兰亭序": [
+      {
+        "bvid": "BV1fiU7zHEUC",
+        "title": "【岁己SUI】兰亭序【20261219歌切】",
+        "duration": 255,
+        "date": "2026-12-19"
+      },
       {
         "bvid": "BV1aFDzBWEC9",
         "title": "【岁己SUI】兰亭序【20260407歌切】",
@@ -16133,6 +16145,12 @@
       }
     ],
     "十年": [
+      {
+        "bvid": "BV11VUVzDEjw",
+        "title": "【岁己SUI】“情人最后难免沦为朋友”｜《十年》 翻唱【20261218歌切】",
+        "duration": 206,
+        "date": "2026-12-18"
+      },
       {
         "bvid": "BV1v6veeTEru",
         "title": "【岁己SUI】十年   8.1直播歌切",
