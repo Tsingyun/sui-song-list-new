@@ -129,39 +129,28 @@ export function createStage(opts) {
   scene.add(floor);
 
   /* ── 立绘 ─────────────────────────────────────────────────────── */
-  const HERO_H = mobile ? 3.5 : 3.9;
-  /* 立绘尺寸：窄图按高度、宽图按宽度。
-     上半身特写的宽高比比全身立绘大得多（0.56 vs 0.35），若也按 HERO_H 撑满高度，
-     横向会撑出画面、头比别的立绘大一圈。限制宽度后按比例反算高度，
-     两张切换时「人占的横向宽度」基本一致，看起来才像同一个镜头拉远拉近。
-     位置一律**顶部对齐**（头顶固定在 FLOOR_Y + HERO_H）：切换时脸的位置不动，
-     只有身体长短在变，比底部贴地（头顶跳一截）稳得多。 */
-  /* 宽图（半身像）不能让高度接近 HERO_H：顶部对齐后底边会一路压到
-     `.stage-lede` 那段文案上（实测 1440×900 下重叠 16px）。收一档，
-     让底边留出空隙，渐隐也整个落在舞台可视区内。 */
-  const HERO_W_MAX = HERO_H * (mobile ? 0.46 : 0.60);
+  // 立绘在镜头前独立排版，让封面墙继续推进，人物始终留在可视区域内。
   const heroMat = new THREE.MeshBasicMaterial({
-    transparent: true, opacity: 0, depthWrite: false, toneMapped: false, fog: false,
+    transparent: true, opacity: 0, depthWrite: false, depthTest: false, toneMapped: false, fog: false,
   });
-  const hero = new THREE.Mesh(new THREE.PlaneGeometry(HERO_H * 0.5, HERO_H), heroMat);
-  hero.position.set(0, FLOOR_Y + HERO_H / 2, 0.55);
+  const hero = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), heroMat);
   hero.renderOrder = 5;
-  scene.add(hero);
-
-  let heroH = HERO_H;              /* 当前立绘的实际高度（顶部对齐要它） */
+  camera.add(hero);
+  scene.add(camera);
+  let heroAspect = .5;
+  let heroH = 0;
+  let heroY = 0;
 
   function fitHero(aspect) {
-    const a = (aspect && isFinite(aspect) && aspect > 0) ? aspect : 0.5;
-    let h = HERO_H;
-    let w = h * a;
-    if (w > HERO_W_MAX) { w = HERO_W_MAX; h = w / a; }
-    return { w: w, h: h };
-  }
-
-  function applyHero(fit) {
-    hero.geometry.dispose();
-    hero.geometry = new THREE.PlaneGeometry(fit.w, fit.h);
-    heroH = fit.h;
+    heroAspect = aspect || heroAspect;
+    const narrow = canvas.clientWidth <= 720;
+    const depth = CAM_Z0 - .55;
+    const viewH = 2 * depth * Math.tan(camera.fov * Math.PI / 360);
+    const viewW = viewH * camera.aspect;
+    heroH = Math.min(viewH * (narrow ? .51 : .69), viewW * (narrow ? .52 : .34) / heroAspect);
+    heroY = viewH * (narrow ? -.015 : .035);
+    hero.scale.set(heroH * heroAspect, heroH, 1);
+    hero.position.set(viewW * (narrow ? .155 : .065), heroY, -depth);
   }
 
   const loader = new THREE.TextureLoader();
@@ -173,7 +162,7 @@ export function createStage(opts) {
     tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
     const img = tex.image;
     const aspect = (img && img.width && img.height) ? img.width / img.height : 0.5;
-    applyHero(fitHero(aspect));
+    fitHero(aspect);
     heroMat.map = tex;
     heroMat.needsUpdate = true;
     heroReady = true;
@@ -307,7 +296,7 @@ export function createStage(opts) {
     swap = reduced ? swapTo : damp(swap, swapTo, 9, dt);
     const scrollFade = 1 - clamp((progress - 0.52) / 0.38, 0, 1);
     heroMat.opacity = heroCur * scrollFade * (reduced ? 1 : swap);
-    hero.position.y = FLOOR_Y + HERO_H - heroH / 2 + Math.sin(elapsed * 1.1) * 0.025;
+    hero.position.y = heroY + (reduced ? 0 : Math.sin(elapsed * 1.1) * .018);
 
     renderer.render(scene, camera);
     renders++;
@@ -350,6 +339,7 @@ export function createStage(opts) {
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
+    fitHero();
     if (reduced) paintOnce(); else wake();
   }
 
@@ -402,7 +392,7 @@ export function createStage(opts) {
           const old = heroMat.map;
           heroMat.map = tex;
           heroMat.needsUpdate = true;
-          applyHero(fitHero(aspect));
+          fitHero(aspect);
           if (old) old.dispose();
           heroReady = true;
           heroTarget = 1;
@@ -433,10 +423,8 @@ export function createStage(opts) {
         /* 立绘平面在屏幕上的上下边界（CSS px，相对 canvas 顶）：验收靠它判断
            底边有没有撞到舞台下沿、有没有压到下方文案。 */
         heroRect: (function () {
-          const p = new THREE.Vector3();
-          hero.getWorldPosition(p);
-          const a = p.clone(); a.y += heroH / 2;
-          const b = p.clone(); b.y -= heroH / 2;
+          const a = hero.localToWorld(new THREE.Vector3(0, .5, 0));
+          const b = hero.localToWorld(new THREE.Vector3(0, -.5, 0));
           a.project(camera); b.project(camera);
           const ch = canvas.clientHeight || 1;
           return {

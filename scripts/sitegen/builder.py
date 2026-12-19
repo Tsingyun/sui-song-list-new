@@ -30,11 +30,10 @@ BILI_SPACE_URL = 'https://space.bilibili.com/1954091502'
 # 白底 JPG 不抠图直接跳过；裁到人物包围盒、限高 1600、WebP q82）。
 # 要换图：改脚本里的源清单后重跑即可，勿手改产物。
 HERO_ART = [
-    # 2026-12-05 起首页主视觉固定为这两张轮换（完整立绘 ⇄ 上半身特写）。
-    # 顺序即轮换顺序，首项兼作加载失败的兜底图。
-    'hero/hero-01.webp', 'hero/hero-02.webp',
-    'sui-fullbody.webp', 'sui-short.webp', 'sui-chibi.webp',   # 早期三张，留给其它位置
-    'hero/hero-03.webp', 'hero/hero-04.webp', 'hero/hero-05.webp', 'hero/hero-06.webp',
+    # 前两张用于首页交替展示。02、03 是半身裁图，仅作历史素材保留。
+    'hero/hero-01.webp', 'hero/hero-05.webp',
+    'sui-fullbody.webp', 'sui-short.webp', 'sui-chibi.webp',
+    'hero/hero-04.webp', 'hero/hero-06.webp',
     'hero/hero-07.webp', 'hero/hero-08.webp', 'hero/hero-09.webp', 'hero/hero-10.webp',
     'hero/hero-11.webp', 'hero/hero-12.webp', 'hero/hero-13.webp', 'hero/hero-14.webp',
     'hero/hero-15.webp', 'hero/hero-16.webp', 'hero/hero-17.webp', 'hero/hero-18.webp',
@@ -44,12 +43,11 @@ HERO_ART = [
 # 演出日详情页右栏的「本场舞台形象」候选（v5.2）。
 # 筛选口径（都是从 HERO_ART 的透明底立绘里挑的，不再单独拷贝资源）：
 #   · 单人竖构图、四肢完整、四周无文字水印；
-#   · 构图重心在上半身 —— 这一格是「竖幅海报 + 底边渐隐」，会被裁到 3:4，
-#     太靠下的人物（例如只到脚的那种）裁完只剩一条腿；
+#   · 竖幅等比完整展示，不遮盖光环、翅膀和鞋。
 #   · 深色服装优先：这一格落在纸面右下角，浅色衣服会和纸底糊在一起。
 # 前端按演出日取（同一日期永远同一张，见 view-live.js 的 liveArtFor）。
 LIVE_ART = [
-    'hero/hero-02.webp', 'hero/hero-05.webp', 'hero/hero-08.webp',
+    'hero/hero-06.webp', 'hero/hero-05.webp', 'hero/hero-08.webp',
     'hero/hero-14.webp', 'hero/hero-18.webp', 'hero/hero-21.webp',
 ]
 
@@ -88,7 +86,7 @@ def css_bundle():
     # 必须在 home.css 之后才能拿到同名选择器的最终值。
     # palette.css 放最后：全局面板与内页共用 .row-wish 等件，顺序不能反。
     files = ['tokens.css', 'base.css', 'sui.css', 'layout.css', 'components.css',
-             'views.css', 'responsive.css', 'home.css', 'stage.css', 'palette.css']
+             'views.css', 'responsive.css', 'home.css', 'stage.css', 'editorial.css', 'palette.css']
     return '\n'.join(read_asset('css', f) for f in files)
 
 

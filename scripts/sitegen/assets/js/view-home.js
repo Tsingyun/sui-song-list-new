@@ -243,8 +243,8 @@
       { n: S.once, label: '仅唱一次', en: 'ONCE', note: '只出现过一晚', href: C.buildHash('songs', { quick: 'once' }) }
     ];
     return '<section class="sec-figures" id="ch-01" aria-label="收录规模">' +
-      '<div class="sec-flag"><span class="flag-no">01</span><span class="flag-en">FIGURES</span>' +
-      '<span class="flag-cn">收录规模</span></div>' +
+      '<h2 class="sec-flag"><span class="flag-no">01</span>' +
+      '<span class="flag-cn">收录规模</span><span class="flag-en">FIGURES</span></h2>' +
       '<div class="stack">' + cards.map(function (c, i) {
         var inner = '<span class="stack-idx">' + (i + 1 < 10 ? '0' : '') + (i + 1) + '</span>' +
           '<span class="stack-num" data-count="' + c.n + '">' + D.fmtInt(c.n) + '</span>' +
@@ -762,8 +762,7 @@
   }
 
   /* ── 立绘轮换 ────────────────────────────────────────────────────
-     首页主视觉只在 heroArt 的前两张之间轮（2026-12-05 起就是
-     「完整立绘 ⇄ 上半身特写」）。节奏沿用 v3 的 5.6s：
+     首页用粉色外套和白翼制服两套完整立绘，每 5.6 秒切换一次。
      够看清一张，又不至于让人以为页面卡住了。
      减弱动效时**不轮换**：那类用户明确要求少动，而且 swap 淡入淡出
      在 reduced 下是直接跳变，切过去只会更刺眼。 */

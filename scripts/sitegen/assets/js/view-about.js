@@ -230,7 +230,7 @@
       '<div class="sui-profile">' +
       '<div class="sui-profile-grid">' +
       '<figure class="sui-profile-photo">' +
-      '<img src="assets/sui-portrait.webp" alt="岁己SUI 半身立绘" width="480" height="720" loading="lazy" decoding="async">' +
+      '<img src="assets/hero/hero-18.webp" alt="岁己SUI 白翼制服全身立绘" loading="lazy" decoding="async">' +
       '<figcaption>SUI · VirtuaReal 第十七期生</figcaption>' +
       '</figure>' +
       '<div class="sui-profile-body">' +
@@ -254,32 +254,16 @@
       '</div>' +
       '</section>' +
 
-      /* ── 02 画廊：四张插画的装帧式陈列。白底原画不做键控抠图（主体银发与白底
-         同色域，抠图必伤发丝与金环细线），预处理钳白后以 multiply「印刷」进
-         纸色页面；场景插画自带底色，直接装框。 ── */
+      /* 画廊只使用完整全身图，原始半身插画保留在素材库。 */
       '<section class="pg-sec" id="ab-gallery">' +
-      P.sec('02', 'GALLERY', '画廊') +
-      '<div class="sui-gallery">' +
-      '<div class="sui-gallery-grid">' +
-      '<figure class="sui-gallery-item sui-gallery-item--blend">' +
-      '<img src="assets/sui-gallery-ribbon.webp" alt="岁己SUI 插画：金枝光环与红缎带双马尾" width="720" height="1024" loading="lazy" decoding="async">' +
-      '<figcaption>01 · 金枝与缎带</figcaption>' +
-      '</figure>' +
-      '<figure class="sui-gallery-item sui-gallery-item--blend">' +
-      '<img src="assets/sui-gallery-smile.webp" alt="岁己SUI 插画：簪花微笑" width="720" height="1024" loading="lazy" decoding="async">' +
-      '<figcaption>02 · 花与笑靥</figcaption>' +
-      '</figure>' +
-      '<figure class="sui-gallery-item sui-gallery-item--blend">' +
-      '<img src="assets/sui-gallery-heart.webp" alt="岁己SUI 插画：悄悄比心" width="720" height="1024" loading="lazy" decoding="async">' +
-      '<figcaption>03 · 悄悄比心</figcaption>' +
-      '</figure>' +
-      /* 场景插画：自带星空底色，不参与 multiply，直接装框 */
-      '<figure class="sui-gallery-item">' +
-      '<img src="assets/sui-gallery-star.webp" alt="岁己SUI 插画：星夜军装与金枝光环" width="720" height="1024" loading="lazy" decoding="async">' +
-      '<figcaption>04 · 星夜盛装</figcaption>' +
-      '</figure>' +
-      '</div></div>' +
-      '</section>' +
+      P.sec('02', 'GALLERY', '造型画廊') +
+      '<div class="sui-gallery"><div class="sui-gallery-grid">' +
+      [['14', '粉色外套'], ['08', '冰蓝羽翼'], ['06', '黑裙银翼'], ['21', '绯红格裙']].map(function (item, i) {
+        return '<figure class="sui-gallery-item">' +
+          '<img src="assets/hero/hero-' + item[0] + '.webp" alt="岁己SUI · ' + item[1] + '" loading="lazy" decoding="async">' +
+          '<figcaption>0' + (i + 1) + ' · ' + item[1] + '</figcaption></figure>';
+      }).join('') +
+      '</div></div></section>' +
 
       /* ── 03 版权页 ── */
       '<section class="pg-sec" id="ab-colophon">' +

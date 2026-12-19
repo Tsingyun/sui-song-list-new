@@ -67,8 +67,8 @@
         : '<button type="button" class="' + cls + '" id="' + esc(a.id) + '">' + esc(a.label) + '</button>';
     }).join('');
 
-    var cnSize = fitSize(o.cn || '', 9.6, '7.6rem', '1.6rem');
-    var enSize = fitSize(o.en || '', 5.6, '5rem', '1.1rem');
+    var cnSize = fitSize(o.cn || '', 6.2, '5.75rem', '2rem');
+    var enSize = fitSize(o.en || '', 3, '2.8rem', '1.15rem');
 
     var anchorHtml = '';
     if (o.anchor) {
@@ -141,10 +141,10 @@
 
   /* ── 章节旗 ────────────────────────────────────────────────────────── */
   P.sec = function (no, en, cn, linkHtml) {
-    return '<div class="sec-flag"><span class="flag-no">' + esc(no) + '</span>' +
-      '<span class="flag-en">' + esc(en) + '</span>' +
+    return '<h2 class="sec-flag"><span class="flag-no">' + esc(no) + '</span>' +
       '<span class="flag-cn">' + esc(cn) + '</span>' +
-      (linkHtml || '') + '</div>';
+      '<span class="flag-en">' + esc(en) + '</span>' +
+      (linkHtml || '') + '</h2>';
   };
 
   /* ── 岁己注脚 ──────────────────────────────────────────────────────── */

@@ -184,11 +184,7 @@
       (nav.prev ? '<a class="btn btn-ghost btn-sm" href="' + C.buildHash('live', {}, nav.prev) + '">← ' + esc(nav.prev) + '</a>' : '') +
       (nav.next ? '<a class="btn btn-ghost btn-sm" href="' + C.buildHash('live', {}, nav.next) + '">' + esc(nav.next) + ' →</a>' : '') +
       '</div>' +
-      /* 本场舞台形象（v5.2）：右栏最底一格，贴页底。
-         为什么按日期取图而不是随机：这一格要「与本场内容绑定」——
-         同一天刷新 / 分享出去永远是同一张，不会翻页就换人。
-         素材从透明底立绘里筛（builder.py 的 LIVE_ART），是竖幅海报裁切，
-         底边用 mask 渐隐，半身立绘不会被硬切一刀。 */
+      /* 同一天分享与刷新时复用同一张全身图。 */
       (liveArt ? '<figure class="lv-art">' +
         '<img src="' + esc(liveArt.src) + '" alt="" aria-hidden="true" loading="lazy" decoding="async">' +
         '<figcaption><span>本场 · 舞台形象</span><i class="mono">' + esc(liveArt.no) + '</i></figcaption>' +

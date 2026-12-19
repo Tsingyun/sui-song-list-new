@@ -50,6 +50,7 @@
       }) +
 
       '<div class="pg-main">' +
+      P.sec('01', 'FREQUENCY', '演唱频次') +
       P.kpi([
         { k: '常唱 (5+)', v: D.fmtInt(all.length), count: all.length, note: '占曲目总数 ' + (all.length / S.total * 100).toFixed(1) + '%' },
         { k: '10 次以上', v: String(n10), count: n10, note: '真正的「点到熟」' },
@@ -561,13 +562,12 @@
         kicker: 'BY ORIGINAL ARTIST',
         cn: '原唱分类',
         en: 'ARTISTS',
-        sub: '按原唱归类 · 不按翻唱者',
+        sub: '按原唱查找曲目',
         stats: [
           { v: D.fmtInt(totalPerf), k: '次演唱' }
         ],
         anchor: { v: D.fmtInt(all.length), count: all.length, unit: '位原唱', sub: top ? '最多的是 ' + top.name : '' },
-        lede: '歌单里的「原唱」字段标的是<b>原唱</b>，不是翻唱者 ——<br>' +
-          '哪怕主播唱的是音综版或翻唱版，归档也按原曲归属。',
+        lede: '输入原唱姓名，或点击一行查看代表曲。<br>翻唱和音综版本统一归入原唱名下。',
         actions: [
           { label: '← 歌曲', href: C.buildHash('songs') },
           { label: '完整歌单 →', href: C.buildHash('songs', { section: 'list' }) }
@@ -575,6 +575,7 @@
       }) +
 
       '<div class="pg-main">' +
+      P.sec('01', 'ARTIST INDEX', '原唱索引') +
       '<div class="tbl-tools">' +
       '<div class="search"><input id="artistSearch" type="search" placeholder="搜索原唱…" value="' + esc(state.q) + '" aria-label="搜索原唱"></div>' +
       '<span class="tbl-meta" id="artistMeta"></span>' +

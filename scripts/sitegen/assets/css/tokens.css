@@ -57,7 +57,7 @@
   /* ── 墨 ─────────────────────────────────────────── */
   --ink: #151513;
   --ink-2: #55524c;
-  --ink-3: #8b8882;
+  --ink-3: #69655e;
 
   /* ── 线 ─────────────────────────────────────────── */
   --line: rgba(21, 21, 19, .20);
@@ -94,7 +94,7 @@
   --plate-2: #1c1b19;
   --plate-ink: #f1ede4;
   --plate-ink-2: rgba(241, 237, 228, .68);
-  --plate-ink-3: rgba(241, 237, 228, .42);
+  --plate-ink-3: rgba(241, 237, 228, .65);
   --plate-line: rgba(241, 237, 228, .16);
   --plate-ink-rgb: 241, 237, 228;
 
@@ -109,9 +109,9 @@
      v4 起标题不再用衬线：黑体 + 字重 + 字距建立层级，
      「印刷精度」来自等宽数据与编号体系，不是来自宋体。
      衬线只留给引言（--quote）。 */
-  --sans: 'Noto Sans SC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  --sans: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans JP', 'Hiragino Sans', 'Yu Gothic', sans-serif;
   --serif: var(--sans);      /* v3 旧名：标题族 */
-  --display: 'Oswald', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --display: 'Oswald', var(--sans);
   /* 镂空（描边）大字专用：宽块面 grotesque。正文字体（Noto Sans）的拉丁字形
      笔画等宽、转角方正，描边后像「用细线画出来的」；换成 Archivo Black 才有
      展示字体该有的块面与收笔。中文仍走 --sans 兜底。 */
@@ -194,7 +194,7 @@ html[data-theme="dark"] {
 
   --ink: #f1ede4;
   --ink-2: #b9b3a6;
-  --ink-3: #857f72;
+  --ink-3: #aaa499;
 
   --line: rgba(241, 237, 228, .18);
   --line-2: rgba(241, 237, 228, .09);
@@ -222,7 +222,7 @@ html[data-theme="dark"] {
   --plate-2: #141312;
   --plate-ink: #f1ede4;
   --plate-ink-2: rgba(241, 237, 228, .68);
-  --plate-ink-3: rgba(241, 237, 228, .42);
+  --plate-ink-3: rgba(241, 237, 228, .65);
   --plate-line: rgba(241, 237, 228, .16);
 
   --shadow-pop: 0 1px 2px rgba(0, 0, 0, .5), 0 16px 40px -10px rgba(0, 0, 0, .6);

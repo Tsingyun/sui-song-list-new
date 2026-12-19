@@ -64,17 +64,20 @@ html.is-home .site-foot { margin-top: 0; }
 /* WebGL 不可用时的兜底：居中立绘 + 一圈暖光 */
 .stage-fallback {
   position: absolute; inset: 0;
-  display: grid; place-items: end center;
+  display: grid; place-items: center;
   background:
     radial-gradient(60% 55% at 50% 62%, rgba(201, 167, 108, .16), transparent 70%),
     #0a0908;
 }
 .stage.is-3d .stage-fallback { opacity: 0; }
 .stage-fallback-art {
-  height: 78vh; width: auto;
-  max-width: 90vw;
+  height: 69%; width: 34%; position: absolute; left: 39.5%; top: 12%;
   object-fit: contain;
   filter: drop-shadow(0 30px 60px rgba(0, 0, 0, .6));
+}
+
+@media (max-width: 720px) {
+  .stage-fallback-art { width: 52%; height: 51%; left: 39.5%; top: 26%; }
 }
 
 /* 四周暗角：唯一目的让字读得清，不是装饰 */

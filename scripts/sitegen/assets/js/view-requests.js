@@ -136,17 +136,15 @@
           v: D.fmtInt(R.meta.total), count: R.meta.total, unit: '次点歌',
           sub: R.meta.start.slice(0, 7).replace('-', '.') + ' — ' + R.meta.end.slice(0, 7).replace('-', '.')
         },
-        lede: '榜单按「谁点得最多」排开。<br>点表头可以换一种排法，行会自己滑到新位置；点名字看这位观众的全部点歌。',
-        actions: [{ label: '按时间区间统计', id: 'reqRange' }]
+        lede: '选择榜期，查看观众点歌次数。<br>点击昵称，查看这位观众点过的歌。',
+        actions: [{ label: '自选日期统计', id: 'reqRange' }]
       }) +
 
       FX.railHtml(CHAPTERS) +
 
       '<div class="pg-main">' +
-      P.note('这 <b class="num">' + D.fmtInt(R.meta.total) + '</b> 次点歌来自 <b class="num">' +
-        R.meta.audiences + '</b> 位 <b>饼干岁</b> —— 每一次被点到，小岁都记着。') +
-      briefBand(R) +
-
+      '<section class="pg-sec" id="req-board" data-anchor="board">' +
+      P.sec('01', 'BOARD', '本期榜单') +
       /* 工具行常驻：搜索 / 榜单切换 / 周期 / 导出。搜索只重画表体，不动这一行。 */
       '<div class="tbl-tools req-tools">' +
       '<div class="search req-search-wrap">' +
@@ -169,12 +167,10 @@
       '<div class="req-menu" id="reqExportMenu" hidden></div></div>' +
       '</div>' +
 
-      /* ① 本期榜单 */
-      '<section class="pg-sec" id="req-board">' +
-      P.sec('01', 'BOARD', '本期榜单') +
       '<div class="req-board-head"><h3>' + esc(title()) + '</h3>' +
       '<span class="req-board-champs" id="boardChamps"></span></div>' +
       boardTableHtml() +
+      requestDigest(R) +
       '</section>' +
 
       /* ② 最近 15 天 */
@@ -275,7 +271,7 @@
 
   function boardTableHtml() {
     return '<div class="tbl-wrap"><table class="tbl" id="boardTable">' +
-      '<caption>BOARD · 观众点歌排行</caption>' +
+      '<caption class="sr-only">观众点歌排行</caption>' +
       '<thead><tr>' +
       '<th class="col-idx" aria-label="名次">#</th>' +
       th('name', '观众', 'text', 'col-name') +
@@ -557,7 +553,7 @@
 
   /* ═════════════════════════ 各静态区块 ═════════════════════════ */
 
-  /* 点歌速览：自首页迁入，横向自然滚动。滚动本身是纯 CSS（components.css 的 marquee）。 */
+  /* 点歌速览独立于本期榜单，使用全站累计数据。 */
   function briefCards(R) {
     var cards = [];
     /* 点歌之王 = 总榜前三。直接取「总榜」（boards.total）的头部，与页内「总榜」
@@ -566,7 +562,7 @@
     if (!top3.length && R.king && R.king.n) top3 = [{ n: R.king.n, c: R.king.c }];
     if (top3.length) {
       cards.push({
-        label: '👑 点歌之王',
+        label: '总榜前三',
         body: top3.map(function (r, i) {
           /* 名次写法与榜单一致（mono 两位补零）。皇冠挂行尾：只有冠军行有皇冠、
              其余行零占位，三行左边缘天然对齐。 */
@@ -587,7 +583,7 @@
       .slice(0, 3);
     if (recent.length) {
       cards.push({
-        label: '🕘 最近点歌',
+        label: '最近点歌',
         body: recent.map(function (r) {
           return '<span class="rb-item"><b><a class="il" href="' +
             C.buildHash('requests', { aud: r.n }) + '">' + esc(r.n) + '</a></b>' +
@@ -597,7 +593,7 @@
     }
 
     cards.push({
-      label: '♪ 常点歌曲',
+      label: '常点歌曲',
       body: R.boards.song.slice(0, 3).map(function (s) {
         return '<span class="rb-item"><b><a class="il" href="' +
           C.buildHash('song', {}, encodeURIComponent(s.n)) + '">' + esc(s.n) + '</a></b>' +
@@ -608,7 +604,7 @@
     var streaks = (R.streaks && R.streaks[D.thisMonth()]) || [];
     if (streaks.length) {
       cards.push({
-        label: '🔥 本月连续',
+        label: '本月连续',
         body: streaks.slice(0, 3).map(function (s) {
           return '<span class="rb-item"><b>' + esc(s.n) + '</b>' +
             '<span class="rb-fire" title="连续 ' + s.len + ' 场点歌">' + '🔥'.repeat(s.fires) + '</span></span>';
@@ -618,32 +614,20 @@
     return cards;
   }
 
-  function briefBand(R) {
+  function requestDigest(R) {
     var cards = briefCards(R);
     if (!cards.length) return '';
-    /* 内容复制一份（第二份对读屏隐藏）：这是无缝滚动的关键 —— 轨道尺寸正好是
-       一份内容的两倍，CSS 里位移 -50% 即等于「一份」，因此不会跳变 */
-    var one = cards.map(function (c) {
-      return '<div class="req-brief-card">' +
-        '<div class="req-brief-head">' + c.label + '</div>' +
-        '<div class="req-brief-body">' + c.body + '</div></div>';
-    }).join('');
-    /* 复制份只为无缝滚动存在，读屏与键盘都不该走进去：
-       aria-hidden 对链接不阻止 Tab，得单独把 tabindex 关掉，
-       否则键盘用户在页面里会撞进一串「看不见的链接」。 */
-    var dup = one.replace(/<a /g, '<a tabindex="-1" ');
-    return '<div class="marquee req-brief">' +
-      '<div class="marquee-track">' +
-      '<div class="marquee-group">' + one + '</div>' +
-      '<div class="marquee-group" aria-hidden="true">' + dup + '</div>' +
-      '</div></div>';
+    return '<aside class="req-digest"><h3>点歌速览</h3><div class="req-brief">' +
+      cards.map(function (c) {
+        return '<div class="req-brief-card"><h4 class="req-brief-head">' + c.label + '</h4>' +
+          '<div class="req-brief-body">' + c.body + '</div></div>';
+      }).join('') + '</div></aside>';
   }
 
-  /* 歌曲共现：常被同一批观众一起点的歌 */
   function coocBlock(R) {
     var edges = (R.network && R.network.edges || []).slice(0, 8);
     if (!edges.length) return '';
-    return '<div class="req-sub"><div class="req-sub-kicker">常被一起点</div>' +
+    return '<div class="req-sub"><h3 class="req-sub-kicker">常被一起点</h3>' +
       '<div class="req-cooc">' + edges.map(function (e) {
         return '<span class="req-cooc-item">' +
           '<b><a class="il" href="' + C.buildHash('song', {}, encodeURIComponent(e.a)) + '">' + esc(e.a) + '</a></b>' +
@@ -704,11 +688,11 @@
         '<span class="req-move-meta mono">' + meta + '</span></div>';
     };
     return '<div class="req-cols">' +
-      '<div><div class="req-sub-kicker">新朋友 · 近 90 天首次点歌</div>' +
+      '<div><h3 class="req-sub-kicker">新朋友<small>近 90 天首次点歌</small></h3>' +
       (news.length ? news.slice(0, 6).map(function (n) {
         return row(n, esc(n.first) + ' · ' + n.count + ' 次');
       }).join('') : '<p class="sec-note">暂无</p>') + '</div>' +
-      '<div><div class="req-sub-kicker">老朋友回归 · 间隔 180 天以上</div>' +
+      '<div><h3 class="req-sub-kicker">老朋友回归<small>间隔 180 天以上</small></h3>' +
       (backs.length ? backs.slice(0, 6).map(function (n) {
         return row(n, esc(n.from) + ' → ' + esc(n.to) + ' · ' + n.gap + ' 天');
       }).join('') : '<p class="sec-note">暂无</p>') + '</div>' +
@@ -750,7 +734,7 @@
     /* 榜单类型：走路由（有转场 + 历史记录，URL 语义变化大） */
     container.querySelectorAll('#reqSeg button').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        C.go('requests', { kind: btn.dataset.kind, q: state.q });
+        C.go('requests', { kind: btn.dataset.kind, q: state.q, at: 'board' });
       });
     });
 
@@ -769,6 +753,7 @@
 
     /* 搜索：只重画表体，输入框节点不动（光标 / IME 都不会被打断） */
     var commitSearch = C.debounce(function () {
+      if (!input.isConnected) return;
       var v = input.value.trim();
       if (v === state.q) return;
       state.q = v;
