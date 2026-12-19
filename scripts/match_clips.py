@@ -19,6 +19,7 @@ Usage:
 """
 import argparse
 import asyncio
+from datetime import datetime, timedelta, timezone
 import json
 import os
 import re
@@ -174,6 +175,7 @@ async def run(save_clips=None, clips_file=None, max_pages=3):
         lst = matches.setdefault(store_name, [])
         existing = next((e for e in lst if e['bvid'] == v['bvid']), None)
         if existing is None:
+            entry['added'] = datetime.now(timezone(timedelta(hours=8))).date().isoformat()
             lst.append(entry)
             added += 1
             continue

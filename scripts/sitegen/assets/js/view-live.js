@@ -74,7 +74,7 @@
       (s.bili || []).forEach(function (c, i) {
         if (!c.dt) return;
         var diff = Math.round((new Date(date + 'T00:00:00') - new Date(c.dt + 'T00:00:00')) / 86400000);
-        if (Math.abs(diff) <= 1) clips.push({ song: s, clip: c, idx: i, diff: diff });
+        if (c.live ? c.live === date : Math.abs(diff) <= 1) clips.push({ song: s, clip: c, idx: i, diff: diff });
       });
     });
     clips.sort(function (a, b) {
@@ -84,6 +84,7 @@
 
     function clipLabel(c) {
       if (c.diff === 0) return '';
+      if (Math.abs(c.diff) > 1) return '投稿日';
       return c.diff > 0 ? '前一日投稿' : '次日投稿';
     }
 
@@ -150,7 +151,7 @@
       (clips.length
         ? '<div data-anchor="clips"><h3 class="side-h">当天录播 <span class="mono">' + clips.length + '</span></h3>' +
           (exactCount < clips.length
-            ? '<p class="side-note">其中 ' + (clips.length - exactCount) + ' 段是演出日次日/前一日投稿的，' +
+            ? '<p class="side-note">其中 ' + (clips.length - exactCount) + ' 段的投稿日期与演出日期不同，' +
               '已标出实际日期。</p>'
             : '') +
           '<div class="clip-list">' + clips.map(function (c, i) {

@@ -222,3 +222,77 @@
   html.is-stage .rail-item:is(:hover,:focus-visible) b { opacity: 1; transform: none; }
   html.is-stage .rail-item.is-on .rail-line { background: var(--accent); height: 2px; }
 }
+
+/* 首页的演出索引和三张唱片内页 */
+.listening {
+  max-width: 1420px; margin: auto; padding: clamp(2rem,5vw,5rem) max(6vw, 80px);
+}
+.listening section + section { margin-top: clamp(2.5rem,5vw,5rem); }
+.listening h2, .versions h2 {
+  font-size: clamp(1.45rem,2.3vw,2.25rem); font-weight: 850;
+  line-height: 1.3; padding-bottom: .85rem; border-bottom: 2px solid var(--ink);
+}
+.listening h2::before, .versions h2::before {
+  content: ''; display: inline-block; width: .2em; height: .86em;
+  margin-right: .45em; background: var(--accent); vertical-align: -.02em;
+}
+.news-line {
+  display: grid; grid-template-columns: 9rem 7rem 1fr auto; gap: 1rem;
+  align-items: center; padding: 1rem 0; border-bottom: 1px solid var(--line);
+}
+.news-line time, .versions small { font: 500 .9rem var(--mono); color: var(--ink-2); }
+.news-line span, .news-line i { color: var(--accent); font-size: .875rem; font-style: normal; }
+.news-line strong { font-size: clamp(1rem,1.6vw,1.32rem); overflow-wrap: anywhere; }
+.news-line:hover strong, .listen-set a:hover { color: var(--accent); }
+.set-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 3vw; padding-top: 1.6rem; }
+.set-head { display: flex; align-items: center; gap: 1rem; }
+.set-head img { width: clamp(64px,6vw,92px); aspect-ratio: 1; object-fit: cover; }
+.set-head h3 { font-size: clamp(1.1rem,1.6vw,1.45rem); line-height: 1.4; }
+.set-head button { font-size: .875rem; color: var(--accent); font-weight: 700; min-height: 42px; }
+.listen-set p { color: var(--ink-2); font-size: .875rem; line-height: 1.75; margin: 1rem 0; }
+.listen-set ol { list-style: none; padding: 0; margin: 0; counter-reset: track; }
+.listen-set li {
+  display: flex; align-items: center; border-top: 1px solid var(--line); counter-increment: track;
+}
+.listen-set li::before { content: counter(track,decimal-leading-zero); color: var(--ink-3); font: .8rem var(--mono); }
+.listen-set li a { flex: 1; padding: .75rem; overflow-wrap: anywhere; font-weight: 600; }
+.listen-set li button, .day-listen { width: 44px; min-height: 44px; color: var(--accent); font-size: .85rem; }
+.listen-set button:hover, .day-listen:hover { background: var(--paper-3); }
+.versions { margin: 1.5rem 0 2.5rem; }
+.versions h2 { font-size: var(--chapter-size); }
+.versions small { margin-left: .6rem; }
+.version-row { display: grid; grid-template-columns: 11rem minmax(0,1fr); border-bottom: 1px solid var(--line); align-items: center; }
+.version-row > :first-child { font-size: .875rem; font-variant-numeric: tabular-nums; padding-block: .75rem; }
+.version-row > a { color: var(--accent); }
+.version-row .clip-item { border: none; min-height: 52px; }
+.version-row .go { color: var(--accent); font-weight: 700; }
+.version-title { color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.version-row b, .version-row .dur, .version-row .go { flex-shrink: 0; }
+.versions summary { padding: .85rem 0; font-weight: 600; cursor: pointer; }
+.performance-date { display: inline-flex; align-items: center; }
+.day-listen { width: 2rem; min-height: 2rem; }
+@media (max-width: 1024px) {
+  .listening { padding-inline: 5vw; }
+  .set-grid { grid-template-columns: minmax(0,1fr); gap: 2.5rem; }
+  .set-head img { width: 86px; }
+  .set-head h3 { font-size: 1.35rem; }
+  .news-line { grid-template-columns: 7rem 5rem 1fr auto; }
+}
+@media (max-width: 640px) {
+  .news-line { grid-template-columns: auto 1fr auto; gap: .35rem 1rem; }
+  .news-line strong { grid-column: 1/3; }
+  .news-line i { grid-area: 1/3/3/4; }
+  .version-row { grid-template-columns: 1fr auto; }
+  .version-title { display: none; }
+  .version-row .clip-item { gap: .5rem; font-size: .8rem; }
+  .version-row .clip-item .go, .version-row .clip-item .dur, .version-row > :first-child { font-size: .75rem; }
+  .player { bottom: max(.5rem,env(safe-area-inset-bottom)); }
+  .player .player-bar { padding: .35rem .55rem; gap: .1rem; }
+  .player .player-select { min-width: 0; flex: 1; }
+  .player .player-tools { gap: .15rem; }
+  .player #playerMaximize { width: 42px; font-size: .8rem; }
+  .player:not(.maximized) .player-body { height: 0; overflow: hidden; }
+  .player:not(.maximized) iframe { height: auto; aspect-ratio: 16/9; visibility: hidden; }
+  .player:not(.maximized) .player-meta { display: none; }
+  .player .player-btn, .player .player-qbtn { min-height: 36px; }
+}

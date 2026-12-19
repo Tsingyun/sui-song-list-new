@@ -245,11 +245,31 @@ def build_song_payload():
         if clips:
             song['bili'] = [
                 {'bv': c['bvid'],
+                 **({'added': c['added']} if c.get('added') else {}),
                  't': c.get('title', ''),
                  'd': c.get('duration', 0),
                  'dt': norm_date(c.get('date') or '') or (c.get('date') or '')}
                 for c in clips
             ]
+            # 旧歌切日期字段口径不一。只链接标题明确且档案有记录的日期。
+            for clip in song['bili']:
+                match = re.search(r'(?<!\d)(20\d\d)[./-]?(\d\d)[./-]?(\d\d)(?!\d)', clip['t'])
+                if match:
+                    day = '-'.join(match.groups())
+                else:
+                    # 旧标题常写成「7.28直播歌切」，仅取投稿前三天内唯一的同月日记录。
+                    short = re.search(r'(?<![\d.])(\d{1,2})\.(\d{1,2})\s*(?:直播|歌切)', clip['t'])
+                    if not short or not norm_date(clip['dt']):
+                        continue
+                    suffix = '-%02d-%02d' % tuple(map(int, short.groups()))
+                    candidates = [d for d in date_lookup.get(name, []) if d.endswith(suffix)
+                                  and 0 <= (date.fromisoformat(clip['dt']) - date.fromisoformat(d)).days <= 3]
+                    if len(candidates) != 1:
+                        continue
+                    day = candidates[0]
+                if day in date_lookup.get(name, []):
+                    clip['live'] = day
+            song['bili'].sort(key=lambda clip: clip['dt'], reverse=True)
         out_songs.append(song)
 
         # 与旧系统一致：日期表只来自 complete 文件（热力图/趋势口径不变）。

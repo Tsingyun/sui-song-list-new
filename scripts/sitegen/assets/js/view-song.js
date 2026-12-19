@@ -23,6 +23,11 @@
     }
 
     var dates = D.dates()[song.name] || [];
+    const versions = song.bili || [];
+    const versionsByDate = new Map();
+    versions.forEach((clip, index) => {
+      if (clip.live && !versionsByDate.has(clip.live)) versionsByDate.set(clip.live, index);
+    });
     var ranks = D.rankMap();
     var rank = ranks[song.name];
     var tier = D.tierOf(song.count);
@@ -78,9 +83,9 @@
               if (dates.length === 1) cls += ' is-single';
               else if (d === lastEver) cls += ' is-last';
               else if (d === firstEver) cls += ' is-first';
-              return '<a class="' + cls + '" href="' + C.buildHash('live', {}, d) +
+              return '<span class="performance-date"><a class="' + cls + '" href="' + C.buildHash('live', {}, d) +
                 '" title="' + esc(d) + '" aria-label="' + esc(d) + '">' +
-                d.slice(5) + '</a>';
+                d.slice(5) + '</a>' + (versionsByDate.has(d) ? '<button type="button" class="day-listen" data-clip="' + versionsByDate.get(d) + '" aria-label="播放 ' + d + ' 演出">▶</button>' : '') + '</span>';
             }).join('') +
             '</div></section>';
         }).join('') + '</div>';
@@ -89,15 +94,24 @@
         '暂无逐日演唱记录（仅有次数统计）</p>';
     }
 
-    var clips = (song.bili || []).map(function (c, i) {
-      return '<button type="button" class="clip-item" data-clip="' + i + '">' +
-        '<span class="num">' + esc(c.dt || '?') + '</span>' +
-        '<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink-2);">' + esc(c.t) + '</span>' +
-        '<span class="dur">' + (c.d ? D.fmtDur(c.d) : '') + '</span>' +
-        '<span class="go">▶ 播放</span></button>';
-    }).join('');
+    const clips = versions.map((clip, i) => {
+      const date = clip.live || clip.dt;
+      const when = clip.live
+        ? '<a href="' + C.buildHash('live', {}, date) + '">' + esc(date) + ' 场次 ↗</a>'
+        : '<span>' + esc(date || '日期未知') + (date ? ' 录播' : '') + '</span>';
+      const label = versions.length === 1 ? '录播' : i === 0 ? '最新录播' :
+        i === versions.length - 1 ? '最早录播' : '录播 ' + (i + 1);
+      return '<div class="version-row">' + when +
+        '<button class="clip-item" type="button" data-clip="' + i + '" title="' + esc(clip.t) + '">' +
+        '<b>' + label + '</b><span class="version-title">' + esc(clip.t) + '</span>' +
+        '<span class="dur">' + (clip.d ? D.fmtDur(clip.d) : '') + '</span>' +
+        '<span class="go">▶ 播放</span></button></div>';
+    });
+    const versionPanel = clips.length ? '<section class="versions" data-anchor="versions">' +
+      '<h2>选择录播版本 <small>' + clips.length + ' 段</small></h2>' + clips.slice(0, 3).join('') +
+      (clips.length > 3 ? '<details><summary>其余 ' + (clips.length - 3) + ' 段录播</summary>' +
+        clips.slice(3).join('') + '</details>' : '') + '</section>' : '';
 
-    /* 相关：同原唱（前 8，排除自身） */
     var related = D.songs().filter(function (s) {
       if (s.name === song.name) return false;
       var mine = song.artists || (song.artist ? [song.artist] : []);
@@ -273,18 +287,18 @@
         kicker: 'ARCHIVE · #' + (rank || '—'),
         cn: song.name,
         en: 'TRACK RECORD',
-        sub: firstDate ? esc(firstDate.slice(0, 7).replace('-', '.')) + ' — ' + esc(lastDate.slice(0, 7).replace('-', '.')) : '',
+        sub: song.artist || '未知原唱',
         stats: [
           { v: String(dates.length || song.count), k: '场有记录', jump: 'history', jumpLabel: '历史演出' },
           { v: String(years.length), k: '个年份', jump: 'timeline', jumpLabel: '演出时间轴' }
         ],
         anchor: { v: String(song.count), count: song.count, unit: '次演唱',
-          sub: D.tierName(song.count) + ' · #' + (rank || '—'),
+          sub: lastDate ? '最近演唱 ' + lastDate : D.tierName(song.count),
           jump: 'timeline', jumpLabel: '演出时间轴' },
         lede: lede,
         cover: coverHtml,
         actions: [
-          clips
+          clips.length
             ? { label: '▶ 播放最新录播', id: 'heroPlay', primary: true }
             : { label: '↗ 在B站搜索歌切', id: 'heroSearch', primary: true },
           { label: '复制歌曲信息', id: 'heroCopy' },
@@ -293,13 +307,14 @@
         ]
       }) +
       '<div class="pg-main">' +
-      '<div class="crumbs"><button type="button" class="back-btn" id="songBack2" aria-label="返回上一页">← 返回</button>' +
+      '<div class="crumbs">' +
       '<a href="' + C.buildHash('songs', { section: 'list' }) + '">SONGS</a> / #' + (rank || '—') + '</div>' +
 
       /* 封面已经在页头（v5.3），页面上不再重复第二张；
          四项字段始终在右栏第一块 —— 有封面没有封面都同一个位置，
          不再分「有封面的布局 / 没封面的 kpi 横条」两套。 */
 
+      versionPanel +
       '<div class="song-detail-grid">' +
       /* 演唱信息（右栏首块）：DOM 上排在网格第一位，桌面靠 grid 定位落在第 2 列第 1 行，
          手机单列时它自然成为正文的第一块 —— 不用复制一份给移动端。
@@ -388,11 +403,6 @@
           (reqList.length > 12
             ? '<p class="side-note">…另有 ' + (reqList.length - 12) + ' 位点过这首歌</p>' : '') +
           '</div>'
-        : '') +
-
-      (clips
-        ? '<div><h3 class="side-h">录播片段 <span class="mono">' + (song.bili || []).length + '</span></h3>' +
-          '<div class="clip-list">' + clips + '</div></div>'
         : '') +
 
       '<div><h3 class="side-h">外部链接</h3><div class="link-list">' +
@@ -494,10 +504,8 @@
       else C.go('songs');
     }
     container.querySelector('#songBack').addEventListener('click', goBack);
-    var back2 = container.querySelector('#songBack2');
-    if (back2) back2.addEventListener('click', goBack);
 
-    container.querySelectorAll('.clip-item').forEach(function (btn) {
+    container.querySelectorAll('[data-clip]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         C.openPlayer(song, parseInt(btn.dataset.clip, 10));
       });

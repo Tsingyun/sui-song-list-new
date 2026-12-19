@@ -176,7 +176,7 @@
 
       /* ② 最近 15 天 */
       '<section class="pg-sec" id="req-recent">' +
-      P.sec('02', 'RECENT 15 DAYS', '最近演出点歌') +
+      P.sec('02', 'RECENT', '最近 15 天点歌') +
       '<p class="sec-note" id="recentNote"></p>' +
       recentTableHtml() +
       '</section>' +
@@ -296,8 +296,7 @@
   }
 
   function recentTableHtml() {
-    return '<div class="tbl-wrap"><table class="tbl" id="recentTable">' +
-      '<caption>RECENT · 最近 15 天点过歌的观众</caption>' +
+    return '<div class="tbl-wrap"><table class="tbl" id="recentTable" aria-label="近期点歌观众">' +
       '<thead><tr>' +
       '<th class="col-idx" aria-label="名次">#</th>' +
       th('name', '观众', 'text', 'col-name') +
@@ -513,7 +512,7 @@
       });
       renumber(recentTbody);
       var note = container.querySelector('#recentNote');
-      if (note) note.textContent = '最近 15 天 · 共 ' + recent.length + ' 位观众点过歌';
+      if (note) note.textContent = '共 ' + recent.length + ' 位观众';
     }
   }
 

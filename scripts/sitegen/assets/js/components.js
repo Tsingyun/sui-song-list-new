@@ -97,6 +97,7 @@
 
   C.openPlayer = function (song, clipIdx) {
     if (!song || !song.bili || !song.bili.length) return;
+    if (window.SUIQueue && SUIQueue.items()[SUIQueue.index()] !== song) SUIQueue.clear();
     player.song = song;
     player.clipIdx = clipIdx || 0;
     els.panel = els.panel || document.getElementById('playerPanel');
@@ -117,9 +118,10 @@
     var song = player.song;
     var clip = song.bili[player.clipIdx];
     els.panel = els.panel || document.getElementById('playerPanel');
-    document.getElementById('playerSongName').textContent = song.name;
+    document.getElementById('playerSongName').textContent = song.name +
+      (song.bili.length === 1 && clip.live ? ' · ' + clip.live : '');
     document.getElementById('playerSongMeta').textContent =
-      (song.artist || '—') + ' · ' + (clip.dt || '') + (clip.d ? ' · ' + D.fmtDur(clip.d) : '');
+      (song.artist || '—') + ' · ' + (clip.live || clip.dt || '') + (clip.d ? ' · ' + D.fmtDur(clip.d) : '');
     var link = document.getElementById('playerBiliLink');
     link.href = 'https://www.bilibili.com/video/' + clip.bv;
     var sel = document.getElementById('playerClipSelect');
@@ -127,7 +129,7 @@
       sel.style.display = '';
       sel.innerHTML = song.bili.map(function (c, i) {
         return '<option value="' + i + '"' + (i === player.clipIdx ? ' selected' : '') + '>' +
-          esc((c.dt || '?') + (c.d ? ' ' + D.fmtDur(c.d) : '')) + '</option>';
+          esc((c.live || c.dt || '?') + (c.d ? ' ' + D.fmtDur(c.d) : '')) + '</option>';
       }).join('');
     } else {
       sel.style.display = 'none';
@@ -158,12 +160,16 @@
       els.panel.style.right = ''; els.panel.style.bottom = '';
     }
     var mb = document.getElementById('playerMaximize');
-    mb.textContent = on ? '⤡' : '⤢';
-    mb.title = on ? '还原' : '放大';
+    const mobile = matchMedia('(max-width: 640px)').matches;
+    mb.textContent = mobile ? (on ? '收起' : '展开') : (on ? '⤡' : '⤢');
+    mb.title = mobile ? mb.textContent : (on ? '还原' : '放大');
+    mb.setAttribute('aria-label', mb.title + '播放器');
   }
 
   function bindPlayer() {
     els.panel = document.getElementById('playerPanel');
+    setMaximized(false);
+    matchMedia('(max-width: 640px)').addEventListener('change', () => setMaximized(false));
     document.getElementById('playerClose').addEventListener('click', closePlayer);
     document.getElementById('playerClipSelect').addEventListener('change', function () {
       player.clipIdx = parseInt(this.value, 10);
@@ -177,6 +183,7 @@
     var bar = document.getElementById('playerDrag');
     var dragging = false, dx = 0, dy = 0;
     function start(e) {
+      if (matchMedia('(max-width: 640px)').matches) return;
       if (e.target.closest('.player-btn, .player-select, .player-link, a, button')) return;
       dragging = true;
       var rect = els.panel.getBoundingClientRect();

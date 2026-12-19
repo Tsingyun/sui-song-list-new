@@ -40,7 +40,7 @@ html.is-home .site-foot { margin-top: 0; }
 /* ═══════ 00 舞台 ═══════════════════════════════════════════════════════ */
 .stage {
   position: relative;
-  height: 260vh;
+  height: 160vh;
   background: #0a0908;
   color: var(--plate-ink);
 }
@@ -665,7 +665,7 @@ html.is-home .site-foot { margin-top: 0; }
   .stage-row .sr-count { display: none; }
 }
 @media (max-width: 640px) {
-  .stage { height: 200vh; }
+  .stage { height: 150vh; }
   .stage-hud { padding: calc(var(--head-h) + 1rem) 1rem 2rem; }
   /* v6：手机上也保留两个核心数字 —— 原来直接 display:none，等于首屏不告诉
      用户「这里有多少东西」。

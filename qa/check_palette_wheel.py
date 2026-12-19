@@ -9,7 +9,7 @@
 
 守的东西：
   · 面板打开时（起始屏 / 已进卡片区两种位置），在面板上滚轮：
-    scrollY 不动、figs.intro 不启动、idx 不变、面板仍开着；
+    scrollY 不动、figs.engaged 不启动、idx 不变、面板仍开着；
   · 同一格滚轮要真的滚在结果列表上（.pal-results.scrollTop 增长），
     不是被整体吞掉 —— 「不翻页」不能靠把滚轮吃掉换来；
   · 对照组：面板关掉后同一位置滚一格，过场照常播（别把分页修废了）；
@@ -28,7 +28,7 @@ URL, SRV = sitelib.setup()
 
 FIGS = """() => {
   const f = window.__homeFigs && window.__homeFigs.get();
-  return f ? { bound: f.bound, idx: f.idx, engaged: f.engaged, intro: f.intro,
+  return f ? { bound: f.bound, idx: f.idx, engaged: f.engaged,
                busy: f.busy, targets: f.targets, y: window.scrollY } : null;
 }"""
 
@@ -112,7 +112,7 @@ def run(vw_name, vp):
 
     R.ok(fA and abs(fA['y'] - f0['y']) <= 1, tag + '面板里滚 3 格：页面 scrollY 纹丝不动',
          'y=%s → %s' % (f0['y'], fA and fA['y']))
-    R.ok(fA and fA['intro'] is False, tag + '面板里滚 3 格：过场没被启动（intro=false）')
+    R.ok(fA and fA['engaged'] is False, tag + '面板里滚 3 格：过场没被启动（engaged=false）')
     R.ok(fA and fA['engaged'] is False and fA['idx'] in (-1, 0),
          tag + '面板里滚 3 格：没进接管态', 'idx=%s engaged=%s' % (fA and fA['idx'], fA and fA['engaged']))
     R.ok(mid and mid['open'] and not mid['hidden'], tag + '面板仍开着（没被滚轮事件影响）')
@@ -128,9 +128,9 @@ def run(vw_name, vp):
         wheel_at(page, '.pal-results', 300)
     page.wait_for_timeout(700)
     fc = page.evaluate(FIGS)
-    R.ok(fc and abs(fc['y'] - fb['y']) <= 1 and fc['intro'] is False,
+    R.ok(fc and abs(fc['y'] - fb['y']) <= 1 and fc['engaged'] is False,
          tag + '输入关键词后再滚 2 格：仍不翻页',
-         'y=%s → %s intro=%s' % (fb['y'], fc and fc['y'], fc and fc['intro']))
+         'y=%s → %s engaged=%s' % (fb['y'], fc and fc['y'], fc and fc['engaged']))
 
     page.keyboard.press('Escape')
     page.wait_for_timeout(360)
@@ -138,10 +138,12 @@ def run(vw_name, vp):
     R.ok(st2 and (st2['hidden'] or not st2['open']), tag + 'Esc 关闭面板')
 
     # ── 场景 C：已进入卡片区时打开面板滚，不许换卡 ────────────────────
-    wheel_viewport(page, 300, vp)             # 起始屏滚一格 = 播过场到第一张卡
+    page.evaluate("scrollTo({top: window.__homeFigs.get().targets[0] - 100, behavior: 'instant'})")
+    page.wait_for_timeout(300)
+    wheel_viewport(page, 300, vp)
     page.wait_for_timeout(2200)
     f1 = page.evaluate(FIGS)
-    R.ok(f1 and f1['engaged'] and f1['idx'] == 0, tag + '对照组：面板关闭时一格滚轮照常进 01 第一张卡',
+    R.ok(f1 and f1['engaged'] and f1['idx'] == 0, tag + '对照组：面板关闭时接近数字区可进入第一张卡',
          'y=%s idx=%s engaged=%s' % (f1 and f1['y'], f1 and f1['idx'], f1 and f1['engaged']))
 
     open_pal(page)

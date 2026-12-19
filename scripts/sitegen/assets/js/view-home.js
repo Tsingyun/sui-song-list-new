@@ -2,8 +2,9 @@
    版面逻辑：首页不再是「一页内容」，而是一场**从门口走到档案库深处**的参观。
 
      00 舞台 STAGE      整屏三维：环形封面墙 + 立绘。滚动 = 镜头往前走。
-     01 数字 FIGURES    五张满屏卡片逐张叠起（sticky 堆叠），每张一个巨型数字。
-     02 抽歌 BLIND BOX  收尾：抽一首 / 随机一场。
+     01 最近更新、02 主题歌单
+     03 数字 FIGURES    五张满屏卡片逐张叠起（sticky 堆叠），每张一个巨型数字。
+     04 抽歌 BLIND BOX  收尾：抽一首 / 随机一场。
 
    为什么这样切：老首页是「黑卡片 + 数字条 + 两栏列表」，信息都在，但没有一个
    瞬间能让人记住。v5 的原则是**一屏只讲一件事**，并且让滚动本身成为叙事。
@@ -167,8 +168,10 @@
      用 button 而不是 <a href="#…">：改 hash 会触发路由重渲，等于把页面换掉。 */
   var CHAPTERS = [
     { id: 'homeStage', no: '00', cn: '舞台' },
-    { id: 'ch-01', no: '01', cn: '数字' },
-    { id: 'ch-02', no: '02', cn: '抽歌' }
+    { id: 'homeNews', no: '01', cn: '更新' },
+    { id: 'homeSets', no: '02', cn: '歌单' },
+    { id: 'ch-01', no: '03', cn: '数字' },
+    { id: 'ch-02', no: '04', cn: '抽歌' }
   ];
 
   function railSection() {
@@ -182,8 +185,8 @@
   /* ── 轨的配色要跟着背景走 ────────────────────────────────────────
      轨是 position:fixed，压在页面最右侧的一条背景上，而首页右侧会依次出现：
        · 00 舞台（整屏黑场）
-       · 01 五张数字卡 —— 第 2、4 张是黑场卡（nth-child(even)）
-       · 02 收尾（整屏黑场）
+       · 03 五张数字卡 —— 第 2、4 张是黑场卡（nth-child(even)）
+       · 04 收尾（整屏黑场）
      深灰刻度（--ink-3）落在黑底上等于看不见。这里按「此刻压的是什么」切 on-plate
      （黑底上换成 --plate-ink-3 / 选中 --gold）。切换前先比对，避免每帧写 class。 */
   function railTone(id) {
@@ -233,7 +236,7 @@
     rail.classList.add('on-plate');
   }
 
-  /* ── 01 数字：五张满屏卡逐张叠起 ─────────────────────────────── */
+  /* ── 03 数字：五张满屏卡逐张叠起 ─────────────────────────────── */
   function figuresSection(S) {
     var cards = [
       { n: S.performances, label: '演唱次数', en: 'PERFORMANCES', note: '每一首都算一次', href: null },
@@ -243,7 +246,7 @@
       { n: S.once, label: '仅唱一次', en: 'ONCE', note: '只出现过一晚', href: C.buildHash('songs', { quick: 'once' }) }
     ];
     return '<section class="sec-figures" id="ch-01" aria-label="收录规模">' +
-      '<h2 class="sec-flag"><span class="flag-no">01</span>' +
+      '<h2 class="sec-flag"><span class="flag-no">03</span>' +
       '<span class="flag-cn">收录规模</span><span class="flag-en">FIGURES</span></h2>' +
       '<div class="stack">' + cards.map(function (c, i) {
         var inner = '<span class="stack-idx">' + (i + 1 < 10 ? '0' : '') + (i + 1) + '</span>' +
@@ -260,7 +263,7 @@
       }).join('') + '</div></section>';
   }
 
-  /* ── 01 数字：滚轮分页（一格滚轮 = 整整一页）─────────────────────
+  /* ── 03 数字：滚轮分页（一格滚轮 = 整整一页）─────────────────────
      五张卡是 sticky 堆叠，原来是纯原生滚动：一格滚轮滚多少算多少，手指一滑
      就掠过两三张、一张都没读完。现在改成受控翻页：
 
@@ -268,11 +271,6 @@
        · 每格滚轮只走一张卡，翻页动画期间 + 之后 180ms 缓冲期里再滚也只吞事件；
        · 最后一张停稳后再往下 = 把滚轮交还浏览器（不 preventDefault），
          第一张再往上同理。交还之后只要没退出卡片区，转回来仍先落到最近那张。
-
-     **从首页起始屏到第一张卡的那一下是整段过场**（见下面 figIntro）：舞台段
-     自带 1502px 推进跨度，一格一格滚要 26 格才进得来，中途停下什么都读不到。
-     所以「进入 01」被收成「一格滚轮 → 播完整段 → 直接落到第一张卡」，
-     期间滚轮全部吞掉。
 
      ⚠️ 交还必须是一个**方向状态**（releaseDown / releaseUp），不是一次性动作：
        放行之后紧接着的那一格如果又进接管分支，就会把页面拽回原来那张 —— 表现成
@@ -287,13 +285,10 @@
      不能「索引 × 一个常数」—— 1440×900 实测是 844 / 818 / 793 / 767。 */
   var FIG_TWEEN = 620;                 /* 单次翻页时长（ms） */
   var FIG_LOCK = FIG_TWEEN + 180;      /* 缓冲期：这段时间内再滚也不换卡 */
-  var FIG_INTRO_MIN = 620;             /* 起始屏过场：最短（已经贴着第一张卡时） */
-  var FIG_INTRO_MAX = 1500;            /* 起始屏过场：最长（从首页顶端出发） */
-
   var figs = {
     el: null, cards: [], targets: [], idx: -1,
     engaged: false, releaseDown: false, releaseUp: false,
-    lockUntil: 0, raf: 0, busy: false, intro: false
+    lockUntil: 0, raf: 0, busy: false
   };
 
   function figTargets() {
@@ -364,54 +359,6 @@
     });
   }
 
-  /* ── 起始屏 → 第一张卡：一格滚轮播完整段过场 ────────────────────────
-     舞台段自带 1502px 的推进跨度（`--p` 0→1），加上舞台滑出到第一张卡还有
-     1063px，原生滚要滚 26 格才进得去。中途停下既看不完镜头推进，也读不到
-     任何数据 —— 所以把「进入 01 数字」这一下收成一整段过场：
-
-       · 一次滚轮触发，滚轮事件在整段期间一律 preventDefault 吞掉；
-       · 用 rAF 直接推 scrollTo，`--p` 与 WebGL 推进跟着滚动同步走，不是另起一套；
-       · 落点 = 第一张卡的 sticky 位（当场现算），到位才算 `engaged`；
-       · 触控板一次滑动会连发十几个 wheel，靠 `figs.intro` 挡住，绝不会多翻一张。
-
-     ⚠️ **只接管向下**。向上退出仍走原生逐格（第一张再往上 = releaseUp 放行）。
-       改成「一格倒放回首页顶端」会撞到「连续四格逐格退出去」那条手感与断言。 */
-  function figIntro(to, done) {
-    var from = window.scrollY;
-    var dist = to - from;
-    if (dist <= 1) {
-      if (done) done();
-      return;
-    }
-    /* 时长按距离给：顶端出发 ≈1500ms，贴着卡出发 ≈620ms。
-       再长读作「等它」，再短读作「瞬移」——1500ms 里前 58% 是镜头穿过封面墙，
-       后 42% 是舞台向上滑出、01 从下方顶上来。 */
-    var dur = Math.round(Math.min(FIG_INTRO_MAX,
-                                  Math.max(FIG_INTRO_MIN, 500 + dist * 0.38)));
-    if (figs.raf) { cancelAnimationFrame(figs.raf); figs.raf = 0; }
-    var start = 0;
-    figs.intro = true;
-    figs.busy = true;
-    figs.lockUntil = performance.now() + dur + FIG_LOCK;
-    figSmooth(true);
-    /* 缓动用对称 sine，不用 easeInOutCubic：cubic 的导数从 0 起，起步头 5% 的时间
-       只走 0.6% 的距离（1500ms 里前 80ms 几乎不动），读作「滚了没反应」。
-       sine 的起步速度是平均值的 1.57 倍，两端又都不生硬 —— 镜头推进正合适。 */
-    figs.raf = requestAnimationFrame(function step(now) {
-      if (!start) start = now;
-      var k = Math.min(1, (now - start) / dur);
-      var e = (1 - Math.cos(Math.PI * k)) / 2;
-      window.scrollTo(0, from + dist * e);
-      if (k < 1) { figs.raf = requestAnimationFrame(step); return; }
-      figs.raf = 0;
-      window.scrollTo(0, to);              /* 收尾对齐，不留半像素 */
-      figSmooth(false);
-      figs.intro = false;
-      figs.busy = false;
-      if (done) done();
-    });
-  }
-
   /* 最近的卡按**距离**取，不按「已经过了哪张」：从下方接近时用户可能正好停在
      两张之间（第 4 张已压上来 80px），按「过了哪张」会算成第 3 张，一眼看错。 */
   function figNearest(y) {
@@ -469,9 +416,7 @@
     /* 页面被锁滚动 = 有弹层打开，这一格滚轮属于弹层内部，一律不接管。
        ⚠️ **两种锁法都要认**：模态（components.js）设的是内联 `style.overflow`，
        全局检索面板（palette.js）走的是 `html.is-pal { overflow:hidden }` 这条 CSS，
-       内联是空的。以前只判内联，于是面板里往下翻搜索结果会落进下面的分支，
-       在起始屏就播「起始屏 → 01」那一整段 1500ms 过场（页面在面板背后偷偷跳走），
-       进了卡片区则变成换卡 —— 表现就是「搜索框里滚一下，首页自己翻页了」。 */
+       两种情况都让面板自己处理滚轮。 */
     if (document.body.style.overflow === 'hidden') return;
     if (document.documentElement.classList.contains('is-pal')) return;
     var tg = e.target;
@@ -481,11 +426,6 @@
     var d = e.deltaY * (e.deltaMode === 1 ? 16 : 1);       /* 行模式换算成 px */
     if (e.deltaMode === 2) d = e.deltaY * window.innerHeight;   /* 页模式 */
     if (!d) return;
-
-    /* 过场进行中：一格都不许穿透。这一道必须在分支之前 —— 过场期间
-       `figs.engaged` 还是 false，下一格会又落进「进入 01」那条，把动画从
-       半路重启（距离变短、时长变短 → 读作「卡一下又加速」）。 */
-    if (figs.intro) { e.preventDefault(); return; }
 
     var dir = d > 0 ? 1 : -1;
     var ad = Math.abs(d);
@@ -503,30 +443,6 @@
       if (figs.releaseDown && dir > 0) return;             /* 刚放开往下，别再抢回来 */
       if (figs.releaseUp && dir < 0) return;               /* 刚放开往上，别再抢回来 */
 
-      /* ⓪ 起始屏（还在舞台段里）往下滚一格 = 播完整段过场，直接落到第一张卡。
-         它必须排在下面「这一格够不够到 t0」那条判据之前：那条要一格一格凑，
-         从顶端出发要 26 格；这里一格就够。 */
-      if (dir > 0 && y < t0 - 8) {
-        e.preventDefault();
-        figs.idx = 0;
-        figIntro(t0, function () {
-          /* 过场期间字体/视口可能变过，落点以**新**目标为准 */
-          figs.targets = figTargets();
-          figs.engaged = true;
-          figs.idx = 0;
-          railTone('ch-01');
-          figs.releaseDown = false;
-          figs.lockUntil = performance.now() + FIG_LOCK;
-          var off = window.scrollY - figs.targets[0];
-          if (Math.abs(off) > 1) {
-            /* 目标挪了：再走一小段补齐（不瞬移） */
-            figSeek(figs.targets[0], 220, function () { figCount(0); });
-          } else {
-            figCount(0);
-          }
-        });
-        return;
-      }
       /* 只有**这一格能把我们带进卡片区**才接管，方向与所在侧必须一致：
          ⚠️ 向上那一路不能写成 `y - ad - 8 <= tEnd` 就完事 —— 卡片区**上方**
          同样满足这个式子，结果在首页顶部往上一滚就被拽进第一张卡，怎么滚都
@@ -575,7 +491,8 @@
   }
 
   function figOnScroll() {
-    if (!figs.el || figs.targets.length < 2) return;
+    // 补位动画的中间帧仍在数字区外，等落位后再判断滚动边界。
+    if (figs.busy || !figs.el || figs.targets.length < 2) return;
     var y = window.scrollY;
     var t0 = figs.targets[0];
     var tEnd = figs.targets[figs.targets.length - 1];
@@ -595,7 +512,7 @@
        否则下一格滚轮会从旧序号开始算，跳一张。翻页动画进行中不算。
        ⚠️ 停顿在卡片区里也要刷一次轨的配色 —— 拖滚动条进来时 engaged 一直是 false，
        只在 engaged 分支里刷会让黑场卡上的刻度留在深灰（压黑底看不见）。 */
-    if (!figs.busy && figs.cards.length) {
+    if (figs.cards.length) {
       var inZone = y >= t0 - 8 && y <= tEnd + 8;
       if (figs.engaged || inZone) figs.idx = figNearest(y);
       if (inZone) railTone('ch-01');
@@ -626,7 +543,6 @@
     figs.releaseDown = false;
     figs.releaseUp = false;
     figs.busy = false;
-    figs.intro = false;
     figs.targets = figTargets();
 
     window.addEventListener('wheel', figOnWheel, { passive: false });
@@ -637,7 +553,6 @@
     window.__homeFigs = {                  /* 调试探针：只读，验收脚本靠它断状态 */
       get: function () {
         return { bound: true, idx: figs.idx, engaged: figs.engaged, busy: figs.busy,
-                 intro: figs.intro,
                  releaseDown: figs.releaseDown, releaseUp: figs.releaseUp,
                  targets: figs.targets.slice() };
       }
@@ -655,14 +570,14 @@
     window.__homeFigs = null;               /* 探针不留悬空引用 */
     figs.el = null; figs.cards = []; figs.targets = []; figs.idx = -1;
     figs.engaged = false; figs.releaseDown = false; figs.releaseUp = false;
-    figs.busy = false; figs.intro = false;
+    figs.busy = false;
   }
 
   /* ── 02 收尾 ─────────────────────────────────────────────────── */
   function outroSection(S) {
     return '<section class="sec-outro" id="ch-02" aria-label="抽歌">' +
       '<div class="outro-inner">' +
-      '<div class="outro-kicker">02 · BLIND BOX</div>' +
+      '<div class="outro-kicker">04 · BLIND BOX</div>' +
       '<h2 class="outro-title">不知道听哪首？</h2>' +
       '<p class="outro-lede">从 ' + D.fmtInt(S.total) + ' 首收录曲目里随机抽一首，或者直接跳进某一场演出的夜晚。</p>' +
       '<div class="outro-actions">' +
@@ -673,19 +588,103 @@
   }
 
   /* ── 渲染 ─────────────────────────────────────────────────────── */
+  function listeningSets() {
+    const songs = D.songs().filter(s => s.bili?.length);
+    function pick(names, eligible) {
+      const pool = songs.filter(eligible);
+      const picks = names.map(name => pool.find(s => s.name === name)).filter(Boolean);
+      return [...new Set([...picks, ...pool])].slice(0, 6);
+    }
+    const acrossYears = s => new Set(s.bili.filter(c => c.live).map(c => c.live.slice(0, 4))).size > 1;
+    return [
+      { title: '第一次听岁己', note: '从常唱的中日文歌曲开始，听听她的不同唱法。',
+        songs: pick(['流沙', '君の知らない物語', '双人船', 'たばこ', '反方向的钟', 'Pretender'], s => s.count >= 5) },
+      { title: '只唱过一次', note: '仅有一次演唱记录，也恰好留下了录播。',
+        songs: pick(['神的随波逐流', 'Lydia', 'エウテルペ', 'Creep', 'Ring Ring Ring', 'Someone You Loved'], s => s.count === 1) },
+      { title: '同一首歌，不同年份', pairs: true, note: '每首选两个年份，按「下一首」听后来的版本。',
+        songs: pick(['First Love', '入秋的第一场雨真让人矫情', '変わらないもの', '366日', '倒带', '在树上唱歌'], acrossYears) }
+    ];
+  }
+
+  function trackUrl(song) {
+    return C.buildHash('song', {}, encodeURIComponent(song.name));
+  }
+
+  function recentNews() {
+    const events = [];
+    D.songs().forEach(song => {
+      const dates = D.dates()[song.name] || [];
+      const last = dates.at(-1);
+      if (last) events.push({ song, day: last, kind: song.count === 1 ? '新收录' : '再次演唱',
+        href: C.buildHash('live', {}, last) });
+      const added = (song.bili || []).map(c => c.added).filter(Boolean).sort().at(-1);
+      if (added) events.push({ song, day: added, kind: '补录歌切',
+        href: C.buildHash('song', { at: 'versions' }, encodeURIComponent(song.name)) });
+    });
+    events.sort((a, b) => b.day.localeCompare(a.day));
+    // 兼顾三类最近动态，再按时间补足五条。
+    const selected = new Set();
+    ['新收录', '再次演唱', '补录歌切'].forEach(kind => {
+      const event = events.find(e => e.kind === kind && ![...selected].some(item => item.song === e.song));
+      if (event) selected.add(event);
+    });
+    for (const event of events) {
+      if (selected.size === 5) break;
+      if (![...selected].some(item => item.song === event.song)) selected.add(event);
+    }
+    return events.filter(e => selected.has(e)).map(({ song, day, kind, href }) =>
+      '<a class="news-line" href="' + esc(href) + '"><time>' + esc(day.replaceAll('-', '.')) +
+      '</time><span>' + kind + '</span><strong>' + esc(song.name) + '</strong><i>↗</i></a>').join('');
+  }
+
+  function listeningSection(sets) {
+    const albums = sets.map((set, i) => {
+      const tracks = set.songs.map((song, n) =>
+        '<li><a href="' + esc(trackUrl(song)) + '">' + esc(song.name) + '</a>' +
+        '<button type="button" data-set="' + i + '" data-start="' + n +
+        '" aria-label="从' + esc(song.name) + '开始播放">▶</button></li>').join('');
+      const cover = set.songs.find(s => s.art);
+      return '<article class="listen-set"><div class="set-head">' +
+        (cover ? '<img loading="lazy" alt="" src="' + esc(cover.art) + '">' : '') +
+        '<div><h3>' + set.title + '</h3><button type="button" data-set="' + i + '">▶ 播放歌单 · ' +
+        set.songs.length + (set.pairs ? ' 首 / ' + (2 * set.songs.length) + ' 段' : ' 首') + '</button></div></div><p>' + set.note + '</p><ol>' + tracks + '</ol></article>';
+    }).join('');
+    return '<div class="listening"><section id="homeNews"><h2>最近更新</h2>' + recentNews() +
+      '</section><section id="homeSets"><h2>主题歌单</h2><div class="set-grid">' + albums +
+      '</div></section></div>';
+  }
+
   function render(params, container) {
     var S = D.stats();
     var span = S.first.slice(0, 7).replace('-', '.') + ' — ' + S.last.slice(0, 7).replace('-', '.');
 
     document.documentElement.classList.add('is-home');
 
+    const sets = listeningSets();
     container.innerHTML =
       stageSection(S, span) +
+      listeningSection(sets) +
       bandSection(S) +
       figuresSection(S) +
       outroSection(S) +
       railSection();
 
+    container.querySelectorAll('[data-set]').forEach(button => {
+      button.addEventListener('click', () => {
+        const set = sets[Number(button.dataset.set)];
+        const start = Number(button.dataset.start || 0);
+        if (!set.pairs) {
+          window.SUIQueue.set(set.songs, start);
+          return;
+        }
+        // 每首按演出日配对，独立队列条目避免对原曲的录播列表重新排序。
+        const pairs = set.songs.flatMap(song => {
+          const dated = song.bili.filter(c => c.live).sort((a, b) => a.live.localeCompare(b.live));
+          return [dated[0], dated.at(-1)].map(clip => ({ ...song, bili: [clip] }));
+        });
+        window.SUIQueue.set(pairs, start * 2);
+      });
+    });
     bindScroll();
     bindRail(container);
     var paged = bindFigures(container);     /* 滚轮分页接管（触屏/减弱动效返回 false） */
