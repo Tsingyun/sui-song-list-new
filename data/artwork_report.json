@@ -1,15 +1,18 @@
 {
-  "generated": "2026-12-04 18:50",
-  "total_songs": 1172,
-  "checked": 1171,
-  "pending": 1,
-  "candidates_found": 685,
-  "auto_confirmed": 444,
-  "needs_review": 241,
-  "no_cover": 486,
-  "download_failed": 9,
+  "generated": "2026-12-20 03:35",
+  "total_songs": 1177,
+  "checked": 1177,
+  "pending": 0,
+  "candidates_found": 1109,
+  "auto_confirmed": 1104,
+  "needs_review": 5,
+  "no_cover": 68,
+  "download_failed": 1,
   "sources": {
-    "coverartarchive": 444
+    "coverartarchive": 443,
+    "qq": 60,
+    "netease": 137,
+    "itunes": 464
   },
-  "coverage_confirmed": 37.9
+  "coverage_confirmed": 93.8
 }
