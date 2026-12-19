@@ -13,6 +13,12 @@
   <img src="docs/screenshot.png" alt="岁己SUI 歌单档案网站截图" width="90%">
 </p>
 
+## 最近数据更新（2026-12-20）
+
+- 修正《Just Be Friends》《トリノコシティ》《メリュー》《夜宴风波》《花，太阳，彩虹，你》的原唱标注。
+- 补充 31 首歌曲的发行封面。全库已有 1,105 首封面，覆盖率 93.9%，剩余 72 首暂用默认封面。
+- 封面按歌名与原唱匹配，发行版本无法确认时保留默认封面。数据变更记录见 [DATA_CHANGELOG.md](DATA_CHANGELOG.md)。
+
 ---
 
 ## v5 整站重构（已合并至 `main`）
@@ -794,16 +800,16 @@ v3.0 采用「演出场刊 / 唱片目录」式的编辑排版系统，与旧版
   导出下拉 / Tooltip / Toast / 播放器补进出场；首页区块、列表首屏、关于画廊、洞察页签
   滚到眼前才浮现（只触发一次，搜索重绘不重放）；盲盒结果分层揭晓。
   所有新增动画都在 `prefers-reduced-motion` 下让位，切页不产生白屏，八路由 CLS 实测 0
-- **封面体系（v3.9.0，v5 扩充为双源）**：`data/song_artwork.json` 是独立映射
+- **封面体系（MusicBrainz / iTunes / 网易云 / QQ音乐）**：`data/song_artwork.json` 是独立映射
   （键 = 归一化歌名+原唱的哈希，与数组下标无关），只收录**严格匹配**并已下载到
   `docs/assets/covers/` 的原曲封面；拿不准的一律留在 `review`，页面改用按歌名/原唱/语言
   确定性生成的原创排印封面 —— **准确性优先于覆盖率**，绝不给歌配错专辑图。
-  新歌随构建自动进入待检清单。两个检索脚本（都用 **Python 3.10 + requests + Pillow**，
-  系统 `python` 3.13 没装 Pillow）：
+  新歌随构建自动进入待检清单。检索脚本使用 **Python 3.10 + requests + Pillow**，
+  系统 `python` 可能缺少 Pillow）：
   - `scripts/fetch_artwork.py` —— MusicBrainz + Cover Art Archive 第一源，
     `--limit/--force/--only/--repair` 控制范围，`--report` 出报告写
     `data/artwork_report.json`；
-  - `scripts/fetch_artwork_itunes.py` —— Apple Music / iTunes 第二源，只补第一源补不到的，
+  - `scripts/fetch_artwork_itunes.py` —— Apple Music / iTunes 补充源，只补已检索来源未覆盖的，
     另需 `opencc`（简→繁）用于华语歌，`--dry` 可先看匹配质量不写盘。
 
   已确认的记录不会被重新构建覆盖（只有 `--force` 或人工改动才会变）
@@ -921,14 +927,14 @@ v3.0 采用「演出场刊 / 唱片目录」式的编辑排版系统，与旧版
 
 | 指标 | 数量 |
 |------|------|
-| 歌曲总数 | 1175 首 |
-| 演唱总次数 | 3476 次 |
+| 歌曲总数 | 1,177 首 |
+| 演唱总次数 | 3,488 次 |
 | 常唱 (5+次) | 249 首 |
-| 偶尔 (2–4次) | 443 首 |
-| 仅唱一次 | 483 首 |
+| 偶尔 (2–4次) | 446 首 |
+| 仅唱一次 | 482 首 |
 | B站录播匹配 | 933 首 |
 | B站歌切片段 | 2,758 条 |
-| 有逐日记录的歌曲 | 1246 首 |
+| 有逐日记录的歌曲 | 1,168 首 |
 | 原曲封面（四源补全：MusicBrainz / iTunes / 网易云 / QQ音乐） | 1105 首（93.9%） |
 | 点歌记录（2024-06 起） | 925 条 / 92 位观众 / 529 首 |
 | 收录时间跨度 | 2022.09 — 2026.12 |
@@ -943,8 +949,8 @@ sui-song-list-new/
 ├── AGENTS.md                                 ← AI 助理工作手册
 ├── .github/workflows/rebuild.yml             ← push data/ 或 scripts/ 自动重建
 ├── data/
-│   ├── song_data.json                        ← 核心歌曲库（1175 首）
-│   ├── song_bilibili_map.json                ← 歌曲-录播匹配（931 首）
+│   ├── song_data.json                        ← 核心歌曲库（1,177 首）
+│   ├── song_bilibili_map.json                ← 歌曲-录播匹配（933 首）
 │   ├── sui_song_list_complete.json           ← 源站原始数据（含逐日日期表）
 │   └── request_stats.json                    ← 点歌数据主源（raw_data/live_dates/uids）
 ├── scripts/
