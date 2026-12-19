@@ -31,7 +31,7 @@ with sync_playwright() as p:
     pg.on('pageerror', lambda e: errs.append('pageerror: %s' % e))
 
     # ══════════════════════ A. 检索面板 ══════════════════════
-    sitelib.goto(pg, URL + '#/songs')
+    sitelib.goto(pg, URL + '#/songs?section=list')
     pg.wait_for_timeout(900)
 
     R.ok(js(pg, "!!document.getElementById('globalSearch')"), '顶栏有检索入口')
@@ -114,7 +114,7 @@ with sync_playwright() as p:
     R.ok(js(pg, "document.getElementById('palResults').hidden"), 'Ctrl+K 再按一次是关闭')
 
     # ══════════════════════ B. 想听清单 ══════════════════════
-    sitelib.goto(pg, URL + '#/songs')
+    sitelib.goto(pg, URL + '#/songs?section=list')
     pg.wait_for_timeout(1200)
     R.ok(js(pg, "document.querySelectorAll('[data-wish]').length > 0"), '歌曲表里有想听按钮')
     R.ok(js(pg, "document.querySelectorAll('[data-play]').length > 0"), '歌曲表里有播放按钮')
@@ -199,7 +199,7 @@ with sync_playwright() as p:
     R.ok(js(pg, "localStorage.getItem('sui-wishlist')") in ('[]', None), 'localStorage 已清空')
 
     # ══════════════════════ C. 播放队列 ══════════════════════
-    sitelib.goto(pg, URL + '#/songs')
+    sitelib.goto(pg, URL + '#/songs?section=list')
     pg.wait_for_timeout(1200)
     pg.click('#songTable [data-play]')
     pg.wait_for_timeout(700)
@@ -250,7 +250,7 @@ with sync_playwright() as p:
     mp.on('console', lambda m: merrs.append(m.text) if m.type == 'error' else None)
     mp.on('pageerror', lambda e: merrs.append('pageerror: %s' % e))
 
-    sitelib.goto(mp, URL + '#/songs')
+    sitelib.goto(mp, URL + '#/songs?section=list')
     mp.wait_for_timeout(1200)
     R.ok(js(mp, "document.documentElement.scrollWidth <= window.innerWidth + 1"),
          '移动端歌曲页无横向溢出')

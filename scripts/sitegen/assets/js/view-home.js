@@ -3,10 +3,7 @@
 
      00 舞台 STAGE      整屏三维：环形封面墙 + 立绘。滚动 = 镜头往前走。
      01 数字 FIGURES    五张满屏卡片逐张叠起（sticky 堆叠），每张一个巨型数字。
-     02 场次 STAGES     最近演出的日期做成巨型排版行。
-     03 重逢 REUNION    断档时间轴。
-     04 金曲 HITS       Top 10，悬停亮出封面。
-     05 抽歌 BLIND BOX  收尾：抽一首 / 随机一场。
+     02 抽歌 BLIND BOX  收尾：抽一首 / 随机一场。
 
    为什么这样切：老首页是「黑卡片 + 数字条 + 两栏列表」，信息都在，但没有一个
    瞬间能让人记住。v5 的原则是**一屏只讲一件事**，并且让滚动本身成为叙事。
@@ -21,7 +18,6 @@
   var stage = null;          /* 三维舞台实例 */
   var rafId = 0;
   var scrollBound = false;
-  var railChapter = null;    /* 轨当前所在章节，留给滚动中的几何判色用 */
 
   /* 同一次浏览保持印章不变，同标签页刷新避开上一枚。 */
   var stamp;
@@ -56,9 +52,6 @@
       var p = Math.min(1, Math.max(0, -r.top / span));
       hero.style.setProperty('--p', p.toFixed(4));
       if (stage) stage.setProgress(p);
-      /* 03 黑底铺到视口右缘后，轨压在黑块上的那一段要跟着反色；
-         黑块只有一截高，滚动中每帧按矩形判一次（只写变化）。 */
-      if (railChapter) railTone(railChapter);
     });
   }
   function bindScroll() {
@@ -83,7 +76,6 @@
     if (stage) { try { stage.destroy(); } catch (e) { /* 忽略 */ } stage = null; }
     window.__homeStage = null;          /* 调试探针不留悬空引用 */
     document.documentElement.classList.remove('is-home');
-    railChapter = null;
   }
   C.onRoute(teardown);
   window.addEventListener('pagehide', teardown);
@@ -101,7 +93,6 @@
     })();
   }
 
-  function songHref(name) { return C.buildHash('song', {}, encodeURIComponent(name)); }
 
   /* ── 00 舞台 ──────────────────────────────────────────────────── */
   function stageSection(S, span) {
@@ -143,7 +134,7 @@
       '从 2022 年 9 月的第一场，到昨天。</p>' +
       '<div class="stage-actions">' +
       '<button type="button" class="btn btn-primary btn-lg" id="homeRandomLive">随机演出</button>' +
-      '<a class="btn btn-plate btn-lg" href="' + C.buildHash('songs') + '">浏览曲库</a>' +
+      '<a class="btn btn-plate btn-lg" href="' + C.buildHash('songs', { section: 'list' }) + '">浏览曲库</a>' +
       '<button type="button" class="btn btn-plate btn-lg" id="stageBlindbox">盲盒抽歌</button>' +
       '</div>' +
       '</div>' +
@@ -177,10 +168,7 @@
   var CHAPTERS = [
     { id: 'homeStage', no: '00', cn: '舞台' },
     { id: 'ch-01', no: '01', cn: '数字' },
-    { id: 'ch-02', no: '02', cn: '场次' },
-    { id: 'ch-03', no: '03', cn: '重逢' },
-    { id: 'ch-04', no: '04', cn: '金曲' },
-    { id: 'ch-05', no: '05', cn: '抽歌' }
+    { id: 'ch-02', no: '02', cn: '抽歌' }
   ];
 
   function railSection() {
@@ -195,27 +183,14 @@
      轨是 position:fixed，压在页面最右侧的一条背景上，而首页右侧会依次出现：
        · 00 舞台（整屏黑场）
        · 01 五张数字卡 —— 第 2、4 张是黑场卡（nth-child(even)）
-       · 05 收尾（整屏黑场）
+       · 02 收尾（整屏黑场）
      深灰刻度（--ink-3）落在黑底上等于看不见。这里按「此刻压的是什么」切 on-plate
      （黑底上换成 --plate-ink-3 / 选中 --gold）。切换前先比对，避免每帧写 class。 */
   function railTone(id) {
-    if (id) railChapter = id;
     var rail = document.querySelector('.ch-rail');
     if (!rail) return;
-    var onPlate = railChapter === 'homeStage' || railChapter === 'ch-05' ||
-                  (railChapter === 'ch-01' && figs.idx >= 0 && figs.idx % 2 === 1);
-    /* 03 的黑底满幅出血到视口右缘，轨那一段就压在黑块上。
-       黑块只占章节上半截，不能按章节一刀切反色（滚到下面的浅色列表
-       会变成浅底上的浅字）——按轨中心是否落在黑块矩形里判。 */
-    if (!onPlate && railChapter === 'ch-03') {
-      var best = document.querySelector('.reunion-best');
-      if (best) {
-        var bb = best.getBoundingClientRect();
-        var rb = rail.getBoundingClientRect();
-        var cy = (rb.top + rb.bottom) / 2;
-        onPlate = cy >= bb.top && cy <= bb.bottom;
-      }
-    }
+    var onPlate = id === 'homeStage' || id === 'ch-02' ||
+                  (id === 'ch-01' && figs.idx >= 0 && figs.idx % 2 === 1);
     if (rail.classList.contains('on-plate') === onPlate) return;
     rail.classList.toggle('on-plate', onPlate);
   }
@@ -683,104 +658,11 @@
     figs.busy = false; figs.intro = false;
   }
 
-  /* ── 02 最近演出 ─────────────────────────────────────────────── */
-  function stagesSection() {
-    var recent = window.SUI.songs.recent || [];
-    if (!recent.length) return '';
-    return '<section class="sec-stages" id="ch-02" aria-label="最近演出">' +
-      '<div class="sec-flag"><span class="flag-no">02</span><span class="flag-en">STAGES</span>' +
-      '<span class="flag-cn">最近演出</span>' +
-      '<a class="flag-link" href="' + C.buildHash('insights') + '">全部场次 →</a></div>' +
-      '<div class="stage-list">' + recent.map(function (day, i) {
-        var parts = day.date.split('-');
-        return '<a class="stage-row" href="' + C.buildHash('live', {}, day.date) + '">' +
-          '<span class="sr-idx">' + (i + 1 < 10 ? '0' : '') + (i + 1) + '</span>' +
-          '<span class="sr-date"><b>' + esc(parts[0]) + '</b>' +
-          '<i>' + esc(parts[1]) + '.' + esc(parts[2]) + '</i></span>' +
-          '<span class="sr-songs">' + day.songs.map(function (n) {
-            return '<span class="sr-song">' + esc(n) + '</span>';
-          }).join('') + '</span>' +
-          '<span class="sr-count"><b>' + day.songs.length + '</b> 首</span>' +
-          '<span class="sr-go" aria-hidden="true">→</span>' +
-          '</a>';
-      }).join('') + '</div></section>';
-  }
-
-  /* ── 03 久别重逢 ─────────────────────────────────────────────── */
-  function retDate(d) { return esc(String(d || '').replace(/-/g, '.')); }
-  function gapText(r) { return r.years + ' 年' + (r.months ? ' ' + r.months + ' 个月' : ''); }
-
-  function reunionSection() {
-    var R = (window.SUI.songs && window.SUI.songs.returns) || {};
-    var list = R.list || [];
-    if (!list.length) return '';
-    var best = R.best;
-
-    var bestHtml = '';
-    if (best) {
-      bestHtml = '<div class="reunion-best">' +
-        '<div class="rb-kicker">断档之最 <span>THE LONGEST RETURN</span></div>' +
-        '<a class="rb-name" href="' + songHref(best.name) + '">' + esc(best.name) + '</a>' +
-        (best.artist ? '<span class="rb-artist">' + esc(best.artist) + '</span>' : '') +
-        '<div class="rb-track">' +
-        '<span class="rb-date">' + retDate(best.prev) + '</span>' +
-        '<span class="rb-bar"><i class="rb-gap">' + esc(gapText(best)) + '</i></span>' +
-        '<span class="rb-date rb-back">' + retDate(best.back) + '</span>' +
-        '</div>' +
-        (best.gapDays ? '<div class="rb-days"><b>' + D.fmtInt(best.gapDays) + '</b> 天没有唱过</div>' : '') +
-        '</div>';
-    }
-
-    return '<section class="sec-reunion" id="ch-03" aria-label="久别重逢">' +
-      '<div class="sec-flag"><span class="flag-no">03</span><span class="flag-en">REUNION</span>' +
-      '<span class="flag-cn">久别重逢</span></div>' +
-      bestHtml +
-      '<div class="reunion-list">' + list.map(function (r, i) {
-        return '<a class="reunion-row" href="' + songHref(r.name) + '">' +
-          '<span class="rr-idx">' + (i + 1 < 10 ? '0' : '') + (i + 1) + '</span>' +
-          '<span class="rr-name"><b>' + esc(r.name) + '</b>' +
-          (r.artist ? '<i>' + esc(r.artist) + '</i>' : '') + '</span>' +
-          '<span class="rr-track">' +
-          '<span class="rr-date">' + retDate(r.prev) + '</span>' +
-          '<span class="rr-bar"><i class="rr-gap">' + esc(gapText(r)) + '</i></span>' +
-          '<span class="rr-date rr-back">' + retDate(r.back) + '</span>' +
-          '</span>' +
-          '<span class="rr-count">' + r.count + ' 次</span>' +
-          '</a>';
-      }).join('') + '</div>' +
-      '<p class="sec-note">距上次演唱 ' + (R.gapYears || 2) + ' 年以上、最近又重新登台的曲目 · 按复唱日期取最近 ' +
-      list.length + ' 首</p>' +
-      '</section>';
-  }
-
-  /* ── 04 常唱金曲 ─────────────────────────────────────────────── */
-  function hitsSection() {
-    var top = D.songs().slice().sort(function (a, b) {
-      return b.count - a.count || a.name.localeCompare(b.name, 'zh');
-    }).slice(0, 10);
-    return '<section class="sec-hits" id="ch-04" aria-label="常唱金曲">' +
-      '<div class="sec-flag"><span class="flag-no">04</span><span class="flag-en">HITS</span>' +
-      '<span class="flag-cn">常唱金曲</span>' +
-      '<a class="flag-link" href="' + C.buildHash('frequent') + '">全部 →</a></div>' +
-      '<div class="hit-list">' + top.map(function (s, i) {
-        return '<a class="hit-row" href="' + songHref(s.name) + '"' +
-          (s.art ? ' data-art="' + esc(s.art) + '"' : '') + '>' +
-          '<span class="hr-idx">' + (i + 1 < 10 ? '0' : '') + (i + 1) + '</span>' +
-          '<span class="hr-name"><b>' + esc(s.name) + '</b>' +
-          (s.artist ? '<i>' + esc(s.artist) + '</i>' : '') + '</span>' +
-          '<span class="hr-bar"><i style="--w:' + Math.round(s.count / top[0].count * 100) + '%"></i></span>' +
-          '<span class="hr-count"><b>' + s.count + '</b> 次</span>' +
-          '<span class="hr-last mono">' + esc(s.last || '—') + '</span>' +
-          '<span class="hr-art" aria-hidden="true"></span>' +
-          '</a>';
-      }).join('') + '</div></section>';
-  }
-
-  /* ── 05 收尾 ─────────────────────────────────────────────────── */
+  /* ── 02 收尾 ─────────────────────────────────────────────────── */
   function outroSection(S) {
-    return '<section class="sec-outro" id="ch-05" aria-label="抽歌">' +
+    return '<section class="sec-outro" id="ch-02" aria-label="抽歌">' +
       '<div class="outro-inner">' +
-      '<div class="outro-kicker">05 · BLIND BOX</div>' +
+      '<div class="outro-kicker">02 · BLIND BOX</div>' +
       '<h2 class="outro-title">不知道听哪首？</h2>' +
       '<p class="outro-lede">从 ' + D.fmtInt(S.total) + ' 首收录曲目里随机抽一首，或者直接跳进某一场演出的夜晚。</p>' +
       '<div class="outro-actions">' +
@@ -801,9 +683,6 @@
       stageSection(S, span) +
       bandSection(S) +
       figuresSection(S) +
-      stagesSection() +
-      reunionSection() +
-      hitsSection() +
       outroSection(S) +
       railSection();
 
@@ -833,7 +712,7 @@
 
     /* 堆叠卡不进揭示队列：五张卡叠在一起，淡入期间下层的数字会透上来
        （CSS 侧也做了兜底，这里直接不挂 observer，省掉五个监听）。 */
-    C.reveal(container, '.stage-row, .reunion-row, .hit-row, .outro-inner', 8);
+    C.reveal(container, '.outro-inner', 8);
 
     /* 随机一场演出（两处入口） */
     C.$$('#homeRandomLive, #homeRandomLive2', container).forEach(function (b) {
@@ -849,22 +728,6 @@
       if (C.openBlindbox) C.openBlindbox();
     });
 
-    /* 金曲行：悬停亮出封面（真实封面，没有就不亮） */
-    C.$$('.hit-row[data-art]', container).forEach(function (row) {
-      var holder = row.querySelector('.hr-art');
-      var img = null;
-      row.addEventListener('pointerenter', function () {
-        if (!img) {
-          img = new Image();
-          img.alt = '';
-          img.decoding = 'async';
-          img.src = row.dataset.art;
-          holder.appendChild(img);
-        }
-        row.classList.add('is-art');
-      });
-      row.addEventListener('pointerleave', function () { row.classList.remove('is-art'); });
-    });
   }
 
   /* ── 挂载三维舞台（失败就保持 CSS 兜底）───────────────────────── */

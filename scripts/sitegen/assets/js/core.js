@@ -225,7 +225,7 @@
        整屏版面（首页）两样都不要。 */
   var PAGE_META = {
     home:      { no: '01', en: 'COVER',        cn: '封面' },
-    songs:     { no: '02', en: 'SONG INDEX',   cn: '全部歌曲' },
+    songs:     { no: '02', en: 'SONG INDEX',   cn: '歌曲' },
     frequent:  { no: '03', en: 'HITS',         cn: '常唱金曲' },
     languages: { no: '04', en: 'LANGUAGES',    cn: '语言分类' },
     artists:   { no: '05', en: 'ARTISTS',      cn: '原唱分类' },

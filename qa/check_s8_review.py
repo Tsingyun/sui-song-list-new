@@ -171,7 +171,7 @@ with sync_playwright() as p:
     R.ok(js(pg, "document.querySelectorAll('.overlay').length") == 0, 'Esc 关掉预览')
 
     # 歌曲卡片
-    sitelib.goto(pg, URL + '#/songs')
+    sitelib.goto(pg, URL + '#/songs?section=list')
     pg.wait_for_timeout(1100)
     first = js(pg, "document.querySelector('#songTable .col-name a').getAttribute('href')")
     pg.evaluate("location.hash = %s" % __import__('json').dumps(first))

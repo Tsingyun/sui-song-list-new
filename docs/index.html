@@ -4072,10 +4072,7 @@ a.ins-bar:hover .ib-fill { background: var(--accent); }
    版面原则：**一屏只讲一件事**。
      00 舞台   整屏三维，滚动 = 镜头推进（.stage 高 260vh，内层 sticky 钉住）
      01 数字   五张满屏卡逐张叠起（sticky 堆叠），每张只有一个巨型数字
-     02 场次   最近演出的日期做成巨型排版行
-     03 重逢   断档时间轴
-     04 金曲   Top 10，悬停亮出真实封面
-     05 收尾   抽歌 / 随机一场
+     02 收尾   抽歌 / 随机一场
 
    与 v4 的关系：tokens 一个不改，只新增版面。这里的巨型字号、堆叠、钉住都是
    首页专用，不外泄到别的页面（选择器全部挂在 .stage / .sec-* / .stack-* 之下）。
@@ -4523,11 +4520,7 @@ html.is-home .site-foot { margin-top: 0; }
 .stack-card.reveal { opacity: 1 !important; animation: none !important; translate: none !important; }
 
 /* ═══════ 02 最近演出 ═════════════════════════════════════════════════ */
-.stage-list {
-  max-width: calc(var(--w-home) + 2 * var(--pad-x));
-  margin: 0 auto;
-  padding: 0 var(--pad-r) var(--space-7) var(--pad-x);
-}
+.stage-list { padding: 0 0 var(--space-6); }
 .stage-row {
   display: grid;
   grid-template-columns: 3rem 11rem minmax(0, 1fr) auto 2rem;
@@ -4569,24 +4562,10 @@ html.is-home .site-foot { margin-top: 0; }
 
 /* ═══════ 03 久别重逢 ═════════════════════════════════════════════════ */
 .reunion-best {
-  position: relative;
-  max-width: calc(var(--w-home) + 2 * var(--pad-x));
-  margin: var(--space-6) auto 0;
-  /* 黑底块是有可见盒子的：盒子右缘仍退 --pad-r 给内容留安全区（规则 46），
-     但底色要一直铺到视口右缘 —— 退掉的这一段用同色伪元素补上。
-     ⚠️ 不要改 margin/padding 去「拉宽」：那会把日期、进度条一起挪走。 */
-  margin-right: var(--pad-r);
-  padding: var(--space-6) 0 var(--space-6) var(--pad-x);
+  margin: var(--space-4) auto 0;
+  padding: var(--space-5);
   background: var(--plate);
   color: var(--plate-ink);
-}
-.reunion-best::after {
-  content: '';
-  position: absolute;
-  top: 0; bottom: 0; left: 100%;
-  width: var(--pad-r);
-  background: var(--plate);
-  pointer-events: none;
 }
 .rb-kicker {
   font-family: var(--display); font-size: var(--fs-xs); letter-spacing: .24em;
@@ -4625,11 +4604,7 @@ html.is-home .site-foot { margin-top: 0; }
   color: var(--plate-ink); margin-right: .3em;
 }
 
-.reunion-list {
-  max-width: calc(var(--w-home) + 2 * var(--pad-x));
-  margin: 0 auto;
-  padding: var(--space-5) var(--pad-r) 0 var(--pad-x);
-}
+.reunion-list { padding: var(--space-4) 0 0; }
 .reunion-row {
   display: grid;
   grid-template-columns: 3rem minmax(0, 16rem) minmax(0, 1fr) 4rem;
@@ -4651,11 +4626,7 @@ html.is-home .site-foot { margin-top: 0; }
 .rr-count { font-family: var(--mono); font-size: var(--fs-sm); color: var(--ink-2); text-align: right; }
 
 /* ═══════ 04 常唱金曲 ═════════════════════════════════════════════════ */
-.hit-list {
-  max-width: calc(var(--w-home) + 2 * var(--pad-x));
-  margin: 0 auto;
-  padding: 0 var(--pad-r) var(--space-7) var(--pad-x);
-}
+.hit-list { padding: 0 0 var(--space-6); }
 .hit-row {
   position: relative;
   display: grid;
@@ -4702,7 +4673,7 @@ html.is-home .site-foot { margin-top: 0; }
 .hit-row.is-art .hr-art { opacity: 1; transform: translate(0, -50%) scale(1); }
 .hit-row:hover .hr-last, .hit-row:hover .hr-count { opacity: .25; }
 
-/* ═══════ 05 收尾 ═════════════════════════════════════════════════════ */
+/* ═══════ 02 收尾 ═════════════════════════════════════════════════════ */
 .sec-outro { background: var(--plate); color: var(--plate-ink); }
 .outro-inner {
   max-width: calc(var(--w-home) + 2 * var(--pad-x));
@@ -4784,13 +4755,12 @@ html.is-home .site-foot { margin-top: 0; }
   .stack-num { font-size: clamp(3.6rem, min(26vw, 22vh), 7rem); }
   .stack-label { font-size: var(--fs-xl); }
   .stack-foot { flex-direction: column; align-items: flex-start; gap: .8rem; }
-  .stage-list, .reunion-list, .hit-list { padding-left: 1rem; padding-right: 1rem; }
   .reunion-best { padding: var(--space-5) 1rem; }
   .rb-track { flex-direction: column; align-items: stretch; gap: .6rem; }
   .rb-bar { height: 1px; min-height: 1px; }
   .stage-row { grid-template-columns: 2rem 6.4rem minmax(0, 1fr) 1.2rem; gap: .8rem; }
   .sr-date i { font-size: var(--fs-2xl); }
-  .sr-songs { flex-direction: column; gap: .15rem; }
+  .sr-songs { flex-direction: column; gap: .25rem; overflow-wrap: anywhere; }
   /* 单列后歌名竖排、每行一首：回到 16px，免得九首歌的长歌单把行高撑爆 */
   .sr-song { font-size: var(--fs-base); line-height: 1.4; }
   .outro-inner { padding: var(--space-7) 1rem; }
@@ -6411,6 +6381,60 @@ html.is-stage:has(.ch-rail) .pg-head-in {
   .pgh-cover { width: clamp(128px, 40vw, 176px); }
 }
 
+/* 歌曲栏目共用页头。标题、操作同排，四个入口在窄屏也完整可见。 */
+.songs-head .pg-head-in {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  min-height: 0;
+  gap: 1.6rem 1rem;
+  padding-top: 1.65rem;
+}
+.songs-head .pgh-top { grid-column: 1 / -1; }
+.songs-head .pgh-title { flex-direction: row; align-items: baseline; gap: 1rem; }
+.songs-head .pgh-title .t-line { font-size: clamp(2rem, 5.3vw, 5rem) !important; }
+.songs-head .pgh-title .t-stroke { font-size: clamp(1.35rem, 3.5vw, 3rem) !important; -webkit-text-stroke-width: 1px; }
+.song-sections { display: grid; grid-template-columns: repeat(4, 1fr); }
+.song-sections a {
+  display: flex; align-items: baseline; justify-content: center; gap: .65rem;
+  padding: 1.15rem 0; border-bottom: 1px solid var(--line-strong);
+  color: var(--ink-2); font-weight: 700; font-size: var(--fs-lg);
+}
+.song-sections span { font: 500 .85rem var(--display); }
+.song-sections a:hover, .song-sections [aria-current] { color: var(--accent-deep); }
+.song-sections [aria-current] { box-shadow: inset 0 -3px var(--accent); border-color: var(--accent); }
+.song-feature .stage-row { padding-block: 1.1rem; }
+.song-index .search { flex: 1 1 16rem; max-width: 32rem; }
+.song-filters { border-top: 1px solid var(--line); margin-bottom: .6rem; }
+.song-filters summary { cursor: pointer; font-weight: 700; padding: .8rem 0; }
+.song-filters summary::marker { color: var(--accent); }
+#filterSummary { margin-left: 1rem; font-size: var(--fs-sm); font-weight: 400; color: var(--ink-2); }
+.song-feature .rb-bar { opacity: 1; background: var(--plate-line); }
+.song-feature :is(.sr-song, .rr-name, .hr-name) { overflow-wrap: anywhere; }
+@media (max-width: 1024px) {
+  .song-feature .sr-date { flex-direction: column; gap: .25rem; }
+  .song-feature .sr-date b { font-size: .9rem; }
+}
+@media (max-width: 820px) {
+  .song-feature .hr-art { display: none; }
+  .song-feature .hit-row:hover .hr-count { opacity: 1; }
+}
+@media (max-width: 920px) {
+  .songs-head .pg-head-in { grid-template-columns: 1fr; gap: 1rem; }
+  .songs-head .pgh-actions { flex-wrap: nowrap; }
+  .song-sections a { font-size: var(--fs-base); }
+}
+@media (max-width: 640px) {
+  .song-sections a { font-size: clamp(.8rem, 3.6vw, 1rem); padding: .95rem 0; }
+  .song-sections span { display: none; }
+  .songs-head .pgh-title { gap: .65rem; }
+  .song-index .search { flex-basis: 100%; max-width: none; }
+  .song-index .tbl-meta { font-size: var(--fs-xs); }
+  .song-feature .stage-row { grid-template-columns: 4.6rem minmax(0, 1fr) 1rem; gap: .65rem; }
+  .song-feature .sr-idx { display: none; }
+  .song-feature .sr-date i { font-size: 1.65rem; }
+}
+
 /* 顶栏搜索 / 想听清单 / 播放队列 / 我的档案 */
 /* ── 打开面板时锁住页面滚动 ─────────────────────────────────────────────── */
 html.is-pal,
@@ -7277,13 +7301,15 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
       var cmpName = function (a, b) { return a.name.localeCompare(b.name, 'zh'); };
       switch (state.sort) {
         case 'count-asc': list.sort(function (a, b) { return a.count - b.count || cmpName(a, b); }); break;
-        case 'name-asc': list.sort(cmpName); break;
-        case 'artist-asc': list.sort(function (a, b) {
-          return (a.artist || '~').localeCompare(b.artist || '~', 'zh') || cmpName(a, b);
-        }); break;
-        case 'lang-asc': list.sort(function (a, b) {
-          return (a.lang || '~').localeCompare(b.lang || '~', 'zh') || cmpName(a, b);
-        }); break;
+        case 'name-asc': case 'name-desc':
+        case 'artist-asc': case 'artist-desc':
+        case 'lang-asc': case 'lang-desc':
+          var key = state.sort.split('-')[0];
+          var dir = state.sort.endsWith('-desc') ? -1 : 1;
+          list.sort(function (a, b) {
+            return dir * (a[key] || '~').localeCompare(b[key] || '~', 'zh') || cmpName(a, b);
+          });
+          break;
         case 'first-asc': list.sort(function (a, b) { return (a.first || 'z').localeCompare(b.first || 'z'); }); break;
         case 'last-desc': list.sort(function (a, b) { return (b.last || '').localeCompare(a.last || ''); }); break;
         case 'last-asc': list.sort(function (a, b) { return (a.last || 'z').localeCompare(b.last || 'z'); }); break;
@@ -7566,7 +7592,7 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
        整屏版面（首页）两样都不要。 */
   var PAGE_META = {
     home:      { no: '01', en: 'COVER',        cn: '封面' },
-    songs:     { no: '02', en: 'SONG INDEX',   cn: '全部歌曲' },
+    songs:     { no: '02', en: 'SONG INDEX',   cn: '歌曲' },
     frequent:  { no: '03', en: 'HITS',         cn: '常唱金曲' },
     languages: { no: '04', en: 'LANGUAGES',    cn: '语言分类' },
     artists:   { no: '05', en: 'ARTISTS',      cn: '原唱分类' },
@@ -10625,10 +10651,7 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
 
      00 舞台 STAGE      整屏三维：环形封面墙 + 立绘。滚动 = 镜头往前走。
      01 数字 FIGURES    五张满屏卡片逐张叠起（sticky 堆叠），每张一个巨型数字。
-     02 场次 STAGES     最近演出的日期做成巨型排版行。
-     03 重逢 REUNION    断档时间轴。
-     04 金曲 HITS       Top 10，悬停亮出封面。
-     05 抽歌 BLIND BOX  收尾：抽一首 / 随机一场。
+     02 抽歌 BLIND BOX  收尾：抽一首 / 随机一场。
 
    为什么这样切：老首页是「黑卡片 + 数字条 + 两栏列表」，信息都在，但没有一个
    瞬间能让人记住。v5 的原则是**一屏只讲一件事**，并且让滚动本身成为叙事。
@@ -10643,7 +10666,6 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
   var stage = null;          /* 三维舞台实例 */
   var rafId = 0;
   var scrollBound = false;
-  var railChapter = null;    /* 轨当前所在章节，留给滚动中的几何判色用 */
 
   /* 同一次浏览保持印章不变，同标签页刷新避开上一枚。 */
   var stamp;
@@ -10678,9 +10700,6 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
       var p = Math.min(1, Math.max(0, -r.top / span));
       hero.style.setProperty('--p', p.toFixed(4));
       if (stage) stage.setProgress(p);
-      /* 03 黑底铺到视口右缘后，轨压在黑块上的那一段要跟着反色；
-         黑块只有一截高，滚动中每帧按矩形判一次（只写变化）。 */
-      if (railChapter) railTone(railChapter);
     });
   }
   function bindScroll() {
@@ -10705,7 +10724,6 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
     if (stage) { try { stage.destroy(); } catch (e) { /* 忽略 */ } stage = null; }
     window.__homeStage = null;          /* 调试探针不留悬空引用 */
     document.documentElement.classList.remove('is-home');
-    railChapter = null;
   }
   C.onRoute(teardown);
   window.addEventListener('pagehide', teardown);
@@ -10723,7 +10741,6 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
     })();
   }
 
-  function songHref(name) { return C.buildHash('song', {}, encodeURIComponent(name)); }
 
   /* ── 00 舞台 ──────────────────────────────────────────────────── */
   function stageSection(S, span) {
@@ -10765,7 +10782,7 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
       '从 2022 年 9 月的第一场，到昨天。</p>' +
       '<div class="stage-actions">' +
       '<button type="button" class="btn btn-primary btn-lg" id="homeRandomLive">随机演出</button>' +
-      '<a class="btn btn-plate btn-lg" href="' + C.buildHash('songs') + '">浏览曲库</a>' +
+      '<a class="btn btn-plate btn-lg" href="' + C.buildHash('songs', { section: 'list' }) + '">浏览曲库</a>' +
       '<button type="button" class="btn btn-plate btn-lg" id="stageBlindbox">盲盒抽歌</button>' +
       '</div>' +
       '</div>' +
@@ -10799,10 +10816,7 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
   var CHAPTERS = [
     { id: 'homeStage', no: '00', cn: '舞台' },
     { id: 'ch-01', no: '01', cn: '数字' },
-    { id: 'ch-02', no: '02', cn: '场次' },
-    { id: 'ch-03', no: '03', cn: '重逢' },
-    { id: 'ch-04', no: '04', cn: '金曲' },
-    { id: 'ch-05', no: '05', cn: '抽歌' }
+    { id: 'ch-02', no: '02', cn: '抽歌' }
   ];
 
   function railSection() {
@@ -10817,27 +10831,14 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
      轨是 position:fixed，压在页面最右侧的一条背景上，而首页右侧会依次出现：
        · 00 舞台（整屏黑场）
        · 01 五张数字卡 —— 第 2、4 张是黑场卡（nth-child(even)）
-       · 05 收尾（整屏黑场）
+       · 02 收尾（整屏黑场）
      深灰刻度（--ink-3）落在黑底上等于看不见。这里按「此刻压的是什么」切 on-plate
      （黑底上换成 --plate-ink-3 / 选中 --gold）。切换前先比对，避免每帧写 class。 */
   function railTone(id) {
-    if (id) railChapter = id;
     var rail = document.querySelector('.ch-rail');
     if (!rail) return;
-    var onPlate = railChapter === 'homeStage' || railChapter === 'ch-05' ||
-                  (railChapter === 'ch-01' && figs.idx >= 0 && figs.idx % 2 === 1);
-    /* 03 的黑底满幅出血到视口右缘，轨那一段就压在黑块上。
-       黑块只占章节上半截，不能按章节一刀切反色（滚到下面的浅色列表
-       会变成浅底上的浅字）——按轨中心是否落在黑块矩形里判。 */
-    if (!onPlate && railChapter === 'ch-03') {
-      var best = document.querySelector('.reunion-best');
-      if (best) {
-        var bb = best.getBoundingClientRect();
-        var rb = rail.getBoundingClientRect();
-        var cy = (rb.top + rb.bottom) / 2;
-        onPlate = cy >= bb.top && cy <= bb.bottom;
-      }
-    }
+    var onPlate = id === 'homeStage' || id === 'ch-02' ||
+                  (id === 'ch-01' && figs.idx >= 0 && figs.idx % 2 === 1);
     if (rail.classList.contains('on-plate') === onPlate) return;
     rail.classList.toggle('on-plate', onPlate);
   }
@@ -11305,104 +11306,11 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
     figs.busy = false; figs.intro = false;
   }
 
-  /* ── 02 最近演出 ─────────────────────────────────────────────── */
-  function stagesSection() {
-    var recent = window.SUI.songs.recent || [];
-    if (!recent.length) return '';
-    return '<section class="sec-stages" id="ch-02" aria-label="最近演出">' +
-      '<div class="sec-flag"><span class="flag-no">02</span><span class="flag-en">STAGES</span>' +
-      '<span class="flag-cn">最近演出</span>' +
-      '<a class="flag-link" href="' + C.buildHash('insights') + '">全部场次 →</a></div>' +
-      '<div class="stage-list">' + recent.map(function (day, i) {
-        var parts = day.date.split('-');
-        return '<a class="stage-row" href="' + C.buildHash('live', {}, day.date) + '">' +
-          '<span class="sr-idx">' + (i + 1 < 10 ? '0' : '') + (i + 1) + '</span>' +
-          '<span class="sr-date"><b>' + esc(parts[0]) + '</b>' +
-          '<i>' + esc(parts[1]) + '.' + esc(parts[2]) + '</i></span>' +
-          '<span class="sr-songs">' + day.songs.map(function (n) {
-            return '<span class="sr-song">' + esc(n) + '</span>';
-          }).join('') + '</span>' +
-          '<span class="sr-count"><b>' + day.songs.length + '</b> 首</span>' +
-          '<span class="sr-go" aria-hidden="true">→</span>' +
-          '</a>';
-      }).join('') + '</div></section>';
-  }
-
-  /* ── 03 久别重逢 ─────────────────────────────────────────────── */
-  function retDate(d) { return esc(String(d || '').replace(/-/g, '.')); }
-  function gapText(r) { return r.years + ' 年' + (r.months ? ' ' + r.months + ' 个月' : ''); }
-
-  function reunionSection() {
-    var R = (window.SUI.songs && window.SUI.songs.returns) || {};
-    var list = R.list || [];
-    if (!list.length) return '';
-    var best = R.best;
-
-    var bestHtml = '';
-    if (best) {
-      bestHtml = '<div class="reunion-best">' +
-        '<div class="rb-kicker">断档之最 <span>THE LONGEST RETURN</span></div>' +
-        '<a class="rb-name" href="' + songHref(best.name) + '">' + esc(best.name) + '</a>' +
-        (best.artist ? '<span class="rb-artist">' + esc(best.artist) + '</span>' : '') +
-        '<div class="rb-track">' +
-        '<span class="rb-date">' + retDate(best.prev) + '</span>' +
-        '<span class="rb-bar"><i class="rb-gap">' + esc(gapText(best)) + '</i></span>' +
-        '<span class="rb-date rb-back">' + retDate(best.back) + '</span>' +
-        '</div>' +
-        (best.gapDays ? '<div class="rb-days"><b>' + D.fmtInt(best.gapDays) + '</b> 天没有唱过</div>' : '') +
-        '</div>';
-    }
-
-    return '<section class="sec-reunion" id="ch-03" aria-label="久别重逢">' +
-      '<div class="sec-flag"><span class="flag-no">03</span><span class="flag-en">REUNION</span>' +
-      '<span class="flag-cn">久别重逢</span></div>' +
-      bestHtml +
-      '<div class="reunion-list">' + list.map(function (r, i) {
-        return '<a class="reunion-row" href="' + songHref(r.name) + '">' +
-          '<span class="rr-idx">' + (i + 1 < 10 ? '0' : '') + (i + 1) + '</span>' +
-          '<span class="rr-name"><b>' + esc(r.name) + '</b>' +
-          (r.artist ? '<i>' + esc(r.artist) + '</i>' : '') + '</span>' +
-          '<span class="rr-track">' +
-          '<span class="rr-date">' + retDate(r.prev) + '</span>' +
-          '<span class="rr-bar"><i class="rr-gap">' + esc(gapText(r)) + '</i></span>' +
-          '<span class="rr-date rr-back">' + retDate(r.back) + '</span>' +
-          '</span>' +
-          '<span class="rr-count">' + r.count + ' 次</span>' +
-          '</a>';
-      }).join('') + '</div>' +
-      '<p class="sec-note">距上次演唱 ' + (R.gapYears || 2) + ' 年以上、最近又重新登台的曲目 · 按复唱日期取最近 ' +
-      list.length + ' 首</p>' +
-      '</section>';
-  }
-
-  /* ── 04 常唱金曲 ─────────────────────────────────────────────── */
-  function hitsSection() {
-    var top = D.songs().slice().sort(function (a, b) {
-      return b.count - a.count || a.name.localeCompare(b.name, 'zh');
-    }).slice(0, 10);
-    return '<section class="sec-hits" id="ch-04" aria-label="常唱金曲">' +
-      '<div class="sec-flag"><span class="flag-no">04</span><span class="flag-en">HITS</span>' +
-      '<span class="flag-cn">常唱金曲</span>' +
-      '<a class="flag-link" href="' + C.buildHash('frequent') + '">全部 →</a></div>' +
-      '<div class="hit-list">' + top.map(function (s, i) {
-        return '<a class="hit-row" href="' + songHref(s.name) + '"' +
-          (s.art ? ' data-art="' + esc(s.art) + '"' : '') + '>' +
-          '<span class="hr-idx">' + (i + 1 < 10 ? '0' : '') + (i + 1) + '</span>' +
-          '<span class="hr-name"><b>' + esc(s.name) + '</b>' +
-          (s.artist ? '<i>' + esc(s.artist) + '</i>' : '') + '</span>' +
-          '<span class="hr-bar"><i style="--w:' + Math.round(s.count / top[0].count * 100) + '%"></i></span>' +
-          '<span class="hr-count"><b>' + s.count + '</b> 次</span>' +
-          '<span class="hr-last mono">' + esc(s.last || '—') + '</span>' +
-          '<span class="hr-art" aria-hidden="true"></span>' +
-          '</a>';
-      }).join('') + '</div></section>';
-  }
-
-  /* ── 05 收尾 ─────────────────────────────────────────────────── */
+  /* ── 02 收尾 ─────────────────────────────────────────────────── */
   function outroSection(S) {
-    return '<section class="sec-outro" id="ch-05" aria-label="抽歌">' +
+    return '<section class="sec-outro" id="ch-02" aria-label="抽歌">' +
       '<div class="outro-inner">' +
-      '<div class="outro-kicker">05 · BLIND BOX</div>' +
+      '<div class="outro-kicker">02 · BLIND BOX</div>' +
       '<h2 class="outro-title">不知道听哪首？</h2>' +
       '<p class="outro-lede">从 ' + D.fmtInt(S.total) + ' 首收录曲目里随机抽一首，或者直接跳进某一场演出的夜晚。</p>' +
       '<div class="outro-actions">' +
@@ -11423,9 +11331,6 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
       stageSection(S, span) +
       bandSection(S) +
       figuresSection(S) +
-      stagesSection() +
-      reunionSection() +
-      hitsSection() +
       outroSection(S) +
       railSection();
 
@@ -11455,7 +11360,7 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
 
     /* 堆叠卡不进揭示队列：五张卡叠在一起，淡入期间下层的数字会透上来
        （CSS 侧也做了兜底，这里直接不挂 observer，省掉五个监听）。 */
-    C.reveal(container, '.stage-row, .reunion-row, .hit-row, .outro-inner', 8);
+    C.reveal(container, '.outro-inner', 8);
 
     /* 随机一场演出（两处入口） */
     C.$$('#homeRandomLive, #homeRandomLive2', container).forEach(function (b) {
@@ -11471,22 +11376,6 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
       if (C.openBlindbox) C.openBlindbox();
     });
 
-    /* 金曲行：悬停亮出封面（真实封面，没有就不亮） */
-    C.$$('.hit-row[data-art]', container).forEach(function (row) {
-      var holder = row.querySelector('.hr-art');
-      var img = null;
-      row.addEventListener('pointerenter', function () {
-        if (!img) {
-          img = new Image();
-          img.alt = '';
-          img.decoding = 'async';
-          img.src = row.dataset.art;
-          holder.appendChild(img);
-        }
-        row.classList.add('is-art');
-      });
-      row.addEventListener('pointerleave', function () { row.classList.remove('is-art'); });
-    });
   }
 
   /* ── 挂载三维舞台（失败就保持 CSS 兜底）───────────────────────── */
@@ -11568,15 +11457,174 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
     ['all', '全部'], ['frequent', '常唱 (5+)'], ['occasional', '偶尔 (2-4)'],
     ['once', '仅唱一次'], ['dormant', '很久没唱']
   ];
-  /* 表头可排序列 → 排序键。select 只留表头覆盖不到的两个（首唱 / 久未唱）。 */
+  /* 下拉框与可排序表头共用排序键。 */
   var EXTRA_SORTS = [
     ['count-desc', '演唱次数 ↓'], ['count-asc', '演唱次数 ↑'],
     ['first-asc', '最早演唱 ↑'], ['last-desc', '最近演唱 ↓'],
-    ['last-asc', '最久没唱 ↑']
+    ['last-asc', '最久没唱 ↑'],
+    ['name-asc', '歌名 ↑'], ['name-desc', '歌名 ↓'],
+    ['artist-asc', '原唱 ↑'], ['artist-desc', '原唱 ↓'],
+    ['lang-asc', '语言 ↑'], ['lang-desc', '语言 ↓']
+  ];
+
+  function songHref(name) { return C.buildHash('song', {}, encodeURIComponent(name)); }
+
+  /* ── 01 最近演出 ─────────────────────────────────────────────── */
+  function stagesSection() {
+    var recent = window.SUI.songs.recent || [];
+    if (!recent.length) return '';
+    return '<section class="sec-stages" aria-label="最近演出">' +
+      '<div class="stage-list">' + recent.map(function (day, i) {
+        var parts = day.date.split('-');
+        return '<a class="stage-row" href="' + C.buildHash('live', {}, day.date) + '">' +
+          '<span class="sr-idx">' + (i + 1 < 10 ? '0' : '') + (i + 1) + '</span>' +
+          '<span class="sr-date"><b>' + esc(parts[0]) + '</b>' +
+          '<i>' + esc(parts[1]) + '.' + esc(parts[2]) + '</i></span>' +
+          '<span class="sr-songs">' + day.songs.map(function (n) {
+            return '<span class="sr-song">' + esc(n) + '</span>';
+          }).join('') + '</span>' +
+          '<span class="sr-count"><b>' + day.songs.length + '</b> 首</span>' +
+          '<span class="sr-go" aria-hidden="true">→</span>' +
+          '</a>';
+      }).join('') + '</div></section>';
+  }
+
+  /* ── 02 久别重逢 ─────────────────────────────────────────────── */
+  function retDate(d) { return esc(String(d || '').replace(/-/g, '.')); }
+  function gapText(r) { return r.years + ' 年' + (r.months ? ' ' + r.months + ' 个月' : ''); }
+
+  function reunionSection() {
+    var R = (window.SUI.songs && window.SUI.songs.returns) || {};
+    var list = R.list || [];
+    if (!list.length) return '';
+    var best = R.best;
+
+    var bestHtml = '';
+    if (best) {
+      bestHtml = '<div class="reunion-best">' +
+        '<div class="rb-kicker">断档之最 <span>THE LONGEST RETURN</span></div>' +
+        '<a class="rb-name" href="' + songHref(best.name) + '">' + esc(best.name) + '</a>' +
+        (best.artist ? '<span class="rb-artist">' + esc(best.artist) + '</span>' : '') +
+        '<div class="rb-track">' +
+        '<span class="rb-date">' + retDate(best.prev) + '</span>' +
+        '<span class="rb-bar"><i class="rb-gap">' + esc(gapText(best)) + '</i></span>' +
+        '<span class="rb-date rb-back">' + retDate(best.back) + '</span>' +
+        '</div>' +
+        (best.gapDays ? '<div class="rb-days"><b>' + D.fmtInt(best.gapDays) + '</b> 天没有唱过</div>' : '') +
+        '</div>';
+    }
+
+    return '<section class="sec-reunion" aria-label="久别重逢">' +
+      bestHtml +
+      '<div class="reunion-list">' + list.map(function (r, i) {
+        return '<a class="reunion-row" href="' + songHref(r.name) + '">' +
+          '<span class="rr-idx">' + (i + 1 < 10 ? '0' : '') + (i + 1) + '</span>' +
+          '<span class="rr-name"><b>' + esc(r.name) + '</b>' +
+          (r.artist ? '<i>' + esc(r.artist) + '</i>' : '') + '</span>' +
+          '<span class="rr-track">' +
+          '<span class="rr-date">' + retDate(r.prev) + '</span>' +
+          '<span class="rr-bar"><i class="rr-gap">' + esc(gapText(r)) + '</i></span>' +
+          '<span class="rr-date rr-back">' + retDate(r.back) + '</span>' +
+          '</span>' +
+          '<span class="rr-count">' + r.count + ' 次</span>' +
+          '</a>';
+      }).join('') + '</div>' +
+      '<p class="sec-note">距上次演唱 ' + (R.gapYears || 2) + ' 年以上、最近又重新登台的曲目 · 按复唱日期取最近 ' +
+      list.length + ' 首</p>' +
+      '</section>';
+  }
+
+  /* ── 03 常唱金曲 ─────────────────────────────────────────────── */
+  function hitsSection() {
+    var top = D.songs().slice().sort(function (a, b) {
+      return b.count - a.count || a.name.localeCompare(b.name, 'zh');
+    }).slice(0, 10);
+    return '<section class="sec-hits" aria-label="常唱金曲">' +
+      '<div class="hit-list">' + top.map(function (s, i) {
+        return '<a class="hit-row" href="' + songHref(s.name) + '"' +
+          (s.art ? ' data-art="' + esc(s.art) + '"' : '') + '>' +
+          '<span class="hr-idx">' + (i + 1 < 10 ? '0' : '') + (i + 1) + '</span>' +
+          '<span class="hr-name"><b>' + esc(s.name) + '</b>' +
+          (s.artist ? '<i>' + esc(s.artist) + '</i>' : '') + '</span>' +
+          '<span class="hr-bar"><i style="--w:' + Math.round(s.count / top[0].count * 100) + '%"></i></span>' +
+          '<span class="hr-count"><b>' + s.count + '</b> 次</span>' +
+          '<span class="hr-last mono">' + esc(s.last || '—') + '</span>' +
+          '<span class="hr-art" aria-hidden="true"></span>' +
+          '</a>';
+      }).join('') + '</div></section>';
+  }
+
+  function bindCovers(container) {
+    /* 金曲行：悬停亮出封面（真实封面，没有就不亮） */
+    C.$$('.hit-row[data-art]', container).forEach(function (row) {
+      var holder = row.querySelector('.hr-art');
+      var img = null;
+      row.addEventListener('pointerenter', function () {
+        if (!img) {
+          img = new Image();
+          img.alt = '';
+          img.decoding = 'async';
+          img.src = row.dataset.art;
+          holder.appendChild(img);
+        }
+        row.classList.add('is-art');
+      });
+      row.addEventListener('pointerleave', function () { row.classList.remove('is-art'); });
+    });
+  }
+
+  var sections = [
+    { key: 'recent', label: '最近演出', en: 'ON STAGE', content: stagesSection },
+    { key: 'reunion', label: '久别重逢', en: 'REUNION', content: reunionSection },
+    { key: 'hits', label: '常唱金曲', en: 'TOP 10', content: hitsSection },
+    { key: 'list', label: '完整歌单', en: 'SONG INDEX' }
   ];
 
   function render(params, container) {
-    var S = window.SUI.songs.stats;
+    // 旧的搜索、筛选和排名链接仍然直接进入列表。
+    var filtered = ['q', 'artist', 'lang', 'tag', 'quick', 'sort', 'page', 'focus'].some(function (k) {
+      return !!params[k];
+    });
+    var current = sections.find(function (item) {
+      return item.key === (filtered ? 'list' : params.section);
+    }) || sections[0];
+    var S = D.stats();
+    var actions = [{ label: '↻ 随机一首', id: 'songRandom' }];
+    if (current.key === 'hits') actions.push({ label: '全部常唱歌曲 →', href: C.buildHash('frequent') });
+    else actions.push({ label: current.key === 'recent' ? '全部场次 →' : '数据洞察 →', href: C.buildHash('insights') });
+
+    var header = '<div class="songs-head">' + P.head({
+      compact: true, no: 'ARCHIVE 02 / 08', kicker: 'SONGS',
+      cn: current.label, en: current.en,
+      stats: [{ v: D.fmtInt(S.total), k: '首收录' }, { v: D.fmtInt(S.performances), k: '次演唱' }],
+      actions: actions
+    }) + '</div>' +
+      '<nav class="song-sections pg-main" aria-label="歌曲栏目">' +
+      sections.map(function (item, i) {
+        var href = C.buildHash('songs', { section: i ? item.key : '' });
+        return '<a href="' + href + '"' + (item === current ? ' aria-current="page"' : '') +
+          '><span aria-hidden="true">0' + (i + 1) + '</span>' + item.label + '</a>';
+      }).join('') + '</nav>';
+
+    if (current.content) {
+      container.innerHTML = header + '<div class="pg-main song-feature">' +
+        (current.content() || '<p class="sec-note">暂无演唱记录</p>') + '</div>';
+      bindCovers(container);
+      container.querySelector('#songRandom').addEventListener('click', function () {
+        randomSong(D.songs());
+      });
+      P.mount(container);
+      C.reveal(container, '.stage-row, .reunion-row, .hit-row', 8);
+      return;
+    }
+    renderList(params, container, header);
+  }
+
+  function randomSong(list) {
+    if (list.length) C.go('song', {}, encodeURIComponent(list[Math.floor(Math.random() * list.length)].name));
+  }
+
+  function renderList(params, container, header) {
     var state = {
       q: params.q || '',
       lang: params.lang || 'all',
@@ -11588,30 +11636,8 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
     };
 
     var langs = window.SUI.songs.langs;
-    var tags = window.SUI.songs.tags;
-
-    container.innerHTML =
-      P.head({
-        compact: true,
-        no: 'ARCHIVE 02 / 08',
-        kicker: 'COMPLETE INDEX',
-        cn: '全部歌曲',
-        en: 'SONG INDEX',
-        sub: '每一首都有档案号 · 可搜歌名 / 译名 / 原唱',
-        stats: [
-          { v: D.fmtInt(S.total), k: '首收录' },
-          { v: D.fmtInt(S.performances), k: '次演唱' },
-          { v: String(langs.length), k: '种语言' }
-        ],
-        anchor: { v: D.fmtInt(S.total), count: S.total, unit: '首曲目', sub: S.first.slice(0, 7).replace('-', '.') + ' — ' + S.last.slice(0, 7).replace('-', '.') },
-        lede: '按演唱次数排好序的一张总表。<br>点表头可以换一种排法，行会自己滑到新位置。',
-        actions: [
-          { label: '↻ 随机一首', id: 'songRandom' },
-          { label: '数据洞察 →', href: C.buildHash('insights') }
-        ]
-      }) +
-
-      '<div class="pg-main">' +
+    container.innerHTML = header +
+      '<div class="pg-main song-index">' +
       '<div class="tbl-tools">' +
       '<div class="search"><input id="songSearch" type="search" placeholder="搜索歌名、译名、原唱…" value="' + esc(state.q) + '" aria-label="搜索歌曲"></div>' +
       '<select class="select" id="songSort" aria-label="排序">' +
@@ -11620,7 +11646,7 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
       }).join('') +
       '</select>' +
       '<div class="export-wrap"><button type="button" class="btn btn-ghost export-btn">导出 ▾</button></div>' +
-      '<span class="tbl-meta" id="songMeta"></span>' +
+      '<span class="tbl-meta" id="songMeta" aria-live="polite"></span>' +
       '</div>' +
       /* 「你现在只看谁」：从原唱 / 表格里跳进来时，列表变短了必须说清原因。
          没有这行的话，用户会以为「曲库只有这几首」或者「筛选坏了」。 */
@@ -11628,9 +11654,9 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
       '<span>只看原唱 <b class="nm" id="songScopeName"></b> 的歌</span>' +
       '<button type="button" class="scope-x" id="songScopeClear">✕ 清除原唱筛选</button>' +
       '</div>' +
-      /* v6：quick / 语言 / 标签三行并成「一行主筛选 + 一行标签」。
-         原来三行各占 44px，加上工具行，表格被推到 700px 以下 ——
-         进页面先看到的是四排筛选器，而不是歌。 */
+      /* 带筛选的直达链接自动展开，方便查看和调整条件。 */
+      '<details class="song-filters"' + (state.lang !== 'all' || state.tag !== 'all' || state.quick !== 'all' ? ' open' : '') + '>' +
+      '<summary>筛选<span id="filterSummary"></span></summary>' +
       '<div class="filter-row">' +
       '<div class="toolbar"><div class="chipbar" id="quickChips">' + QUICKS.map(function (q) {
         return '<button type="button" class="chip' + (state.quick === q[0] ? ' active' : '') + '" data-quick="' + q[0] + '">' + q[1] + '</button>';
@@ -11644,6 +11670,7 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
       '<div class="toolbar toolbar-tags"><div class="chipbar" id="tagChips"></div></div>' +
       '</div>' +
 
+      '</details>' +
       '<div id="songTableBox">' + P.songTable({ id: 'songTable', sort: state.sort }) + '</div>' +
       '<div class="pager" id="songPager"></div>' +
       '</div>';
@@ -11658,6 +11685,10 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
     /* 结果区绘制：只重画表体 / 分页 / 统计。输入框节点保持不动。 */
     function drawList() {
       var list = D.querySongs(state);
+      var quick = QUICKS.find(function (q) { return q[0] === state.quick; });
+      var filters = [quick && state.quick !== 'all' && quick[1],
+        state.lang !== 'all' && state.lang, state.tag !== 'all' && state.tag];
+      container.querySelector('#filterSummary').textContent = filters.filter(Boolean).join(' · ') || '演唱频率 / 语言 / 标签';
       var totalPages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
       if (state.page > totalPages) state.page = totalPages;
       var pageSongs = list.slice((state.page - 1) * PAGE_SIZE, state.page * PAGE_SIZE);
@@ -11672,7 +11703,7 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
 
     function syncUrl() {
       C.replaceQuiet('songs', {
-        q: state.q, lang: state.lang, tag: state.tag, artist: state.artist,
+        section: 'list', q: state.q, lang: state.lang, tag: state.tag, artist: state.artist,
         quick: state.quick, sort: state.sort === 'count-desc' ? '' : state.sort,
         page: state.page
       });
@@ -11702,6 +11733,7 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
     /* 搜索：IME 组合期间不提交，选字上屏后再提交 */
     var searchInput = container.querySelector('#songSearch');
     var commitSearch = C.debounce(function () {
+      if (!searchInput.isConnected) return;
       var v = searchInput.value.trim();
       if (v === state.q) return;
       state.q = v;
@@ -11718,13 +11750,7 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
     function setSort(v) {
       state.sort = v;
       state.page = 1;
-      var sel = container.querySelector('#songSort');
-      if (sel && sel.value !== v) {
-        /* 表头触发的排序键（歌名 / 原唱 / 语言）不在 select 里，
-           选中最接近的一项，select 只是「当前排序」的可读指示 */
-        var has = EXTRA_SORTS.some(function (s) { return s[0] === v; });
-        if (!has) sel.selectedIndex = -1;
-      }
+      container.querySelector('#songSort').value = v;
       paintSort();
       drawList();
       syncUrl();
@@ -11781,10 +11807,7 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
     });
 
     container.querySelector('#songRandom').addEventListener('click', function () {
-      var list = D.querySongs(state);
-      if (!list.length) return;
-      var s = list[Math.floor(Math.random() * list.length)];
-      C.go('song', {}, encodeURIComponent(s.name));
+      randomSong(D.querySongs(state));
     });
 
     /* 仅保留外部带 ?focus=1 进入本页时的一次自动聚焦 */
@@ -11880,14 +11903,15 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
         cur.state.page = p;
         cur.onPage();
         var head = document.querySelector('.site-head');
-        var y = box.getBoundingClientRect().top + window.scrollY - (head ? head.offsetHeight : 60) - 40;
+        var target = box.id === 'songPager' ? document.getElementById('songTableBox') : box;
+        var y = target.getBoundingClientRect().top + window.scrollY - (head ? head.offsetHeight : 60) - 40;
         window.scrollTo({ top: Math.max(0, y), behavior: FX.reduced() ? 'auto' : 'smooth' });
       });
     }
   }
 
   C.registerView('songs', {
-    title: '全部歌曲',
+    title: '歌曲',
     stage: true,
     render: render
   });
@@ -11916,7 +11940,7 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
     var song = D.findSong(name);
     if (!song) {
       container.innerHTML = '<div class="empty"><p>没有找到《' + esc(name) + '》</p>' +
-        '<p class="mono"><a href="' + C.buildHash('songs') + '">← 返回全部歌曲</a></p></div>';
+        '<p class="mono"><a href="' + C.buildHash('songs', { section: 'list' }) + '">← 返回全部歌曲</a></p></div>';
       return;
     }
 
@@ -12112,7 +12136,7 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
         note: years.length ? years[0] + '—' + years[years.length - 1] : '',
         jump: 'timeline', title: '跳到演出时间轴' },
       { k: '热度排名', v: '#' + (rank || '—'), note: '按演唱次数',
-        href: rank ? C.buildHash('songs', { page: rankPage }) : '',
+        href: rank ? C.buildHash('songs', { section: 'list', page: rankPage }) : '',
         title: rank ? '看全部歌曲第 ' + rankPage + ' 页（这首排第 ' + rank + '）' : '' }
     ];
     /* 原曲专辑封面 —— 页头右上角的封套（v5.3）。
@@ -12192,7 +12216,7 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
       }) +
       '<div class="pg-main">' +
       '<div class="crumbs"><button type="button" class="back-btn" id="songBack2" aria-label="返回上一页">← 返回</button>' +
-      '<a href="' + C.buildHash('songs') + '">SONGS</a> / #' + (rank || '—') + '</div>' +
+      '<a href="' + C.buildHash('songs', { section: 'list' }) + '">SONGS</a> / #' + (rank || '—') + '</div>' +
 
       /* 封面已经在页头（v5.3），页面上不再重复第二张；
          四项字段始终在右栏第一块 —— 有封面没有封面都同一个位置，
@@ -12761,7 +12785,7 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
         anchor: { v: D.fmtInt(all.length), count: all.length, unit: '首常唱', sub: '占全部曲目 ' + (all.length / S.total * 100).toFixed(1) + '%' },
         lede: '这 ' + D.fmtInt(all.length) + ' 首里，有 <b class="mono">' + n10 + '</b> 首被唱了 10 次以上。' +
           (top ? '<br>最高的是《' + esc(top.name) + '》，<b class="mono">' + top.count + '</b> 次。' : ''),
-        actions: [{ label: '全部歌曲 →', href: C.buildHash('songs') }]
+        actions: [{ label: '全部歌曲 →', href: C.buildHash('songs', { section: 'list' }) }]
       }) +
 
       '<div class="pg-main">' +
@@ -13131,7 +13155,7 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
             : '。')
           : '') +
           '<br>语种按<b>原唱艺术家的国籍</b>归档，与歌名写着哪种文字无关：翻唱、音综、改名都不影响归属。',
-        actions: [{ label: '全部歌曲 →', href: C.buildHash('songs') }]
+        actions: [{ label: '全部歌曲 →', href: C.buildHash('songs', { section: 'list' }) }]
       }) +
 
       '<div class="pg-main">' +
@@ -13280,7 +13304,7 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
         anchor: { v: D.fmtInt(all.length), count: all.length, unit: '位原唱', sub: top ? '最多的是 ' + top.name : '' },
         lede: '歌单里的「原唱」字段标的是<b>原唱</b>，不是翻唱者 ——<br>' +
           '哪怕主播唱的是音综版或翻唱版，归档也按原曲归属。',
-        actions: [{ label: '全部歌曲 →', href: C.buildHash('songs') }]
+        actions: [{ label: '全部歌曲 →', href: C.buildHash('songs', { section: 'list' }) }]
       }) +
 
       '<div class="pg-main">' +
@@ -14031,7 +14055,7 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
           '现在它们依次展开 —— 只要往下滚，节奏自己会浮出来。',
         actions: [
           { label: '年度回顾 →', href: C.buildHash('review') },
-          { label: '全部歌曲 →', href: C.buildHash('songs') }
+          { label: '全部歌曲 →', href: C.buildHash('songs', { section: 'list' }) }
         ]
       }) +
       '<div class="pg-main">' +

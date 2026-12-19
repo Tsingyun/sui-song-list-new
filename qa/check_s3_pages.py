@@ -22,7 +22,7 @@ rep = sitelib.Report('S3 内页 v5（歌曲浏览 / 目录三页）')
 URL, SRV = sitelib.setup()
 
 PAGES = [
-    ('songs', '#/songs'),
+    ('songs', '#/songs?section=list'),
     ('frequent', '#/frequent'),
     ('languages', '#/languages'),
     ('artists', '#/artists'),
@@ -77,7 +77,7 @@ with sync_playwright() as p:
         rep.ok(d['viewOverflow'] <= 1, '%s：无横向溢出' % name, 'overflow=%d' % d['viewOverflow'])
 
     # ══════════ B. 歌曲浏览：表头排序真的改变顺序 + FLIP ══════════
-    sitelib.goto(pg, URL + '#/songs')
+    sitelib.goto(pg, URL + '#/songs?section=list')
     pg.wait_for_timeout(600)
 
     before = pg.evaluate("""() => Array.from(document.querySelectorAll('#songTable tbody tr'))
@@ -170,7 +170,7 @@ with sync_playwright() as p:
            '原唱表排序后行数不变')
 
     # 回到歌曲页继续后面的检查
-    sitelib.goto(pg, URL + '#/songs')
+    sitelib.goto(pg, URL + '#/songs?section=list')
     pg.wait_for_timeout(700)
 
     # 表头粘顶
@@ -365,7 +365,7 @@ with sync_playwright() as p:
     dpg = dctx.new_page()
     derrs = []
     dpg.on('pageerror', lambda e: derrs.append(str(e)[:200]))
-    sitelib.goto(dpg, URL + '#/songs')
+    sitelib.goto(dpg, URL + '#/songs?section=list')
     dpg.wait_for_timeout(500)
     dpg.evaluate("() => document.querySelector('.theme-toggle').click()")
     dpg.wait_for_timeout(700)

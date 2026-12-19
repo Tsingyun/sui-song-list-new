@@ -4,10 +4,7 @@
    版面原则：**一屏只讲一件事**。
      00 舞台   整屏三维，滚动 = 镜头推进（.stage 高 260vh，内层 sticky 钉住）
      01 数字   五张满屏卡逐张叠起（sticky 堆叠），每张只有一个巨型数字
-     02 场次   最近演出的日期做成巨型排版行
-     03 重逢   断档时间轴
-     04 金曲   Top 10，悬停亮出真实封面
-     05 收尾   抽歌 / 随机一场
+     02 收尾   抽歌 / 随机一场
 
    与 v4 的关系：tokens 一个不改，只新增版面。这里的巨型字号、堆叠、钉住都是
    首页专用，不外泄到别的页面（选择器全部挂在 .stage / .sec-* / .stack-* 之下）。
@@ -455,11 +452,7 @@ html.is-home .site-foot { margin-top: 0; }
 .stack-card.reveal { opacity: 1 !important; animation: none !important; translate: none !important; }
 
 /* ═══════ 02 最近演出 ═════════════════════════════════════════════════ */
-.stage-list {
-  max-width: calc(var(--w-home) + 2 * var(--pad-x));
-  margin: 0 auto;
-  padding: 0 var(--pad-r) var(--space-7) var(--pad-x);
-}
+.stage-list { padding: 0 0 var(--space-6); }
 .stage-row {
   display: grid;
   grid-template-columns: 3rem 11rem minmax(0, 1fr) auto 2rem;
@@ -501,24 +494,10 @@ html.is-home .site-foot { margin-top: 0; }
 
 /* ═══════ 03 久别重逢 ═════════════════════════════════════════════════ */
 .reunion-best {
-  position: relative;
-  max-width: calc(var(--w-home) + 2 * var(--pad-x));
-  margin: var(--space-6) auto 0;
-  /* 黑底块是有可见盒子的：盒子右缘仍退 --pad-r 给内容留安全区（规则 46），
-     但底色要一直铺到视口右缘 —— 退掉的这一段用同色伪元素补上。
-     ⚠️ 不要改 margin/padding 去「拉宽」：那会把日期、进度条一起挪走。 */
-  margin-right: var(--pad-r);
-  padding: var(--space-6) 0 var(--space-6) var(--pad-x);
+  margin: var(--space-4) auto 0;
+  padding: var(--space-5);
   background: var(--plate);
   color: var(--plate-ink);
-}
-.reunion-best::after {
-  content: '';
-  position: absolute;
-  top: 0; bottom: 0; left: 100%;
-  width: var(--pad-r);
-  background: var(--plate);
-  pointer-events: none;
 }
 .rb-kicker {
   font-family: var(--display); font-size: var(--fs-xs); letter-spacing: .24em;
@@ -557,11 +536,7 @@ html.is-home .site-foot { margin-top: 0; }
   color: var(--plate-ink); margin-right: .3em;
 }
 
-.reunion-list {
-  max-width: calc(var(--w-home) + 2 * var(--pad-x));
-  margin: 0 auto;
-  padding: var(--space-5) var(--pad-r) 0 var(--pad-x);
-}
+.reunion-list { padding: var(--space-4) 0 0; }
 .reunion-row {
   display: grid;
   grid-template-columns: 3rem minmax(0, 16rem) minmax(0, 1fr) 4rem;
@@ -583,11 +558,7 @@ html.is-home .site-foot { margin-top: 0; }
 .rr-count { font-family: var(--mono); font-size: var(--fs-sm); color: var(--ink-2); text-align: right; }
 
 /* ═══════ 04 常唱金曲 ═════════════════════════════════════════════════ */
-.hit-list {
-  max-width: calc(var(--w-home) + 2 * var(--pad-x));
-  margin: 0 auto;
-  padding: 0 var(--pad-r) var(--space-7) var(--pad-x);
-}
+.hit-list { padding: 0 0 var(--space-6); }
 .hit-row {
   position: relative;
   display: grid;
@@ -634,7 +605,7 @@ html.is-home .site-foot { margin-top: 0; }
 .hit-row.is-art .hr-art { opacity: 1; transform: translate(0, -50%) scale(1); }
 .hit-row:hover .hr-last, .hit-row:hover .hr-count { opacity: .25; }
 
-/* ═══════ 05 收尾 ═════════════════════════════════════════════════════ */
+/* ═══════ 02 收尾 ═════════════════════════════════════════════════════ */
 .sec-outro { background: var(--plate); color: var(--plate-ink); }
 .outro-inner {
   max-width: calc(var(--w-home) + 2 * var(--pad-x));
@@ -716,13 +687,12 @@ html.is-home .site-foot { margin-top: 0; }
   .stack-num { font-size: clamp(3.6rem, min(26vw, 22vh), 7rem); }
   .stack-label { font-size: var(--fs-xl); }
   .stack-foot { flex-direction: column; align-items: flex-start; gap: .8rem; }
-  .stage-list, .reunion-list, .hit-list { padding-left: 1rem; padding-right: 1rem; }
   .reunion-best { padding: var(--space-5) 1rem; }
   .rb-track { flex-direction: column; align-items: stretch; gap: .6rem; }
   .rb-bar { height: 1px; min-height: 1px; }
   .stage-row { grid-template-columns: 2rem 6.4rem minmax(0, 1fr) 1.2rem; gap: .8rem; }
   .sr-date i { font-size: var(--fs-2xl); }
-  .sr-songs { flex-direction: column; gap: .15rem; }
+  .sr-songs { flex-direction: column; gap: .25rem; overflow-wrap: anywhere; }
   /* 单列后歌名竖排、每行一首：回到 16px，免得九首歌的长歌单把行高撑爆 */
   .sr-song { font-size: var(--fs-base); line-height: 1.4; }
   .outro-inner { padding: var(--space-7) 1rem; }

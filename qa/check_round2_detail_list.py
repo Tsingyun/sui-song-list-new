@@ -32,7 +32,7 @@ with sync_playwright() as p:
     pg.on('pageerror', lambda e: errs.append('pageerror: %s' % e))
 
     # 选一首「年份多、场次多」的歌做样本
-    sitelib.goto(pg, URL + '#/songs')
+    sitelib.goto(pg, URL + '#/songs?section=list')
     pick = js(pg, """(() => {
       var d = window.SUIDomain.dates(), best = null, bn = -1;
       Object.keys(d).forEach(function (k) {
@@ -98,7 +98,7 @@ with sync_playwright() as p:
     R.ok('#/live/' in pg.url, '点击日期真的跳到演出日', pg.url.split('#')[-1])
 
     # ── B1. 列表：♡ 与 ▶ 左右并排 ────────────────────────────────────
-    sitelib.goto(pg, URL + '#/songs')
+    sitelib.goto(pg, URL + '#/songs?section=list')
     pg.wait_for_timeout(700)
     box = js(pg, """(() => {
       var tr = document.querySelector('.tbl tbody tr[data-song]');
@@ -125,7 +125,7 @@ with sync_playwright() as p:
     # ── B3. 点行内空白（原唱格 / 次数格）也进详情 ─────────────────────
     for sel, label in (('.tbl tbody tr[data-song] td.col-artist', '点原唱格'),
                        ('.tbl tbody tr[data-song] td.c-count', '点次数格')):
-        sitelib.goto(pg, URL + '#/songs')
+        sitelib.goto(pg, URL + '#/songs?section=list')
         pg.wait_for_timeout(500)
         before = pg.url
         pg.click(sel)
@@ -134,7 +134,7 @@ with sync_playwright() as p:
              pg.url.split('#')[-1])
 
     # ── B4. 点 ♡ 不跳页，只切想听 ────────────────────────────────────
-    sitelib.goto(pg, URL + '#/songs')
+    sitelib.goto(pg, URL + '#/songs?section=list')
     pg.wait_for_timeout(500)
     pg.click('.tbl tbody tr[data-song] .row-wish')
     pg.wait_for_timeout(400)

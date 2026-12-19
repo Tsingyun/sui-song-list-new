@@ -18,7 +18,7 @@
     var song = D.findSong(name);
     if (!song) {
       container.innerHTML = '<div class="empty"><p>没有找到《' + esc(name) + '》</p>' +
-        '<p class="mono"><a href="' + C.buildHash('songs') + '">← 返回全部歌曲</a></p></div>';
+        '<p class="mono"><a href="' + C.buildHash('songs', { section: 'list' }) + '">← 返回全部歌曲</a></p></div>';
       return;
     }
 
@@ -214,7 +214,7 @@
         note: years.length ? years[0] + '—' + years[years.length - 1] : '',
         jump: 'timeline', title: '跳到演出时间轴' },
       { k: '热度排名', v: '#' + (rank || '—'), note: '按演唱次数',
-        href: rank ? C.buildHash('songs', { page: rankPage }) : '',
+        href: rank ? C.buildHash('songs', { section: 'list', page: rankPage }) : '',
         title: rank ? '看全部歌曲第 ' + rankPage + ' 页（这首排第 ' + rank + '）' : '' }
     ];
     /* 原曲专辑封面 —— 页头右上角的封套（v5.3）。
@@ -294,7 +294,7 @@
       }) +
       '<div class="pg-main">' +
       '<div class="crumbs"><button type="button" class="back-btn" id="songBack2" aria-label="返回上一页">← 返回</button>' +
-      '<a href="' + C.buildHash('songs') + '">SONGS</a> / #' + (rank || '—') + '</div>' +
+      '<a href="' + C.buildHash('songs', { section: 'list' }) + '">SONGS</a> / #' + (rank || '—') + '</div>' +
 
       /* 封面已经在页头（v5.3），页面上不再重复第二张；
          四项字段始终在右栏第一块 —— 有封面没有封面都同一个位置，

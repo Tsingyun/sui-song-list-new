@@ -1601,3 +1601,57 @@ html.is-stage:has(.ch-rail) .pg-head-in {
 @media (max-width: 640px) {
   .pgh-cover { width: clamp(128px, 40vw, 176px); }
 }
+
+/* 歌曲栏目共用页头。标题、操作同排，四个入口在窄屏也完整可见。 */
+.songs-head .pg-head-in {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  min-height: 0;
+  gap: 1.6rem 1rem;
+  padding-top: 1.65rem;
+}
+.songs-head .pgh-top { grid-column: 1 / -1; }
+.songs-head .pgh-title { flex-direction: row; align-items: baseline; gap: 1rem; }
+.songs-head .pgh-title .t-line { font-size: clamp(2rem, 5.3vw, 5rem) !important; }
+.songs-head .pgh-title .t-stroke { font-size: clamp(1.35rem, 3.5vw, 3rem) !important; -webkit-text-stroke-width: 1px; }
+.song-sections { display: grid; grid-template-columns: repeat(4, 1fr); }
+.song-sections a {
+  display: flex; align-items: baseline; justify-content: center; gap: .65rem;
+  padding: 1.15rem 0; border-bottom: 1px solid var(--line-strong);
+  color: var(--ink-2); font-weight: 700; font-size: var(--fs-lg);
+}
+.song-sections span { font: 500 .85rem var(--display); }
+.song-sections a:hover, .song-sections [aria-current] { color: var(--accent-deep); }
+.song-sections [aria-current] { box-shadow: inset 0 -3px var(--accent); border-color: var(--accent); }
+.song-feature .stage-row { padding-block: 1.1rem; }
+.song-index .search { flex: 1 1 16rem; max-width: 32rem; }
+.song-filters { border-top: 1px solid var(--line); margin-bottom: .6rem; }
+.song-filters summary { cursor: pointer; font-weight: 700; padding: .8rem 0; }
+.song-filters summary::marker { color: var(--accent); }
+#filterSummary { margin-left: 1rem; font-size: var(--fs-sm); font-weight: 400; color: var(--ink-2); }
+.song-feature .rb-bar { opacity: 1; background: var(--plate-line); }
+.song-feature :is(.sr-song, .rr-name, .hr-name) { overflow-wrap: anywhere; }
+@media (max-width: 1024px) {
+  .song-feature .sr-date { flex-direction: column; gap: .25rem; }
+  .song-feature .sr-date b { font-size: .9rem; }
+}
+@media (max-width: 820px) {
+  .song-feature .hr-art { display: none; }
+  .song-feature .hit-row:hover .hr-count { opacity: 1; }
+}
+@media (max-width: 920px) {
+  .songs-head .pg-head-in { grid-template-columns: 1fr; gap: 1rem; }
+  .songs-head .pgh-actions { flex-wrap: nowrap; }
+  .song-sections a { font-size: var(--fs-base); }
+}
+@media (max-width: 640px) {
+  .song-sections a { font-size: clamp(.8rem, 3.6vw, 1rem); padding: .95rem 0; }
+  .song-sections span { display: none; }
+  .songs-head .pgh-title { gap: .65rem; }
+  .song-index .search { flex-basis: 100%; max-width: none; }
+  .song-index .tbl-meta { font-size: var(--fs-xs); }
+  .song-feature .stage-row { grid-template-columns: 4.6rem minmax(0, 1fr) 1rem; gap: .65rem; }
+  .song-feature .sr-idx { display: none; }
+  .song-feature .sr-date i { font-size: 1.65rem; }
+}

@@ -577,7 +577,7 @@
           '现在它们依次展开 —— 只要往下滚，节奏自己会浮出来。',
         actions: [
           { label: '年度回顾 →', href: C.buildHash('review') },
-          { label: '全部歌曲 →', href: C.buildHash('songs') }
+          { label: '全部歌曲 →', href: C.buildHash('songs', { section: 'list' }) }
         ]
       }) +
       '<div class="pg-main">' +

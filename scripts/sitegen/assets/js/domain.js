@@ -218,13 +218,15 @@
       var cmpName = function (a, b) { return a.name.localeCompare(b.name, 'zh'); };
       switch (state.sort) {
         case 'count-asc': list.sort(function (a, b) { return a.count - b.count || cmpName(a, b); }); break;
-        case 'name-asc': list.sort(cmpName); break;
-        case 'artist-asc': list.sort(function (a, b) {
-          return (a.artist || '~').localeCompare(b.artist || '~', 'zh') || cmpName(a, b);
-        }); break;
-        case 'lang-asc': list.sort(function (a, b) {
-          return (a.lang || '~').localeCompare(b.lang || '~', 'zh') || cmpName(a, b);
-        }); break;
+        case 'name-asc': case 'name-desc':
+        case 'artist-asc': case 'artist-desc':
+        case 'lang-asc': case 'lang-desc':
+          var key = state.sort.split('-')[0];
+          var dir = state.sort.endsWith('-desc') ? -1 : 1;
+          list.sort(function (a, b) {
+            return dir * (a[key] || '~').localeCompare(b[key] || '~', 'zh') || cmpName(a, b);
+          });
+          break;
         case 'first-asc': list.sort(function (a, b) { return (a.first || 'z').localeCompare(b.first || 'z'); }); break;
         case 'last-desc': list.sort(function (a, b) { return (b.last || '').localeCompare(a.last || ''); }); break;
         case 'last-asc': list.sort(function (a, b) { return (a.last || 'z').localeCompare(b.last || 'z'); }); break;

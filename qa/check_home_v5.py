@@ -141,11 +141,7 @@ with sync_playwright() as p:
     labels = [c['label'] for c in d3['cards']]
     rep.ok(labels == ['演唱次数', '演出场次', '常唱金曲', '偶尔唱唱', '仅唱一次'],
            '数字卡口径与文案一致', str(labels))
-    rep.ok(len(d3['stageRows']) > 0 and all('/live/' in (h or '') for h in d3['stageRows']),
-           '最近演出每一行都指向 #/live/<日期>')
-    rep.ok(bool(d3['reunionBest']) and d3['reunionRows'] > 0, '久别重逢有「之最」与列表',
-           '%s / %d 行' % (d3['reunionBest'], d3['reunionRows']))
-    rep.ok(d3['hitRows'] == 10, '常唱金曲 Top 10', str(d3['hitRows']))
+    rep.ok(not any(d3[k] for k in ('stageRows', 'reunionRows', 'hitRows')), '三个歌曲栏目已移出首页')
 
     # 数字滚动：滚到第一张卡并等它跑完
     card0 = pg.query_selector('.stack-card')
@@ -170,6 +166,21 @@ with sync_playwright() as p:
            'tops=%s' % tops)
 
     # ══════════ D. 真实交互 ══════════
+    sitelib.goto(pg, URL + '#/songs')
+    pg.wait_for_selector('.stage-row')
+    d3 = home_info(pg)
+    rep.ok(len(d3['stageRows']) > 0 and all('/live/' in (h or '') for h in d3['stageRows']),
+           '最近演出每一行都指向 #/live/<日期>')
+    sitelib.goto(pg, URL + '#/songs?section=reunion')
+    pg.wait_for_selector('.reunion-row')
+    d3 = home_info(pg)
+    rep.ok(bool(d3['reunionBest']) and d3['reunionRows'] > 0, '久别重逢有「之最」与列表',
+           '%s / %d 行' % (d3['reunionBest'], d3['reunionRows']))
+    sitelib.goto(pg, URL + '#/songs?section=hits')
+    pg.wait_for_selector('.hit-row')
+    d3 = home_info(pg)
+    rep.ok(d3['hitRows'] == 10, '常唱金曲 Top 10', str(d3['hitRows']))
+
     # 悬停金曲行 → 真实封面滑出
     row = pg.query_selector('.hit-row[data-art]')
     row.scroll_into_view_if_needed()
@@ -186,6 +197,7 @@ with sync_playwright() as p:
     }""")
     rep.ok(art and float(art['op']) > 0.9 and art['ok'], '悬停金曲行亮出真实封面', str(art))
 
+    sitelib.goto(pg, URL + '#/')
     # 点击「随机一场演出」
     pg.evaluate('() => window.scrollTo(0, 0)')
     pg.wait_for_timeout(600)
@@ -194,8 +206,8 @@ with sync_playwright() as p:
     rep.ok(pg.evaluate('() => location.hash').startswith('#/live/'), '点击「随机一场演出」进入 live 页',
            pg.evaluate('() => location.hash'))
 
-    # 返回首页，点最近演出的某一行
-    pg.goto(URL + '#/', wait_until='domcontentloaded')
+    # 到歌曲页，点最近演出的某一行
+    pg.goto(URL + '#/songs', wait_until='domcontentloaded')
     sitelib.settle(pg)
     pg.wait_for_timeout(2000)
     srow = pg.query_selector('.stage-row')

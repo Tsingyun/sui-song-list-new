@@ -114,9 +114,7 @@ with sync_playwright() as p:
              '%d · 轨是 fixed / z=300（%s / %s）' % (vw, rail['pos'], rail['z']))
         R.ok(rail['w'] <= 120, '%d · 轨宽 %dpx，不超 120' % (vw, rail['w']))
 
-        for sel, name in (('#ch-01', '01 数字'), ('#ch-02', '02 场次'),
-                          ('#ch-03', '03 重逢'), ('#ch-04', '04 金曲'),
-                          ('#ch-05', '05 抽歌')):
+        for sel, name in (('#ch-01', '01 数字'), ('#ch-02', '02 抽歌')):
             pg.evaluate(GOTO, sel)
             pg.wait_for_timeout(300)
             d = pg.evaluate(CLASH)
@@ -163,8 +161,7 @@ with sync_playwright() as p:
              '01 · 第 %d 张卡（%s）轨配色正确' % (i + 1, '黑场' if plate else '纸面'),
              'on-plate=%s' % r['onPlate'])
 
-    for sel, name, plate in (('#ch-02', '02 场次', False), ('#ch-03', '03 重逢', False),
-                             ('#ch-04', '04 金曲', False), ('#ch-05', '05 抽歌', True)):
+    for sel, name, plate in (('#ch-02', '02 抽歌', True),):
         tone.evaluate("""(s) => {
           const el = document.querySelector(s);
           window.scrollTo({ top: el.getBoundingClientRect().top + scrollY + el.offsetHeight * 0.4,
