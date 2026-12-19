@@ -62,6 +62,7 @@
     var bestHtml = '';
     if (best) {
       bestHtml = '<div class="reunion-best">' +
+        '<img class="return-art" alt="" loading="lazy" src="assets/home/sui-return.svg">' +
         '<div class="rb-kicker">断档之最 <span>THE LONGEST RETURN</span></div>' +
         '<a class="rb-name" href="' + songHref(best.name) + '">' + esc(best.name) + '</a>' +
         (best.artist ? '<span class="rb-artist">' + esc(best.artist) + '</span>' : '') +
@@ -133,51 +134,51 @@
     });
   }
 
-  var sections = [
-    { key: 'recent', label: '最近演出', en: 'ON STAGE', content: stagesSection },
-    { key: 'reunion', label: '久别重逢', en: 'REUNION', content: reunionSection },
-    { key: 'hits', label: '常唱金曲', en: 'TOP 10', content: hitsSection },
-    { key: 'list', label: '完整歌单', en: 'SONG INDEX' }
-  ];
+  function chapter(key, no, title, en, href, label) {
+    return '<h2 class="song-chapter" data-anchor="' + key + '">' +
+      '<span class="flag-no">' + no + '</span>' + title +
+      '<span class="flag-en">' + en + '</span>' +
+      (href ? '<a class="flag-link" href="' + href + '">' + label + ' →</a>' : '') +
+      '</h2>';
+  }
 
   function render(params, container) {
-    // 旧的搜索、筛选和排名链接仍然直接进入列表。
-    var filtered = ['q', 'artist', 'lang', 'tag', 'quick', 'sort', 'page', 'focus'].some(function (k) {
-      return !!params[k];
-    });
-    var current = sections.find(function (item) {
-      return item.key === (filtered ? 'list' : params.section);
-    }) || sections[0];
-    var S = D.stats();
-    var actions = [{ label: '↻ 随机一首', id: 'songRandom' }];
-    if (current.key === 'hits') actions.push({ label: '全部常唱歌曲 →', href: C.buildHash('frequent') });
-    else actions.push({ label: current.key === 'recent' ? '全部场次 →' : '数据洞察 →', href: C.buildHash('insights') });
-
-    var header = '<div class="songs-head">' + P.head({
-      compact: true, no: 'ARCHIVE 02 / 08', kicker: 'SONGS',
-      cn: current.label, en: current.en,
-      stats: [{ v: D.fmtInt(S.total), k: '首收录' }, { v: D.fmtInt(S.performances), k: '次演唱' }],
-      actions: actions
-    }) + '</div>' +
-      '<nav class="song-sections pg-main" aria-label="歌曲栏目">' +
-      sections.map(function (item, i) {
-        var href = C.buildHash('songs', { section: i ? item.key : '' });
-        return '<a href="' + href + '"' + (item === current ? ' aria-current="page"' : '') +
-          '><span aria-hidden="true">0' + (i + 1) + '</span>' + item.label + '</a>';
-      }).join('') + '</nav>';
-
-    if (current.content) {
-      container.innerHTML = header + '<div class="pg-main song-feature">' +
-        (current.content() || '<p class="sec-note">暂无演唱记录</p>') + '</div>';
-      bindCovers(container);
-      container.querySelector('#songRandom').addEventListener('click', function () {
-        randomSong(D.songs());
-      });
-      P.mount(container);
-      C.reveal(container, '.stage-row, .reunion-row, .hit-row', 8);
-      return;
+    // 兼容旧栏目地址和搜索、排名、分类直达链接，位置由路由在字体就绪后计算。
+    if (!params.at) {
+      if (['q', 'artist', 'lang', 'tag', 'quick', 'sort', 'page', 'focus'].some(function (k) {
+        return !!params[k];
+      })) params.at = 'list';
+      else if (['reunion', 'hits', 'list'].indexOf(params.section) >= 0) params.at = params.section;
     }
+    var S = D.stats();
+    var header = '<header class="pg-head song-cover"><div class="pg-main">' +
+      '<div class="song-art" aria-hidden="true"><img alt="" src="assets/hero/hero-05.webp"></div>' +
+      '<div class="pgh-top"><span class="pgh-no">ARCHIVE 02 / 08</span><span class="pgh-sep"></span>岁己 SUI</div>' +
+      '<h1 class="pgh-title">歌曲<span class="t-stroke">SONGBOOK</span></h1>' +
+      '<div class="book-stats">' + D.fmtInt(S.total) + ' 首收录　/　' + D.fmtInt(S.performances) + ' 次演唱</div>' +
+      '<nav class="book-links" aria-label="歌曲索引">' +
+      '<a href="#/languages">语言分类 ↗</a><a href="#/artists">原唱索引 ↗</a>' +
+      '<a href="#/songs?section=list" data-jump="list">完整歌单 ↓</a></nav>' +
+      '</div></header>' +
+      '<div class="pg-main song-feature">' +
+      chapter('recent', '01', '最近演出', 'ON STAGE', C.buildHash('insights'), '全部场次') +
+      stagesSection() +
+      chapter('reunion', '02', '久别重逢', 'REUNION') + reunionSection() +
+      chapter('hits', '03', '常唱金曲', 'TOP 10', C.buildHash('frequent'), '全部金曲') +
+      hitsSection() + '</div>';
+
     renderList(params, container, header);
+    bindCovers(container);
+    // 详情页的返回入口保留阅读位置，普通滚动不写入历史。
+    container.querySelectorAll('.song-feature section, .song-index').forEach(function (block) {
+      block.addEventListener('click', function (event) {
+        if (!event.target.closest('a[href], tr[data-song]') || event.ctrlKey || event.metaKey) return;
+        var route = C.currentRoute();
+        var title = block.querySelector('.song-chapter') || block.previousElementSibling;
+        if (route && route.name === 'songs') route.params.at = title.dataset.anchor;
+      });
+    });
+    C.reveal(container, '.stage-row, .reunion-row, .hit-row', 8);
   }
 
   function randomSong(list) {
@@ -198,6 +199,9 @@
     var langs = window.SUI.songs.langs;
     container.innerHTML = header +
       '<div class="pg-main song-index">' +
+      chapter('list', '04', '完整歌单', 'SONG INDEX') +
+      '<div class="catalog-links"><a href="#/languages">按语言浏览 ↗</a>' +
+      '<a href="#/artists">按原唱浏览 ↗</a><button type="button" id="songRandom">↻ 随机一首</button></div>' +
       '<div class="tbl-tools">' +
       '<div class="search"><input id="songSearch" type="search" placeholder="搜索歌名、译名、原唱…" value="' + esc(state.q) + '" aria-label="搜索歌曲"></div>' +
       '<select class="select" id="songSort" aria-label="排序">' +
@@ -227,6 +231,7 @@
         return '<button type="button" class="chip' + (state.lang === l.lang ? ' active' : '') + '" data-lang="' + esc(l.lang) + '">' + esc(l.lang) + ' <span class="num">' + l.count + '</span></button>';
       }).join('') +
       '</div></div>' +
+      '<select class="select" id="artistFilter" aria-label="筛选原唱"><option value="">全部原唱</option></select>' +
       '<div class="toolbar toolbar-tags"><div class="chipbar" id="tagChips"></div></div>' +
       '</div>' +
 
@@ -248,7 +253,7 @@
       var quick = QUICKS.find(function (q) { return q[0] === state.quick; });
       var filters = [quick && state.quick !== 'all' && quick[1],
         state.lang !== 'all' && state.lang, state.tag !== 'all' && state.tag];
-      container.querySelector('#filterSummary').textContent = filters.filter(Boolean).join(' · ') || '演唱频率 / 语言 / 标签';
+      container.querySelector('#filterSummary').textContent = filters.filter(Boolean).join(' · ') || '演唱频率 / 语言 / 原唱 / 标签';
       var totalPages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
       if (state.page > totalPages) state.page = totalPages;
       var pageSongs = list.slice((state.page - 1) * PAGE_SIZE, state.page * PAGE_SIZE);
@@ -263,15 +268,30 @@
 
     function syncUrl() {
       C.replaceQuiet('songs', {
-        section: 'list', q: state.q, lang: state.lang, tag: state.tag, artist: state.artist,
+        q: state.q, lang: state.lang, tag: state.tag, artist: state.artist,
         quick: state.quick, sort: state.sort === 'count-desc' ? '' : state.sort,
-        page: state.page
+        page: state.page, at: 'list'
       });
     }
 
     /* 范围条：只反映 state.artist，不参与搜索/排序的重画（那些只动表体） */
     var scopeBox = container.querySelector('#songScope');
     var scopeName = container.querySelector('#songScopeName');
+    var artistFilter = container.querySelector('#artistFilter');
+    // 用户展开筛选时才建立原唱选项，首屏不创建数百个隐藏节点。
+    var filtersPanel = container.querySelector('.song-filters');
+    function loadArtists() {
+      if (!filtersPanel.open || artistFilter.options.length > 1) return;
+      var names = window.SUI.songs.artists.map(function (artist) { return artist.name; });
+      if (state.artist && names.indexOf(state.artist) < 0) names.push(state.artist);
+      names.sort(function (a, b) { return a.localeCompare(b, 'zh'); });
+      var options = document.createDocumentFragment();
+      names.forEach(function (name) { options.appendChild(new Option(name, name)); });
+      artistFilter.appendChild(options);
+      artistFilter.value = state.artist;
+    }
+    filtersPanel.addEventListener('toggle', loadArtists);
+    loadArtists();
     function paintScope() {
       if (!scopeBox) return;
       scopeBox.hidden = !state.artist;
@@ -279,13 +299,16 @@
     }
     paintScope();
     var scopeClear = container.querySelector('#songScopeClear');
-    if (scopeClear) scopeClear.addEventListener('click', function () {
-      state.artist = '';
+    function setArtist(name) {
+      state.artist = name;
+      artistFilter.value = name;
       state.page = 1;
       paintScope();
       drawList();
       syncUrl();
-    });
+    }
+    scopeClear.addEventListener('click', function () { setArtist(''); });
+    artistFilter.addEventListener('change', function () { setArtist(artistFilter.value); });
 
     drawList();
     P.mount(container);
@@ -372,7 +395,7 @@
 
     /* 仅保留外部带 ?focus=1 进入本页时的一次自动聚焦 */
     if (params.focus === '1') {
-      searchInput.focus();
+      searchInput.focus({ preventScroll: true });
       var cur = searchInput.value;
       searchInput.setSelectionRange(cur.length, cur.length);
     }

@@ -43,7 +43,10 @@
         anchor: { v: D.fmtInt(all.length), count: all.length, unit: '首常唱', sub: '占全部曲目 ' + (all.length / S.total * 100).toFixed(1) + '%' },
         lede: '这 ' + D.fmtInt(all.length) + ' 首里，有 <b class="mono">' + n10 + '</b> 首被唱了 10 次以上。' +
           (top ? '<br>最高的是《' + esc(top.name) + '》，<b class="mono">' + top.count + '</b> 次。' : ''),
-        actions: [{ label: '全部歌曲 →', href: C.buildHash('songs', { section: 'list' }) }]
+        actions: [
+          { label: '← 歌曲', href: C.buildHash('songs') },
+          { label: '完整歌单 →', href: C.buildHash('songs', { section: 'list' }) }
+        ]
       }) +
 
       '<div class="pg-main">' +
@@ -413,7 +416,10 @@
             : '。')
           : '') +
           '<br>语种按<b>原唱艺术家的国籍</b>归档，与歌名写着哪种文字无关：翻唱、音综、改名都不影响归属。',
-        actions: [{ label: '全部歌曲 →', href: C.buildHash('songs', { section: 'list' }) }]
+        actions: [
+          { label: '← 歌曲', href: C.buildHash('songs') },
+          { label: '完整歌单 →', href: C.buildHash('songs', { section: 'list' }) }
+        ]
       }) +
 
       '<div class="pg-main">' +
@@ -562,7 +568,10 @@
         anchor: { v: D.fmtInt(all.length), count: all.length, unit: '位原唱', sub: top ? '最多的是 ' + top.name : '' },
         lede: '歌单里的「原唱」字段标的是<b>原唱</b>，不是翻唱者 ——<br>' +
           '哪怕主播唱的是音综版或翻唱版，归档也按原曲归属。',
-        actions: [{ label: '全部歌曲 →', href: C.buildHash('songs', { section: 'list' }) }]
+        actions: [
+          { label: '← 歌曲', href: C.buildHash('songs') },
+          { label: '完整歌单 →', href: C.buildHash('songs', { section: 'list' }) }
+        ]
       }) +
 
       '<div class="pg-main">' +

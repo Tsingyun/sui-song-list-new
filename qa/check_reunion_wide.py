@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""歌曲栏目切换、重逢时间轴的版心以及完整歌单交互。"""
+"""歌曲长页、重逢时间轴的版心以及完整歌单交互。"""
 from playwright.sync_api import sync_playwright
 import sitelib
 
@@ -14,20 +14,27 @@ with sync_playwright() as p:
         page.on('pageerror', lambda err: errors.append(str(err)))
         sitelib.goto(page, URL + '#/songs')
         assert page.locator('.stage-row').count() > 0
-        assert page.locator('#songTable').count() == 0
+        assert page.locator('#siteNav a').all_text_contents()[:4] == ['首页', '歌曲', '点歌', '洞察']
+        assert not page.locator('#siteNav [data-nav=artists], #siteNav [data-nav=languages], #siteNav [data-nav=frequent]').count()
+        assert page.evaluate("siteNav.scrollWidth <= siteNav.clientWidth + 1")
+        assert page.locator('.song-chapter').evaluate_all('(els) => els.map(el => el.dataset.anchor)') == ['recent', 'reunion', 'hits', 'list']
+        assert page.evaluate("document.querySelector('.book-links').getBoundingClientRect().top >= 0")
+        last_y = -1
         assert page.evaluate("""() => [...document.querySelectorAll('.stage-row')].every(row =>
           row.querySelector('.sr-date i').getBoundingClientRect().right <
           row.querySelector('.sr-songs').getBoundingClientRect().left)""")
         for i, selector in enumerate(('.stage-row', '.reunion-row', '.hit-row', '#songTable')):
-            page.locator('.song-sections a').nth(i).click()
+            page.locator(selector).first.scroll_into_view_if_needed()
             page.wait_for_selector(selector)
-            assert page.locator('.song-sections a').nth(i).get_attribute('aria-current') == 'page'
+            y = page.evaluate('scrollY')
+            assert y > last_y and page.url.endswith('#/songs')
+            last_y = y
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
             if i == 1:
                 assert page.evaluate("""() => {
                   const rect = sel => document.querySelector(sel).getBoundingClientRect();
                   const panel = rect('.reunion-best');
-                  return Math.abs(panel.right - rect('.song-sections a:last-child').right) < 1 &&
+                  return Math.abs(panel.right - rect('.song-chapter').right) < 1 &&
                     ['.rb-name', '.rb-track', '.rb-gap', '.rb-days'].every(sel =>
                       rect(sel).left >= panel.left && rect(sel).right <= panel.right);
                 }""")
@@ -40,6 +47,10 @@ with sync_playwright() as p:
         page.locator('[data-quick="once"]').click()
         assert 'quick=once' in page.url and 'page=2' not in page.url
         page.locator('[data-quick="all"]').click()
+        page.select_option('#artistFilter', 'ChiliChill')
+        assert page.locator('#songScopeName').inner_text() == 'ChiliChill'
+        page.locator('#songScopeClear').click()
+        assert page.locator('#artistFilter').input_value() == ''
         page.locator('#songSort').select_option('name-desc')
         assert page.locator('#songTable th[data-sort="name"]').get_attribute('aria-sort') == 'descending'
         page.fill('#songSearch', '十年')

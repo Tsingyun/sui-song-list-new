@@ -522,7 +522,8 @@
     const extra = document.createElement('button');
     extra.className = 'pal-nav-action';
     extra.type = 'button';
-    extra.textContent = name;
+    extra.setAttribute('aria-label', name);
+    extra.textContent = id === 'globalRandom' ? '盲盒' : '补充';
     extra.addEventListener('click', () => document.getElementById(id).click());
     nav.appendChild(extra);
   }

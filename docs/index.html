@@ -1171,8 +1171,7 @@ header.pg-head::before {
 }
 .site-nav::-webkit-scrollbar { display: none; }
 .site-nav a {
-  /* v6：.7rem → .56rem，为十个入口腾出约 48px；悬停底色仍是整颗 chip 的宽度 */
-  padding: .45rem .56rem;
+  padding: .45rem clamp(.55rem, .95vw, 1.1rem);
   font-size: var(--fs-md);
   color: var(--ink-2);
   white-space: nowrap;
@@ -1185,25 +1184,17 @@ header.pg-head::before {
   font-weight: 700;
 }
 
-/* ── 导航分组（v6）──────────────────────────────────────────────
-   九个入口平铺成一行时，用户读到的是「九个同级的东西」，核心功能
-   （歌曲 / 点歌 / 洞察）与索引类入口（常唱 / 语言 / 原唱）混在一起。
-   这里只用「字重 + 字号 + 一道竖线」建立两级，不删任何入口：
-   · 前四个（含首页入口）＝ 主路径：正文字号、墨色、500 字重
-   · 后五个 ＝ 索引与附属：小一档字号、ink-2
-   竖线是唯一的层级标记，不用底色块（那会变成第二个「按钮」抢视觉）。 */
+/* 主导航与个人入口用竖线分隔。 */
 .site-nav a:is([data-nav="home"], [data-nav="songs"], [data-nav="requests"],
                [data-nav="insights"]) {
   font-weight: 500;
   color: var(--ink);
 }
-.site-nav a:is([data-nav="frequent"], [data-nav="languages"], [data-nav="artists"],
-               [data-nav="me"], [data-nav="about"]) {
+.site-nav a:is([data-nav="me"], [data-nav="about"]) {
   font-size: var(--fs-sm);
   color: var(--ink-2);
 }
-.site-nav a:is([data-nav="frequent"], [data-nav="languages"], [data-nav="artists"],
-               [data-nav="me"], [data-nav="about"]):hover { color: var(--ink); }
+.site-nav a:is([data-nav="me"], [data-nav="about"]):hover { color: var(--ink); }
 /* 分组竖线：只做分隔，不进阅读顺序 */
 .nav-div {
   flex: 0 0 1px;
@@ -3774,23 +3765,6 @@ a.ins-bar:hover .ib-fill { background: var(--accent); }
 
 /* ═══════ 响应式 ═══════ */
 
-/* 1440px 窗口在 125% 缩放（或 1280 屏）下，10 个导航标签就已经放不下了。
-   与其把内边距压到发皱，不如早点告诉用户「这里能横向滚」：
-   右缘一道渐隐 + 一条可拖的细滚动条。滚动条由 layout.css 的
-   scrollbar-width:none / ::-webkit-scrollbar{display:none} 全局藏掉了，
-   这里显式放出来（仍不占高度，布局不变）。 */
-@media (max-width: 1200px) {
-  .site-nav {
-    scrollbar-width: thin;
-    scrollbar-color: var(--line-strong) transparent;
-    -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 30px), transparent 100%);
-    mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 30px), transparent 100%);
-  }
-  .site-nav::-webkit-scrollbar { display: block; height: 4px; }
-  .site-nav::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 2px; }
-  .site-nav::-webkit-scrollbar-track { background: transparent; }
-}
-
 /* 平板及以下 */
 @media (max-width: 1024px) {
   /* minmax(0,1fr) 而非裸 1fr：裸 1fr 的最小值是 min-content，
@@ -3894,7 +3868,6 @@ a.ins-bar:hover .ib-fill { background: var(--accent); }
     gap: .1rem;
     margin-top: .1rem;
   }
-  /* 分组竖线在窄屏仍要留：它是「五个核心 / 五个索引」的唯一提示 */
   .nav-div { height: 11px; margin: 0 .3rem; }
   .brand-text em { display: none; }
   .site-nav a { padding: .46rem .5rem; font-size: var(--fs-sm); min-height: 34px; display: inline-flex; align-items: center; }
@@ -4519,7 +4492,7 @@ html.is-home .site-foot { margin-top: 0; }
    它上面）。卡片自己的入场由「从下方滑上来」完成，不需要再叠一层淡入。 */
 .stack-card.reveal { opacity: 1 !important; animation: none !important; translate: none !important; }
 
-/* ═══════ 02 最近演出 ═════════════════════════════════════════════════ */
+/* ═══════ 01 最近演出 ═════════════════════════════════════════════════ */
 .stage-list { padding: 0 0 var(--space-6); }
 .stage-row {
   display: grid;
@@ -4560,7 +4533,7 @@ html.is-home .site-foot { margin-top: 0; }
 .sr-go { font-size: var(--fs-lg); color: var(--ink-3); text-align: right; transition: transform .3s var(--ease); }
 .stage-row:hover .sr-go { transform: translateX(6px); color: var(--accent); }
 
-/* ═══════ 03 久别重逢 ═════════════════════════════════════════════════ */
+/* ═══════ 02 久别重逢 ═════════════════════════════════════════════════ */
 .reunion-best {
   margin: var(--space-4) auto 0;
   padding: var(--space-5);
@@ -4625,7 +4598,7 @@ html.is-home .site-foot { margin-top: 0; }
 .rr-gap { background: var(--paper); color: var(--accent); border-color: rgba(var(--accent-rgb), .4); }
 .rr-count { font-family: var(--mono); font-size: var(--fs-sm); color: var(--ink-2); text-align: right; }
 
-/* ═══════ 04 常唱金曲 ═════════════════════════════════════════════════ */
+/* ═══════ 03 常唱金曲 ═════════════════════════════════════════════════ */
 .hit-list { padding: 0 0 var(--space-6); }
 .hit-row {
   position: relative;
@@ -6381,35 +6354,59 @@ html.is-stage:has(.ch-rail) .pg-head-in {
   .pgh-cover { width: clamp(128px, 40vw, 176px); }
 }
 
-/* 歌曲栏目共用页头。标题、操作同排，四个入口在窄屏也完整可见。 */
-.songs-head .pg-head-in {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  min-height: 0;
-  gap: 1.6rem 1rem;
-  padding-top: 1.65rem;
+/* 歌曲长页：黑场封面、纸面章节、唱片与五线谱 */
+.song-cover .pg-main { position: relative; padding-block: 2rem 1.5rem; }
+.song-cover .pgh-title { flex-direction: row; align-items: baseline; gap: 1.1rem; margin: 1.5rem 0 1rem; font-size: clamp(3rem, 6vw, 6rem); }
+.song-cover .t-stroke { font-size: .78em; -webkit-text-stroke-width: 1px; }
+.book-stats { position: relative; font: var(--fs-sm) var(--mono); color: var(--plate-ink-2); }
+.book-links, .catalog-links { display: flex; align-items: center; gap: 1.6rem; font-weight: 600; font-size: var(--fs-md); }
+.book-links { position: relative; margin-top: 1rem; width: fit-content; }
+.book-links a { padding-block: .65rem; border-bottom: 1px solid var(--plate-line); }
+.book-links a:hover { color: var(--gold); border-color: currentColor; }
+.song-art { isolation: isolate; position: absolute; inset: 0 0 0 auto; width: 48%; pointer-events: none; }
+.song-art::before {
+  content: ''; position: absolute; width: min(94%, 36rem); aspect-ratio: 1;
+  top: 55%; left: 50%; transform: translate(-50%, -50%); border-radius: 50%;
+  background: radial-gradient(circle, #a63436 0 32%, #ca9e65 32.2%, transparent 32.6%),
+    repeating-radial-gradient(circle, transparent 0 5px, #e3c28c30 5.5px 6px),
+    conic-gradient(from 20deg, #131313, #51473b 14%, #181715 24% 52%, #423d36 63%, #181715 78%);
 }
-.songs-head .pgh-top { grid-column: 1 / -1; }
-.songs-head .pgh-title { flex-direction: row; align-items: baseline; gap: 1rem; }
-.songs-head .pgh-title .t-line { font-size: clamp(2rem, 5.3vw, 5rem) !important; }
-.songs-head .pgh-title .t-stroke { font-size: clamp(1.35rem, 3.5vw, 3rem) !important; -webkit-text-stroke-width: 1px; }
-.song-sections { display: grid; grid-template-columns: repeat(4, 1fr); }
-.song-sections a {
-  display: flex; align-items: baseline; justify-content: center; gap: .65rem;
-  padding: 1.15rem 0; border-bottom: 1px solid var(--line-strong);
-  color: var(--ink-2); font-weight: 700; font-size: var(--fs-lg);
+.song-art::after {
+  content: ''; position: absolute; inset: 40% 0 auto -15%; height: 34px;
+  background: repeating-linear-gradient(#e6ca9375 0 1px, transparent 1px 8px);
+  mask-image: linear-gradient(90deg, transparent, black 24% 85%, transparent);
+  transform: rotate(-8deg);
 }
-.song-sections span { font: 500 .85rem var(--display); }
-.song-sections a:hover, .song-sections [aria-current] { color: var(--accent-deep); }
-.song-sections [aria-current] { box-shadow: inset 0 -3px var(--accent); border-color: var(--accent); }
+.song-art img { position: absolute; max-width: none; width: auto; height: 324%; left: 50%; top: -5%; transform: translateX(-50%); z-index: 1; }
+.song-chapter {
+  display: flex; align-items: center; position: relative; gap: 1rem;
+  font-size: var(--fs-xl); margin: 0; padding: 2rem 0 1rem; border-bottom: 1px solid var(--ink);
+}
+.song-chapter .flag-link { font-weight: 500; }
+.song-chapter[data-anchor="list"]::after {
+  content: ''; margin-left: auto; width: 4rem; height: 3rem;
+  background: url(assets/sui-bird.png) center / contain no-repeat;
+}
+.catalog-links { padding-top: 1.15rem; }
+.catalog-links button { background: none; border: none; color: inherit; font: inherit; margin-left: auto; cursor: pointer; }
+.catalog-links :is(a,button):hover { color: var(--accent-deep); }
+.song-feature .stage-list, .song-feature .hit-list { padding-bottom: .5rem; }
+.song-feature .reunion-best { position: relative; isolation: isolate; overflow: hidden; }
+.return-art { position: absolute; right: 0; top: 0; width: 60%; height: 100%; object-fit: cover; object-position: 70% 50%; z-index: -1; }
+.song-feature .rb-name { width: fit-content; max-width: 58%; overflow-wrap: anywhere; }
+.song-feature .rb-artist { max-width: 55%; }
+.song-feature .rb-date { background: var(--plate); padding: .2rem; }
+.song-feature .rb-bar { background: var(--plate-ink-3); opacity: 1; }
+.song-feature .rr-bar { opacity: 1; background: var(--line-strong); }
+.song-feature .rr-gap { color: var(--accent-deep); }
 .song-feature .stage-row { padding-block: 1.1rem; }
 .song-index .search { flex: 1 1 16rem; max-width: 32rem; }
 .song-filters { border-top: 1px solid var(--line); margin-bottom: .6rem; }
 .song-filters summary { cursor: pointer; font-weight: 700; padding: .8rem 0; }
+.song-filters .select { max-width: 100%; width: 16rem; margin-bottom: .75rem; }
 .song-filters summary::marker { color: var(--accent); }
 #filterSummary { margin-left: 1rem; font-size: var(--fs-sm); font-weight: 400; color: var(--ink-2); }
-.song-feature .rb-bar { opacity: 1; background: var(--plate-line); }
+
 .song-feature :is(.sr-song, .rr-name, .hr-name) { overflow-wrap: anywhere; }
 @media (max-width: 1024px) {
   .song-feature .sr-date { flex-direction: column; gap: .25rem; }
@@ -6418,16 +6415,34 @@ html.is-stage:has(.ch-rail) .pg-head-in {
 @media (max-width: 820px) {
   .song-feature .hr-art { display: none; }
   .song-feature .hit-row:hover .hr-count { opacity: 1; }
-}
-@media (max-width: 920px) {
-  .songs-head .pg-head-in { grid-template-columns: 1fr; gap: 1rem; }
-  .songs-head .pgh-actions { flex-wrap: nowrap; }
-  .song-sections a { font-size: var(--fs-base); }
+  .song-cover .pgh-title { flex-direction: column; gap: .4rem; }
+  .song-cover .t-stroke { font-size: .65em; }
+  .song-art { width: 45%; }
+  .song-art img { height: 295%; top: 0; }
+  .song-art::before { width: 115%; }
+  .song-feature .reunion-row { grid-template-columns: 2rem minmax(0,1fr) auto; gap: .5rem; }
+  .song-feature .rr-track { display: flex; grid-column: 2 / -1; grid-row: 2; }
+  .song-feature .rr-date { font-size: .7rem; }
+  .song-feature .rr-gap { border: none; padding: 0 .25rem; }
 }
 @media (max-width: 640px) {
-  .song-sections a { font-size: clamp(.8rem, 3.6vw, 1rem); padding: .95rem 0; }
-  .song-sections span { display: none; }
-  .songs-head .pgh-title { gap: .65rem; }
+  .song-cover .pg-main { padding-block: 1.3rem .9rem; }
+  .song-cover .pgh-title { font-size: 2.6rem; margin-block: 1.1rem .7rem; }
+  .song-cover .pgh-sep { flex-basis: 1.2rem; }
+  .song-cover .pgh-top { gap: .5rem; letter-spacing: .12em; font-size: .65rem; }
+  .song-art { bottom: 3.7rem; overflow: hidden; mask-image: linear-gradient(black 85%, transparent), linear-gradient(90deg, transparent, black 15%); mask-composite: intersect; }
+  .song-art img { height: 297%; top: -3%; }
+  .book-stats { font-size: .7rem; }
+  .book-links, .catalog-links { gap: .4rem; justify-content: space-between; width: 100%; font-size: .8rem; }
+  .catalog-links button { margin: 0; padding: 0; }
+  .song-chapter { gap: .55rem; padding: 1.5rem 0 .8rem; font-size: 1.2rem; }
+  .song-chapter .flag-en { font-size: .62rem; letter-spacing: .1em; }
+  .song-chapter .flag-link { font-size: .78rem; }
+  .song-chapter[data-anchor="list"]::after { width: 3rem; height: 2rem; }
+  .return-art { height: 9.5rem; top: 1.2rem; width: 55%; object-position: 74% center; mask-image: linear-gradient(transparent, black 16% 78%, transparent); }
+  .song-feature .rr-track { grid-column: 1 / -1; margin: .5rem 0; }
+  .song-feature .hr-name b, .song-feature .rr-name b { font-size: 1rem; }
+  .song-feature .hit-row { grid-template-columns: 2rem minmax(0,1fr) 3.6rem; gap: .65rem; }
   .song-index .search { flex-basis: 100%; max-width: none; }
   .song-index .tbl-meta { font-size: var(--fs-xs); }
   .song-feature .stage-row { grid-template-columns: 4.6rem minmax(0, 1fr) 1rem; gap: .65rem; }
@@ -6991,6 +7006,13 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
   .rv-months.fx-in .rv-m i u { transform: scaleY(var(--w, 0)); }
 }
 
+/* 窄屏下六项导航及两个快捷操作完整占一行。 */
+@media (max-width: 540px) {
+  .site-head .site-nav { justify-content: space-between; gap: 0; }
+  .site-head .site-nav :is(a, .pal-nav-action) { font-size: clamp(12px, 3.45vw, 14px); padding-inline: .18rem; }
+  .site-head .nav-div { margin-inline: 0; }
+}
+
 </style>
 </head>
 <body>
@@ -7005,19 +7027,13 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
       <img class="brand-mark" src="data:image/png;base64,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" alt="岁己SUI" width="34" height="34">
       <span class="brand-text">岁己SUI<em>歌单档案</em></span>
     </a>
-    <!-- 导航分两组（v6）：前一组是四个核心功能 + 首页入口，后一组是索引类
-         （常唱 / 语言 / 原唱）与附属性入口（我的档案 / 关于）。
-         分组只影响排版与字重，**不删任何入口**；data-nav 是路由高亮的唯一依据，
-         改顺序时不要动这些键。 -->
+    <!-- 分类索引收在歌曲页，顶栏保留四个主入口和个人、关于。 -->
     <nav class="site-nav" id="siteNav" aria-label="站内导航">
       <a href="#/" data-nav="home">首页</a>
       <a href="#/songs" data-nav="songs">歌曲</a>
       <a href="#/requests" data-nav="requests">点歌</a>
       <a href="#/insights" data-nav="insights">洞察</a>
       <span class="nav-div" aria-hidden="true"></span>
-      <a href="#/frequent" data-nav="frequent">常唱金曲</a>
-      <a href="#/languages" data-nav="languages">语言</a>
-      <a href="#/artists" data-nav="artists">原唱</a>
       <a href="#/me" data-nav="me">我的档案<em class="me-badge" id="meBadge" hidden></em></a>
       <a href="#/about" data-nav="about">关于</a>
     </nav>
@@ -7702,7 +7718,8 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
 
     var navNow = null;
     document.querySelectorAll('#siteNav a').forEach(function (a) {
-      var on = a.dataset.nav === name || (name === 'song' && a.dataset.nav === 'songs');
+      var on = a.dataset.nav === name || (a.dataset.nav === 'songs' &&
+        ['song', 'frequent', 'languages', 'artists'].indexOf(name) >= 0);
       a.classList.toggle('active', on);
       if (on) navNow = a;
     });
@@ -7809,9 +7826,9 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
         if (!el) return;
         var done = false;
         var run = function () {
-          if (done) return;
+          if (done || !el.isConnected) return;
           done = true;
-          C.jumpTo(el, { instant: true });
+          C.jumpTo(el, { instant: true, flash: name !== 'songs' });
         };
         if (document.fonts && document.fonts.ready) {
           document.fonts.ready.then(function () { setTimeout(run, 0); });
@@ -9282,7 +9299,8 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
     const extra = document.createElement('button');
     extra.className = 'pal-nav-action';
     extra.type = 'button';
-    extra.textContent = name;
+    extra.setAttribute('aria-label', name);
+    extra.textContent = id === 'globalRandom' ? '盲盒' : '补充';
     extra.addEventListener('click', () => document.getElementById(id).click());
     nav.appendChild(extra);
   }
@@ -11502,6 +11520,7 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
     var bestHtml = '';
     if (best) {
       bestHtml = '<div class="reunion-best">' +
+        '<img class="return-art" alt="" loading="lazy" src="assets/home/sui-return.svg">' +
         '<div class="rb-kicker">断档之最 <span>THE LONGEST RETURN</span></div>' +
         '<a class="rb-name" href="' + songHref(best.name) + '">' + esc(best.name) + '</a>' +
         (best.artist ? '<span class="rb-artist">' + esc(best.artist) + '</span>' : '') +
@@ -11573,51 +11592,51 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
     });
   }
 
-  var sections = [
-    { key: 'recent', label: '最近演出', en: 'ON STAGE', content: stagesSection },
-    { key: 'reunion', label: '久别重逢', en: 'REUNION', content: reunionSection },
-    { key: 'hits', label: '常唱金曲', en: 'TOP 10', content: hitsSection },
-    { key: 'list', label: '完整歌单', en: 'SONG INDEX' }
-  ];
+  function chapter(key, no, title, en, href, label) {
+    return '<h2 class="song-chapter" data-anchor="' + key + '">' +
+      '<span class="flag-no">' + no + '</span>' + title +
+      '<span class="flag-en">' + en + '</span>' +
+      (href ? '<a class="flag-link" href="' + href + '">' + label + ' →</a>' : '') +
+      '</h2>';
+  }
 
   function render(params, container) {
-    // 旧的搜索、筛选和排名链接仍然直接进入列表。
-    var filtered = ['q', 'artist', 'lang', 'tag', 'quick', 'sort', 'page', 'focus'].some(function (k) {
-      return !!params[k];
-    });
-    var current = sections.find(function (item) {
-      return item.key === (filtered ? 'list' : params.section);
-    }) || sections[0];
-    var S = D.stats();
-    var actions = [{ label: '↻ 随机一首', id: 'songRandom' }];
-    if (current.key === 'hits') actions.push({ label: '全部常唱歌曲 →', href: C.buildHash('frequent') });
-    else actions.push({ label: current.key === 'recent' ? '全部场次 →' : '数据洞察 →', href: C.buildHash('insights') });
-
-    var header = '<div class="songs-head">' + P.head({
-      compact: true, no: 'ARCHIVE 02 / 08', kicker: 'SONGS',
-      cn: current.label, en: current.en,
-      stats: [{ v: D.fmtInt(S.total), k: '首收录' }, { v: D.fmtInt(S.performances), k: '次演唱' }],
-      actions: actions
-    }) + '</div>' +
-      '<nav class="song-sections pg-main" aria-label="歌曲栏目">' +
-      sections.map(function (item, i) {
-        var href = C.buildHash('songs', { section: i ? item.key : '' });
-        return '<a href="' + href + '"' + (item === current ? ' aria-current="page"' : '') +
-          '><span aria-hidden="true">0' + (i + 1) + '</span>' + item.label + '</a>';
-      }).join('') + '</nav>';
-
-    if (current.content) {
-      container.innerHTML = header + '<div class="pg-main song-feature">' +
-        (current.content() || '<p class="sec-note">暂无演唱记录</p>') + '</div>';
-      bindCovers(container);
-      container.querySelector('#songRandom').addEventListener('click', function () {
-        randomSong(D.songs());
-      });
-      P.mount(container);
-      C.reveal(container, '.stage-row, .reunion-row, .hit-row', 8);
-      return;
+    // 兼容旧栏目地址和搜索、排名、分类直达链接，位置由路由在字体就绪后计算。
+    if (!params.at) {
+      if (['q', 'artist', 'lang', 'tag', 'quick', 'sort', 'page', 'focus'].some(function (k) {
+        return !!params[k];
+      })) params.at = 'list';
+      else if (['reunion', 'hits', 'list'].indexOf(params.section) >= 0) params.at = params.section;
     }
+    var S = D.stats();
+    var header = '<header class="pg-head song-cover"><div class="pg-main">' +
+      '<div class="song-art" aria-hidden="true"><img alt="" src="assets/hero/hero-05.webp"></div>' +
+      '<div class="pgh-top"><span class="pgh-no">ARCHIVE 02 / 08</span><span class="pgh-sep"></span>岁己 SUI</div>' +
+      '<h1 class="pgh-title">歌曲<span class="t-stroke">SONGBOOK</span></h1>' +
+      '<div class="book-stats">' + D.fmtInt(S.total) + ' 首收录　/　' + D.fmtInt(S.performances) + ' 次演唱</div>' +
+      '<nav class="book-links" aria-label="歌曲索引">' +
+      '<a href="#/languages">语言分类 ↗</a><a href="#/artists">原唱索引 ↗</a>' +
+      '<a href="#/songs?section=list" data-jump="list">完整歌单 ↓</a></nav>' +
+      '</div></header>' +
+      '<div class="pg-main song-feature">' +
+      chapter('recent', '01', '最近演出', 'ON STAGE', C.buildHash('insights'), '全部场次') +
+      stagesSection() +
+      chapter('reunion', '02', '久别重逢', 'REUNION') + reunionSection() +
+      chapter('hits', '03', '常唱金曲', 'TOP 10', C.buildHash('frequent'), '全部金曲') +
+      hitsSection() + '</div>';
+
     renderList(params, container, header);
+    bindCovers(container);
+    // 详情页的返回入口保留阅读位置，普通滚动不写入历史。
+    container.querySelectorAll('.song-feature section, .song-index').forEach(function (block) {
+      block.addEventListener('click', function (event) {
+        if (!event.target.closest('a[href], tr[data-song]') || event.ctrlKey || event.metaKey) return;
+        var route = C.currentRoute();
+        var title = block.querySelector('.song-chapter') || block.previousElementSibling;
+        if (route && route.name === 'songs') route.params.at = title.dataset.anchor;
+      });
+    });
+    C.reveal(container, '.stage-row, .reunion-row, .hit-row', 8);
   }
 
   function randomSong(list) {
@@ -11638,6 +11657,9 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
     var langs = window.SUI.songs.langs;
     container.innerHTML = header +
       '<div class="pg-main song-index">' +
+      chapter('list', '04', '完整歌单', 'SONG INDEX') +
+      '<div class="catalog-links"><a href="#/languages">按语言浏览 ↗</a>' +
+      '<a href="#/artists">按原唱浏览 ↗</a><button type="button" id="songRandom">↻ 随机一首</button></div>' +
       '<div class="tbl-tools">' +
       '<div class="search"><input id="songSearch" type="search" placeholder="搜索歌名、译名、原唱…" value="' + esc(state.q) + '" aria-label="搜索歌曲"></div>' +
       '<select class="select" id="songSort" aria-label="排序">' +
@@ -11667,6 +11689,7 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
         return '<button type="button" class="chip' + (state.lang === l.lang ? ' active' : '') + '" data-lang="' + esc(l.lang) + '">' + esc(l.lang) + ' <span class="num">' + l.count + '</span></button>';
       }).join('') +
       '</div></div>' +
+      '<select class="select" id="artistFilter" aria-label="筛选原唱"><option value="">全部原唱</option></select>' +
       '<div class="toolbar toolbar-tags"><div class="chipbar" id="tagChips"></div></div>' +
       '</div>' +
 
@@ -11688,7 +11711,7 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
       var quick = QUICKS.find(function (q) { return q[0] === state.quick; });
       var filters = [quick && state.quick !== 'all' && quick[1],
         state.lang !== 'all' && state.lang, state.tag !== 'all' && state.tag];
-      container.querySelector('#filterSummary').textContent = filters.filter(Boolean).join(' · ') || '演唱频率 / 语言 / 标签';
+      container.querySelector('#filterSummary').textContent = filters.filter(Boolean).join(' · ') || '演唱频率 / 语言 / 原唱 / 标签';
       var totalPages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
       if (state.page > totalPages) state.page = totalPages;
       var pageSongs = list.slice((state.page - 1) * PAGE_SIZE, state.page * PAGE_SIZE);
@@ -11703,15 +11726,30 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
 
     function syncUrl() {
       C.replaceQuiet('songs', {
-        section: 'list', q: state.q, lang: state.lang, tag: state.tag, artist: state.artist,
+        q: state.q, lang: state.lang, tag: state.tag, artist: state.artist,
         quick: state.quick, sort: state.sort === 'count-desc' ? '' : state.sort,
-        page: state.page
+        page: state.page, at: 'list'
       });
     }
 
     /* 范围条：只反映 state.artist，不参与搜索/排序的重画（那些只动表体） */
     var scopeBox = container.querySelector('#songScope');
     var scopeName = container.querySelector('#songScopeName');
+    var artistFilter = container.querySelector('#artistFilter');
+    // 用户展开筛选时才建立原唱选项，首屏不创建数百个隐藏节点。
+    var filtersPanel = container.querySelector('.song-filters');
+    function loadArtists() {
+      if (!filtersPanel.open || artistFilter.options.length > 1) return;
+      var names = window.SUI.songs.artists.map(function (artist) { return artist.name; });
+      if (state.artist && names.indexOf(state.artist) < 0) names.push(state.artist);
+      names.sort(function (a, b) { return a.localeCompare(b, 'zh'); });
+      var options = document.createDocumentFragment();
+      names.forEach(function (name) { options.appendChild(new Option(name, name)); });
+      artistFilter.appendChild(options);
+      artistFilter.value = state.artist;
+    }
+    filtersPanel.addEventListener('toggle', loadArtists);
+    loadArtists();
     function paintScope() {
       if (!scopeBox) return;
       scopeBox.hidden = !state.artist;
@@ -11719,13 +11757,16 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
     }
     paintScope();
     var scopeClear = container.querySelector('#songScopeClear');
-    if (scopeClear) scopeClear.addEventListener('click', function () {
-      state.artist = '';
+    function setArtist(name) {
+      state.artist = name;
+      artistFilter.value = name;
       state.page = 1;
       paintScope();
       drawList();
       syncUrl();
-    });
+    }
+    scopeClear.addEventListener('click', function () { setArtist(''); });
+    artistFilter.addEventListener('change', function () { setArtist(artistFilter.value); });
 
     drawList();
     P.mount(container);
@@ -11812,7 +11853,7 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
 
     /* 仅保留外部带 ?focus=1 进入本页时的一次自动聚焦 */
     if (params.focus === '1') {
-      searchInput.focus();
+      searchInput.focus({ preventScroll: true });
       var cur = searchInput.value;
       searchInput.setSelectionRange(cur.length, cur.length);
     }
@@ -12785,7 +12826,10 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
         anchor: { v: D.fmtInt(all.length), count: all.length, unit: '首常唱', sub: '占全部曲目 ' + (all.length / S.total * 100).toFixed(1) + '%' },
         lede: '这 ' + D.fmtInt(all.length) + ' 首里，有 <b class="mono">' + n10 + '</b> 首被唱了 10 次以上。' +
           (top ? '<br>最高的是《' + esc(top.name) + '》，<b class="mono">' + top.count + '</b> 次。' : ''),
-        actions: [{ label: '全部歌曲 →', href: C.buildHash('songs', { section: 'list' }) }]
+        actions: [
+          { label: '← 歌曲', href: C.buildHash('songs') },
+          { label: '完整歌单 →', href: C.buildHash('songs', { section: 'list' }) }
+        ]
       }) +
 
       '<div class="pg-main">' +
@@ -13155,7 +13199,10 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
             : '。')
           : '') +
           '<br>语种按<b>原唱艺术家的国籍</b>归档，与歌名写着哪种文字无关：翻唱、音综、改名都不影响归属。',
-        actions: [{ label: '全部歌曲 →', href: C.buildHash('songs', { section: 'list' }) }]
+        actions: [
+          { label: '← 歌曲', href: C.buildHash('songs') },
+          { label: '完整歌单 →', href: C.buildHash('songs', { section: 'list' }) }
+        ]
       }) +
 
       '<div class="pg-main">' +
@@ -13304,7 +13351,10 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
         anchor: { v: D.fmtInt(all.length), count: all.length, unit: '位原唱', sub: top ? '最多的是 ' + top.name : '' },
         lede: '歌单里的「原唱」字段标的是<b>原唱</b>，不是翻唱者 ——<br>' +
           '哪怕主播唱的是音综版或翻唱版，归档也按原曲归属。',
-        actions: [{ label: '全部歌曲 →', href: C.buildHash('songs', { section: 'list' }) }]
+        actions: [
+          { label: '← 歌曲', href: C.buildHash('songs') },
+          { label: '完整歌单 →', href: C.buildHash('songs', { section: 'list' }) }
+        ]
       }) +
 
       '<div class="pg-main">' +

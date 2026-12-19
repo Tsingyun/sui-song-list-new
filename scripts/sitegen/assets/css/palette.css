@@ -553,3 +553,10 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
   .rv-m i u { transition: none; }
   .rv-months.fx-in .rv-m i u { transform: scaleY(var(--w, 0)); }
 }
+
+/* 窄屏下六项导航及两个快捷操作完整占一行。 */
+@media (max-width: 540px) {
+  .site-head .site-nav { justify-content: space-between; gap: 0; }
+  .site-head .site-nav :is(a, .pal-nav-action) { font-size: clamp(12px, 3.45vw, 14px); padding-inline: .18rem; }
+  .site-head .nav-div { margin-inline: 0; }
+}

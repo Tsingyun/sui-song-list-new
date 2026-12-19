@@ -335,7 +335,8 @@
 
     var navNow = null;
     document.querySelectorAll('#siteNav a').forEach(function (a) {
-      var on = a.dataset.nav === name || (name === 'song' && a.dataset.nav === 'songs');
+      var on = a.dataset.nav === name || (a.dataset.nav === 'songs' &&
+        ['song', 'frequent', 'languages', 'artists'].indexOf(name) >= 0);
       a.classList.toggle('active', on);
       if (on) navNow = a;
     });
@@ -442,9 +443,9 @@
         if (!el) return;
         var done = false;
         var run = function () {
-          if (done) return;
+          if (done || !el.isConnected) return;
           done = true;
-          C.jumpTo(el, { instant: true });
+          C.jumpTo(el, { instant: true, flash: name !== 'songs' });
         };
         if (document.fonts && document.fonts.ready) {
           document.fonts.ready.then(function () { setTimeout(run, 0); });

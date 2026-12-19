@@ -82,8 +82,7 @@
 }
 .site-nav::-webkit-scrollbar { display: none; }
 .site-nav a {
-  /* v6：.7rem → .56rem，为十个入口腾出约 48px；悬停底色仍是整颗 chip 的宽度 */
-  padding: .45rem .56rem;
+  padding: .45rem clamp(.55rem, .95vw, 1.1rem);
   font-size: var(--fs-md);
   color: var(--ink-2);
   white-space: nowrap;
@@ -96,25 +95,17 @@
   font-weight: 700;
 }
 
-/* ── 导航分组（v6）──────────────────────────────────────────────
-   九个入口平铺成一行时，用户读到的是「九个同级的东西」，核心功能
-   （歌曲 / 点歌 / 洞察）与索引类入口（常唱 / 语言 / 原唱）混在一起。
-   这里只用「字重 + 字号 + 一道竖线」建立两级，不删任何入口：
-   · 前四个（含首页入口）＝ 主路径：正文字号、墨色、500 字重
-   · 后五个 ＝ 索引与附属：小一档字号、ink-2
-   竖线是唯一的层级标记，不用底色块（那会变成第二个「按钮」抢视觉）。 */
+/* 主导航与个人入口用竖线分隔。 */
 .site-nav a:is([data-nav="home"], [data-nav="songs"], [data-nav="requests"],
                [data-nav="insights"]) {
   font-weight: 500;
   color: var(--ink);
 }
-.site-nav a:is([data-nav="frequent"], [data-nav="languages"], [data-nav="artists"],
-               [data-nav="me"], [data-nav="about"]) {
+.site-nav a:is([data-nav="me"], [data-nav="about"]) {
   font-size: var(--fs-sm);
   color: var(--ink-2);
 }
-.site-nav a:is([data-nav="frequent"], [data-nav="languages"], [data-nav="artists"],
-               [data-nav="me"], [data-nav="about"]):hover { color: var(--ink); }
+.site-nav a:is([data-nav="me"], [data-nav="about"]):hover { color: var(--ink); }
 /* 分组竖线：只做分隔，不进阅读顺序 */
 .nav-div {
   flex: 0 0 1px;

@@ -451,7 +451,7 @@ html.is-home .site-foot { margin-top: 0; }
    它上面）。卡片自己的入场由「从下方滑上来」完成，不需要再叠一层淡入。 */
 .stack-card.reveal { opacity: 1 !important; animation: none !important; translate: none !important; }
 
-/* ═══════ 02 最近演出 ═════════════════════════════════════════════════ */
+/* ═══════ 01 最近演出 ═════════════════════════════════════════════════ */
 .stage-list { padding: 0 0 var(--space-6); }
 .stage-row {
   display: grid;
@@ -492,7 +492,7 @@ html.is-home .site-foot { margin-top: 0; }
 .sr-go { font-size: var(--fs-lg); color: var(--ink-3); text-align: right; transition: transform .3s var(--ease); }
 .stage-row:hover .sr-go { transform: translateX(6px); color: var(--accent); }
 
-/* ═══════ 03 久别重逢 ═════════════════════════════════════════════════ */
+/* ═══════ 02 久别重逢 ═════════════════════════════════════════════════ */
 .reunion-best {
   margin: var(--space-4) auto 0;
   padding: var(--space-5);
@@ -557,7 +557,7 @@ html.is-home .site-foot { margin-top: 0; }
 .rr-gap { background: var(--paper); color: var(--accent); border-color: rgba(var(--accent-rgb), .4); }
 .rr-count { font-family: var(--mono); font-size: var(--fs-sm); color: var(--ink-2); text-align: right; }
 
-/* ═══════ 04 常唱金曲 ═════════════════════════════════════════════════ */
+/* ═══════ 03 常唱金曲 ═════════════════════════════════════════════════ */
 .hit-list { padding: 0 0 var(--space-6); }
 .hit-row {
   position: relative;
