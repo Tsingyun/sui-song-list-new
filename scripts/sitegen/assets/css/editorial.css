@@ -178,13 +178,22 @@
 #req-move .req-move-row { flex-wrap: wrap; }
 #req-move .req-move-meta { margin-left: auto; }
 .req-tools .seg { border-radius: 2px; }
-.pg-head:has(#reqRange) .pgh-title::after {
-  content: ""; position: absolute; right: 3%; top: 50%; transform: translateY(-50%) rotate(8deg);
-  width: clamp(5rem,10vw,9rem); aspect-ratio: 1;
-  background: var(--sui-atlas) no-repeat left bottom / 200% 200%; pointer-events: none;
+/* 让半身像落在标题与数据的分隔线上。标题换行时仍为插画留出独立一列。 */
+.pg-head-in:has(.pgh-portrait) { --art-gap: clamp(1.25rem, 2.3vw, 2.25rem); gap: var(--art-gap); }
+.pg-head-in .pgh-title:has(.pgh-portrait) {
+  padding-right: 32%; min-height: clamp(9rem, 14vw, 14rem); align-content: center;
+}
+.pgh-portrait {
+  position: absolute; right: 0; bottom: calc(-1 * var(--art-gap));
+  width: 32%; height: calc(100% + var(--art-gap)); object-fit: contain; object-position: center bottom;
+  background: radial-gradient(circle closest-side at 50% 54%, #903536 0 81%, #d9ad69 81.4% 82%, transparent 82.5% 91%, #d9ad6955 91.5% 92%, transparent 92.5%);
+  pointer-events: none;
 }
 @media (max-width: 640px) {
-  .pg-head:has(#reqRange) .pgh-title::after { width: 4.5rem; right: 0; }
+  .pg-head-in .pgh-title:has(.pgh-portrait) { padding-right: 40%; min-height: 7.5rem; }
+  .pg-head-in .pgh-title:has(.pgh-portrait) .t-line:not(.t-stroke) { font-size: min(11vw, 3rem) !important; }
+  .pgh-portrait { width: 40%; }
+  .pg-head-in .pgh-title:has(.pgh-portrait) .t-line:first-child:has(i:nth-child(6)) { font-size: 7.6vw !important; }
   .pg-head-in .pgh-actions .btn:nth-child(3):last-child { grid-column: 1/-1; }
   .pg-head-in .pgh-cover-cap { font-size: var(--fs-xs); }
   .pg-head-in .pgh-cover-cap i { display: none; }

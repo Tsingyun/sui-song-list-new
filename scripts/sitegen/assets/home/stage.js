@@ -296,7 +296,11 @@ export function createStage(opts) {
     swap = reduced ? swapTo : damp(swap, swapTo, 9, dt);
     const scrollFade = 1 - clamp((progress - 0.52) / 0.38, 0, 1);
     heroMat.opacity = heroCur * scrollFade * (reduced ? 1 : swap);
-    hero.position.y = heroY + (reduced ? 0 : Math.sin(elapsed * 1.1) * .018);
+    // 立绘挂在相机上，单独沿面部支点推进，静止时仍保留全身。
+    const zoom = reduced ? 1 : 1 + progress * 1.35;
+    hero.scale.set(heroH * heroAspect * zoom, heroH * zoom, 1);
+    hero.position.y = heroY - heroH * .39 * (zoom - 1)
+      + (reduced ? 0 : Math.sin(elapsed * 1.1) * .018);
 
     renderer.render(scene, camera);
     renders++;
@@ -419,7 +423,7 @@ export function createStage(opts) {
         heroReady: heroReady,
         heroOpacity: +heroMat.opacity.toFixed(3),
         heroSwap: +swap.toFixed(3),
-        heroH: +heroH.toFixed(3),
+        heroH: +hero.scale.y.toFixed(3),
         /* 立绘平面在屏幕上的上下边界（CSS px，相对 canvas 顶）：验收靠它判断
            底边有没有撞到舞台下沿、有没有压到下方文案。 */
         heroRect: (function () {
@@ -433,8 +437,7 @@ export function createStage(opts) {
             canvasH: ch,
           };
         })(),
-        heroW: +(heroH * ((heroMat.map && heroMat.map.image)
-          ? heroMat.map.image.width / heroMat.map.image.height : 0.5)).toFixed(3),
+        heroW: +hero.scale.x.toFixed(3),
         texSize: TEX_SIZE,
       };
     },

@@ -1,7 +1,7 @@
 /* 顶栏搜索 / 想听清单 / 播放队列 / 我的档案 */
 /* ── 打开面板时锁住页面滚动 ─────────────────────────────────────────────── */
-html.is-pal,
-html.is-pal body { overflow: hidden; }
+/* 只锁根节点，body 成为滚动容器会使 sticky 顶栏随文档移出视口。 */
+html.is-pal { overflow: hidden; }
 
 /* 顶栏搜索、同组按钮尺寸及岁己印章 */
 .pal { --pal-paper: #f7f4ed; --pal-ink: #22221f; --pal-muted: #5f6058; --pal-line: #d8d3c7; --pal-soft: #eee9df; --pal-accent: #89353d; color: var(--pal-ink); }

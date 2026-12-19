@@ -29,9 +29,17 @@ with sync_playwright() as p:
                 const r = d.heroRect;
                 const cv = document.querySelector('.stage-canvas').getBoundingClientRect();
                 const hud = document.querySelector('.hud-bottom').getBoundingClientRect();
-                return [r.top, r.bottom, Math.min(r.canvasH,hud.top-cv.top)];
+                return [r.top, r.bottom, Math.min(r.canvasH,hud.top-cv.top),d.heroOpacity];
             }''')
-            assert 0 < bounds[0] < bounds[1] <= bounds[2], (width,step,bounds)
+            top, bottom, limit, opacity = bounds
+            assert top > 0, (width, step, bounds)
+            if not step:
+                assert bottom <= limit
+                initial = bottom - top
+            else:
+                assert bottom - top > initial * (1 + step)
+            if step == .8:
+                assert 0 < opacity < .35
         assert not errors, errors
         print(width, 'OK')
         pg.close()

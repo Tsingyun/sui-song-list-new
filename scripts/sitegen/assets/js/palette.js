@@ -238,9 +238,6 @@
           return {
             row,
             name: makeKey(song?.name || row.name || row.date),
-            body: song ? makeKey(row.hay) : '',
-            translated: makeKey(song?.t),
-            aliases: (song?.en || []).map(makeKey),
           };
         }),
       ]),
@@ -250,27 +247,21 @@
   function find(text) {
     const q = makeKey(text),
       dk = dateKey(text),
-      tokens = q.split(/\s+/);
+      songScore = D.songMatcher(q, true);
     const isDate = /^\d{2,4}(?:-\d{1,2}){0,2}$/.test(dk);
     const output = {};
     for (const [key] of groups) {
       const found = [];
       for (const item of makeIndex()[key]) {
-        const { row, name, body } = item;
+        const { row, name } = item;
         if (key === 'days') {
           if (!isDate) continue;
           const score = name === dk ? 110 : name.startsWith(dk) ? 65 : name.includes(dk) ? 60 : 0;
           if (score) found.push({ row, score });
           continue;
         }
-        let score = name === q ? 120 : name.startsWith(q) ? 95 : name.includes(q) ? 78 : 0;
-        if (row.s && score === 0) {
-          const { translated, aliases } = item;
-          if (translated === q || aliases.includes(q)) score = 91;
-          else if (body.includes(q)) score = 62;
-          else if (tokens.length > 1 && tokens.every((word) => body.includes(word))) score = 49;
-          else if (D.matchEn(row.s, q)) score = 39;
-        }
+        const score = row.s ? songScore(row.s) :
+          name === q ? 120 : name.startsWith(q) ? 95 : name.includes(q) ? 78 : 0;
         if (score) found.push({ row, score });
       }
       found.sort(
@@ -293,7 +284,7 @@
         ? `<img class="pal-cover" src="${esc(s.art)}" alt="" width="39" height="39">`
         : '<span class="pal-cover pal-disc" aria-hidden="true">♫</span>';
       const meta = [s.artist, s.lang, `${s.count} 次演唱`].filter(Boolean).join(' · ');
-      const sub = s.t ? `${s.t} · ${meta}` : meta;
+      const sub = [s.t || s.aliases?.find(alias => alias.toLowerCase() === makeKey(query)), meta].filter(Boolean).join(' · ');
       const play = s.bili?.length
         ? `<button class="pal-play" type="button" data-pal-play="${s.i}" aria-label="试听 ${esc(s.name)}">▶</button>`
         : `<a class="pal-play" href="https://search.bilibili.com/all?keyword=${encodeURIComponent('岁己SUI ' + s.name + ' 歌切')}" target="_blank" rel="noopener" aria-label="在 B站搜索 ${esc(s.name)}">↗</a>`;
@@ -307,7 +298,7 @@
     return `<div class="pal-row">${action(C.buildHash('requests', { q: r.name, kind: 'total' }), r.name, `${r.n} 次点歌 · 观众`)}</div>`;
   }
   function sampleMarkup() {
-    return `<div class="pal-suggest"><div><h3>从一首歌开始</h3><div class="pal-examples">${['流沙', '宇多田', D.dayList().at(-1)].map((v) => `<button type="button" data-pal-example="${v}">${v} <span aria-hidden="true">↗</span></button>`).join('')}</div></div><span class="sui-panel-art" aria-hidden="true"></span></div>`;
+    return `<div class="pal-suggest"><div><h3>从一首歌开始</h3><div class="pal-examples">${['流沙', '初恋', D.dayList().at(-1)].map((v) => `<button type="button" data-pal-example="${v}">${v} <span aria-hidden="true">↗</span></button>`).join('')}</div></div><span class="sui-panel-art" aria-hidden="true"></span></div>`;
   }
   function notFound() {
     return `<div class="pal-suggest"><div><h3>没有找到匹配结果</h3><p>试试原唱、译名，或用“${D.dayList().at(-1)}”这样的日期找一场演出。</p>${scope === 'all' ? '' : '<button class="pal-link-button" type="button" data-pal-scope="all">搜索全部类型 →</button>'}</div><span class="sui-panel-art" aria-hidden="true"></span></div>`;

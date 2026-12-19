@@ -100,6 +100,7 @@
       splitLine(o.cn || '', '', cnSize) +
       splitLine(o.en || '', 't-stroke', enSize) +
       (o.sub ? '<span class="t-sub">' + esc(o.sub) + '</span>' : '') +
+      (o.portrait ? '<img class="pgh-portrait" alt="" src="assets/home/' + esc(o.portrait) + '.webp">' : '') +
       '</h1>' +
       /* 可选封面（v5.3，歌曲详情用）：挂在 .pgh-title 之后、.pgh-bottom 之前，
          .pg-head-in 同时挂 .has-cover 切成两列网格（见 stage.css）。

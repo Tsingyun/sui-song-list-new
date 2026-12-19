@@ -201,6 +201,7 @@
 
     container.innerHTML =
       P.head({
+        portrait: 'songbook',
         no: 'ARCHIVE 08 / 08',
         kicker: 'COLOPHON',
         cn: '关于本站',

@@ -277,6 +277,7 @@
 
     container.innerHTML =
       P.head({
+        portrait: 'letter',
         no: 'YEAR IN REVIEW',
         kicker: year + ' · ANNUAL',
         cn: year + ' 年度回顾',

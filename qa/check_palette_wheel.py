@@ -3,7 +3,7 @@
 
 为什么要单独守：首页滚轮分页是 window 级监听 + preventDefault，
 它判断「有弹层打开就别接管」原先只认内联 `document.body.style.overflow`；
-而检索面板是用 `html.is-pal body { overflow:hidden }` 这条 **CSS 类** 锁滚动的，
+而检索面板是用 `html.is-pal { overflow:hidden }` 这条 **CSS 类** 锁滚动的，
 内联是空的 -> 判据失效 -> 面板里往下翻搜索结果，页面在背后播 1500ms 过场、
 或者已经进卡片区时直接换卡。
 

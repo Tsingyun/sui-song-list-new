@@ -1625,7 +1625,7 @@ html.is-stage:has(.ch-rail) .pg-head-in {
   mask-image: linear-gradient(90deg, transparent, black 24% 85%, transparent);
   transform: rotate(-8deg);
 }
-.song-art img { position: absolute; width: 100%; height: 94%; top: 3%; left: 0; object-fit: contain; z-index: 1; }
+.song-art img { position: absolute; width: 100%; height: 96%; bottom: 0; left: 0; object-fit: contain; object-position: center bottom; mask-image: linear-gradient(to right, transparent, black 7% 93%, transparent); z-index: 1; }
 .song-chapter {
   display: flex; align-items: center; position: relative; gap: 1rem;
   font-size: var(--fs-xl); margin: 0; padding: 2rem 0 1rem; border-bottom: 1px solid var(--ink);
@@ -1677,7 +1677,7 @@ html.is-stage:has(.ch-rail) .pg-head-in {
   .song-cover .pgh-title { font-size: 2.6rem; margin-block: 1.1rem .7rem; }
   .song-cover .pgh-sep { flex-basis: 1.2rem; }
   .song-cover .pgh-top { gap: .5rem; letter-spacing: .12em; font-size: .65rem; }
-  .song-art { bottom: 3.7rem; }
+  .song-art { bottom: 3.7rem; mask-image: linear-gradient(black 86%, transparent); }
   .book-stats { font-size: .7rem; }
   .book-links, .catalog-links { gap: .4rem; justify-content: space-between; width: 100%; font-size: .8rem; }
   .catalog-links button { margin: 0; padding: 0; }

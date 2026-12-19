@@ -136,6 +136,7 @@ def build_song_payload():
     data = load_json('song_data.json')
     songs = data['songs']
     artwork = load_artwork_map()
+    search = load_json('search_aliases.json')
 
     # --- series / 出处索引（v5.7）---
     # 同系列 / 同出处：显式元数据，只认 song_series.json 里确凿登记的组。
@@ -207,6 +208,13 @@ def build_song_payload():
         }
         # 片假名歌名（v5.6）：构建期派生英文/罗马字检索别名，显示名永不变。
         # 没有片假名的歌不会带 en 字段，日文检索路径完全不受影响。
+        # 仅用于检索，不能把俗称、作品名当成正式译名或原唱。
+        if name in search['titles']:
+            song['aliases'] = search['titles'][name]
+        artist_keys = [key for artist in song['artists']
+                       for key in search['artists'].get(artist, [])]
+        if artist_keys:
+            song['artistKeys'] = artist_keys
         en = en_aliases(name)
         if en:
             song['en'] = en

@@ -468,7 +468,7 @@
     if (e.ctrlKey || e.metaKey) return;                    /* 捏合缩放交给浏览器 */
     /* 页面被锁滚动 = 有弹层打开，这一格滚轮属于弹层内部，一律不接管。
        ⚠️ **两种锁法都要认**：模态（components.js）设的是内联 `style.overflow`，
-       全局检索面板（palette.js）走的是 `html.is-pal body { overflow:hidden }` 这条 CSS，
+       全局检索面板（palette.js）走的是 `html.is-pal { overflow:hidden }` 这条 CSS，
        内联是空的。以前只判内联，于是面板里往下翻搜索结果会落进下面的分支，
        在起始屏就播「起始屏 → 01」那一整段 1500ms 过场（页面在面板背后偷偷跳走），
        进了卡片区则变成换卡 —— 表现就是「搜索框里滚一下，首页自己翻页了」。 */

@@ -76,6 +76,13 @@ html.is-home .site-foot { margin-top: 0; }
   filter: drop-shadow(0 30px 60px rgba(0, 0, 0, .6));
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .stage-fallback-art {
+    transform-origin: 50% 11%;
+    transform: scale(calc(1 + var(--p, 0) * 1.35));
+    opacity: clamp(0, (0.9 - var(--p, 0)) / .38, 1);
+  }
+}
 @media (max-width: 720px) {
   .stage-fallback-art { width: 52%; height: 51%; left: 39.5%; top: 26%; }
 }

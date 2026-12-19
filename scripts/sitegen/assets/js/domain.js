@@ -124,6 +124,12 @@
     if (a === b) return true;
     if (Math.abs(a.length - b.length) > limit) return false;
     var la = a.length, lb = b.length, prev = [], cur = [], i, j;
+    // 相邻颠倒先判定，否则普通编辑距离会在第二处差异提前退出。
+    if (la === lb && limit >= 1) {              /* sugra -> sugar */
+      for (i = 0; i < la - 1 && a.charAt(i) === b.charAt(i); i++) { /* 找首个差异 */ }
+      if (i < la - 1 && a.charAt(i) === b.charAt(i + 1) &&
+          a.charAt(i + 1) === b.charAt(i) && a.slice(i + 2) === b.slice(i + 2)) return true;
+    }
     for (j = 0; j <= lb; j++) prev[j] = j;
     for (i = 1; i <= la; i++) {
       cur[0] = i;
@@ -137,11 +143,6 @@
       var t = prev; prev = cur; cur = t;
     }
     if (prev[lb] <= limit) return true;
-    if (la === lb && limit >= 1) {              /* sugra -> sugar */
-      for (i = 0; i < la - 1 && a.charAt(i) === b.charAt(i); i++) { /* 找首个差异 */ }
-      if (i < la - 1 && a.charAt(i) === b.charAt(i + 1) &&
-          a.charAt(i + 1) === b.charAt(i) && a.slice(i + 2) === b.slice(i + 2)) return true;
-    }
     return false;
   }
 
@@ -176,6 +177,48 @@
     return false;
   };
 
+  // 搜索键只用于匹配，不参与歌曲身份、路由和原唱筛选。
+  const searchIndex = new WeakMap();
+  function fold(value) {
+    return String(value || '').normalize('NFKC').toLowerCase()
+      .replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 96))
+      .replace(/[\s\p{P}\p{S}]+/gu, '');
+  }
+  function fields(s) {
+    if (!searchIndex.has(s)) {
+      const titles = [s.name, s.t, ...(s.aliases || []), ...(s.en || [])].map(fold).filter(Boolean);
+      const artists = [s.artist, ...(s.artists || []), ...(s.artistKeys || []),
+        ...(s.alt || '').split('/')].map(fold).filter(Boolean);
+      searchIndex.set(s, { titles, artists, raw: s.name.normalize('NFKC').toLowerCase() });
+    }
+    return searchIndex.get(s);
+  }
+
+  D.songMatcher = function (text, includeTags) {
+    const raw = text.normalize('NFKC').trim().toLowerCase();
+    const key = fold(raw);
+    const words = raw.split(/\s+/).map(fold).filter(Boolean);
+    const fuzzy = /^[a-z]{6,}$/.test(key);
+    return function (s) {
+      const { titles, artists, raw: name } = fields(s);
+      if (name === raw) return 120;
+      if (!key) return name.includes(raw) ? 78 : 0;
+      if (titles[0] === key) return 119;
+      if (titles.includes(key)) return 110;
+      if (titles[0]?.startsWith(key)) return 95;
+      if (titles.some(t => t.includes(key))) return 78;
+      const matches = w => artists.some(a => a.includes(w)) ||
+        (includeTags && s.tags?.some(tag => fold(tag).includes(w)));
+      if (matches(key)) return 62;
+      if (words.length > 1 && words.every(w => matches(w) || titles.some(t => t.includes(w)))) return 55;
+      // 连写的“歌手+歌名”或“歌名+歌手”，只允许完整字段拼接。
+      if (artists.some(a => (key.startsWith(a) && titles.includes(key.slice(a.length))) ||
+                            (key.endsWith(a) && titles.includes(key.slice(0, -a.length))))) return 54;
+      if (fuzzy && titles.some(t => /^[a-z]+$/.test(t) && _editWithin(key, t, 1))) return 42;
+      return /^[\x20-\x7e]+$/.test(raw) && D.matchEn(s, raw) ? 39 : 0;
+    };
+  };
+
   /* songs 视图状态 -> 过滤排序结果。state: {q,lang,tag,quick,sort} */
   D.querySongs = function (state) {
     var list = D.songs().slice();
@@ -205,14 +248,7 @@
       list = list.filter(function (s) { return s.tags && s.tags.indexOf(state.tag) !== -1; });
     }
     if (q) {
-      list = list.filter(function (s) {
-        return s.name.toLowerCase().indexOf(q) !== -1 ||
-          (s.artist || '').toLowerCase().indexOf(q) !== -1 ||
-          ((s.artists || []).join(' ')).toLowerCase().indexOf(q) !== -1 ||
-          (s.t || '').toLowerCase().indexOf(q) !== -1 ||
-          (s.alt || '').toLowerCase().indexOf(q) !== -1 ||
-          D.matchEn(s, q);
-      });
+      list = list.filter(D.songMatcher(q));
     }
     if (state.quick !== 'dormant') {
       var cmpName = function (a, b) { return a.name.localeCompare(b.name, 'zh'); };

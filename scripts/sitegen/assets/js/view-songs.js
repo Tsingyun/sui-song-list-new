@@ -152,7 +152,7 @@
     }
     var S = D.stats();
     var header = '<header class="pg-head song-cover"><div class="pg-main">' +
-      '<div class="song-art" aria-hidden="true"><img alt="" src="assets/hero/hero-05.webp"></div>' +
+      '<div class="song-art" aria-hidden="true"><img alt="" src="assets/home/songbook.webp"></div>' +
       '<div class="pgh-top"><span class="pgh-no">ARCHIVE 02 / 08</span><span class="pgh-sep"></span>岁己 SUI</div>' +
       '<h1 class="pgh-title">歌曲<span class="t-stroke">SONGBOOK</span></h1>' +
       '<div class="book-stats">' + D.fmtInt(S.total) + ' 首收录　/　' + D.fmtInt(S.performances) + ' 次演唱</div>' +
