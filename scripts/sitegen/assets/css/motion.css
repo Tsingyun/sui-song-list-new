@@ -31,6 +31,16 @@
   .motion-mounted :is(.pgh-top,.pgh-cover,.pgh-bottom,.pgh-title .t-line i,.pgh-title .t-sub),
   .motion-mounted .detail-side > div,
   .motion-landed:not(.fx-row-new) { animation: none !important; opacity: 1 !important; }
+  /* 搜索面板也进入快照。返回时结果与正文同步显现。 */
+  html[data-search-motion] .pal-results:not([hidden]) {
+    view-transition-name: search-panel;
+    animation: none;
+  }
+  .pal-results[data-restored]:not([hidden]),
+  .pal-results[data-restored] .pal-results-body :is(.pal-row,.pal-suggest,.pal-group),
+  html[data-search-motion] .pal-results-body :is(.pal-row,.pal-suggest,.pal-group) {
+    animation: none;
+  }
   ::view-transition { pointer-events: none; }
   ::view-transition-group(*) { animation-duration: var(--page-time); animation-timing-function: var(--motion-ease); }
   ::view-transition-group(masthead), ::view-transition-group(deck) { z-index: 10; }
@@ -54,6 +64,15 @@
     z-index: 2;
   }
   ::view-transition-group(track) { z-index: 3; }
+  html[data-search-motion]::view-transition-group(search-panel) { z-index: 2; }
+  html[data-search-motion]::view-transition-group(record) { z-index: 3; }
+  html[data-search-motion]::view-transition-group(track) { z-index: 4; }
+  html[data-search-motion]::view-transition-old(search-panel) {
+    animation: archive-out var(--record-time) var(--travel-ease) both;
+  }
+  html[data-search-motion]::view-transition-new(search-panel) {
+    animation: archive-in var(--record-time) var(--travel-ease) both;
+  }
   ::view-transition-image-pair(record) { overflow: clip; }
   ::view-transition-old(record), ::view-transition-new(record) {
     height: 100%; object-fit: none; object-position: left top;

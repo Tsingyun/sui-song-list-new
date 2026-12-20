@@ -472,8 +472,13 @@
     /* v3.7.11：返回上一页 —— 优先回到进入详情前的浏览页（保留其参数），
        直链打开时退回歌曲列表 */
     function goBack() {
-      var pv = C.lastBrowseRoute;
-      if (pv && pv.name && pv.name !== 'song') C.go(pv.name, pv.params, pv.sub);
+      var origin = C.currentRoute()?.origin;
+      if (origin?.search && history.state?.searchEntry) {
+        history.back();
+        return;
+      }
+      var pv = origin?.route || C.lastBrowseRoute;
+      if (pv && pv.name) C.go(pv.name, pv.params, pv.sub);
       else C.go('songs');
     }
     container.querySelector('#songBack').addEventListener('click', goBack);

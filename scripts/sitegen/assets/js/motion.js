@@ -25,7 +25,8 @@
   }
 
   function findOrigin(origin) {
-    const matches = Array.from(view.querySelectorAll(sourceSelector))
+    const region = origin.search ? document.getElementById('globalSearch') : view;
+    const matches = Array.from(region.querySelectorAll(sourceSelector))
       .filter(el => matchesSong(el, origin.sub));
     return matches[origin.index] || matches[0];
   }
@@ -46,9 +47,12 @@
   }
 
   function saveOrigin(el, route, sub) {
-    const matches = Array.from(view.querySelectorAll(sourceSelector)).filter(x => matchesSong(x, sub));
+    const search = el?.closest('#globalSearch') ? window.SUIPalette.snapshot() : null;
+    const region = search ? document.getElementById('globalSearch') : view;
+    const matches = Array.from(region.querySelectorAll(sourceSelector)).filter(x => matchesSong(x, sub));
     return {
       key: routeKey(route), sub, index: matches.indexOf(el), y: window.scrollY,
+      ...(search && { search, route: { name: route.name, params: route.params, sub: route.sub } }),
       top: el && view.contains(el) ? restingTop(parts(el)[0]) : null,
       filters: view.querySelector('.song-filters')?.open
     };
@@ -80,6 +84,10 @@
         node.classList.add('motion-landed', node.classList.contains('fx-rv') ? 'fx-in' : 'is-in');
       }
     });
+    if (origin.search) {
+      window.SUIPalette.restore(origin.search);
+      findOrigin(origin)?.focus({ preventScroll: true });
+    }
   }
 
   function stop() {
@@ -92,6 +100,7 @@
     view.querySelectorAll('[data-share]').forEach(el => el.removeAttribute('data-share'));
     document.querySelectorAll('#globalSearch [data-share]').forEach(el => el.removeAttribute('data-share'));
     delete root.dataset.motion;
+    root.removeAttribute('data-search-motion');
   }
 
   function mark(nodes) {
@@ -114,18 +123,35 @@
     let kind = nav.indexOf(name) < nav.indexOf(from.name) ? 'left' : 'right';
     if (from.name === 'home' && name === 'songs') kind = 'enter';
     if (name === 'home') kind = 'leave';
-    if (name === 'song') {
-      const saved = history.state?.songOrigin;
-      if (clicked?.isConnected && matchesSong(clicked, target.sub)) source = clicked;
-      else if (saved && saved.key === routeKey(from)) source = findOrigin(saved);
-      journey.origin = saved || (from.name === 'song' ? origin : saveOrigin(source, from, target.sub));
-      if (journey.origin) history.replaceState({ ...history.state, songOrigin: journey.origin }, '');
-      if (source && !parsed.params.at) kind = 'expand';
-    } else if (from.name === 'song' && origin?.key === routeKey(target)) {
+    const clickedSong = name === 'song' && clicked?.isConnected && matchesSong(clicked, target.sub);
+    if (origin?.key === routeKey(target) && from.name === 'song' && !clickedSong) {
       journey.restore = origin;
-      if (origin.top != null && origin.sub === from.sub) kind = 'contract';
+      if (name === 'song' && history.state?.songOrigin?.sub === target.sub) {
+        journey.origin = history.state.songOrigin;
+      }
+      if ((origin.top != null || origin.search) && origin.sub === from.sub) kind = 'contract';
+    } else if (name === 'song') {
+      const saved = history.state?.songOrigin;
+      if (clickedSong) source = clicked;
+      else if (saved && saved.key === routeKey(from)) source = findOrigin(saved);
+      const fromSearch = source?.closest('#globalSearch');
+      journey.origin = clickedSong && (fromSearch || from.name !== 'song')
+        ? saveOrigin(source, from, target.sub)
+        : saved || (from.name === 'song' ? origin : saveOrigin(source, from, target.sub));
+      if (journey.origin) {
+        // 搜索链接创建了新的历史条目。直接返回可保留浏览器前进记录。
+        const searchEntry = Boolean(fromSearch || (!clickedSong && history.state?.searchEntry));
+        history.replaceState({ ...history.state, songOrigin: journey.origin, searchEntry }, '');
+      }
+      if ((source || saved?.search) && !parsed.params.at) kind = 'expand';
     }
     clicked = null;
+    // 浏览器前进时重建上次的结果，供展开动画取样。
+    if (kind === 'expand' && !source && journey.origin?.search && journey.origin.key === routeKey(from)) {
+      window.SUIPalette.restore(journey.origin.search);
+      source = findOrigin(journey.origin);
+    }
+    if (!source && kind === 'expand') kind = 'right';
     if (reduced.matches || document.hidden) { mount(journey); return; }
     const shared = kind === 'expand' || kind === 'contract';
     if (!document.startViewTransition) {
@@ -147,15 +173,17 @@
         const end = title.getBoundingClientRect();
         const start = before[1];
         const scale = Math.min(start.width / end.width, start.height / end.height);
+        const parentShift = view.contains(title) ? 8 : 0;
         play(title, [
           { transform: 'translate(' + (start.left - end.left) + 'px,' +
-              (start.top - end.top - 8) + 'px) scale(' + scale + ')', transformOrigin: '0 0' },
+              (start.top - end.top - parentShift) + 'px) scale(' + scale + ')', transformOrigin: '0 0' },
           { transform: 'none', transformOrigin: '0 0' }
         ], 355);
       }
       return;
     }
     root.dataset.motion = kind;
+    if (source?.closest('#globalSearch') || journey.restore?.search) root.setAttribute('data-search-motion', '');
     if (kind === 'expand') mark(parts(source));
     if (kind === 'contract') mark(detail());
     const transition = document.startViewTransition(() => {

@@ -91,6 +91,51 @@ with sync_playwright() as p:
         page.wait_for_selector('.overlay')
         page.keyboard.press('Escape')
         page.wait_for_selector('.overlay', state='detached')
+        # Search goes back to the same filtered, expanded and scrolled result set.
+        page.goto(url + '#/requests', wait_until='domcontentloaded')
+        settle('requests')
+        page.evaluate("scrollTo({top: 820, behavior: 'instant'})")
+        page.fill('#palInput', 'a')
+        page.locator('#palResults [data-recorded]').click()
+        page.locator('#palResults [data-more]').click()
+        panel = page.locator('#palResults')
+        hits = panel.locator('.pal-item')
+        count = hits.count()
+        result = hits.nth(18)
+        result.evaluate("el => el.scrollIntoView({block:'center', behavior:'instant'})")
+        page.wait_for_timeout(300)
+        top = panel.evaluate('el => el.scrollTop')
+        assert top > 0
+        href = result.get_attribute('href')
+        result.click()
+        settle('song')
+        assert page.url.endswith(href)
+        saved = page.evaluate('history.state.songOrigin')
+        assert abs(saved['search']['scrollTop'] - top) <= 2
+        page.click('#songBack')
+        settle('requests')
+        assert panel.is_visible()
+        assert page.input_value('#palInput') == 'a'
+        assert panel.locator('[data-recorded]').get_attribute('aria-pressed') == 'true'
+        assert panel.locator('[data-pal-scope=songs]').get_attribute('aria-pressed') == 'true'
+        assert hits.count() == count
+        assert abs(panel.evaluate('el => el.scrollTop') - top) <= 2
+        assert abs(page.evaluate('scrollY') - saved['y']) <= 2
+        if mode == 'native':
+            search_phases = page.evaluate('transitions.slice(-2)')
+            assert [t['kind'] for t in search_phases] == ['expand', 'contract'], search_phases
+            for phase, side in zip(search_phases, ('old', 'new')):
+                assert f'::view-transition-{side}(search-panel)' in phase['layers'], phase
+                assert '::view-transition-group(record)' in phase['layers'], phase
+        result.click()
+        settle('song')
+        page.go_back()
+        settle('requests')
+        assert panel.is_visible()
+        page.go_forward()
+        settle('song')
+        assert page.url.endswith(href) and not panel.is_visible()
+
         page.evaluate("""['songs','about','requests','me','insights','songs'].forEach(
             (name, i) => setTimeout(() => location.hash = '#/' + name, i * 40))""")
         page.wait_for_timeout(900)

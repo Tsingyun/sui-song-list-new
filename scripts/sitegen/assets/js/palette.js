@@ -446,13 +446,13 @@
             .join('')
         : notFound();
     }
-    function open({ focus = false } = {}) {
+    function open({ focus = false, preservePage = false } = {}) {
       input.value = query;
       panel.hidden = false;
       input.setAttribute('aria-expanded', 'true');
       document.documentElement.classList.add('is-pal');
 
-      draw();
+      draw(preservePage);
       if (focus) {
         focusedFromOpen = true;
         input.focus({ preventScroll: true });
@@ -462,6 +462,7 @@
     function close() {
       clearTimeout(timer);
       panel.hidden = true;
+      delete panel.dataset.restored;
       content.replaceChildren();
       input.setAttribute('aria-expanded', 'false');
       document.documentElement.classList.remove('is-pal');
@@ -572,7 +573,18 @@
       // 跨页时由路由钩子收起，保留旧画面供共享元素取样。
       if (target.matches('a[href^="#"]') && target.hash === location.hash) close();
     });
-    return { root, input, panel, open, close };
+    function snapshot() {
+      return { query, scope, recorded, pageSize, scrollTop: panel.scrollTop };
+    }
+
+    function restore(state) {
+      ({ query, scope, recorded, pageSize } = state);
+      panel.dataset.restored = '';
+      open({ preservePage: true });
+      panel.scrollTop = state.scrollTop;
+    }
+
+    return { root, input, panel, open, close, snapshot, restore };
   }
 
   const drawFrom = (items, previous) => {
@@ -653,7 +665,10 @@
     height();
   }
 
-  window.SUIPalette = { index, search, open: () => panelView.open({ focus: true }), close: panelView.close };
+  window.SUIPalette = {
+    index, search, open: () => panelView.open({ focus: true }), close: panelView.close,
+    snapshot: panelView.snapshot, restore: panelView.restore
+  };
 
   var pPrev = document.getElementById('playerPrev');
   var pNext = document.getElementById('playerNext');
