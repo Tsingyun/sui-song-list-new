@@ -6787,7 +6787,10 @@ html.is-stage .pg-head--record .pg-head-in {
 @media (max-width: 1100px) {
   .pg-head--record .pgh-lede { display: none; }
 }
-.pg-head--record .book-footer { align-content: center; flex-direction: column; align-items: flex-start; }
+.pg-head--record .book-footer {
+  flex-flow: column nowrap;
+  align-items: flex-start;
+}
 .pg-head--record .book-links { margin-top: 0; gap: clamp(.65rem, 2vw, 1.6rem); flex-wrap: wrap; }
 .pg-head--record .song-art {
   z-index: -1;
@@ -6818,7 +6821,7 @@ html.is-stage .pg-head--record .pg-head-in {
   .pg-head--record .pgh-top { flex-wrap: wrap; }
   .pg-head--record .song-art { bottom: 6.4rem; }
   .pg-head--record .pgh-bottom { min-height: 6rem; }
-  .pg-head--record .book-links { width: 100%; justify-content: space-between; }
+  .pg-head--record .book-links { justify-content: flex-start; }
 }
 
 /* 顶栏搜索 / 想听清单 / 播放队列 / 我的档案 */
