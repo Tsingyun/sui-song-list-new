@@ -49,6 +49,11 @@
      o: { no, kicker, cn, en, sub, stats:[{v,k,href|jump}], anchor:{v,unit,sub,count,jump},
           lede(HTML), actions:[{label,href|id,primary}] }
      stats / anchor 可以带 href（跨页）或 jump（同页锚点，见 core.js 的 data-jump）。 */
+  P.recordArt = function (portrait) {
+    return '<div class="song-art" aria-hidden="true"><img alt="" src="assets/home/' +
+      esc(portrait) + '.webp"></div>';
+  };
+
   P.head = function (o) {
     function cell(cls, node, s) {
       if (s.href) return '<a class="' + cls + '" href="' + esc(s.href) + '">' + node + '</a>';
@@ -88,8 +93,9 @@
     /* v6：列表型页头（歌曲 / 常唱 / 语言 / 原唱）比叙事型矮一档。
        它们的第一屏任务是「马上看到列表」，620px 的页头会把表格推到折线以下。
        只减空隙，不减内容（档案号 / 标题 / 锚点 / 导语 / 动作一个不少）。 */
-    return '<header class="pg-head' + (o.compact ? ' pg-head--compact' : '') + '">' +
+    return '<header class="pg-head' + (o.recordArt ? ' pg-head--record' : '') + (o.compact ? ' pg-head--compact' : '') + '">' +
       '<div class="pg-head-in' + (o.cover ? ' has-cover' : '') + '">' +
+      (o.recordArt ? P.recordArt(o.recordArt) : '') +
       '<div class="pgh-top">' +
       '<span class="pgh-no">' + esc(o.no || '') + '</span>' +
       '<span class="pgh-sep"></span>' +

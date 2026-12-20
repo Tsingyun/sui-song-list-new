@@ -133,14 +133,14 @@
       else if (['reunion', 'hits', 'list'].indexOf(params.section) >= 0) params.at = params.section;
     }
     var S = D.stats();
-    var header = '<header class="pg-head song-cover"><div class="pg-main">' +
-      '<div class="song-art" aria-hidden="true"><img alt="" src="assets/home/songbook.webp"></div>' +
+    var header = '<header class="pg-head pg-head--record song-cover"><div class="pg-head-in">' +
+      P.recordArt('songbook') +
       '<div class="pgh-top"><span class="pgh-no">ARCHIVE 02 / 08</span><span class="pgh-sep"></span>岁己 SUI</div>' +
       '<h1 class="pgh-title">歌曲<span class="t-stroke">SONGBOOK</span></h1>' +
-      '<div class="book-stats">' + D.fmtInt(S.total) + ' 首收录　/　' + D.fmtInt(S.performances) + ' 次演唱</div>' +
+      '<div class="pgh-bottom book-footer"><div class="book-stats">' + D.fmtInt(S.total) + ' 首收录　/　' + D.fmtInt(S.performances) + ' 次演唱</div>' +
       '<nav class="book-links" aria-label="歌曲索引">' +
       '<a href="#/languages">语言分类 ↗</a><a href="#/artists">原唱索引 ↗</a>' +
-      '<a href="#/songs?section=list" data-jump="list">完整歌单 ↓</a></nav>' +
+      '<a href="#/songs?section=list" data-jump="list">完整歌单 ↓</a></nav></div>' +
       '</div></header>' +
       '<div class="pg-main song-feature">' +
       chapter('recent', '01', '最近演出', 'ON STAGE', C.buildHash('insights'), '全部场次') +
