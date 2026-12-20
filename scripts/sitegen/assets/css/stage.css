@@ -1046,48 +1046,6 @@ a.pgh-anchor:active .pgh-num { opacity: .82; }
 .heat-tip { margin-left: auto; }
 .heat-legend .sw { width: 12px; height: 12px; }
 
-/* ── 当日歌单面板 ──
-   固定在热力图下方，悬停 / 聚焦时换内容。为什么不用悬浮 tooltip：
-   提示框锚在格子下方，指针想移进框里必然先穿过下面一格，mouseover 又把框
-   挪到新格子下方 —— 框永远追着指针跑，人够不到。固定面板不追也不挡路。 */
-.heat-detail {
-  margin-top: var(--space-4);
-  padding: .9rem 0;
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  min-height: 5.2rem;
-}
-.hd-head {
-  display: flex; align-items: baseline; gap: .8rem; flex-wrap: wrap;
-  font-size: var(--fs-sm);
-  color: var(--ink-3);
-}
-.hd-head b {
-  font-family: var(--mono);
-  font-size: var(--fs-base);
-  font-weight: 500;
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-}
-.hd-go { margin-left: auto; color: var(--ink-2); }
-.hd-go:hover { color: var(--accent-deep); }
-.hd-songs { display: flex; flex-wrap: wrap; gap: .35rem .5rem; margin-top: .6rem; }
-.hd-song {
-  display: inline-flex; align-items: baseline; gap: .35em;
-  padding: .2rem .55rem;
-  border: 1px solid var(--line);
-  font-size: var(--fs-sm);
-  color: var(--ink);
-  transition: border-color .2s var(--ease), color .2s var(--ease), transform .28s var(--ease-expo);
-}
-.hd-song:hover {
-  border-color: var(--accent);
-  color: var(--accent-deep);
-  transform: translateY(-1px);
-}
-.hd-song .num { font-family: var(--mono); font-size: var(--fs-xs); color: var(--ink-3); }
-.heat-detail.is-empty .hd-head b { color: var(--ink-3); }
-
 /* ── 趋势图 ── */
 .chart-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .chart-wrap.fx-rv:not(.fx-in),
@@ -1101,10 +1059,8 @@ a.pgh-anchor:active .pgh-num { opacity: .82; }
 }
 /* 圆心缩放需要 transform-origin 落在圆心上（SVG 默认以视口原点为基准） */
 .trend-svg circle { transform-box: fill-box; transform-origin: center; }
-/* 折线必须无填充。views.css 的 .chart-perf / .chart-new 带 `fill: var(--accent|--ice)`，
-   而 CSS 声明的优先级高于 SVG presentation attribute（fill="none"）——
-   不在这里压掉，两条折线会被填成实心色块，整张图糊掉。 */
-.trend-svg polyline { fill: none; }
+/* Main series is a stroke; the independent area path carries the fill. */
+.trend-svg :is(polyline, path.chart-perf) { fill: none; }
 /* 数据点跟着折线一起出来：折线走 FX.draw 描线，点与面积走 --fx-i 错峰。
    同样把「藏住」挂在 .fx-rv 上 —— JS 没跑时图必须本来就看得见。 */
 .chart-wrap.fx-rv:not(.fx-in) .trend-svg circle,

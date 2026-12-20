@@ -1215,10 +1215,10 @@ a.req-song-row:focus-visible { outline: 2px solid var(--accent); outline-offset:
    关键点：每个 .im 自己就是一块 7 行网格，月份标签在自己块内。
    旧版把月份标尺做成独立 div、靠 grid-column 对齐到 53 个周列，
    列宽一四舍五入标签就飘到隔壁月份 —— 现在结构上不可能错位。 */
-.ins-cal { border-top: 1px solid var(--line); }
+.ins-cal { container-type: inline-size; border-top: 1px solid var(--line); }
 .iy {
   display: grid;
-  grid-template-columns: 5.2rem minmax(0, 1fr);
+  grid-template-columns: 6rem minmax(0, 1fr);
   gap: 1.2rem;
   align-items: start;
   padding: .85rem 0;
@@ -1242,19 +1242,17 @@ a.req-song-row:focus-visible { outline: 2px solid var(--accent); outline-offset:
   white-space: nowrap;
 }
 .iy-meta b { font-family: var(--mono); font-weight: 500; color: var(--ink-2); }
-/* --hc 是格子边长：宽屏 11px，窄屏收到 7px。
-   按「一年 ≈ 63 格」算，11px + 1.5 间隙 ≈ 790px，1440 版心放得下；
-   放不下时整月换行（flex-wrap），永不横向滚动。 */
+/* 月份整体换行，避免年历产生横向滚动。 */
 .iy-months {
   display: flex;
   flex-wrap: wrap;
-  gap: .55rem .6rem;
-  --hc: clamp(7px, .72vw, 11px);
+  gap: .85rem .65rem;
+  --hc: clamp(12px, 1.02cqw, 16px);
 }
 .im { display: flex; flex-direction: column; gap: .32rem; }
 .im-label {
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: 11px;
   line-height: 1;
   letter-spacing: .04em;
   color: var(--ink-3);
@@ -1385,7 +1383,7 @@ a.ins-bar:hover .ib-fill { background: var(--accent); }
 }
 
 @media (max-width: 640px) {
-  .iy-months { --hc: 8px; }
+  .iy-months { --hc: 13px; }
   .ib-num em { display: none; }
 }
 
@@ -1421,7 +1419,7 @@ a.ins-bar:hover .ib-fill { background: var(--accent); }
 
 /* 窄屏隐藏星期轴（v5.4）：月份会换行成两三排，而轴只有一条、
    只对第一排有效 —— 留着反而骗人。导语里已经写明「7 行是周一到周日」。 */
-@media (max-width: 820px) {
+@media (max-width: 1200px) {
   .iy-wd { display: none; }
 }
 
@@ -1477,3 +1475,25 @@ a.ins-bar:hover .ib-fill { background: var(--accent); }
 .sd-link-count { font-size: var(--fs-xs); color: var(--ink-3); text-align: right; }
 .sd-link-go { text-align: right; color: var(--ink-3); }
 .sd-link-row:hover .sd-link-go { color: var(--accent); }
+
+
+.cal-tooltip {
+  position: fixed; z-index: 320; pointer-events: none;
+  width: min(18rem, calc(100vw - 1rem));
+  max-height: calc(100dvh - 1rem); overflow: hidden;
+  padding: .8rem 1rem;
+  color: var(--ink); background: var(--paper-2);
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 6px 22px rgba(0,0,0,.18);
+  font-size: var(--fs-sm);
+}
+.cal-tooltip-head {
+  display: flex; align-items: baseline; justify-content: space-between; gap: .6rem;
+}
+.cal-tooltip-head b { font-family: var(--mono); }
+.cal-tooltip-head span, .cal-tooltip small { color: var(--ink-2); }
+.cal-tooltip ul { list-style: none; padding: .45rem 0 0; margin: .4rem 0 0; border-top: 1px solid var(--line); }
+.cal-tooltip-wide { width: min(28rem, calc(100vw - 1rem)); }
+.cal-tooltip-wide ul { columns: 2; column-gap: 1.1rem; }
+.cal-tooltip li { break-inside: avoid; padding: .14rem 0; overflow-wrap: anywhere; }
+.cal-tooltip small { display: block; margin-top: .5rem; }

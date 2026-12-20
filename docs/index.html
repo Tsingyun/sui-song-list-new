@@ -3451,10 +3451,10 @@ a.req-song-row:focus-visible { outline: 2px solid var(--accent); outline-offset:
    关键点：每个 .im 自己就是一块 7 行网格，月份标签在自己块内。
    旧版把月份标尺做成独立 div、靠 grid-column 对齐到 53 个周列，
    列宽一四舍五入标签就飘到隔壁月份 —— 现在结构上不可能错位。 */
-.ins-cal { border-top: 1px solid var(--line); }
+.ins-cal { container-type: inline-size; border-top: 1px solid var(--line); }
 .iy {
   display: grid;
-  grid-template-columns: 5.2rem minmax(0, 1fr);
+  grid-template-columns: 6rem minmax(0, 1fr);
   gap: 1.2rem;
   align-items: start;
   padding: .85rem 0;
@@ -3478,19 +3478,17 @@ a.req-song-row:focus-visible { outline: 2px solid var(--accent); outline-offset:
   white-space: nowrap;
 }
 .iy-meta b { font-family: var(--mono); font-weight: 500; color: var(--ink-2); }
-/* --hc 是格子边长：宽屏 11px，窄屏收到 7px。
-   按「一年 ≈ 63 格」算，11px + 1.5 间隙 ≈ 790px，1440 版心放得下；
-   放不下时整月换行（flex-wrap），永不横向滚动。 */
+/* 月份整体换行，避免年历产生横向滚动。 */
 .iy-months {
   display: flex;
   flex-wrap: wrap;
-  gap: .55rem .6rem;
-  --hc: clamp(7px, .72vw, 11px);
+  gap: .85rem .65rem;
+  --hc: clamp(12px, 1.02cqw, 16px);
 }
 .im { display: flex; flex-direction: column; gap: .32rem; }
 .im-label {
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: 11px;
   line-height: 1;
   letter-spacing: .04em;
   color: var(--ink-3);
@@ -3621,7 +3619,7 @@ a.ins-bar:hover .ib-fill { background: var(--accent); }
 }
 
 @media (max-width: 640px) {
-  .iy-months { --hc: 8px; }
+  .iy-months { --hc: 13px; }
   .ib-num em { display: none; }
 }
 
@@ -3657,7 +3655,7 @@ a.ins-bar:hover .ib-fill { background: var(--accent); }
 
 /* 窄屏隐藏星期轴（v5.4）：月份会换行成两三排，而轴只有一条、
    只对第一排有效 —— 留着反而骗人。导语里已经写明「7 行是周一到周日」。 */
-@media (max-width: 820px) {
+@media (max-width: 1200px) {
   .iy-wd { display: none; }
 }
 
@@ -3713,6 +3711,28 @@ a.ins-bar:hover .ib-fill { background: var(--accent); }
 .sd-link-count { font-size: var(--fs-xs); color: var(--ink-3); text-align: right; }
 .sd-link-go { text-align: right; color: var(--ink-3); }
 .sd-link-row:hover .sd-link-go { color: var(--accent); }
+
+
+.cal-tooltip {
+  position: fixed; z-index: 320; pointer-events: none;
+  width: min(18rem, calc(100vw - 1rem));
+  max-height: calc(100dvh - 1rem); overflow: hidden;
+  padding: .8rem 1rem;
+  color: var(--ink); background: var(--paper-2);
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 6px 22px rgba(0,0,0,.18);
+  font-size: var(--fs-sm);
+}
+.cal-tooltip-head {
+  display: flex; align-items: baseline; justify-content: space-between; gap: .6rem;
+}
+.cal-tooltip-head b { font-family: var(--mono); }
+.cal-tooltip-head span, .cal-tooltip small { color: var(--ink-2); }
+.cal-tooltip ul { list-style: none; padding: .45rem 0 0; margin: .4rem 0 0; border-top: 1px solid var(--line); }
+.cal-tooltip-wide { width: min(28rem, calc(100vw - 1rem)); }
+.cal-tooltip-wide ul { columns: 2; column-gap: 1.1rem; }
+.cal-tooltip li { break-inside: avoid; padding: .14rem 0; overflow-wrap: anywhere; }
+.cal-tooltip small { display: block; margin-top: .5rem; }
 
 /* ═══════ 响应式 ═══════ */
 
@@ -5744,48 +5764,6 @@ a.pgh-anchor:active .pgh-num { opacity: .82; }
 .heat-tip { margin-left: auto; }
 .heat-legend .sw { width: 12px; height: 12px; }
 
-/* ── 当日歌单面板 ──
-   固定在热力图下方，悬停 / 聚焦时换内容。为什么不用悬浮 tooltip：
-   提示框锚在格子下方，指针想移进框里必然先穿过下面一格，mouseover 又把框
-   挪到新格子下方 —— 框永远追着指针跑，人够不到。固定面板不追也不挡路。 */
-.heat-detail {
-  margin-top: var(--space-4);
-  padding: .9rem 0;
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  min-height: 5.2rem;
-}
-.hd-head {
-  display: flex; align-items: baseline; gap: .8rem; flex-wrap: wrap;
-  font-size: var(--fs-sm);
-  color: var(--ink-3);
-}
-.hd-head b {
-  font-family: var(--mono);
-  font-size: var(--fs-base);
-  font-weight: 500;
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-}
-.hd-go { margin-left: auto; color: var(--ink-2); }
-.hd-go:hover { color: var(--accent-deep); }
-.hd-songs { display: flex; flex-wrap: wrap; gap: .35rem .5rem; margin-top: .6rem; }
-.hd-song {
-  display: inline-flex; align-items: baseline; gap: .35em;
-  padding: .2rem .55rem;
-  border: 1px solid var(--line);
-  font-size: var(--fs-sm);
-  color: var(--ink);
-  transition: border-color .2s var(--ease), color .2s var(--ease), transform .28s var(--ease-expo);
-}
-.hd-song:hover {
-  border-color: var(--accent);
-  color: var(--accent-deep);
-  transform: translateY(-1px);
-}
-.hd-song .num { font-family: var(--mono); font-size: var(--fs-xs); color: var(--ink-3); }
-.heat-detail.is-empty .hd-head b { color: var(--ink-3); }
-
 /* ── 趋势图 ── */
 .chart-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .chart-wrap.fx-rv:not(.fx-in),
@@ -5799,10 +5777,8 @@ a.pgh-anchor:active .pgh-num { opacity: .82; }
 }
 /* 圆心缩放需要 transform-origin 落在圆心上（SVG 默认以视口原点为基准） */
 .trend-svg circle { transform-box: fill-box; transform-origin: center; }
-/* 折线必须无填充。views.css 的 .chart-perf / .chart-new 带 `fill: var(--accent|--ice)`，
-   而 CSS 声明的优先级高于 SVG presentation attribute（fill="none"）——
-   不在这里压掉，两条折线会被填成实心色块，整张图糊掉。 */
-.trend-svg polyline { fill: none; }
+/* Main series is a stroke; the independent area path carries the fill. */
+.trend-svg :is(polyline, path.chart-perf) { fill: none; }
 /* 数据点跟着折线一起出来：折线走 FX.draw 描线，点与面积走 --fx-i 错峰。
    同样把「藏住」挂在 .fx-rv 上 —— JS 没跑时图必须本来就看得见。 */
 .chart-wrap.fx-rv:not(.fx-in) .trend-svg circle,
@@ -14673,14 +14649,14 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
         '<span class="flag-link">' + ys.length + ' 年 · ' + keys.length + ' 场</span>') +
       '<p class="ins-sub">一年一条横带，一个月一小块：每块 7 行是周一到周日，' +
       '每个方块是一天，颜色越深说明那天唱得越多。' +
-      '点有颜色的日期，预览当天曲目。</p>' +
+      '悬停可快速查看，点有颜色的日期打开完整歌单。</p>' +
       '<div class="ins-cal">' + body + '</div>' +
       '<div class="heat-legend"><span>少</span>' +
       [0, 1, 2, 3, 4, 6, 9, 12].map(function (c) {
         return '<span class="sw heat-l' + heatLevel(c) + '"></span>';
       }).join('') + '<span>多</span>' +
       '<span class="heat-tip">方向键也能在格子里走</span></div>' +
-      '<div class="heat-detail" aria-live="polite"></div>' +
+      '<div class="cal-tooltip" id="cal-tooltip" role="tooltip" hidden></div>' +
       '</section>';
   }
 
@@ -14696,10 +14672,21 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
     function x(i) { return padL + i * step; }
     function y(v) { return padT + (1 - v / maxY) * (Hh - padT - padB); }
 
-    var pts = data.map(function (d, i) { return x(i).toFixed(1) + ',' + y(d.perf).toFixed(1); });
-    var area = 'M' + x(0).toFixed(1) + ',' + y(0).toFixed(1) +
-      ' L' + pts.join(' L') +
-      ' L' + x(data.length - 1).toFixed(1) + ',' + y(0).toFixed(1) + ' Z';
+    // Monotone cubic interpolation keeps peaks and troughs at their recorded values.
+    const heights = data.map(d => y(d.perf));
+    const slopes = heights.slice(1).map((height, i) => height - heights[i]);
+    const tangent = heights.map((_, i) => {
+      const before = slopes[i - 1], after = slopes[i];
+      if (before == null || after == null) return before ?? after ?? 0;
+      return before * after > 0 ? 2 * before * after / (before + after) : 0;
+    });
+    const point = (a, b) => a.toFixed(1) + ',' + b.toFixed(1);
+    const line = 'M' + point(x(0), heights[0]) + slopes.map((_, i) =>
+      ' C' + point(x(i) + step / 3, heights[i] + tangent[i] / 3) +
+      ' ' + point(x(i + 1) - step / 3, heights[i + 1] - tangent[i + 1] / 3) +
+      ' ' + point(x(i + 1), heights[i + 1])
+    ).join('');
+    const area = line + ' L' + point(x(data.length - 1), y(0)) + ' L' + point(x(0), y(0)) + ' Z';
 
     var peak = 0;
     data.forEach(function (d, i) { if (d.perf > data[peak].perf) peak = i; });
@@ -14745,7 +14732,7 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
       'aria-label="' + esc(label) + '">' +
       grid + ticks +
       '<path d="' + area + '" class="chart-area"/>' +
-      '<polyline points="' + pts.join(' ') + '" fill="none" class="chart-perf" stroke-width="1.8" stroke-linejoin="round"/>' +
+      '<path d="' + line + '" fill="none" class="chart-perf" stroke-width="1.8" stroke-linecap="round"/>' +
       '<line x1="' + x(peak).toFixed(1) + '" y1="' + padT + '" x2="' + x(peak).toFixed(1) + '" y2="' + (Hh - padB) +
       '" class="chart-peak-line"/>' +
       '<text x="' + (x(peak) + (peakAnchor === 'start' ? 6 : peakAnchor === 'end' ? -6 : 0)).toFixed(1) +
@@ -14845,29 +14832,55 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
      下面一格，mouseover 又把框挪到新格子下方 —— 框永远追着指针跑，人够不到。 */
   function bindCalendar(box) {
     if (!box) return;
-    var panel = box.querySelector('.heat-detail');
-    if (!panel) return;
-    var day = dayMap();
-    var ranks = D.rankMap();
+    const tooltip = box.querySelector('.cal-tooltip');
+    const calendar = box.querySelector('.ins-cal');
+    const day = dayMap();
+    let activeCell;
 
-    function paint(el) {
-      var d = el.dataset.date;
-      var songs = day[d] || [];
-      panel.innerHTML =
-        '<div class="hd-head"><b class="num">' + d + '</b>' +
-        '<span>' + (songs.length ? '演唱 ' + songs.length + ' 首' : '这天没有演出') + '</span>' +
-        (songs.length ? '<a class="hd-go" href="' + C.buildHash('live', {}, d) + '">当天演出档案 →</a>' : '') +
-        '</div>' +
-        (songs.length
-          ? '<div class="hd-songs">' + songs.map(function (n) {
-            return '<a class="hd-song" href="' + C.buildHash('song', {}, encodeURIComponent(n)) + '">' +
-              esc(n) + '<span class="num">#' + (ranks[n] || '—') + '</span></a>';
-          }).join('') + '</div>'
-          : '');
-      panel.classList.toggle('is-empty', !songs.length);
+    function hide() {
+      activeCell?.removeAttribute('aria-describedby');
+      activeCell = null;
+      tooltip.hidden = true;
     }
 
+    function show(cell, pointer) {
+      if (cell !== activeCell) {
+        hide();
+        activeCell = cell;
+        const date = cell.dataset.date;
+        const songs = day[date] || [];
+        const spacious = songs.length > 12 && innerWidth >= 760 && innerHeight >= 650;
+        tooltip.classList.toggle('cal-tooltip-wide', spacious);
+        const limit = spacious ? 24 : innerHeight < 550 ? 6 : 12;
+        tooltip.innerHTML = '<div class="cal-tooltip-head"><b>' + date + '</b><span>' +
+          (songs.length ? songs.length + ' 首' : '这天没有演出') + '</span></div>' +
+          (songs.length ? '<ul>' + songs.slice(0, limit).map(name => '<li>' + esc(name) + '</li>').join('') + '</ul>' : '') +
+          (songs.length > limit ? '<small>另有 ' + (songs.length - limit) + ' 首，点击日期查看完整歌单</small>' : '');
+        cell.setAttribute('aria-describedby', tooltip.id);
+        tooltip.hidden = false;
+      }
+
+      const rect = cell.getBoundingClientRect();
+      const px = pointer?.clientX ?? rect.right;
+      const py = pointer?.clientY ?? rect.top;
+      const gap = 14, margin = 8;
+      const left = px + gap + tooltip.offsetWidth <= innerWidth - margin
+        ? px + gap : px - gap - tooltip.offsetWidth;
+      tooltip.style.left = Math.max(margin, left) + 'px';
+      tooltip.style.top = Math.max(margin, Math.min(py + gap, innerHeight - tooltip.offsetHeight - margin)) + 'px';
+    }
+
+    calendar.addEventListener('pointermove', event => {
+      if (event.pointerType === 'touch') return;
+      const cell = event.target.closest('.heat-cell');
+      if (cell) show(cell, event);
+      else hide();
+    });
+    calendar.addEventListener('pointerleave', hide);
+    calendar.addEventListener('wheel', hide, { passive: true });
+
     function open(el) {
+      hide();
       var d = el.dataset.date;
       const tracks = D.songsOnDay(d);
       if (!tracks.length) return;
@@ -14900,14 +14913,11 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
         cells[i].focus();
       }
 
-      block.addEventListener('mouseover', function (e) {
-        var cell = e.target.closest('.heat-cell');
-        if (cell && cell.dataset.date) paint(cell);
-      });
       block.addEventListener('focusin', function (e) {
         var cell = e.target.closest('.heat-cell');
-        if (cell && cell.dataset.date) { cursor = cells.indexOf(cell); paint(cell); }
+        if (cell?.matches(':focus-visible')) show(cell);
       });
+      block.addEventListener('focusout', hide);
       block.addEventListener('click', function (e) {
         var cell = e.target.closest('.heat-cell');
         if (cell && cell.dataset.date) open(cell);
@@ -14915,6 +14925,7 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
       block.addEventListener('keydown', function (e) {
         var cell = e.target.closest('.heat-cell');
         if (!cell || cell.dataset.i == null) return;
+        if (e.key === 'Escape') { hide(); return; }
         var i = +cell.dataset.i, want = null;
         if (e.key === 'ArrowDown') want = i + 1;
         else if (e.key === 'ArrowUp') want = i - 1;

@@ -115,7 +115,7 @@ CAL = """() => {
     levelBad: bad.slice(0, 3),
     order: blocks.map(b => +b.year),
     tabbable: all('.heat-cell[tabindex="0"]').length,
-    panel: !!document.querySelector('.heat-detail')
+    panel: !!document.querySelector('.cal-tooltip')
   };
 }"""
 
@@ -130,7 +130,7 @@ TREND = """() => {
     role: svg ? svg.getAttribute('role') : '',
     aria: svg ? (svg.getAttribute('aria-label') || '') : '',
     dots: svg ? svg.querySelectorAll('circle').length : 0,
-    lines: svg ? svg.querySelectorAll('polyline').length : 0,
+    lines: svg ? svg.querySelectorAll('path.chart-perf[d*=C]').length : 0,
     peak: document.querySelector('.chart-peak') ? document.querySelector('.chart-peak').textContent.trim() : '',
     months: months.size,
     nodes: Array.from(document.querySelectorAll('.in-item')).map(e => ({
@@ -226,7 +226,7 @@ with sync_playwright() as p:
     y2022 = [bb for bb in c['blocks'] if bb['year'] == '2022'][0]
     rep.ok(y2022['monthBlocks'] == 4, '2022 只从 9 月开始（实测 %d 个月块）' % y2022['monthBlocks'])
     rep.ok(c['tabbable'] == 5, '每年一个 Tab 站位（roving tabindex）', str(c['tabbable']))
-    rep.ok(c['panel'], '有固定的「当天歌单」面板')
+    rep.ok(c['panel'], '有当天歌单浮层')
 
     # 悬停 → 面板填内容
     cell = pg.query_selector('#ins-calendar .heat-cell[data-on]')
@@ -258,10 +258,10 @@ with sync_playwright() as p:
       pg.mouse.move(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2)
       pg.wait_for_timeout(320)
       cur = pg.evaluate("""() => {
-        const p = document.querySelector('.heat-detail');
-        const b = p.querySelector('.hd-head b');
+        const p = document.querySelector('.cal-tooltip');
+        const b = p.querySelector('.cal-tooltip-head b');
         return {date: b ? b.textContent.trim() : '',
-                songs: p.querySelectorAll('.hd-song').length};
+                songs: p.querySelectorAll('.cal-tooltip li').length};
       }""")
       if cur['date'] == target_date and cur['songs'] >= 1:
         break
@@ -270,14 +270,14 @@ with sync_playwright() as p:
       pg.wait_for_timeout(100)
     pg.wait_for_timeout(180)
     hd = pg.evaluate("""() => {
-      const p = document.querySelector('.heat-detail');
-      const b = p.querySelector('.hd-head b');
-      return {date: b ? b.textContent.trim() : '', songs: p.querySelectorAll('.hd-song').length,
-              go: !!p.querySelector('.hd-go')};
+      const p = document.querySelector('.cal-tooltip');
+      const b = p.querySelector('.cal-tooltip-head b');
+      return {date: b ? b.textContent.trim() : '', songs: p.querySelectorAll('.cal-tooltip li').length,
+              floating: !p.hidden && getComputedStyle(p).position === 'fixed'};
     }""")
     rep.ok(hd['date'] != '', '悬停格子 → 面板写出日期', hd['date'][:20])
     rep.ok(hd['songs'] >= 1, '面板列出当天歌单', str(hd['songs']))
-    rep.ok(hd['go'], '面板有「当天演出档案」入口')
+    rep.ok(hd['floating'], '预览浮在光标旁，不占页面空间')
 
     want = hd['date']
     cell.click()
@@ -307,14 +307,16 @@ with sync_playwright() as p:
     pg.wait_for_timeout(250)
     after2 = pg.evaluate("() => document.activeElement.dataset.i")
     rep.ok(int(after2) - int(after) == 1, 'ArrowDown = 前进 1 天', '%s → %s' % (after, after2))
-    rep.ok(pg.evaluate("() => document.querySelector('.heat-detail').textContent.length > 0"),
-           '方向键移动时面板同步更新')
+    rep.ok(pg.evaluate("() => document.querySelector('.cal-tooltip').textContent.length > 0"),
+           '方向键移动时预览同步更新')
 
     # ══════════ D. 月度趋势 ══════════════════════════════════════════════
     t = pg.evaluate(TREND)
     rep.ok(t['exists'], '趋势图渲染出来了')
     rep.ok(t['role'] == 'img' and len(t['aria']) > 20, '趋势图有 role=img 与 aria-label', t['aria'][:40])
-    rep.ok(t['lines'] == 1, '一条主曲线（不再是双线叠在一起）', str(t['lines']))
+    rep.ok(t['lines'] == 1, '一条平滑主曲线', str(t['lines']))
+    rep.ok(pg.eval_on_selector('path.chart-perf', "e => getComputedStyle(e).fill === 'none'"),
+           '主曲线无实体填充')
     rep.ok(t['dots'] == t['months'], '数据点数 = 月数（%d）' % t['months'], str(t['dots']))
     rep.ok(t['peak'].startswith('峰值'), '峰值被标注出来', t['peak'][:28])
     rep.ok(len(t['nodes']) == 3, '图下三个关键节点', str(len(t['nodes'])))

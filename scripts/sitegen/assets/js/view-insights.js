@@ -298,14 +298,14 @@
         '<span class="flag-link">' + ys.length + ' 年 · ' + keys.length + ' 场</span>') +
       '<p class="ins-sub">一年一条横带，一个月一小块：每块 7 行是周一到周日，' +
       '每个方块是一天，颜色越深说明那天唱得越多。' +
-      '点有颜色的日期，预览当天曲目。</p>' +
+      '悬停可快速查看，点有颜色的日期打开完整歌单。</p>' +
       '<div class="ins-cal">' + body + '</div>' +
       '<div class="heat-legend"><span>少</span>' +
       [0, 1, 2, 3, 4, 6, 9, 12].map(function (c) {
         return '<span class="sw heat-l' + heatLevel(c) + '"></span>';
       }).join('') + '<span>多</span>' +
       '<span class="heat-tip">方向键也能在格子里走</span></div>' +
-      '<div class="heat-detail" aria-live="polite"></div>' +
+      '<div class="cal-tooltip" id="cal-tooltip" role="tooltip" hidden></div>' +
       '</section>';
   }
 
@@ -321,10 +321,21 @@
     function x(i) { return padL + i * step; }
     function y(v) { return padT + (1 - v / maxY) * (Hh - padT - padB); }
 
-    var pts = data.map(function (d, i) { return x(i).toFixed(1) + ',' + y(d.perf).toFixed(1); });
-    var area = 'M' + x(0).toFixed(1) + ',' + y(0).toFixed(1) +
-      ' L' + pts.join(' L') +
-      ' L' + x(data.length - 1).toFixed(1) + ',' + y(0).toFixed(1) + ' Z';
+    // Monotone cubic interpolation keeps peaks and troughs at their recorded values.
+    const heights = data.map(d => y(d.perf));
+    const slopes = heights.slice(1).map((height, i) => height - heights[i]);
+    const tangent = heights.map((_, i) => {
+      const before = slopes[i - 1], after = slopes[i];
+      if (before == null || after == null) return before ?? after ?? 0;
+      return before * after > 0 ? 2 * before * after / (before + after) : 0;
+    });
+    const point = (a, b) => a.toFixed(1) + ',' + b.toFixed(1);
+    const line = 'M' + point(x(0), heights[0]) + slopes.map((_, i) =>
+      ' C' + point(x(i) + step / 3, heights[i] + tangent[i] / 3) +
+      ' ' + point(x(i + 1) - step / 3, heights[i + 1] - tangent[i + 1] / 3) +
+      ' ' + point(x(i + 1), heights[i + 1])
+    ).join('');
+    const area = line + ' L' + point(x(data.length - 1), y(0)) + ' L' + point(x(0), y(0)) + ' Z';
 
     var peak = 0;
     data.forEach(function (d, i) { if (d.perf > data[peak].perf) peak = i; });
@@ -370,7 +381,7 @@
       'aria-label="' + esc(label) + '">' +
       grid + ticks +
       '<path d="' + area + '" class="chart-area"/>' +
-      '<polyline points="' + pts.join(' ') + '" fill="none" class="chart-perf" stroke-width="1.8" stroke-linejoin="round"/>' +
+      '<path d="' + line + '" fill="none" class="chart-perf" stroke-width="1.8" stroke-linecap="round"/>' +
       '<line x1="' + x(peak).toFixed(1) + '" y1="' + padT + '" x2="' + x(peak).toFixed(1) + '" y2="' + (Hh - padB) +
       '" class="chart-peak-line"/>' +
       '<text x="' + (x(peak) + (peakAnchor === 'start' ? 6 : peakAnchor === 'end' ? -6 : 0)).toFixed(1) +
@@ -470,29 +481,55 @@
      下面一格，mouseover 又把框挪到新格子下方 —— 框永远追着指针跑，人够不到。 */
   function bindCalendar(box) {
     if (!box) return;
-    var panel = box.querySelector('.heat-detail');
-    if (!panel) return;
-    var day = dayMap();
-    var ranks = D.rankMap();
+    const tooltip = box.querySelector('.cal-tooltip');
+    const calendar = box.querySelector('.ins-cal');
+    const day = dayMap();
+    let activeCell;
 
-    function paint(el) {
-      var d = el.dataset.date;
-      var songs = day[d] || [];
-      panel.innerHTML =
-        '<div class="hd-head"><b class="num">' + d + '</b>' +
-        '<span>' + (songs.length ? '演唱 ' + songs.length + ' 首' : '这天没有演出') + '</span>' +
-        (songs.length ? '<a class="hd-go" href="' + C.buildHash('live', {}, d) + '">当天演出档案 →</a>' : '') +
-        '</div>' +
-        (songs.length
-          ? '<div class="hd-songs">' + songs.map(function (n) {
-            return '<a class="hd-song" href="' + C.buildHash('song', {}, encodeURIComponent(n)) + '">' +
-              esc(n) + '<span class="num">#' + (ranks[n] || '—') + '</span></a>';
-          }).join('') + '</div>'
-          : '');
-      panel.classList.toggle('is-empty', !songs.length);
+    function hide() {
+      activeCell?.removeAttribute('aria-describedby');
+      activeCell = null;
+      tooltip.hidden = true;
     }
 
+    function show(cell, pointer) {
+      if (cell !== activeCell) {
+        hide();
+        activeCell = cell;
+        const date = cell.dataset.date;
+        const songs = day[date] || [];
+        const spacious = songs.length > 12 && innerWidth >= 760 && innerHeight >= 650;
+        tooltip.classList.toggle('cal-tooltip-wide', spacious);
+        const limit = spacious ? 24 : innerHeight < 550 ? 6 : 12;
+        tooltip.innerHTML = '<div class="cal-tooltip-head"><b>' + date + '</b><span>' +
+          (songs.length ? songs.length + ' 首' : '这天没有演出') + '</span></div>' +
+          (songs.length ? '<ul>' + songs.slice(0, limit).map(name => '<li>' + esc(name) + '</li>').join('') + '</ul>' : '') +
+          (songs.length > limit ? '<small>另有 ' + (songs.length - limit) + ' 首，点击日期查看完整歌单</small>' : '');
+        cell.setAttribute('aria-describedby', tooltip.id);
+        tooltip.hidden = false;
+      }
+
+      const rect = cell.getBoundingClientRect();
+      const px = pointer?.clientX ?? rect.right;
+      const py = pointer?.clientY ?? rect.top;
+      const gap = 14, margin = 8;
+      const left = px + gap + tooltip.offsetWidth <= innerWidth - margin
+        ? px + gap : px - gap - tooltip.offsetWidth;
+      tooltip.style.left = Math.max(margin, left) + 'px';
+      tooltip.style.top = Math.max(margin, Math.min(py + gap, innerHeight - tooltip.offsetHeight - margin)) + 'px';
+    }
+
+    calendar.addEventListener('pointermove', event => {
+      if (event.pointerType === 'touch') return;
+      const cell = event.target.closest('.heat-cell');
+      if (cell) show(cell, event);
+      else hide();
+    });
+    calendar.addEventListener('pointerleave', hide);
+    calendar.addEventListener('wheel', hide, { passive: true });
+
     function open(el) {
+      hide();
       var d = el.dataset.date;
       const tracks = D.songsOnDay(d);
       if (!tracks.length) return;
@@ -525,14 +562,11 @@
         cells[i].focus();
       }
 
-      block.addEventListener('mouseover', function (e) {
-        var cell = e.target.closest('.heat-cell');
-        if (cell && cell.dataset.date) paint(cell);
-      });
       block.addEventListener('focusin', function (e) {
         var cell = e.target.closest('.heat-cell');
-        if (cell && cell.dataset.date) { cursor = cells.indexOf(cell); paint(cell); }
+        if (cell?.matches(':focus-visible')) show(cell);
       });
+      block.addEventListener('focusout', hide);
       block.addEventListener('click', function (e) {
         var cell = e.target.closest('.heat-cell');
         if (cell && cell.dataset.date) open(cell);
@@ -540,6 +574,7 @@
       block.addEventListener('keydown', function (e) {
         var cell = e.target.closest('.heat-cell');
         if (!cell || cell.dataset.i == null) return;
+        if (e.key === 'Escape') { hide(); return; }
         var i = +cell.dataset.i, want = null;
         if (e.key === 'ArrowDown') want = i + 1;
         else if (e.key === 'ArrowUp') want = i - 1;
