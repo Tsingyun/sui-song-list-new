@@ -23,6 +23,7 @@ with sync_playwright() as p:
               vt.ready.then(() => transitions.push({
                 kind: document.documentElement.dataset.motion,
                 layers: document.getAnimations().map(a => a.effect.pseudoElement),
+                slides: document.getAnimations().map(a => a.animationName).filter(n => n?.startsWith('page-slide-')),
                 fades: document.getAnimations()
                   .filter(a => ['archive-in','archive-out'].includes(a.animationName || ''))
                   .map(a => [a.effect.pseudoElement, a.effect.getTiming().duration, a.effect.getTiming().delay])
@@ -65,7 +66,8 @@ with sync_playwright() as p:
             row => getComputedStyle(row).opacity === '1')""")
         if mode == 'native':
             phases = page.evaluate('transitions')
-            assert [t['kind'] for t in phases] == ['enter', 'expand', 'contract'], phases
+            assert [t['kind'] for t in phases] == ['right', 'expand', 'contract'], phases
+            assert set(phases[0]['slides']) == {'page-slide-in', 'page-slide-out'}, phases[0]
             for phase in phases[1:]:
                 assert not any('sleeve' in (layer or '') for layer in phase['layers']), phase
                 assert {f[0] for f in phase['fades']} == {

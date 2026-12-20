@@ -1249,19 +1249,6 @@ a.pgh-anchor:active .pgh-num { opacity: .82; }
 .pg-main .sec-flag { padding-left: 0; padding-right: 0; max-width: none; }
 .pg-main .sec-note { padding: var(--space-3) 0 var(--space-4); max-width: none; }
 
-/* 章节导航轨是 fixed right:1.1rem，而内页版心有 1680px —— 不让位的话，
-   轨会正好压在表格最右一列（最近点歌 / 占比 / 趋势数值）上。
-   只对「这一页确实有轨」生效：S3 / S4 的页面没有轨，版心不该跟着缩。 */
-html.is-stage:has(.ch-rail) .pg-main,
-html.is-stage:has(.ch-rail) .pg-head-in {
-  padding-right: calc(var(--pad-x) + 6.5rem);
-}
-@media (max-width: 1024px) {
-  /* 轨在这个宽度以下已经隐藏，版心还回去 */
-  html.is-stage:has(.ch-rail) .pg-main,
-  html.is-stage:has(.ch-rail) .pg-head-in { padding-right: var(--pad-x); }
-}
-
 /* 日期单元格的两份写法：宽屏完整、窄屏 MM.DD（由 820px 断点切换） */
 .d-short { display: none; }
 

@@ -8,6 +8,16 @@
   const nav = Array.from(document.querySelectorAll('[data-nav]'), a => a.dataset.nav);
   let active, clicked;
   const fallback = new Set();
+  const relatedPage = {
+    song: 'songs', languages: 'songs', artists: 'songs', frequent: 'songs',
+    live: 'insights', review: 'insights'
+  };
+
+  function pageOrder(name) {
+    const section = relatedPage[name];
+    return section ? nav.indexOf(section) + .5 : nav.indexOf(name);
+  }
+
   const sourceSelector = 'a[href^="#/song/"], tr[data-song]';
   const routeKey = route => C.buildHash(route.name, { ...route.params, at: '' }, route.sub);
 
@@ -77,17 +87,20 @@
 
     }
     window.scrollTo({ top: Math.max(0, y), behavior: 'instant' });
-    // 返回首帧必须可见，避免观察器随后把原行从透明态重新播一次。
+    landVisible(container);
+    if (origin.search) {
+      window.SUIPalette.restore(origin.search);
+      findOrigin(origin)?.focus({ preventScroll: true });
+    }
+  }
+
+  function landVisible(container) {
     container.querySelectorAll('.fx-rv,.reveal').forEach(node => {
       const r = node.getBoundingClientRect();
       if (r.bottom > 0 && r.top < innerHeight) {
         node.classList.add('motion-landed', node.classList.contains('fx-rv') ? 'fx-in' : 'is-in');
       }
     });
-    if (origin.search) {
-      window.SUIPalette.restore(origin.search);
-      findOrigin(origin)?.focus({ preventScroll: true });
-    }
   }
 
   function stop() {
@@ -120,9 +133,7 @@
     const journey = {};
     const origin = from.origin;
     let source;
-    let kind = nav.indexOf(name) < nav.indexOf(from.name) ? 'left' : 'right';
-    if (from.name === 'home' && name === 'songs') kind = 'enter';
-    if (name === 'home') kind = 'leave';
+    let kind = pageOrder(name) < pageOrder(from.name) ? 'left' : 'right';
     const clickedSong = name === 'song' && clicked?.isConnected && matchesSong(clicked, target.sub);
     if (origin?.key === routeKey(target) && from.name === 'song' && !clickedSong) {
       journey.restore = origin;
@@ -152,8 +163,9 @@
       source = findOrigin(journey.origin);
     }
     if (!source && kind === 'expand') kind = 'right';
-    if (reduced.matches || document.hidden) { mount(journey); return; }
     const shared = kind === 'expand' || kind === 'contract';
+    const samePage = from.name === name && from.sub === target.sub;
+    if (reduced.matches || document.hidden || (samePage && !shared)) { mount(journey); return; }
     if (!document.startViewTransition) {
       const nodes = kind === 'expand' ? parts(source) : kind === 'contract' ? detail() : [];
       const before = nodes.map(el => el?.getBoundingClientRect());
@@ -162,8 +174,9 @@
       const destination = journey.restore && findOrigin(journey.restore);
       const targets = kind === 'expand' ? detail() : destination ? parts(destination) : [];
       if (!shared || !targets.length) {
-        const x = kind === 'left' ? -22 : 22;
-        play(view, [{ transform: 'translateX(' + x + 'px)', opacity: .65 }, { transform: 'none', opacity: 1 }], 260);
+        landVisible(view);
+        const x = kind === 'left' ? '-12%' : '12%';
+        play(view, [{ transform: 'translateX(' + x + ')' }, { transform: 'none' }], 300);
         return;
       }
       // 旧浏览器让页头和正文一起移动，标题补间保留原位置。
@@ -189,6 +202,7 @@
     const transition = document.startViewTransition(() => {
       if (active !== transition) return;
       mount(journey);
+      if (!shared) landVisible(view);
       if (kind === 'expand') mark(detail());
       if (kind === 'contract') {
         const destination = findOrigin(origin);
@@ -196,7 +210,7 @@
       }
       // 整个页头只捕获一次，保留封面、遮罩和图注的合成关系。
       // 给首次加载的封面一点解码时间，避免转场结束后才补进图片。
-      const image = kind === 'expand' && view.querySelector('.alb-img');
+      const image = view.querySelector(kind === 'expand' ? '.alb-img' : '.song-art img');
       if (image && !image.complete) {
         return Promise.race([image.decode().catch(() => {}), new Promise(resolve => setTimeout(resolve, 90))]);
       }

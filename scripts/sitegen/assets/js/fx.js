@@ -245,6 +245,12 @@
     if (!els.length) return;
     var f = fmt || function (v) { return Math.round(v).toLocaleString('en-US'); };
     var run = function (el) { FX.count(el, parseFloat(el.dataset.count) || 0, { fmt: f, dur: 1100 }); };
+    const motion = document.documentElement.dataset.motion;
+    if (motion === 'left' || motion === 'right') {
+      // The incoming page snapshot should already show the final totals.
+      els.forEach(el => { el.textContent = f(parseFloat(el.dataset.count) || 0); });
+      return;
+    }
     if (reduced() || !window.IntersectionObserver) { els.forEach(run); return; }
     if (!countIO) {
       countIO = new IntersectionObserver(function (entries) {

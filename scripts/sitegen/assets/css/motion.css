@@ -21,9 +21,10 @@
   #songTable .c-name:has(.track-art) .sub { margin-left: 0; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  html[data-motion] { --shift: 26px; scroll-behavior: auto; overflow-anchor: none; }
-  html[data-motion="left"] { --shift: -26px; }
+  html[data-motion] { --shift: 100vw; scroll-behavior: auto; overflow-anchor: none; }
+  html[data-motion="left"] { --shift: -100vw; --seam: 12px; }
   html[data-motion] .site-head { view-transition-name: masthead; }
+  html[data-motion] .site-nav a::after { transition: none; }
   html[data-motion] .player.open { view-transition-name: deck; }
   [data-share="record"] { view-transition-name: record; }
   [data-share="track"] { view-transition-name: track; }
@@ -47,17 +48,18 @@
   ::view-transition-group(masthead) { z-index: 11; }
   ::view-transition-old(masthead), ::view-transition-old(deck) { display: none; }
   ::view-transition-new(masthead), ::view-transition-new(deck) { animation: none; mix-blend-mode: normal; }
-  ::view-transition-old(root) { animation: route-exit var(--page-time) var(--motion-ease) both; }
-  ::view-transition-new(root) { animation: route-entry var(--page-time) var(--motion-ease) both; }
-  html[data-motion="enter"]::view-transition-new(root),
-  html[data-motion="leave"]::view-transition-old(root) {
-    animation: hall-entry 360ms var(--travel-ease) both;
+  html:is([data-motion="left"], [data-motion="right"])::view-transition {
+    overflow: clip;
   }
-  html[data-motion="leave"]::view-transition-old(root) { animation-direction: reverse; }
-  html[data-motion="enter"]::view-transition-old(root),
-  html[data-motion="leave"]::view-transition-new(root) { animation: hall-exit 360ms var(--motion-ease) both; }
-  html[data-motion="leave"]::view-transition-new(root) { animation-direction: reverse; }
-  html:is([data-motion="expand"],[data-motion="contract"]) { --shift: 0px; --page-time: var(--record-time); }
+  html:is([data-motion="left"], [data-motion="right"])::view-transition-new(root) {
+    animation: page-slide-in 390ms var(--travel-ease) both;
+    mix-blend-mode: normal;
+    box-shadow: var(--seam, -12px) 0 18px -12px #0006;
+  }
+  html:is([data-motion="left"], [data-motion="right"])::view-transition-old(root) {
+    animation: page-slide-out 390ms var(--travel-ease) both;
+    mix-blend-mode: normal;
+  }
   ::view-transition-group(record), ::view-transition-group(track) {
     animation-duration: var(--record-time);
     animation-timing-function: var(--travel-ease);
@@ -93,10 +95,8 @@
   }
   @keyframes archive-out { to { opacity: 0; } }
   @keyframes archive-in { from { opacity: 0; } }
-  @keyframes route-exit { to { opacity: 0; transform: translateX(calc(-.55 * var(--shift))); } }
-  @keyframes route-entry { from { opacity: 0; transform: translateX(var(--shift)); } }
-  @keyframes hall-entry { from { opacity: 0; transform: translateY(5vh) scale(.986); } }
-  @keyframes hall-exit { to { opacity: 0; transform: translateY(-2vh) scale(1.035); } }
+  @keyframes page-slide-in { from { transform: translateX(var(--shift)); } }
+  @keyframes page-slide-out { to { transform: translateX(calc(-1 * var(--shift))); } }
 
   :is(button,.btn,.chip,.track-art,.pal-item,.hit-row,.reunion-row,.listen-set li,tr[data-song]) {
     transition: scale var(--press-time) var(--motion-ease), translate var(--hover-time) var(--motion-ease),
@@ -105,9 +105,10 @@
   :is(button,.btn,.chip,.pal-item,.hit-row,.reunion-row):not(:disabled):active { scale: .975; }
   .tbl tr[data-song]:active { background-color: color-mix(in srgb,var(--gold) 16%,transparent); }
   @media (hover: hover) {
-    :is(.hit-row,.reunion-row,.listen-set li,tr[data-song]):hover {
+    :is(.reunion-row,.listen-set li,tr[data-song]):hover {
       translate: 0 -2px; box-shadow: inset 2px 0 var(--gold), 0 5px 12px #21180e0c;
     }
+    .hit-row:hover { background-color: rgba(var(--ink-rgb), .055); }
     :is(.hit-row,tr[data-song]):hover .track-art { scale: 1.07; box-shadow: 0 4px 10px #21180e28; }
   }
   .tbl tbody tr.fx-rv.fx-in, .tbl tbody tr.fx-row-new {
