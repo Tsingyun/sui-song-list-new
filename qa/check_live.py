@@ -93,8 +93,8 @@ with sync_playwright() as p:
     rep.ok(d3['hash'] == day_before, '返回后日期没丢', '%s vs %s' % (d3['hash'], day_before))
 
     # ══════════ F. 播放按钮 ══════════
-    has_play = pg.evaluate("() => !!document.querySelector('#liveTable .row-play')")
-    rep.ok(has_play, '歌单行有播放/搜索按钮')
+    has_play = pg.evaluate("() => [...document.querySelectorAll('#liveTable tbody tr')].every(r => r.querySelector('[data-track-share]') && r.querySelector('[data-take],.take-tools a'))")
+    rep.ok(has_play, '每行都能分享并试听或补充')
     if pg.evaluate("() => !!document.querySelector('[data-live-clip]')"):
         pg.click('[data-live-clip]')
         pg.wait_for_timeout(700)

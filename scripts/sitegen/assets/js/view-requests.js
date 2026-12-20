@@ -76,8 +76,8 @@
   /* 章节导航轨：与首页 / 内页同一套件 */
   var CHAPTERS = [
     { id: 'req-board', no: '01', cn: '本期榜单' },
-    { id: 'req-recent', no: '02', cn: '最近 15 天' },
-    { id: 'req-songs', no: '03', cn: '热门歌曲' },
+    { id: 'req-songs', no: '02', cn: '热门歌曲' },
+    { id: 'req-recent', no: '03', cn: '最近 15 天' },
     { id: 'req-streaks', no: '04', cn: '连续点歌' },
     { id: 'req-prefs', no: '05', cn: '观众喜好' },
     { id: 'req-move', no: '06', cn: '观众动态' },
@@ -144,6 +144,10 @@
       FX.railHtml(CHAPTERS) +
 
       '<div class="pg-main">' +
+      '<nav class="req-shortcuts" aria-label="点歌栏目">' +
+      '<a data-jump="board" href="#/requests?at=board">本期榜单 ↓</a>' +
+      '<a data-jump="popular" href="#/requests?at=popular">热门歌曲 ↓</a>' +
+      '<a data-jump="recent" href="#/requests?at=recent">最近点歌 ↓</a></nav>' +
       '<section class="pg-sec" id="req-board" data-anchor="board">' +
       P.sec('01', 'BOARD', '本期榜单') +
       /* 工具行常驻：搜索 / 榜单切换 / 周期 / 导出。搜索只重画表体，不动这一行。 */
@@ -171,23 +175,23 @@
       '<div class="req-board-head"><h3>' + esc(title()) + '</h3>' +
       '<span class="req-board-champs" id="boardChamps"></span></div>' +
       boardTableHtml() +
-      requestDigest(R) +
       '</section>' +
 
-      /* ② 最近 15 天 */
-      '<section class="pg-sec" id="req-recent">' +
-      P.sec('02', 'RECENT', '最近 15 天点歌') +
+      /* ② 热门歌曲 + 共现 */
+      '<section class="pg-sec" id="req-songs" data-anchor="popular">' +
+      P.sec('02', 'TOP SONGS', '热门歌曲榜') +
+      songTableHtml() +
+      '</section>' +
+
+      /* ③ 最近 15 天 */
+      '<section class="pg-sec" id="req-recent" data-anchor="recent">' +
+      P.sec('03', 'RECENT', '最近 15 天点歌') +
       '<p class="sec-note" id="recentNote"></p>' +
       recentTableHtml() +
       '</section>' +
 
-      /* ③ 热门歌曲 + 共现 */
-      '<section class="pg-sec" id="req-songs">' +
-      P.sec('03', 'TOP SONGS', '热门歌曲榜') +
-      songTableHtml() +
+      requestDigest(R) +
       coocBlock(R) +
-      '</section>' +
-
       /* ④ 连续点歌 + 点歌之王 */
       '<section class="pg-sec" id="req-streaks">' +
       P.sec('04', 'STREAKS', '本月连续点歌') +
@@ -382,6 +386,11 @@
       '" aria-label="连续 ' + s.len + ' 场点歌，点击查看链条">' + '🔥'.repeat(s.fires) + '</button>';
   }
 
+  function songLink(name) {
+    return D.findSong(name) ? '<a class="il nm" href="' + C.buildHash('song', {}, encodeURIComponent(name)) +
+      '">' + esc(name) + '</a>' : esc(name);
+  }
+
   function drawBoards(container, state, R, boardAll, title) {
     var stat = { board: 0, boardAll: 0, song: 0, songAll: 0 };
 
@@ -453,8 +462,8 @@
         if (!songTable.classList.contains('fx-in')) tr.classList.add('fx-rv');
         tr.innerHTML =
           '<td class="c-idx col-idx"></td>' +
-          '<td class="c-name col-name"><button type="button" class="nm-btn" data-song="' + esc(r.n) + '">' +
-          esc(r.n) + '</button></td>' +
+          '<td class="c-name col-name">' + songLink(r.n) +
+          '<button type="button" class="req-record nm-btn" data-song="' + esc(r.n) + '">点歌记录</button></td>' +
           '<td class="c-count col-count" data-v="' + r.c + '"><b class="num">' + r.c + '</b>' +
           '<span class="tbar"><i style="--w:' + (r.c / maxS).toFixed(3) + '"></i></span></td>' +
           '<td class="col-opt" data-v="' + r.pct + '">' + D.fmtPct(r.pct) + '</td>';
@@ -527,7 +536,7 @@
       : '';
   }
 
-  /* ② 最近 15 天（窗口终点 = 今天，与「X 天前」同一基准）。结果缓存。 */
+  /* ③ 最近 15 天（窗口终点 = 今天，与「X 天前」同一基准）。结果缓存。 */
   function recentList(R) {
     return cached('recent15', function () {
       var raw = R.raw || [];
@@ -670,8 +679,7 @@
         '<div class="req-pref-name"><button type="button" class="nm-btn" data-aud="' + esc(a.n) + '">' +
         esc(a.n) + '</button><span class="req-pref-count mono">' + a.c + ' 次</span></div>' +
         '<div class="req-pref-songs">' + songs.slice(0, 5).map(function (s) {
-          return '<button type="button" class="req-pref-song" data-song="' + esc(s.n) + '">' + esc(s.n) +
-            '<em>' + s.c + '</em></button>';
+          return '<span class="req-pref-song">' + songLink(s.n) + '<em>' + s.c + '</em></span>';
         }).join('') + '</div></div>';
     }).filter(Boolean).join('');
     return '<div class="req-pref-grid">' + html + '</div>';
@@ -798,6 +806,7 @@
     container.removeEventListener('click', container.__suiReqClick);
     container.__suiReqClick = function (e) {
       var t = e.target;
+      if (t.closest('a[href]')) return;
 
       /* 导出菜单 */
       if (t.closest('#reqExport')) {
@@ -954,7 +963,11 @@
       if (!item) return;
       pop.hidden = true;
       if (item.dataset.type === '观众') openAudience(item.dataset.name, null);
-      else if (item.dataset.type === '歌曲') openSong(item.dataset.name);
+      else if (item.dataset.type === '歌曲') {
+        const song = D.findSong(item.dataset.name);
+        if (song) C.go('song', {}, encodeURIComponent(song.name));
+        else openSong(item.dataset.name);
+      }
       else openDate(R, item.dataset.name);
     };
   }
@@ -1259,12 +1272,12 @@
     var html = '<div><p class="req-detail-count"><span class="mono">' + esc(dateStr) + '</span> · 共 ' +
       records.length + ' 次点歌</p><h4 class="req-detail-h4">当天的点歌</h4>' +
       (records.length ? records.map(function (r) {
-        return '<div class="req-song-row" data-song="' + esc(r.s) + '"><span class="nm">' + esc(r.s) +
+        return '<div class="req-song-row" data-song="' + esc(r.s) + '"><span class="nm">' + songLink(r.s) +
           '</span><span class="mono" data-aud="' + esc(r.a) + '">' + esc(r.a) + '</span></div>';
       }).join('') : '<p style="color:var(--ink-3);font-size:var(--fs-md);">当天没有点歌记录</p>') + '</div>';
     var panel = C.openModal({ kicker: 'DATE', title: dateStr, body: C.h(html) });
     panel.body.querySelectorAll('[data-song]').forEach(function (el) {
-      el.addEventListener('click', function () { panel.close(); openSong(el.dataset.song); });
+      el.addEventListener('click', function (e) { if (!e.target.closest('a')) { panel.close(); openSong(el.dataset.song); } });
     });
     panel.body.querySelectorAll('[data-aud]').forEach(function (el) {
       el.addEventListener('click', function () { panel.close(); openAudience(el.dataset.aud, null); });
@@ -1310,13 +1323,13 @@
         '<h4 class="req-detail-h4">热门歌曲</h4>' +
         sl.map(function (s, i) {
           return '<div class="req-song-row" data-song="' + esc(s.n) + '"><span class="nm">' +
-            (i + 1) + '. ' + esc(s.n) + '</span><span class="cnt mono">' + s.c + ' 次</span></div>';
+            (i + 1) + '. ' + songLink(s.n) + '</span><span class="cnt mono">' + s.c + ' 次</span></div>';
         }).join('');
       out.querySelectorAll('[data-aud]').forEach(function (el) {
         el.addEventListener('click', function () { panel.close(); openAudience(el.dataset.aud, null); });
       });
       out.querySelectorAll('[data-song]').forEach(function (el) {
-        el.addEventListener('click', function () { panel.close(); openSong(el.dataset.song); });
+        el.addEventListener('click', function (e) { if (!e.target.closest('a')) { panel.close(); openSong(el.dataset.song); } });
       });
     }
     panel.body.querySelector('#rgApply').addEventListener('click', apply);

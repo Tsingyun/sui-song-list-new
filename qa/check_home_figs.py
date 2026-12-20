@@ -318,7 +318,7 @@ with sync_playwright() as p:
         intro.mouse.wheel(0, 100)
         intro.wait_for_timeout(700)
         R.ok(0 < geo(intro)['y'] - before < 250, section + ' 可以逐行阅读')
-    R.ok(intro.locator('.news-line').count() == 5, '最近五条动态')
+    R.ok(intro.locator('#homeNews .sr-song').count() > 0, '最近演唱曲目直达')
     R.ok(intro.locator('.listen-set').count() == 3, '三份主题歌单')
     for playlist, count in zip(intro.locator('.listen-set').all(), [6, 6, 12]):
         playlist.locator('.set-head button').click()

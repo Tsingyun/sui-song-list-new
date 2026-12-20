@@ -72,18 +72,26 @@
     var clips = [];
     songs.forEach(function (s) {
       (s.bili || []).forEach(function (c, i) {
-        if (!c.dt) return;
-        var diff = Math.round((new Date(date + 'T00:00:00') - new Date(c.dt + 'T00:00:00')) / 86400000);
+        if (!c.dt && !c.live) return;
+        var diff = Math.round((new Date(date + 'T00:00:00') - new Date((c.live || c.dt) + 'T00:00:00')) / 86400000);
         if (c.live ? c.live === date : Math.abs(diff) <= 1) clips.push({ song: s, clip: c, idx: i, diff: diff });
       });
     });
     clips.sort(function (a, b) {
       return Math.abs(a.diff) - Math.abs(b.diff) || (a.clip.dt < b.clip.dt ? 1 : -1);
     });
-    var exactCount = clips.filter(function (c) { return c.diff === 0; }).length;
+    var exactCount = clips.filter(c => c.clip.live === date).length;
 
+    const takes = new Map();
+    clips.forEach(c => { if (c.clip.live === date && !takes.has(c.song)) takes.set(c.song, c); });
+    const set = songs.filter(s => takes.has(s)).map(s => ({ ...s, bili: [takes.get(s).clip] }));
+    function share(at) {
+      C.copy(location.origin + location.pathname + C.buildHash('live', at ? { at } : {}, date),
+        at ? '已复制这首歌在演出单中的位置' : '已复制演出单链接');
+    }
     function clipLabel(c) {
-      if (c.diff === 0) return '';
+      if (c.clip.live === date) return '本场';
+      if (c.diff === 0) return '同日投稿';
       if (Math.abs(c.diff) > 1) return '投稿日';
       return c.diff > 0 ? '前一日投稿' : '次日投稿';
     }
@@ -109,7 +117,8 @@
           (newSongs.length ? '<br>其中 <b class="mono">' + newSongs.length + '</b> 首是这一天首次登台。' : ''),
         actions: [
           { label: '↻ 换一场', id: 'liveRandom', primary: true },
-          clips.length ? { label: '▶ 播放当天第一段录播', id: 'livePlayAll' } : null,
+          { label: '分享演出单', id: 'liveShare' },
+          set.length ? { label: '▶ 播放本场', id: 'livePlayAll' } : null,
           { label: '← 返回', id: 'liveBack' }
         ].filter(Boolean)
       }) +
@@ -141,7 +150,6 @@
       '<th class="col-artist">原唱</th>' +
       '<th class="col-count" aria-label="累计演唱次数">累计</th>' +
       '<th class="col-tag">点歌</th>' +
-      '<th class="col-act" aria-label="播放"></th>' +
       '</tr></thead><tbody></tbody></table></div>' +
       P.note('这一场共 <b class="num">' + songs.length + '</b> 首，累计演唱 <b class="num">' + totalCount + '</b> 次。' +
         (newSongs.length ? '其中 <b class="num">' + newSongs.length + '</b> 首是这一天首次登台。' : '')) +
@@ -149,18 +157,17 @@
 
       '<aside class="detail-side">' +
       (clips.length
-        ? '<div data-anchor="clips"><h3 class="side-h">当天录播 <span class="mono">' + clips.length + '</span></h3>' +
+        ? '<div data-anchor="clips"><h3 class="side-h">录播片段 <span class="mono">' + clips.length + '</span></h3>' +
           (exactCount < clips.length
-            ? '<p class="side-note">其中 ' + (clips.length - exactCount) + ' 段的投稿日期与演出日期不同，' +
-              '已标出实际日期。</p>'
+            ? '<p class="side-note">其中 ' + (clips.length - exactCount) + ' 段仅按投稿日期匹配，未确认场次。</p>'
             : '') +
           '<div class="clip-list">' + clips.map(function (c, i) {
             var tag = clipLabel(c);
-            return '<button type="button" class="clip-item" data-live-clip="' + i + '">' +
-              '<span class="num">' + esc(c.song.name) + '</span>' +
-              '<span class="clip-when">' + esc(c.clip.dt) + (tag ? ' · ' + tag : '') + '</span>' +
+            return '<div class="clip-item">' +
+              '<a class="num il" href="' + C.buildHash('song', {}, encodeURIComponent(c.song.name)) + '">' + esc(c.song.name) + '</a>' +
+              '<span class="clip-when">' + esc(c.clip.live || c.clip.dt) + (tag ? ' · ' + tag : '') + '</span>' +
               '<span class="dur">' + (c.clip.d ? D.fmtDur(c.clip.d) : '') + '</span>' +
-              '<span class="go">▶ 播放</span></button>';
+              '<button type="button" data-live-clip="' + i + '" class="go">▶ 播放</button></div>';
           }).join('') + '</div></div>'
         : '<div><h3 class="side-h">当天录播</h3>' +
           '<p class="side-empty">这一场附近（±1 天）没有对上的歌切片段。' +
@@ -200,12 +207,20 @@
       tr.dataset.song = s.name;
       if (!table.classList.contains('fx-in')) tr.classList.add('fx-rv');
       var who = reqBySong[s.name] || [];
-      var bili = s.bili && s.bili.length;
+      tr.dataset.anchor = 'track-' + Array.from(s.name, ch => ch.codePointAt(0).toString(36)).join('-');
+      if (params.at === tr.dataset.anchor) tr.classList.add('selected-take');
+      const issue = 'https://github.com/Tsingyun/sui-song-list-new/issues/new?title=' +
+        encodeURIComponent('补充录播 · ' + date + ' · ' + s.name) + '&body=' +
+        encodeURIComponent('演出日期：' + date + '\n歌曲：' + s.name + '\n录播链接及时间点：');
       tr.innerHTML =
         '<td class="c-idx col-idx"></td>' +
         '<td class="c-name col-name"><a href="' + C.buildHash('song', {}, encodeURIComponent(s.name)) + '">' +
         '<span class="nm">' + esc(s.name) + '</span></a>' +
-        (s.t ? '<span class="sub"><span class="tr">' + esc(s.t) + '</span></span>' : '') + '</td>' +
+        (s.t ? '<span class="sub"><span class="tr">' + esc(s.t) + '</span></span>' : '') +
+        '<div class="take-tools">' +
+        (takes.has(s) ? '<button type="button" data-take>▶ 试听</button>' :
+          '<a target="_blank" rel="noopener" href="' + issue + '">补充录播 ↗</a>') +
+        '<button type="button" data-track-share aria-label="分享这首歌在演出单中的位置">分享</button></div></td>' +
         '<td class="col-artist">' + (s.artist
           ? '<a class="il" href="' + C.buildHash('songs', { artist: s.artist }) +
             '" title="看 ' + esc(s.artist) + ' 的全部歌曲">' + esc(s.artist) + '</a>'
@@ -216,10 +231,7 @@
             who.map(function (w) {
               return '<a class="il" href="' + C.buildHash('requests', { aud: w }) + '">' + esc(w) + '</a>';
             }).join('、') + '</span>'
-          : '<span class="live-who is-self">自选</span>') + '</td>' +
-        '<td class="c-act col-act"><button type="button" class="row-play' + (bili ? '' : ' is-search') +
-        '" data-play="' + esc(s.name) + '" aria-label="' + (bili ? '播放 ' : 'B站搜索 ') + esc(s.name) + '">' +
-        (bili ? '▶' : '↗') + '</button></td>';
+          : '<span class="live-who is-self">自选</span>') + '</td>';
       return tr;
     });
     Array.prototype.forEach.call(tbody.rows, function (tr, i) {
@@ -227,14 +239,15 @@
       tr.style.setProperty('--fx-i', Math.min(i, 24));
     });
     tbody.addEventListener('click', function (e) {
-      var play = e.target.closest('[data-play]');
-      if (!play) return;
-      var song = D.findSong(play.dataset.play);
-      if (!song) return;
-      if (song.bili && song.bili.length) C.openPlayer(song, 0);
-      else C.openExternal('https://search.bilibili.com/all?keyword=' +
-        encodeURIComponent('岁己SUI ' + song.name + ' 歌切'));
+      const tr = e.target.closest('tr[data-song]');
+      if (!tr) return;
+      if (e.target.closest('[data-track-share]')) share(tr.dataset.anchor);
+      if (e.target.closest('[data-take]')) {
+        const take = takes.get(D.findSong(tr.dataset.song));
+        if (take) C.openPlayer(take.song, take.idx);
+      }
     });
+    container.querySelector('#liveShare').onclick = () => share();
 
     function goBack() {
       /* 优先回「刚才那一条路由」（可能是从某首歌点进来的），
@@ -255,7 +268,7 @@
 
     var playAll = container.querySelector('#livePlayAll');
     if (playAll) playAll.addEventListener('click', function () {
-      if (clips[0]) C.openPlayer(clips[0].song, clips[0].idx);
+      window.SUIQueue.set(set, 0);
     });
 
     container.querySelectorAll('[data-live-clip]').forEach(function (btn) {

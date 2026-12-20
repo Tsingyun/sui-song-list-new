@@ -125,6 +125,11 @@ def load_artwork_map():
             continue
         out[(rec.get('name', ''), rec.get('artist', ''))] = {
             'file': rel,
+            'released': rec.get('release_date') or next((
+                item['date'] for item in rec.get('candidates', [])
+                if item.get('date') and rec.get('album') and item.get('album') == rec['album']
+                and rec.get('release_group') and item.get('release_group') == rec['release_group']
+            ), ''),
             'album': (rec.get('album') or '').strip(),
             'src': (rec.get('source') or '').strip(),
         }
@@ -137,6 +142,10 @@ def build_song_payload():
     songs = data['songs']
     artwork = load_artwork_map()
     search = load_json('search_aliases.json')
+    works = {}
+    for labels, names in search.get('works', {}).items():
+        for name in names:
+            works.setdefault(name, []).extend(labels.split('|'))
 
     # --- series / 出处索引（v5.7）---
     # 同系列 / 同出处：显式元数据，只认 song_series.json 里确凿登记的组。
@@ -209,6 +218,8 @@ def build_song_payload():
         # 片假名歌名（v5.6）：构建期派生英文/罗马字检索别名，显示名永不变。
         # 没有片假名的歌不会带 en 字段，日文检索路径完全不受影响。
         # 仅用于检索，不能把俗称、作品名当成正式译名或原唱。
+        if name in works:
+            song['works'] = works[name]
         if name in search['titles']:
             song['aliases'] = search['titles'][name]
         artist_keys = [key for artist in song['artists']
@@ -237,6 +248,8 @@ def build_song_payload():
             if wall != art['file'] and os.path.exists(
                     os.path.join(PROJECT_ROOT, 'docs', wall.replace('/', os.sep))):
                 song['wall'] = wall
+            if art.get('released'):
+                song['released'] = art['released']
             if art.get('album'):
                 song['album'] = art['album']
             if art.get('src'):

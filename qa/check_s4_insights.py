@@ -281,6 +281,9 @@ with sync_playwright() as p:
 
     want = hd['date']
     cell.click()
+    pg.wait_for_selector('.day-preview a')
+    rep.ok('#/insights' in pg.url, '点日期先预览当天歌单')
+    pg.click('.day-preview + a')
     pg.wait_for_timeout(900)
     rep.ok('#/live/' in pg.evaluate('() => location.hash'), '点格子进当天演出页',
            pg.evaluate('() => location.hash')[:40])

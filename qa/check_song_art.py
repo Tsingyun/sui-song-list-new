@@ -144,29 +144,18 @@ with sync_playwright() as p:
     R.ok(d['hasCover'], '.pg-head-in 挂了 .has-cover（页头切成两列）')
     R.ok(d['cover'] is not None, '有封面的歌在页头渲染出 .pgh-cover')
     if d['cover']:
-        R.ok(d['cover']['w'] == d['cover']['h'], '封套是正方形（%d×%d）' % (d['cover']['w'], d['cover']['h']))
-        R.ok(d['cover']['w'] == 270, '桌面封套宽 270（实测 %d）' % d['cover']['w'])
         R.ok(d['natural'] == [SRC_MAX, SRC_MAX], '源图 %d×%d' % tuple(d['natural']))
-        R.ok(d['cover']['w'] * d['dpr'] <= SRC_MAX,
-             '显示宽 × DPR ≤ 源图宽（%d×%g = %d ≤ %d）' %
-             (d['cover']['w'], d['dpr'], d['cover']['w'] * d['dpr'], SRC_MAX))
-        # 落位：右上角，右贴版心、左不压标题、上在档案号之下、下在动作行之上的页头内部
-        R.ok(d['cover']['top'] >= d['topBottom'],
-             '封套在档案号一行之下（%d ≥ %d）' % (d['cover']['top'], d['topBottom']))
-        R.ok(d['cover']['bottom'] <= d['actTop'],
-             '封套在动作行之上（%d ≤ %d）' % (d['cover']['bottom'], d['actTop']))
-        R.ok(d['titleRight'] <= d['cover']['left'],
-             '封套不压巨型标题（标题右 %d ≤ 封套左 %d）' % (d['titleRight'], d['cover']['left']))
-        R.ok(abs(d['cover']['right'] - d['contentRight']) <= 2,
-             '封套贴版心右缘（%d / %d）' % (d['cover']['right'], d['contentRight']))
-        R.ok(d['cover']['top'] >= d['headTop'] and d['cover']['bottom'] <= d['headBottom'],
-             '封套完全在页头黑场之内')
-        R.ok(d['cover']['w'] <= (d['headRight'] - d['headLeft']) * 0.4,
-             '封套没占掉半个页头（%d）' % d['cover']['w'])
+        R.ok(.4 <= d['cover']['w'] / d['clientW'] <= .5, '桌面右侧大幅封面')
+        R.ok(abs(d['cover']['right'] - d['headRight']) <= 2, '封面延展到页头右边缘')
+        R.ok(abs(d['cover']['top'] - d['headTop']) <= 2, '封面从页头顶部开始')
+        R.ok(abs(d['cover']['bottom'] - d['headBottom']) <= 2, '封面延伸至页头底部')
+        R.ok(pg.eval_on_selector('#albZoom', "el => getComputedStyle(el).maskImage.includes('gradient')"),
+             '封面边缘渐隐')
+        R.ok(pg.eval_on_selector('.pgh-lede', 'el => el.clientWidth > 150'), '原唱信息有足够宽度')
 
-    R.ok('ALBUM COVER' in d['capText'].upper(), '图注标了 ALBUM COVER', d['capText'][:40])
-    R.ok('Cover Art Archive' in d['capText'] or 'Apple Music' in d['capText'],
-         '图注标出藏品来源', d['capText'][:60])
+    R.ok(all(k not in d['capText'] for k in ['ALBUM COVER', 'Cover Art Archive', 'Apple Music', '原曲封面']),
+         '图注不含来源与多余标签')
+    R.ok(pg.locator('.pgh-cover-cap time').inner_text() == '2009.08.12', '图注含已核实的发行日')
     R.ok(d['alt'].strip() != '', '封面 img 有 alt（可访问性）', d['alt'][:24])
 
     # 用户要求删掉的那句注解，不能以任何形式回到页面里
@@ -214,7 +203,7 @@ with sync_playwright() as p:
         R.ok(z['w'] <= z['natural'][0], '灯箱不放大超过真像素（%d ≤ %d）' % (z['w'], z['natural'][0]))
         R.ok(z['bodyOverflow'] is False, '灯箱内容不需滚动（640 图 + 标题栏放得下）')
         R.ok(z['title'].strip() != '', '灯箱标题是专辑名', z['title'])
-        R.ok('ALBUM' in z['kicker'].upper(), '灯箱 kicker 标了来源', z['kicker'])
+        R.ok('ALBUM' not in z['kicker'].upper(), '灯箱不重复封面标签', z['kicker'])
     pg.keyboard.press('Escape')
     pg.wait_for_timeout(400)
     R.ok(pg.evaluate("() => !document.querySelector('.alb-modal')"), 'ESC 能关闭灯箱')
@@ -236,8 +225,7 @@ with sync_playwright() as p:
     if dl['cover']:
         R.ok(dl['scrollW'] == dl['clientW'],
              '长歌名不撑出横向滚动（%d / %d）' % (dl['scrollW'], dl['clientW']))
-        R.ok(dl['titleRight'] <= dl['cover']['left'],
-             '长歌名的标题不钻到封套底下（%d ≤ %d）' % (dl['titleRight'], dl['cover']['left']))
+        R.ok(dl['titleRight'] < dl['cover']['left'] + dl['cover']['w'] * .25, '长歌名止于封面渐隐区')
 
     # ══ E 无封面：页头不出空壳，右栏仍是演唱信息 ════════════════════════
     noart = pg.evaluate("""() => {
@@ -260,9 +248,9 @@ with sync_playwright() as p:
         R.ok(dom_order == ['side-record', 'sd-col', 'detail-side'],
              '网格结构与有封面时一致（演唱信息 / 左列 / 侧栏）', ' / '.join(dom_order))
 
-    # ══ F 平板 / 手机：不超采样、无溢出、封面在标题与动作行之间 ══════════
-    for tag, vp, dsf, cap in (('平板 820', {'width': 820, 'height': 1180}, 2, 220),
-                              ('手机 390', {'width': 390, 'height': 844}, 3, 176)):
+    # ══ F 平板 / 手机：无溢出、封面与标题并排 ══════════
+    for tag, vp, dsf in (('平板 820', {'width': 820, 'height': 1180}, 2),
+                              ('手机 390', {'width': 390, 'height': 844}, 3)):
         pp = b.new_context(viewport=vp, device_scale_factor=dsf).new_page()
         pe = []
         pp.on('console', lambda m: pe.append(m.text) if m.type == 'error' else None)
@@ -270,14 +258,10 @@ with sync_playwright() as p:
         dm = pp.evaluate(GEO)
         R.ok(dm['cover'] is not None, '%s 页头仍有封套' % tag)
         if dm['cover']:
-            R.ok(dm['cover']['w'] * dm['dpr'] <= SRC_MAX,
-                 '%s 封套不超采样（%d×%g = %d ≤ %d）' %
-                 (tag, dm['cover']['w'], dm['dpr'], dm['cover']['w'] * dm['dpr'], SRC_MAX))
-            R.ok(dm['cover']['w'] <= cap, '%s 封套宽度收到 %d 以内（实测 %d）' % (tag, cap, dm['cover']['w']))
-            R.ok(dm['cover']['w'] == dm['cover']['h'], '%s 封套仍是正方形（%d×%d）' %
-                 (tag, dm['cover']['w'], dm['cover']['h']))
-            R.ok(dm['cover']['top'] >= dm['titleBottom'],
-                 '%s 封套在标题下方（%d ≥ %d）' % (tag, dm['cover']['top'], dm['titleBottom']))
+            R.ok(dm['cover']['w'] >= dm['clientW'] * .4, tag + ' 封面在右侧占足够宽度')
+            R.ok(dm['cover']['top'] < dm['titleBottom'], tag + ' 封面与标题并排')
+            R.ok(pp.eval_on_selector('.alb-img', "el => getComputedStyle(el).objectFit === 'cover'"),
+                 tag + ' 封面等比例填充')
             R.ok(dm['cover']['bottom'] <= dm['actTop'],
                  '%s 封套在动作行之上（%d ≤ %d）' % (tag, dm['cover']['bottom'], dm['actTop']))
             R.ok(dm['cover']['left'] <= dm['headRight'] - 8,
@@ -295,9 +279,7 @@ with sync_playwright() as p:
     if not lv.get('missing'):
         R.ok(lv['natural'][0] > 0 and lv['natural'][1] > 0,
              '立绘真的加载出来了（%d×%d）' % tuple(lv['natural']))
-        R.ok(abs(lv['ratio'] - 0.75) <= 0.03, '立绘是 3:4 竖幅（实测 %.2f）' % lv['ratio'])
-        R.ok(lv['fit'] == 'cover', '立绘用 cover 裁切（不拉伸变形）', lv['fit'])
-        R.ok('gradient' in (lv['mask'] or ''), '立绘底边有渐隐遮罩（不硬切）', (lv['mask'] or '')[:40])
+        R.ok(lv['fit'] == 'contain', '全身立绘完整适配容器', lv['fit'])
         R.ok(lv['prevBottom'] is None or lv['figBottom'] > lv['prevBottom'],
              '立绘在点歌记录之后（不重叠）')
         R.ok(abs(lv['figBottom'] - lv['asideBottom']) <= 2,

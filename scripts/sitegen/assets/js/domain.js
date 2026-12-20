@@ -63,11 +63,8 @@
   /* 全部演出日（升序）。只有「有演唱记录」的日期才在里面。 */
   D.dayList = function () { return Object.keys(D.dayIndex()).sort(); };
 
-  /* 某天的歌单（按歌名中文序，保证同一日期每次渲染顺序稳定）。 */
-  D.songsOnDay = function (date) {
-    var names = D.dayIndex()[date] || [];
-    return names.slice().sort(function (a, b) { return a.localeCompare(b, 'zh'); });
-  };
+  /* 保持曲库记录顺序，与最近演唱一致。 */
+  D.songsOnDay = date => Array.from(new Set(D.dayIndex()[date] || []));
 
   /* 某天的点歌记录（audience / song），来自 requests.raw。
      raw 里的歌名可能与曲库标准名有出入（用户提交时的写法），
@@ -186,7 +183,7 @@
   }
   function fields(s) {
     if (!searchIndex.has(s)) {
-      const titles = [s.name, s.t, ...(s.aliases || []), ...(s.en || [])].map(fold).filter(Boolean);
+      const titles = [s.name, s.t, ...(s.aliases || []), ...(s.en || []), ...(s.works || []), ...(s.series || []).map(g => g.name)].map(fold).filter(Boolean);
       const artists = [s.artist, ...(s.artists || []), ...(s.artistKeys || []),
         ...(s.alt || '').split('/')].map(fold).filter(Boolean);
       searchIndex.set(s, { titles, artists, raw: s.name.normalize('NFKC').toLowerCase() });
@@ -220,9 +217,28 @@
   };
 
   /* songs 视图状态 -> 过滤排序结果。state: {q,lang,tag,quick,sort} */
+  D.nearTitles = function (text, recorded) {
+    const key = fold(text);
+    if (key.length < 2 || key.length > 60) return [];
+    const candidates = [];
+    for (const song of D.songs()) {
+      if (recorded && !song.bili?.length) continue;
+      const { titles, artists } = fields(song);
+      for (const candidate of titles.concat(artists)) {
+        if (candidate === key || Math.abs(candidate.length - key.length) > 2) continue;
+        const distance = _editWithin(key, candidate, 1) ? 1 :
+          key.length >= 5 && _editWithin(key, candidate, 2) ? 2 : 0;
+        if (distance) { candidates.push({ song, distance }); break; }
+      }
+    }
+    return candidates.sort((a, b) => a.distance - b.distance || b.song.count - a.song.count)
+      .slice(0, 4).map(x => x.song.name);
+  };
+
   D.querySongs = function (state) {
     var list = D.songs().slice();
     var q = (state.q || '').trim().toLowerCase();
+    if (state.recorded) list = list.filter(s => s.bili?.length);
     if (state.quick === 'frequent') list = list.filter(function (s) { return s.count >= 5; });
     else if (state.quick === 'occasional') list = list.filter(function (s) { return s.count >= 2 && s.count <= 4; });
     else if (state.quick === 'once') list = list.filter(function (s) { return s.count === 1; });

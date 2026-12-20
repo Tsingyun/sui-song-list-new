@@ -67,7 +67,7 @@
         kicker: 'MY ARCHIVE',
         cn: '我的档案',
         en: 'MY ARCHIVE',
-        sub: '想听清单',
+        sub: '想听清单 · 最近听过',
         stats: [
           { v: D.fmtInt(st.playable), k: '首有录播' },
           { v: D.fmtInt(st.artists), k: '位原唱' },
@@ -75,17 +75,85 @@
         ],
         anchor: { v: D.fmtInt(list.length), count: list.length, unit: '首想听', sub: '存在这台设备的浏览器里' },
         lede: '点歌曲表或歌曲详情里的 <b>♡</b>，歌就收进这里。<br>' +
-          '清单只存在你自己的浏览器里，不上传、不需要登录；换设备或清数据会丢。',
+          '档案保存在当前浏览器，换设备前记得导出备份。',
         actions: list.length
           ? [{ label: '连续播放', id: 'mePlayAll', primary: true }, { label: '清空清单', id: 'meClear' }]
           : [{ label: '去逛歌曲', href: '#/songs', primary: true }]
       });
     }
 
+    function paintLog() {
+      const box = container.querySelector('#meListening');
+      if (!box) return;
+      const { history, tracks, index } = Me.log();
+      const current = tracks[index];
+      box.innerHTML = (current ? '<div class="resume-line"><div><small>继续上次的清单 · ' +
+        (index + 1) + ' / ' + tracks.length + '</small><a href="' + C.buildHash('song', {}, encodeURIComponent(current.name)) +
+        '">' + C.esc(current.name) + '</a></div><button class="btn btn-primary" id="resumeQueue">▶ 继续听</button></div>' : '') +
+        (history.length ? '<div class="heard-list">' + history.map((t, i) => {
+          const song = D.findSong(t.name);
+          const clip = song.bili.find(c => c.bv === t.bv);
+          return '<div><a href="' + C.buildHash('song', {}, encodeURIComponent(t.name)) + '">' +
+            (song.art ? '<img class="track-art" loading="lazy" src="' + C.esc(song.art) + '" width="46" height="46" alt="">' : '') +
+            '<span><strong>' + C.esc(t.name) + '</strong><small>' +
+            C.esc([song.artist, clip.live || clip.dt].filter(Boolean).join(' · ')) +
+            '</small></span></a><button type="button" data-heard="' + i + '" aria-label="重听 ' +
+            C.esc(t.name) + '">▶</button></div>';
+        }).join('') + '</div>' : '<p class="sec-note">打开录播后，这里会保留最近 30 个版本。</p>');
+      if (history.length || current) {
+        box.insertAdjacentHTML('beforeend', '<button class="btn btn-sm" id="clearListening">清除听歌记录</button>');
+      }
+      box.onclick = e => {
+        if (e.target.closest('#clearListening')) {
+          const panel = C.openModal({
+            title: '清除听歌记录？',
+            body: '<p>将移除最近听过的版本与续听位置，保留想听清单。</p>' +
+              '<button class="btn btn-primary" id="confirmClearListening">确认清除</button>'
+          });
+          panel.body.querySelector('#confirmClearListening').onclick = () => {
+            Me.clearListening();
+            panel.close();
+          };
+          return;
+        }
+        if (e.target.closest('#resumeQueue')) return Me.resume();
+        const t = history[e.target.closest('[data-heard]')?.dataset.heard];
+        if (!t) return;
+        const song = D.findSong(t.name);
+        C.openPlayer(song, song.bili.findIndex(c => c.bv === t.bv));
+      };
+    }
+
+    function bindBackup() {
+      container.querySelector('#meExport').onclick = () => {
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(new Blob([Me.backup()], { type: 'application/json' }));
+        link.download = 'sui-archive-' + new Date().toISOString().slice(0, 10) + '.json';
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 3000);
+      };
+      const file = container.querySelector('#meFile');
+      container.querySelector('#meImport').onclick = () => file.click();
+      file.onchange = async () => {
+        const source = file.files[0];
+        file.value = '';
+        if (!source) return;
+        if (source.size > 2000000) return C.toast('备份文件过大');
+        try {
+          Me.restore(JSON.parse(await source.text()));
+          C.toast('已合并档案');
+        } catch (e) { C.toast(e.name === 'Error' ? e.message : '导入失败，请检查文件和浏览器存储空间'); }
+      };
+    }
+
     function bodyHtml(list) {
       return '<div class="pg-main">' +
+        '<div class="archive-tools"><span>导入会合并想听与听歌记录，并恢复备份中的队列。</span>' +
+        '<button class="btn btn-sm" id="meExport">导出备份</button><button class="btn btn-sm" id="meImport">导入档案</button>' +
+        '<input id="meFile" type="file" hidden accept=".json,application/json"></div>' +
+        '<section class="pg-sec">' + P.sec('01', 'HISTORY', '最近听过') + '<div id="meListening"></div></section>' +
         '<section class="pg-sec" id="me-list">' +
-        P.sec('01', 'WISHLIST', '想听清单') +
+        P.sec('02', 'WISHLIST', '想听清单') +
         (list.length
           ? P.songTable({ id: 'meTable', rank: false, caption: 'WISHLIST · 点击表头排序' })
           : '<div class="me-empty"><p>清单还是空的</p>' +
@@ -119,6 +187,8 @@
       container.innerHTML = headHtml(list) + bodyHtml(list);
       var table = container.querySelector('#meTable');
       if (table) paintBody(list);
+      bindBackup();
+      paintLog();
       bindHead();
       bindTable();
       FX.countAll(container);
@@ -194,7 +264,8 @@
       paintBody(list);
     }
     document.addEventListener('sui:wishlist', onWish);
-    offWish = function () { document.removeEventListener('sui:wishlist', onWish); };
+    document.addEventListener('sui:listening', paintLog);
+    offWish = function () { document.removeEventListener('sui:listening', paintLog); document.removeEventListener('sui:wishlist', onWish); };
   }
 
   C.registerView('me', { title: '我的档案', page: 'me', stage: true, render: render });

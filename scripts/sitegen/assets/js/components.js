@@ -118,6 +118,8 @@
     var song = player.song;
     var clip = song.bili[player.clipIdx];
     els.panel = els.panel || document.getElementById('playerPanel');
+    window.SUIMe.listen(song, clip);
+    document.getElementById('playerSongName').href = C.buildHash('song', {}, encodeURIComponent(song.name));
     document.getElementById('playerSongName').textContent = song.name +
       (song.bili.length === 1 && clip.live ? ' · ' + clip.live : '');
     document.getElementById('playerSongMeta').textContent =
@@ -231,7 +233,7 @@
         '? ? ? &nbsp;·&nbsp; 共 ' + D.fmtInt(songs.length) + ' 首 · 点击「抽一首」开始</div>' +
         '</div>' +
         '<div class="rnd-result" aria-live="polite" style="display:none;margin-top:1.2rem;text-align:center;">' +
-        '<div class="rnd-name" style="font-family:var(--serif);font-size:1.7rem;font-weight:900;"></div>' +
+        '<a class="rnd-name" style="font-family:var(--serif);font-size:1.7rem;font-weight:900;"></a>' +
         '<div class="rnd-meta mono" style="font-size:var(--fs-sm);color:var(--ink-3);margin-top:.3rem;"></div>' +
         '<div class="rnd-actions" style="display:flex;gap:.5rem;justify-content:center;margin-top:1rem;"></div>' +
         '</div>' +
@@ -279,6 +281,7 @@
       result.classList.remove('is-revealing');
       void result.offsetWidth;
       result.classList.add('is-revealing');
+      result.querySelector('.rnd-name').href = C.buildHash('song', {}, encodeURIComponent(picked.name));
       result.querySelector('.rnd-name').textContent = picked.name;
       result.querySelector('.rnd-meta').textContent =
         (picked.artist || '—') + ' · ' + picked.lang + ' · ' + D.tierName(picked.count) +

@@ -200,19 +200,7 @@
       '<a class="il" href="' + C.buildHash('songs', { quick: quickKey }) + '" title="看同一档次的歌">' +
       D.tierName(song.count) + '</a> · 热度 #' + (rank || '—') + '</span>';
 
-    /* 原曲专辑封面 —— 纸面开篇的「实物」。
-       以前是页头下面一条 22vh 横带：640 的方图被 width:100% 拉到 1440 宽，
-       再 object-fit:cover 只露中间 199px 一条，封面上的标题被横向拉变形、
-       整张图认不出是哪张专辑。现在恢复封套的本来形状（正方形）并按展签摆：
-         [封套 300] [ALBUM COVER 小标 / 专辑名 / 原唱 / 来源说明] [四项字段竖排]
-       右边那列是把原来的 kpi 指标条收进来 —— 页头已经有过一次巨型次数，
-       再横着铺一条四格既重复、又把封面挤成孤零零的左边一块。竖排成字段表
-       刚好把这一行填满，重心也回到封面。尺寸上限 300px 是算过的：源图 640，
-       2x 屏正好 1:1；灯箱也封顶 640，任何状态下都不拿小图放大充数。 */
     var album = (song.album || '').trim();
-    /* 来源名映射：档案站标藏品出处，也让「这张图哪来的」可查 */
-    var ART_SRC = { coverartarchive: 'Cover Art Archive', itunes: 'Apple Music' };
-    var artSrc = ART_SRC[song.artSrc] || '';
     /* 四项都不是终点了（v5.1）：
        演唱次数 → 下方的演出时间轴（用户最先想看的「都什么时候唱的」）；
        有记录场次 → 历史演出（逐日清单）；跨越年数 → 时间轴；
@@ -231,35 +219,20 @@
         href: rank ? C.buildHash('songs', { section: 'list', page: rankPage }) : '',
         title: rank ? '看全部歌曲第 ' + rankPage + ' 页（这首排第 ' + rank + '）' : '' }
     ];
-    /* 原曲专辑封面 —— 页头右上角的封套（v5.3）。
-       这块搬过三次家，别再搬回去：
-         v4   页头下一条 22vh 通栏横带：640 的方图被拉到 1440 宽、object-fit:cover
-              只露中间 199px，专辑名横向拉变形，认不出是哪张唱片；
-         v5.0 纸面开篇三栏（封套 | 展签 | 字段表）；
-         v5.2 整块搬进右栏当「唱片展台」；
-         v5.3 **封面回到页头右侧**（用户指定）：右栏整列让回给演唱信息。
-       页头是黑场 —— 封套在黑底上像立在架上的一张唱片，比纸面上更像展品，
-       而且和巨型歌名同一视线高度，一眼就能把「这首歌 / 这张专辑」对上。
-       尺寸 clamp(150px, 19vw, 270px)：1440 下 270，源图 640 → 2x 屏仍有余量；
-       灯箱照旧按 640 源尺寸封顶（见 .alb-zoom）。 */
     var coverHtml = '';
     if (song.art) {
       var artAlt = (album && album !== song.name)
         ? '原曲专辑《' + album + '》封面'
         : '《' + song.name + '》原曲封面';
-      /* 图注只写「这是哪张专辑」：原唱已经在页头导语里，再写一遍是重复。
-         有 7% 的封面没有专辑名（多为单曲），退回「原曲封面」，不留空标题。 */
       coverHtml =
         '<figure class="pgh-cover">' +
         '<button type="button" class="alb-hit" id="albZoom" aria-label="放大查看封面：' + esc(album || song.name) + '">' +
         '<img class="alb-img" src="' + esc(song.art) + '" alt="' + esc(artAlt) + '"' +
         ' width="640" height="640" decoding="async">' +
-        '<span class="alb-tip" aria-hidden="true">放大</span>' +
         '</button>' +
         '<figcaption class="pgh-cover-cap">' +
-        '<i>ALBUM COVER</i>' +
-        '<b>' + esc(album && album !== song.name ? album : '原曲封面') + '</b>' +
-        (artSrc ? '<span>' + esc(artSrc) + '</span>' : '') +
+        (album ? '<b>' + esc(album) + '</b>' : '') +
+        (song.released ? '<time>' + esc(song.released.replace(/-/g, '.')) + '</time>' : '') +
         '</figcaption>' +
         '</figure>';
     }
@@ -469,7 +442,7 @@
     if (albZoom && song.art) {
       albZoom.addEventListener('click', function () {
         C.openModal({
-          kicker: 'ALBUM COVER · ' + (song.artist || '未知原唱'),
+          kicker: song.released || '',
           title: album || song.name,
           cls: 'alb-modal',
           body: '<figure class="alb-zoom">' +

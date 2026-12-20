@@ -31,7 +31,7 @@
   }
 
   function parts(el) {
-    const box = el.closest('tr[data-song],.reunion-best,.listen-set li,.news-line') || el;
+    const box = el.closest('tr[data-song],.reunion-best,.listen-set li') || el;
     const text = box.querySelector('.nm,.hr-name b,.rr-name b,.rb-name,.pal-item strong,strong,li > a');
     return [box, text && text !== box ? text : null, box.querySelector('.track-art,.pal-cover')];
   }

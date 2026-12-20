@@ -298,7 +298,7 @@
         '<span class="flag-link">' + ys.length + ' 年 · ' + keys.length + ' 场</span>') +
       '<p class="ins-sub">一年一条横带，一个月一小块：每块 7 行是周一到周日，' +
       '每个方块是一天，颜色越深说明那天唱得越多。' +
-      '悬停看当天的歌单，点一下进那天的演出。</p>' +
+      '点有颜色的日期，预览当天曲目。</p>' +
       '<div class="ins-cal">' + body + '</div>' +
       '<div class="heat-legend"><span>少</span>' +
       [0, 1, 2, 3, 4, 6, 9, 12].map(function (c) {
@@ -494,7 +494,17 @@
 
     function open(el) {
       var d = el.dataset.date;
-      if ((day[d] || []).length) C.go('live', {}, d);
+      const tracks = D.songsOnDay(d);
+      if (!tracks.length) return;
+      C.openModal({
+        kicker: 'SETLIST · ' + tracks.length + ' 首',
+        title: d.replace(/-/g, '.'),
+        body: '<div class="day-preview">' + tracks.map((n, i) =>
+          '<a href="' + C.buildHash('song', {}, encodeURIComponent(n)) +
+          '"><small>' + P.pad2(i + 1) + '</small><strong>' + esc(n) + '</strong>↗</a>'
+        ).join('') + '</div><a class="btn btn-primary" href="' +
+          C.buildHash('live', {}, d) + '">查看完整场次 →</a>'
+      });
     }
 
     C.$$('.iy', box).forEach(function (block) {
@@ -574,16 +584,15 @@
           v: D.fmtInt(S.days), count: S.days, unit: '场演出',
           sub: firstM && lastM ? ym(firstM) + ' — ' + ym(lastM) : ''
         },
-        lede: '以前这里是四个页签，每点一次只看一块。<br>' +
-          '现在它们依次展开 —— 只要往下滚，节奏自己会浮出来。',
+        lede: '从日历选一天，看看那晚唱了什么。<br>继续往下，回顾每个月的演唱趋势。',
         actions: [
           { label: '年度回顾 →', href: C.buildHash('review') },
           { label: '全部歌曲 →', href: C.buildHash('songs', { section: 'list' }) }
         ]
       }) +
       '<div class="pg-main">' +
-      briefHtml() +
       calendarHtml() +
+      briefHtml() +
       trendHtml() +
       tagsHtml() +
       artistsHtml() +

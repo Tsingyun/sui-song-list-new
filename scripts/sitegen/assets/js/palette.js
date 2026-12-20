@@ -26,7 +26,7 @@
 
   function wish() {
     if (wishSet) return wishSet;
-    wishSet = {};
+    wishSet = Object.create(null);
     try {
       var raw = localStorage.getItem(WISH_KEY);
       var arr = raw ? JSON.parse(raw) : null;
@@ -82,6 +82,84 @@
   };
   window.SUIMe = Me;
 
+  // Only store catalog references, never playback URLs or user-supplied markup.
+  const LOG_KEY = 'sui-listening-v1';
+  function resolveTrack(item) {
+    if (typeof item?.name !== 'string' || typeof item.bv !== 'string') return null;
+    const song = D.findSong(item.name);
+    const clip = song?.bili?.find(c => c.bv === item.bv);
+    return clip ? { name: song.name, bv: clip.bv, fixed: item.fixed === true } : null;
+  }
+  function normalizeLog(log) {
+    const history = new Map();
+    for (const item of log.history) {
+      const track = resolveTrack(item);
+      if (track && !history.has(track.bv)) history.set(track.bv, track);
+      if (history.size >= 30) break;
+    }
+    if (!Array.isArray(log.tracks) || log.tracks.length > 5000) throw Error('无效的播放队列');
+    const tracks = log.tracks.map(resolveTrack);
+    const current = tracks[log.index];
+    const valid = tracks.filter(Boolean);
+    return { history: [...history.values()], tracks: valid, index: Math.max(0, valid.indexOf(current)) };
+  }
+  let log = { history: [], tracks: [], index: 0 };
+  try {
+    const saved = localStorage.getItem(LOG_KEY);
+    if (saved) log = normalizeLog(JSON.parse(saved));
+  } catch (_) { /* 存储不可用时仍可在当前会话中使用。 */ }
+  function changed() { document.dispatchEvent(new CustomEvent('sui:listening')); }
+  Me.log = () => log;
+  Me.listen = (song, clip) => {
+    const track = { name: song.name, bv: clip.bv };
+    log.history = [track, ...log.history.filter(r => r.bv !== clip.bv)].slice(0, 30);
+    if (queue.items.length) {
+      log.index = queue.idx;
+      log.tracks = queue.items.map((s, i) => ({
+        name: s.name, bv: i === queue.idx ? clip.bv : s.bili[0].bv,
+        fixed: s.bili.length === 1
+      }));
+    }
+    try { localStorage.setItem(LOG_KEY, JSON.stringify(log)); } catch (_) {}
+    changed();
+  };
+  Me.clearListening = () => {
+    try { localStorage.removeItem(LOG_KEY); } catch (_) { C.toast('无法清除本地记录'); return; }
+    log = { history: [], tracks: [], index: 0 };
+    changed();
+  };
+  Me.resume = () => {
+    const items = log.tracks.map(t => {
+      const s = D.findSong(t.name);
+      return t.fixed ? { ...s, bili: s.bili.filter(c => c.bv === t.bv) } : s;
+    });
+    if (items.length) window.SUIQueue.set(items, log.index, log.tracks[log.index].bv);
+  };
+  Me.backup = () => JSON.stringify({ version: 1, wishlist: Object.keys(wish()), ...log }, null, 2);
+  Me.restore = raw => {
+    const data = Array.isArray(raw) ? { version: 1, wishlist: raw, history: [], tracks: [], index: 0 } : raw;
+    if (data?.version !== 1 || !Array.isArray(data.wishlist) || data.wishlist.length > 5000 || !data.wishlist.every(n => typeof n === 'string') ||
+        !Array.isArray(data.history) || !Array.isArray(data.tracks) || !Number.isInteger(data.index)) {
+      throw Error('无法识别这份档案');
+    }
+    const incoming = normalizeLog(data);
+    const names = data.wishlist.filter(n => D.findSong(n)?.name === n);
+    if (!names.length && !incoming.history.length && !incoming.tracks.length) throw Error('没有匹配当前曲库的记录');
+    const merged = [...new Set([...Object.keys(wish()), ...names])];
+    const next = normalizeLog({ ...(incoming.tracks.length ? incoming : log), history: incoming.history.concat(log.history) });
+    const old = localStorage.getItem(LOG_KEY);
+    localStorage.setItem(LOG_KEY, JSON.stringify(next));
+    try { localStorage.setItem(WISH_KEY, JSON.stringify(merged)); }
+    catch (e) {
+      if (old == null) localStorage.removeItem(LOG_KEY); else localStorage.setItem(LOG_KEY, old);
+      throw e;
+    }
+    log = next;
+    wishSet = null;
+    syncWishUi();
+    changed();
+  };
+
   /* 文档级一次委托：全站 [data-wish] 按钮共用，不在每个视图里重复绑定 */
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-wish]');
@@ -106,24 +184,24 @@
     if (next) next.disabled = queue.idx >= n - 1;
   }
 
-  function playAt(i) {
+  function playAt(i, bv) {
     var s = queue.items[i];
     if (!s) return false;
     queue.idx = i;
-    C.openPlayer(s, 0);
+    C.openPlayer(s, bv ? Math.max(0, s.bili.findIndex(c => c.bv === bv)) : 0);
     syncQueueUi();
     return true;
   }
 
   window.SUIQueue = {
     /* songs 里可能有没歌切的歌 —— 队列只收能播的，原下标要重新对齐 */
-    set: function (songs, idx) {
+    set: function (songs, idx, bv) {
       var want = (songs || [])[idx || 0];
       queue.items = (songs || []).filter(function (s) { return s && s.bili && s.bili.length; });
       queue.idx = -1;
       if (!queue.items.length) { syncQueueUi(); return false; }
       var at = queue.items.indexOf(want);
-      return playAt(at < 0 ? 0 : at);
+      return playAt(at < 0 ? 0 : at, bv);
     },
     next: function () { return playAt(queue.idx + 1); },
     prev: function () { return playAt(queue.idx - 1); },
@@ -210,6 +288,7 @@
   const labels = Object.fromEntries(groups);
   const mx = () => (/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K');
   let query = '',
+    recorded = false,
     scope = 'all',
     discovery;
   const songList = new Map();
@@ -254,13 +333,14 @@
       const found = [];
       for (const item of makeIndex()[key]) {
         const { row, name } = item;
+        if (recorded && !row.s?.bili?.length) continue;
         if (key === 'days') {
           if (!isDate) continue;
           const score = name === dk ? 110 : name.startsWith(dk) ? 65 : name.includes(dk) ? 60 : 0;
           if (score) found.push({ row, score });
           continue;
         }
-        const score = row.s ? songScore(row.s) :
+        const score = row.s ? (!q && recorded ? 1 : songScore(row.s)) :
           name === q ? 120 : name.startsWith(q) ? 95 : name.includes(q) ? 78 : 0;
         if (score) found.push({ row, score });
       }
@@ -284,7 +364,7 @@
         ? `<img class="pal-cover" src="${esc(s.art)}" alt="" width="39" height="39">`
         : '<span class="pal-cover pal-disc" aria-hidden="true">♫</span>';
       const meta = [s.artist, s.lang, `${s.count} 次演唱`].filter(Boolean).join(' · ');
-      const sub = [s.t || s.aliases?.find(alias => alias.toLowerCase() === makeKey(query)), meta].filter(Boolean).join(' · ');
+      const sub = [s.works?.[0], s.t || s.aliases?.find(alias => alias.toLowerCase() === makeKey(query)), meta].filter(Boolean).join(' · ');
       const play = s.bili?.length
         ? `<button class="pal-play" type="button" data-pal-play="${s.i}" aria-label="试听 ${esc(s.name)}">▶</button>`
         : `<a class="pal-play" href="https://search.bilibili.com/all?keyword=${encodeURIComponent('岁己SUI ' + s.name + ' 歌切')}" target="_blank" rel="noopener" aria-label="在 B站搜索 ${esc(s.name)}">↗</a>`;
@@ -298,13 +378,17 @@
     return `<div class="pal-row">${action(C.buildHash('requests', { q: r.name, kind: 'total' }), r.name, `${r.n} 次点歌 · 观众`)}</div>`;
   }
   function sampleMarkup() {
-    return `<div class="pal-suggest"><div><h3>从一首歌开始</h3><div class="pal-examples">${['流沙', '初恋', D.dayList().at(-1)].map((v) => `<button type="button" data-pal-example="${v}">${v} <span aria-hidden="true">↗</span></button>`).join('')}</div></div><span class="sui-panel-art" aria-hidden="true"></span></div>`;
+    return `<div class="pal-suggest"><div><h3>从一首歌开始</h3><div class="pal-examples">${['孤独摇滚', '初恋', D.dayList().at(-1)].map((v) => `<button type="button" data-pal-example="${v}">${v} <span aria-hidden="true">↗</span></button>`).join('')}</div></div><span class="sui-panel-art" aria-hidden="true"></span></div>`;
   }
   function notFound() {
+    const near = D.nearTitles(query, recorded);
+    if (near.length) return '<div class="pal-suggest"><div><h3>没有找到匹配结果，想找这些歌吗？</h3><div class="pal-examples">' +
+      near.map(n => '<button type="button" data-pal-example="' + esc(n) + '">' + esc(n) + ' ↗</button>').join('') +
+      '</div></div></div>';
     return `<div class="pal-suggest"><div><h3>没有找到匹配结果</h3><p>试试原唱、译名，或用“${D.dayList().at(-1)}”这样的日期找一场演出。</p>${scope === 'all' ? '' : '<button class="pal-link-button" type="button" data-pal-scope="all">搜索全部类型 →</button>'}</div><span class="sui-panel-art" aria-hidden="true"></span></div>`;
   }
   function searchBar(id) {
-    return `<form class="pal-form" role="search"><button type="submit" class="pal-magnifier" aria-label="搜索">${icon}</button><label id="${id}Label" class="pal-sr" for="${id}">搜索歌名、原唱、观众或演出日</label><input id="${id}" aria-labelledby="${id}Label" type="search" placeholder="搜索歌名、原唱或演出日期" autocomplete="off" autocapitalize="none" spellcheck="false" aria-expanded="false" aria-controls="palResults"><button class="pal-clear" type="button" hidden aria-label="清空搜索">×</button><kbd>${mx()}</kbd></form><div class="pal-results" id="palResults" aria-label="搜索结果" role="region" hidden><div class="pal-tabs" role="group" aria-label="搜索范围">${[['all', '全部'], ...groups].map(([key, name]) => `<button type="button" data-pal-scope="${key}" aria-pressed="${scope === key}">${name}</button>`).join('')}</div><div class="pal-status" role="status" aria-live="polite"></div><div class="pal-results-body"></div></div>`;
+    return `<form class="pal-form" role="search"><button type="submit" class="pal-magnifier" aria-label="搜索">${icon}</button><label id="${id}Label" class="pal-sr" for="${id}">搜索歌名、作品、原唱、观众或演出日</label><input id="${id}" aria-labelledby="${id}Label" type="search" placeholder="搜索歌名、作品、原唱或日期" autocomplete="off" autocapitalize="none" spellcheck="false" aria-expanded="false" aria-controls="palResults"><button class="pal-clear" type="button" hidden aria-label="清空搜索">×</button><kbd>${mx()}</kbd></form><div class="pal-results" id="palResults" aria-label="搜索结果" role="region" hidden><div class="pal-tabs" role="group" aria-label="搜索范围">${[['all', '全部'], ...groups].map(([key, name]) => `<button type="button" data-pal-scope="${key}" aria-pressed="${scope === key}">${name}</button>`).join('')}<button type="button" data-recorded aria-pressed="false">有录播</button></div><div class="pal-status" role="status" aria-live="polite"></div><div class="pal-results-body"></div></div>`;
   }
   function view(root) {
     const input = root.querySelector('input'),
@@ -317,8 +401,9 @@
     let pageSize = 12;
     let focusedFromOpen = false;
     function markTabs() {
+      root.querySelector('[data-recorded]').setAttribute('aria-pressed', String(recorded));
       root
-        .querySelectorAll('.pal-tabs button')
+        .querySelectorAll('.pal-tabs [data-pal-scope]')
         .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.palScope === scope)));
     }
     function draw(expand = false) {
@@ -330,7 +415,7 @@
       timer = 0;
       clear.hidden = !input.value;
       markTabs();
-      if (!query.trim()) {
+      if (!query.trim() && !recorded) {
         status.hidden = true;
         content.innerHTML = withDiscovery();
         return;
@@ -414,7 +499,7 @@
         open({ focus: true });
         return;
       }
-      if (!query.trim()) {
+      if (!query.trim() && !recorded) {
         input.focus();
         return;
       }
@@ -454,19 +539,26 @@
         return;
       }
       if (target.matches('.pal-clear')) {
+        recorded = false;
         query = '';
         input.value = '';
         scope = 'all';
         draw();
         input.focus();
       }
+      if (target.hasAttribute('data-recorded')) {
+        recorded = !recorded;
+        scope = recorded ? 'songs' : 'all';
+        draw();
+      }
       if (target.dataset.palScope) {
+        if (target.dataset.palScope !== 'songs') recorded = false;
         scope = target.dataset.palScope;
         draw();
         if (!target.isConnected) input.focus();
       }
       if (target.dataset.palExample) {
-        scope = 'all';
+        scope = recorded ? 'songs' : 'all';
         query = target.dataset.palExample;
         input.value = query;
         draw();
@@ -520,7 +612,7 @@
   const panelView = view(head);
   const narrow = matchMedia('(max-width: 600px)');
   const syncPlaceholder = () => {
-    panelView.input.placeholder = narrow.matches ? '搜索曲目或日期' : '搜索歌名、原唱或日期';
+    panelView.input.placeholder = narrow.matches ? '歌名、作品或日期' : '歌名、作品、原唱或日期';
   };
   narrow.addEventListener('change', syncPlaceholder);
   syncPlaceholder();

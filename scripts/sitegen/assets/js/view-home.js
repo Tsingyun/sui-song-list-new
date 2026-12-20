@@ -2,7 +2,7 @@
    版面逻辑：首页不再是「一页内容」，而是一场**从门口走到档案库深处**的参观。
 
      00 舞台 STAGE      整屏三维：环形封面墙 + 立绘。滚动 = 镜头往前走。
-     01 最近更新、02 主题歌单
+     01 最近演唱、02 主题歌单
      03 数字 FIGURES    五张满屏卡片逐张叠起（sticky 堆叠），每张一个巨型数字。
      04 抽歌 BLIND BOX  收尾：抽一首 / 随机一场。
 
@@ -168,7 +168,7 @@
      用 button 而不是 <a href="#…">：改 hash 会触发路由重渲，等于把页面换掉。 */
   var CHAPTERS = [
     { id: 'homeStage', no: '00', cn: '舞台' },
-    { id: 'homeNews', no: '01', cn: '更新' },
+    { id: 'homeNews', no: '01', cn: '演唱' },
     { id: 'homeSets', no: '02', cn: '歌单' },
     { id: 'ch-01', no: '03', cn: '数字' },
     { id: 'ch-02', no: '04', cn: '抽歌' }
@@ -610,33 +610,6 @@
     return C.buildHash('song', {}, encodeURIComponent(song.name));
   }
 
-  function recentNews() {
-    const events = [];
-    D.songs().forEach(song => {
-      const dates = D.dates()[song.name] || [];
-      const last = dates.at(-1);
-      if (last) events.push({ song, day: last, kind: song.count === 1 ? '新收录' : '再次演唱',
-        href: C.buildHash('live', {}, last) });
-      const added = (song.bili || []).map(c => c.added).filter(Boolean).sort().at(-1);
-      if (added) events.push({ song, day: added, kind: '补录歌切',
-        href: C.buildHash('song', { at: 'versions' }, encodeURIComponent(song.name)) });
-    });
-    events.sort((a, b) => b.day.localeCompare(a.day));
-    // 兼顾三类最近动态，再按时间补足五条。
-    const selected = new Set();
-    ['新收录', '再次演唱', '补录歌切'].forEach(kind => {
-      const event = events.find(e => e.kind === kind && ![...selected].some(item => item.song === e.song));
-      if (event) selected.add(event);
-    });
-    for (const event of events) {
-      if (selected.size === 5) break;
-      if (![...selected].some(item => item.song === event.song)) selected.add(event);
-    }
-    return events.filter(e => selected.has(e)).map(({ song, day, kind, href }) =>
-      '<a class="news-line" href="' + esc(href) + '"><time>' + esc(day.replaceAll('-', '.')) +
-      '</time><span>' + kind + '</span><strong>' + esc(song.name) + '</strong><i>↗</i></a>').join('');
-  }
-
   function listeningSection(sets) {
     const albums = sets.map((set, i) => {
       const tracks = set.songs.map((song, n) =>
@@ -649,7 +622,7 @@
         '<div><h3>' + set.title + '</h3><button type="button" data-set="' + i + '">▶ 播放歌单 · ' +
         set.songs.length + (set.pairs ? ' 首 / ' + (2 * set.songs.length) + ' 段' : ' 首') + '</button></div></div><p>' + set.note + '</p><ol>' + tracks + '</ol></article>';
     }).join('');
-    return '<div class="listening"><section id="homeNews"><h2>最近更新</h2>' + recentNews() +
+    return '<div class="listening"><section id="homeNews" class="song-feature"><h2>最近演唱<a href="#/insights">全部场次 →</a></h2>' + window.SUIStages() +
       '</section><section id="homeSets"><h2>主题歌单</h2><div class="set-grid">' + albums +
       '</div></section></div>';
   }

@@ -36,20 +36,22 @@
     return '<section class="sec-stages" aria-label="最近演出">' +
       '<div class="stage-list">' + recent.map(function (day, i) {
         var parts = day.date.split('-');
-        return '<a class="stage-row" href="' + C.buildHash('live', {}, day.date) + '">' +
+        return '<div class="stage-row">' +
           '<span class="sr-idx">' + (i + 1 < 10 ? '0' : '') + (i + 1) + '</span>' +
-          '<span class="sr-date"><b>' + esc(parts[0]) + '</b>' +
-          '<i>' + esc(parts[1]) + '.' + esc(parts[2]) + '</i></span>' +
+          '<a class="sr-date" href="' + C.buildHash('live', {}, day.date) + '" title="查看当天演出"><b>' + esc(parts[0]) + '</b>' +
+          '<i>' + esc(parts[1]) + '.' + esc(parts[2]) + '</i></a>' +
           '<span class="sr-songs">' + day.songs.map(function (n) {
-            return '<span class="sr-song">' + esc(n) + '</span>';
+            return '<a class="sr-song" href="' + songHref(n) + '"><span class="nm">' + esc(n) + '</span></a>';
           }).join('') + '</span>' +
           '<span class="sr-count"><b>' + day.songs.length + '</b> 首</span>' +
           '<span class="sr-go" aria-hidden="true">→</span>' +
-          '</a>';
+          '</div>';
       }).join('') + '</div></section>';
   }
 
   /* ── 02 久别重逢 ─────────────────────────────────────────────── */
+  window.SUIStages = stagesSection;
+
   function retDate(d) { return esc(String(d || '').replace(/-/g, '.')); }
   function gapText(r) { return r.years + ' 年' + (r.months ? ' ' + r.months + ' 个月' : ''); }
 
@@ -125,7 +127,7 @@
   function render(params, container) {
     // 兼容旧栏目地址和搜索、排名、分类直达链接，位置由路由在字体就绪后计算。
     if (!params.at) {
-      if (['q', 'artist', 'lang', 'tag', 'quick', 'sort', 'page', 'focus'].some(function (k) {
+      if (['recorded', 'q', 'artist', 'lang', 'tag', 'quick', 'sort', 'page', 'focus'].some(function (k) {
         return !!params[k];
       })) params.at = 'list';
       else if (['reunion', 'hits', 'list'].indexOf(params.section) >= 0) params.at = params.section;
@@ -157,7 +159,7 @@
 
   function renderList(params, container, header) {
     var state = {
-      q: params.q || '',
+      q: params.q || '', recorded: params.recorded === '1',
       lang: params.lang || 'all',
       tag: params.tag || 'all',
       artist: params.artist || '',        /* 精确按原唱筛（v5.1）：从表格 / 详情页点原唱进来 */
@@ -173,7 +175,7 @@
       '<div class="catalog-links"><a href="#/languages">按语言浏览 ↗</a>' +
       '<a href="#/artists">按原唱浏览 ↗</a><button type="button" id="songRandom">↻ 随机一首</button></div>' +
       '<div class="tbl-tools">' +
-      '<div class="search"><input id="songSearch" type="search" placeholder="搜索歌名、译名、原唱…" value="' + esc(state.q) + '" aria-label="搜索歌曲"></div>' +
+      '<div class="search"><input id="songSearch" type="search" placeholder="搜索歌名、作品、译名、原唱…" value="' + esc(state.q) + '" aria-label="搜索歌曲"></div>' +
       '<select class="select" id="songSort" aria-label="排序">' +
       EXTRA_SORTS.map(function (s) {
         return '<option value="' + s[0] + '"' + (s[0] === state.sort ? ' selected' : '') + '>' + s[1] + '</option>';
@@ -189,9 +191,10 @@
       '<button type="button" class="scope-x" id="songScopeClear">✕ 清除原唱筛选</button>' +
       '</div>' +
       /* 带筛选的直达链接自动展开，方便查看和调整条件。 */
-      '<details class="song-filters"' + (state.lang !== 'all' || state.tag !== 'all' || state.quick !== 'all' ? ' open' : '') + '>' +
+      '<details class="song-filters"' + (state.lang !== 'all' || state.tag !== 'all' || state.recorded || state.quick !== 'all' ? ' open' : '') + '>' +
       '<summary>筛选<span id="filterSummary"></span></summary>' +
       '<div class="filter-row">' +
+      '<label class="record-filter"><input type="checkbox" id="recordFilter"' + (state.recorded ? ' checked' : '') + '> 有录播</label>' +
       '<div class="toolbar"><div class="chipbar" id="quickChips">' + QUICKS.map(function (q) {
         return '<button type="button" class="chip' + (state.quick === q[0] ? ' active' : '') + '" data-quick="' + q[0] + '">' + q[1] + '</button>';
       }).join('') + '</div></div>' +
@@ -206,6 +209,7 @@
       '</div>' +
 
       '</details>' +
+      '<div id="nearTitles" hidden></div>' +
       '<div id="songTableBox">' + P.songTable({ id: 'songTable', sort: state.sort }) + '</div>' +
       '<div class="pager" id="songPager"></div>' +
       '</div>';
@@ -221,13 +225,18 @@
     function drawList() {
       var list = D.querySongs(state);
       var quick = QUICKS.find(function (q) { return q[0] === state.quick; });
-      var filters = [quick && state.quick !== 'all' && quick[1],
+      var filters = [state.recorded && '有录播', quick && state.quick !== 'all' && quick[1],
         state.lang !== 'all' && state.lang, state.tag !== 'all' && state.tag];
       container.querySelector('#filterSummary').textContent = filters.filter(Boolean).join(' · ') || '演唱频率 / 语言 / 原唱 / 标签';
       var totalPages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
       if (state.page > totalPages) state.page = totalPages;
       var pageSongs = list.slice((state.page - 1) * PAGE_SIZE, state.page * PAGE_SIZE);
       P.fillSongs(table, pageSongs, { query: state.q });
+      const near = container.querySelector('#nearTitles');
+      const names = !list.length && state.q ? D.nearTitles(state.q, state.recorded) : [];
+      near.hidden = !names.length;
+      near.innerHTML = names.length ? '你可能想找' + names.map(n =>
+        '<a class="il" href="' + songHref(n) + '">' + esc(n) + ' ↗</a>').join('') : '';
       renderPager(container.querySelector('#songPager'), list.length, totalPages, state, function () {
         drawList();
         syncUrl();
@@ -238,7 +247,7 @@
 
     function syncUrl() {
       C.replaceQuiet('songs', {
-        q: state.q, lang: state.lang, tag: state.tag, artist: state.artist,
+        q: state.q, recorded: state.recorded ? '1' : '', lang: state.lang, tag: state.tag, artist: state.artist,
         quick: state.quick, sort: state.sort === 'count-desc' ? '' : state.sort,
         page: state.page, at: 'list'
       });
@@ -284,6 +293,12 @@
     P.mount(container);
 
     /* 搜索：IME 组合期间不提交，选字上屏后再提交 */
+    container.querySelector('#recordFilter').onchange = function () {
+      state.recorded = this.checked;
+      state.page = 1;
+      drawList();
+      syncUrl();
+    };
     var searchInput = container.querySelector('#songSearch');
     var commitSearch = C.debounce(function () {
       if (!searchInput.isConnected) return;

@@ -295,7 +295,7 @@
       "status": "confirmed"
     },
     "01ccb874076f23e4": {
-      "album": "",
+      "album": "負け犬にアンコールはいらない",
       "artist": "ヨルシカ",
       "candidates": [
         {
@@ -344,6 +344,7 @@
       "lang": "日语",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "ヒッチコック",
+      "release_date": "2018-05-09",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/699807eb-fffd-4e9e-a99a-0f8e4b47f270/21808153401-500.jpg",
@@ -1855,7 +1856,7 @@
       "status": "none"
     },
     "09ad004420ac9f43": {
-      "album": "",
+      "album": "說到愛",
       "artist": "蔡健雅",
       "candidates": [
         {
@@ -1878,6 +1879,7 @@
       "lang": "中文",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "Letting Go",
+      "release_date": "2011-11-18",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/4b6ceb6f-8ffb-47fc-922c-099f80692bc0/35955819095-500.jpg",
@@ -2044,6 +2046,7 @@
       "lang": "中文",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "惬意的事",
+      "release_date": "2020-09-10",
       "release_group": "a289f647-0c6b-41dc-ba21-c10e433c4630",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/c6e39c3d-195a-4162-8198-56fe28ef277f/28179871737.png",
@@ -2234,7 +2237,7 @@
       "status": "confirmed"
     },
     "0b8cef0e57926571": {
-      "album": "",
+      "album": "魔杰座",
       "artist": "周杰伦",
       "candidates": [
         {
@@ -2285,6 +2288,7 @@
       "lang": "中文",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "花海",
+      "release_date": "2008-10-15",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/f08eb802-ca51-40b8-9974-71dcb23d0bc6/2971589834-500.jpg",
@@ -2500,7 +2504,7 @@
       "status": "confirmed"
     },
     "0c13163bda36c680": {
-      "album": "",
+      "album": "想要回到",
       "artist": "何洁",
       "candidates": [
         {
@@ -2523,6 +2527,7 @@
       "lang": "中文",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "你是我的风景",
+      "release_date": "2010-09-09",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/86c589be-1b18-4796-98ba-02af2ee460ab/25378094980-500.jpg",
@@ -3867,6 +3872,7 @@
       "lang": "中文",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "阳光宅男",
+      "release_date": "2007-11-02",
       "release_group": "48ec5f95-6378-3dc1-bab0-d7275124b935",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/ccdeb01d-ecdf-4a9f-aeb2-c7c88ba52a1e/15988892704.jpg",
@@ -5121,7 +5127,7 @@
       "status": "confirmed"
     },
     "1835592752002ee3": {
-      "album": "",
+      "album": "あの夢をなぞって",
       "artist": "YOASOBI",
       "candidates": [
         {
@@ -5198,6 +5204,7 @@
       "lang": "日语",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "あの夢をなぞって",
+      "release_date": "2020-01-17",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/691db27c-7258-4575-963d-9aaa31eec86f/26511540109-500.jpg",
@@ -5412,7 +5419,7 @@
       "status": "confirmed"
     },
     "198a83a9269de332": {
-      "album": "",
+      "album": "每到夜里我就很饿",
       "artist": "ChiliChill",
       "candidates": [
         {
@@ -5435,6 +5442,7 @@
       "lang": "中文",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "双人船",
+      "release_date": "2022-01-07",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/513d48af-a3fe-4308-84e4-09b98e38f4a4/35359428518-500.jpg",
@@ -6773,7 +6781,7 @@
       "status": "confirmed"
     },
     "1e1e1851e157394e": {
-      "album": "",
+      "album": "折纸信笺",
       "artist": "泠鸢yousa",
       "candidates": [
         {
@@ -6796,6 +6804,7 @@
       "lang": "中文",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "航向你的海岛",
+      "release_date": "2020-09-10",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/c6e39c3d-195a-4162-8198-56fe28ef277f/28179871737-500.jpg",
@@ -8830,7 +8839,7 @@
       "status": "confirmed"
     },
     "2d660dea10134a16": {
-      "album": "",
+      "album": "逆光",
       "artist": "孙燕姿",
       "candidates": [
         {
@@ -8877,6 +8886,7 @@
       "lang": "中文",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "我怀念的",
+      "release_date": "2007-03-22",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/c0e94015-ae60-3847-8dd1-74ebcd9db940/15382842488-500.jpg",
@@ -9567,6 +9577,7 @@
       "lang": "中文",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "彩虹",
+      "release_date": "2007-11-02",
       "release_group": "48ec5f95-6378-3dc1-bab0-d7275124b935",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/ccdeb01d-ecdf-4a9f-aeb2-c7c88ba52a1e/15988892704.jpg",
@@ -10643,7 +10654,7 @@
       "status": "confirmed"
     },
     "38ed3aacae912473": {
-      "album": "",
+      "album": "等你下課",
       "artist": "周杰伦",
       "candidates": [
         {
@@ -10711,6 +10722,7 @@
       "lang": "中文",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "等你下课",
+      "release_date": "2018-01-18",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/ba7612f5-e550-4680-9138-7accfe22eb2b/18978808708-500.jpg",
@@ -12528,7 +12540,7 @@
       "status": "confirmed"
     },
     "4111e9706ac67376": {
-      "album": "",
+      "album": "i は自由で、縛れない。",
       "artist": "CHiCO with HoneyWorks",
       "candidates": [
         {
@@ -12596,6 +12608,7 @@
       "lang": "日语",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "世界は恋に落ちている",
+      "release_date": "2022-10-26",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/9a1649e8-c914-4add-87c6-99ae148ebf76/34612862882-500.jpg",
@@ -14007,6 +14020,7 @@
       "lang": "日语",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "ハゼ馳せる果てるまで",
+      "release_date": "2019-10-18",
       "release_group": "5df9d338-ec55-49d6-a879-7c1902f9af1a",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/80f9112d-ebdd-45df-bd82-5a3381f6e217/40008846755.jpg",
@@ -15140,6 +15154,7 @@
       "lang": "英文",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "Lover Girl",
+      "release_date": "2025-06-25",
       "release_group": "287bc09e-695e-419e-97ba-9c81fb5f7189",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/7855600b-3460-4acd-b5d7-3addbd9f2844/42334044152.jpg",
@@ -15337,7 +15352,7 @@
       "status": "confirmed"
     },
     "5037fa354ef17cc3": {
-      "album": "",
+      "album": "旅行的意義",
       "artist": "陈绮贞",
       "candidates": [
         {
@@ -15360,6 +15375,7 @@
       "lang": "中文",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "旅行的意义",
+      "release_date": "2004-03",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/8e8e9e84-dabf-419d-b1ce-3e4e3c156ec7/32863013679-500.jpg",
@@ -15539,7 +15555,7 @@
       "status": "confirmed"
     },
     "50c138f843b6a038": {
-      "album": "",
+      "album": "11月的蕭邦",
       "artist": "周杰伦",
       "candidates": [
         {
@@ -15618,6 +15634,7 @@
       "lang": "中文",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "一路向北",
+      "release_date": "2005-10-31",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/032eee52-4ce5-49f6-a60e-44b00c778403/2801488577-500.jpg",
@@ -15967,7 +15984,7 @@
       "status": "confirmed"
     },
     "5328df5d0cdc9b36": {
-      "album": "",
+      "album": "飞行器的执行周期",
       "artist": "郭顶",
       "candidates": [
         {
@@ -16002,6 +16019,7 @@
       "lang": "中文",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "凄美地",
+      "release_date": "2016-11-25",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/b808a48c-b38b-4c0f-8dd5-0720fe6b8f86/31474988981-500.jpg",
@@ -16073,6 +16091,7 @@
       "lang": "中文",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "日落大道",
+      "release_date": "2018-11-13",
       "release_group": "a0402eeb-3c3a-4864-9d7d-18326347aa57",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/f82ec15e-994e-4e52-a3ce-ec480e2ae65c/33313321520.jpg",
@@ -17080,7 +17099,7 @@
       "status": "confirmed"
     },
     "59454116b35d5d14": {
-      "album": "",
+      "album": "RADWIMPS 4 〜おかずのごはん〜",
       "artist": "RADWIMPS",
       "candidates": [
         {
@@ -17117,6 +17136,7 @@
       "lang": "日语",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "me me she",
+      "release_date": "2006-12-06",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/3a8fe18f-7603-4e5c-905f-12f437adabbd/13944766792-500.jpg",
@@ -17641,6 +17661,7 @@
       "lang": "中文",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "盛夏光年",
+      "release_date": "2015-06-17",
       "release_group": "708e2595-561f-49c7-bece-49ebb9bcc423",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/9e82d309-e416-4554-899b-b7cb6e8032d4/44853295962.jpg",
@@ -17916,7 +17937,7 @@
       "status": "confirmed"
     },
     "5c3d571567b7181f": {
-      "album": "",
+      "album": "Pocket Park",
       "artist": "松原みき",
       "candidates": [
         {
@@ -17980,6 +18001,7 @@
       "lang": "日语",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "真夜中のドア〜Stay With Me",
+      "release_date": "2019-03-06",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/250f01a8-8324-4207-b0b5-71ff0955ed15/31604873636-500.jpg",
@@ -18383,7 +18405,7 @@
       "status": "confirmed"
     },
     "5ef2617ed9039c0b": {
-      "album": "",
+      "album": "HEART STATION / Stay Gold",
       "artist": "宇多田ヒカル",
       "candidates": [
         {
@@ -18460,6 +18482,7 @@
       "lang": "日语",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "Stay Gold",
+      "release_date": "2008-02-20",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/bb5e71c1-250d-4162-ac5c-2e158e01ab69/6818434461-500.jpg",
@@ -19158,7 +19181,7 @@
       "status": "confirmed"
     },
     "63631bb232ff2b2a": {
-      "album": "",
+      "album": "銀色飛行船",
       "artist": "supercell",
       "candidates": [
         {
@@ -19217,6 +19240,7 @@
       "lang": "日语",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "銀色飛行船",
+      "release_date": "2012-12-12",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/2da99edd-ac91-4814-a548-839503e3d7fa/12209747414-500.jpg",
@@ -20561,7 +20585,7 @@
       "status": "none"
     },
     "6a47decaf742d5e0": {
-      "album": "",
+      "album": "克卜勒",
       "artist": "孙燕姿",
       "candidates": [
         {
@@ -20608,13 +20632,14 @@
       "lang": "中文",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "克卜勒",
+      "release_date": "2014-02-27",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/091670f2-4873-467c-aa49-c345be2d275a/21347654597-500.jpg",
       "status": "confirmed"
     },
     "6a8637ea5b30c86b": {
-      "album": "",
+      "album": "創作",
       "artist": "ヨルシカ",
       "candidates": [
         {
@@ -20651,6 +20676,7 @@
       "lang": "日语",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "嘘月",
+      "release_date": "2021-01-26",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/77344e7e-d6f3-43c1-af5f-cdcf65c92855/29222034384-500.jpg",
@@ -21179,7 +21205,7 @@
       "status": "confirmed"
     },
     "6e116170b8e8d66a": {
-      "album": "",
+      "album": "ひまわりの約束",
       "artist": "秦基博",
       "candidates": [
         {
@@ -21258,6 +21284,7 @@
       "lang": "日语",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "ひまわりの約束",
+      "release_date": "2014-08-06",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/721c9091-54a9-4efb-8a1d-126c45aa078c/22172498520-500.jpg",
@@ -21596,6 +21623,7 @@
       "lang": "中文",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "饿魔少女",
+      "release_date": "2022-01-07",
       "release_group": "c460998c-15fa-441e-8247-3257ae1b3630",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/513d48af-a3fe-4308-84e4-09b98e38f4a4/35359428518.jpg",
@@ -21786,7 +21814,7 @@
       "status": "confirmed"
     },
     "6ff3ebc34b6d2367": {
-      "album": "",
+      "album": "她說",
       "artist": "林俊杰",
       "candidates": [
         {
@@ -21809,13 +21837,14 @@
       "lang": "中文",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "握不住的他",
+      "release_date": "2010-12-08",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/d1e06dfb-eda0-4d4b-961c-09ca60895a8e/15693214061-500.jpg",
       "status": "confirmed"
     },
     "705787f978d182c6": {
-      "album": "",
+      "album": "小梦大半 (Reams of Dream)",
       "artist": "陈粒",
       "candidates": [
         {
@@ -21838,6 +21867,7 @@
       "lang": "中文",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "虚拟",
+      "release_date": "2016-07-02",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/bd35efe3-c684-4b3e-8c4b-a3a13ff0ea4e/24491021841-500.jpg",
@@ -22231,6 +22261,7 @@
       "lang": "中文",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "尚好的青春",
+      "release_date": "2014-02-27",
       "release_group": "6058fccb-7940-44f0-a99f-b300b62b1405",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/091670f2-4873-467c-aa49-c345be2d275a/21347654597.jpg",
@@ -22583,6 +22614,7 @@
       "lang": "中文",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "红尘客栈",
+      "release_date": "2012-12-28",
       "release_group": "01385daa-0a2d-462a-bdbb-fe9a320d0f13",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/94feb60b-2b58-40bb-9b80-5567fa79a7b7/21321804682.jpg",
@@ -24047,7 +24079,7 @@
       "status": "confirmed"
     },
     "7b6ade03ae005b63": {
-      "album": "",
+      "album": "Extra Terrestrial Biological Entities",
       "artist": "EGOIST",
       "candidates": [
         {
@@ -24070,6 +24102,7 @@
       "lang": "日语",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "想いを巡らす100の事象",
+      "release_date": "2012-09-19",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/14a6a698-d093-4d35-b1ad-2010c86b2b09/13092802743-500.jpg",
@@ -24615,7 +24648,7 @@
       "status": "confirmed"
     },
     "7eed0f3e9b156dbf": {
-      "album": "",
+      "album": "每到夜里我就很饿",
       "artist": "ChiliChill",
       "candidates": [
         {
@@ -24638,6 +24671,7 @@
       "lang": "中文",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "逃",
+      "release_date": "2022-01-07",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/513d48af-a3fe-4308-84e4-09b98e38f4a4/35359428518-500.jpg",
@@ -24868,7 +24902,7 @@
       "status": "confirmed"
     },
     "8009b4fa9593c6d7": {
-      "album": "",
+      "album": "All Alone With You",
       "artist": "EGOIST",
       "candidates": [
         {
@@ -24957,6 +24991,7 @@
       "lang": "日语",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "All Alone With You",
+      "release_date": "2013-02-27",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/3171c217-d50b-4bd4-a744-5ffe6cd00516/13092834284-500.jpg",
@@ -25470,7 +25505,7 @@
       "status": "confirmed"
     },
     "8316c51b889fa35b": {
-      "album": "",
+      "album": "每到夜里我就很饿",
       "artist": "ChiliChill",
       "candidates": [
         {
@@ -25493,6 +25528,7 @@
       "lang": "中文",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "万一对了呢",
+      "release_date": "2022-01-07",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/513d48af-a3fe-4308-84e4-09b98e38f4a4/35359428518-500.jpg",
@@ -27313,7 +27349,7 @@
       "status": "confirmed"
     },
     "8c35929a295c1fef": {
-      "album": "",
+      "album": "Nicheシンドローム",
       "artist": "ONE OK ROCK",
       "candidates": [
         {
@@ -27378,6 +27414,7 @@
       "lang": "日语",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "Wherever You Are",
+      "release_date": "2010-06-09",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/220f4989-ecd6-4d2b-a551-f7f56f8f5673/3429259291-500.jpg",
@@ -27645,7 +27682,7 @@
       "status": "none"
     },
     "8e648e0676ff4798": {
-      "album": "",
+      "album": "修羅場",
       "artist": "東京事変",
       "candidates": [
         {
@@ -27722,6 +27759,7 @@
       "lang": "日语",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "修羅場",
+      "release_date": "2005-11-02",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/c69f3b0a-f112-4144-9ec1-5e061577ce07/13866715016-500.jpg",
@@ -27772,7 +27810,7 @@
       "status": "confirmed"
     },
     "8eb665e45bba037f": {
-      "album": "",
+      "album": "路过人间",
       "artist": "郁可唯",
       "candidates": [
         {
@@ -27795,6 +27833,7 @@
       "lang": "中文",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "路过人间",
+      "release_date": "2019-05-03",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/27ebc90b-ead0-4cf4-aaeb-db4752e6915a/34267260601-500.jpg",
@@ -27899,7 +27938,7 @@
       "status": "confirmed"
     },
     "90249289c0ae616b": {
-      "album": "",
+      "album": "每到夜里我就很饿",
       "artist": "ChiliChill",
       "candidates": [
         {
@@ -27922,6 +27961,7 @@
       "lang": "中文",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "难过233秒",
+      "release_date": "2022-01-07",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/513d48af-a3fe-4308-84e4-09b98e38f4a4/35359428518-500.jpg",
@@ -28288,7 +28328,7 @@
       "status": "confirmed"
     },
     "91d373112d66f617": {
-      "album": "",
+      "album": "那么骄傲",
       "artist": "金海心",
       "candidates": [
         {
@@ -28335,6 +28375,7 @@
       "lang": "中文",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "那么骄傲",
+      "release_date": "2006-06-16",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/66589f82-c2fb-4f68-9d78-9d9f57f0e312/2972671662-500.jpg",
@@ -28711,7 +28752,7 @@
       "status": "confirmed"
     },
     "935e52f3f3d321d5": {
-      "album": "",
+      "album": "Pretender",
       "artist": "Official髭男dism",
       "candidates": [
         {
@@ -28798,6 +28839,7 @@
       "lang": "日语",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "Pretender",
+      "release_date": "2019-05-15",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/e8da01d3-190d-4ebb-a46c-9522a6007b73/23910816564-500.jpg",
@@ -28928,7 +28970,7 @@
       "status": "confirmed"
     },
     "944d8f3b9ce7eb27": {
-      "album": "",
+      "album": "12新作",
       "artist": "周杰伦",
       "candidates": [
         {
@@ -28965,6 +29007,7 @@
       "lang": "中文",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "大笨钟",
+      "release_date": "2012-12-28",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/94feb60b-2b58-40bb-9b80-5567fa79a7b7/21321804682-500.jpg",
@@ -29393,7 +29436,7 @@
       "status": "confirmed"
     },
     "9695f6ee78554b9a": {
-      "album": "",
+      "album": "EAST ASIA",
       "artist": "中島みゆき",
       "candidates": [
         {
@@ -29484,6 +29527,7 @@
       "lang": "日语",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "糸",
+      "release_date": "1992-10-07",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/fe211c84-d84f-4ecc-a7e8-ace1cf2df3e3/37674694143-500.jpg",
@@ -30297,7 +30341,7 @@
       "status": "confirmed"
     },
     "9ba2b2dbd2ee3d31": {
-      "album": "",
+      "album": "寄明月",
       "artist": "S.I.N.G",
       "candidates": [
         {
@@ -30356,6 +30400,7 @@
       "lang": "中文",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "寄明月",
+      "release_date": "2017-09-26",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/f28e5f50-be92-4790-bf5e-ba17869e9ddf/22784625304-500.jpg",
@@ -30566,6 +30611,7 @@
       "lang": "中文",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "变了",
+      "release_date": "2018-11-13",
       "release_group": "a0402eeb-3c3a-4864-9d7d-18326347aa57",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/f82ec15e-994e-4e52-a3ce-ec480e2ae65c/33313321520.jpg",
@@ -30716,7 +30762,7 @@
       "status": "confirmed"
     },
     "9db07be11ec3bff6": {
-      "album": "",
+      "album": "Extra Terrestrial Biological Entities",
       "artist": "EGOIST",
       "candidates": [
         {
@@ -30753,6 +30799,7 @@
       "lang": "日语",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "Planetes",
+      "release_date": "2012-09-19",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/14a6a698-d093-4d35-b1ad-2010c86b2b09/13092802743-500.jpg",
@@ -32062,7 +32109,7 @@
       "status": "confirmed"
     },
     "a56939421854104a": {
-      "album": "",
+      "album": "每到夜里我就很饿",
       "artist": "ChiliChill",
       "candidates": [
         {
@@ -32085,6 +32132,7 @@
       "lang": "中文",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "入秋的第一场雨真让人矫情",
+      "release_date": "2022-01-07",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/513d48af-a3fe-4308-84e4-09b98e38f4a4/35359428518-500.jpg",
@@ -33091,7 +33139,7 @@
       "status": "confirmed"
     },
     "aa65de0dd07a0770": {
-      "album": "",
+      "album": "Fantôme",
       "artist": "宇多田ヒカル feat. 椎名林檎",
       "candidates": [
         {
@@ -33128,6 +33176,7 @@
       "lang": "日语",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "二時間だけのバカンス",
+      "release_date": "2016-09-28",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/dbb2b550-f757-4d24-a411-8de82f0ec133/20318393560-500.jpg",
@@ -33213,7 +33262,7 @@
       "status": "confirmed"
     },
     "aa7c997c0993cf5b": {
-      "album": "",
+      "album": "春擬き",
       "artist": "やなぎなぎ",
       "candidates": [
         {
@@ -33288,6 +33337,7 @@
       "lang": "日语",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "春擬き",
+      "release_date": "2015-06-03",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/e8481cdb-3122-4059-af88-d766c38197dd/13632245169-500.jpg",
@@ -33713,7 +33763,7 @@
       "status": "confirmed"
     },
     "ac914507f0682f32": {
-      "album": "",
+      "album": "LSC",
       "artist": "ラブリーサマーちゃん",
       "candidates": [
         {
@@ -33736,6 +33786,7 @@
       "lang": "日语",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "水星",
+      "release_date": "2016-11-02",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/7524505c-8b22-4300-9c3f-3263aa53f7bf/30011141680-500.jpg",
@@ -33764,7 +33815,7 @@
       "status": "confirmed"
     },
     "ace5e0e95ab6a793": {
-      "album": "",
+      "album": "谭某某",
       "artist": "谭维维",
       "candidates": [
         {
@@ -33815,6 +33866,7 @@
       "lang": "中文",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "如果有来生",
+      "release_date": "2010-03-30",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/cdf9904b-c6bb-4e91-ae07-3407e000dd82/26735250903-500.jpg",
@@ -33922,7 +33974,7 @@
       "status": "confirmed"
     },
     "ae1dec362cf7e776": {
-      "album": "",
+      "album": "踊り子",
       "artist": "Vaundy",
       "candidates": [
         {
@@ -33971,6 +34023,7 @@
       "lang": "日语",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "踊り子",
+      "release_date": "2021-11-17",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/7227b7d4-93f3-4085-acb3-081322bd65be/34072455636-500.jpg",
@@ -34119,6 +34172,7 @@
       "lang": "中文",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "社畜少女",
+      "release_date": "2022-01-07",
       "release_group": "c460998c-15fa-441e-8247-3257ae1b3630",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/513d48af-a3fe-4308-84e4-09b98e38f4a4/35359428518.jpg",
@@ -35124,7 +35178,7 @@
       "status": "none"
     },
     "b39fd208b8aa1a70": {
-      "album": "",
+      "album": "創生",
       "artist": "ヰ世界情緒",
       "candidates": [
         {
@@ -35201,6 +35255,7 @@
       "lang": "日语",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "シリウスの心臓",
+      "release_date": "2021-12-08",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/6b7f970f-4f8e-4d28-94bf-4fd6b6a45c23/31140381716-500.jpg",
@@ -35873,6 +35928,7 @@
       "lang": "英文",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "Golden Hour",
+      "release_date": "2022-07-15",
       "release_group": "340c3e85-fca9-4e57-905d-e444b6167210",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/e456028c-c5ce-4f65-8187-da77a5744003/39890424822.jpg",
@@ -37901,7 +37957,7 @@
       "status": "confirmed"
     },
     "c1d73d9142b94792": {
-      "album": "",
+      "album": "ぼかろ男子 ぼかろ女子",
       "artist": "みきとP feat. MAYU",
       "candidates": [
         {
@@ -37962,6 +38018,7 @@
       "lang": "日语",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "夕立のりぼん",
+      "release_date": "2012-12-15",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/91b67d5a-20c8-4546-b388-388167d28b5d/21931760444-500.jpg",
@@ -38671,7 +38728,7 @@
       "candidates": []
     },
     "c5e0da7daec90dfe": {
-      "album": "",
+      "album": "だから僕は音楽を辞めた",
       "artist": "ヨルシカ",
       "candidates": [
         {
@@ -38722,6 +38779,7 @@
       "lang": "日语",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "パレード",
+      "release_date": "2019-04-10",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/dc7d420d-3f43-4190-860b-1d5f1a42f016/22744183091-500.jpg",
@@ -38998,6 +39056,7 @@
       "lang": "中文",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "明明就",
+      "release_date": "2012-12-28",
       "release_group": "01385daa-0a2d-462a-bdbb-fe9a320d0f13",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/94feb60b-2b58-40bb-9b80-5567fa79a7b7/21321804682.jpg",
@@ -39117,7 +39176,7 @@
       "status": "confirmed"
     },
     "c756380b5685f1b7": {
-      "album": "",
+      "album": "First Love",
       "artist": "宇多田ヒカル",
       "candidates": [
         {
@@ -39194,13 +39253,14 @@
       "lang": "日语",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "First Love",
+      "release_date": "1999-03-10",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/4202c672-402d-3629-8078-e51bdaf1b77a/6818448380-500.jpg",
       "status": "confirmed"
     },
     "c8bb55616f61330a": {
-      "album": "",
+      "album": "失恋ソング沢山聴いて 泣いてばかりの私はもう。",
       "artist": "りりあ。",
       "candidates": [
         {
@@ -39235,6 +39295,7 @@
       "lang": "日语",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "失恋ソング沢山聴いて 泣いてばかりの私はもう。",
+      "release_date": "2022-07-08",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/93360dff-5e9b-45f6-b6fa-d8bc79e33d07/32982778182-500.jpg",
@@ -39491,7 +39552,7 @@
       "status": "confirmed"
     },
     "ca20beb6e60072a4": {
-      "album": "",
+      "album": "名前のない怪物",
       "artist": "EGOIST",
       "candidates": [
         {
@@ -39572,6 +39633,7 @@
       "lang": "日语",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "名前のない怪物",
+      "release_date": "2012-11-28",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/8a9a6d42-45d5-4254-85df-cfa0f519911f/13092845832-500.jpg",
@@ -40090,7 +40152,7 @@
       "status": "confirmed"
     },
     "cd4d5408b6387027": {
-      "album": "",
+      "album": "Ref:rain / 眩いばかり",
       "artist": "Aimer",
       "candidates": [
         {
@@ -40177,6 +40239,7 @@
       "lang": "日语",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "Ref:rain",
+      "release_date": "2018-02-21",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/2877b5cf-4227-4a8c-a6b3-3318e2511c35/19180399224-500.jpg",
@@ -40353,7 +40416,7 @@
       "status": "confirmed"
     },
     "cf39a738667e7034": {
-      "album": "",
+      "album": "飞行器的执行周期",
       "artist": "郭顶",
       "candidates": [
         {
@@ -40388,6 +40451,7 @@
       "lang": "中文",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "水星记",
+      "release_date": "2016-11-25",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/b808a48c-b38b-4c0f-8dd5-0720fe6b8f86/31474988981-500.jpg",
@@ -42212,7 +42276,7 @@
       "status": "confirmed"
     },
     "dadbd6d33ed70e09": {
-      "album": "",
+      "album": "Today Is A Beautiful Day",
       "artist": "supercell",
       "candidates": [
         {
@@ -42247,6 +42311,7 @@
       "lang": "日语",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "私へ",
+      "release_date": "2011-03-16",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/facfbd7f-e9fa-4983-8abc-b7b90fd135dd/4390189490-500.jpg",
@@ -43157,7 +43222,7 @@
       "status": "confirmed"
     },
     "e0e3cf3c31caa784": {
-      "album": "",
+      "album": "修羅場",
       "artist": "東京事変",
       "candidates": [
         {
@@ -43208,6 +43273,7 @@
       "lang": "日语",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "落日",
+      "release_date": "2005-11-02",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/c69f3b0a-f112-4144-9ec1-5e061577ce07/13866715016-500.jpg",
@@ -43455,6 +43521,7 @@
       "lang": "中文",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "远旅休憩中的邂逅",
+      "release_date": "2020-09-10",
       "release_group": "a289f647-0c6b-41dc-ba21-c10e433c4630",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/c6e39c3d-195a-4162-8198-56fe28ef277f/28179871737.png",
@@ -43750,7 +43817,7 @@
       "status": "confirmed"
     },
     "e651f3c658fbcf24": {
-      "album": "",
+      "album": "每到夜里我就很饿",
       "artist": "ChiliChill",
       "candidates": [
         {
@@ -43773,6 +43840,7 @@
       "lang": "中文",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "橙子汽水",
+      "release_date": "2022-01-07",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/513d48af-a3fe-4308-84e4-09b98e38f4a4/35359428518-500.jpg",
@@ -44199,6 +44267,7 @@
       "lang": "日语",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "だから僕は音楽を辞めた",
+      "release_date": "2019-04-10",
       "release_group": "ff5cc185-fd38-4d98-a06b-695688584c5c",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/dc7d420d-3f43-4190-860b-1d5f1a42f016/22744183091.jpg",
@@ -44368,13 +44437,14 @@
       "lang": "中文",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "像风一样",
+      "release_date": "2017-12-26",
       "release_group": "5e74e1cc-7ba0-4d10-9764-a6f0b848f745",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/acf9ffe2-7203-478a-a725-0467eb42d404/21467850302.jpg",
       "status": "confirmed"
     },
     "e8d49b10ef0e35f4": {
-      "album": "",
+      "album": "Sugar Song and Bitter Step",
       "artist": "UNISON SQUARE GARDEN",
       "candidates": [
         {
@@ -44447,13 +44517,14 @@
       "lang": "日语",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "シュガーソングとビターステップ",
+      "release_date": "2015-05-20",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/1f5da2e2-989a-4773-95d1-ef33ff402fac/26638151410-500.jpg",
       "status": "confirmed"
     },
     "e8d9d6a7e752639d": {
-      "album": "",
+      "album": "11月的蕭邦",
       "artist": "周杰伦",
       "candidates": [
         {
@@ -44532,6 +44603,7 @@
       "lang": "中文",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "黑色毛衣",
+      "release_date": "2005-10-31",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/032eee52-4ce5-49f6-a60e-44b00c778403/2801488577-500.jpg",
@@ -44684,7 +44756,7 @@
       "status": "confirmed"
     },
     "e946461e7ee2d61b": {
-      "album": "",
+      "album": "小梦大半 (Reams of Dream)",
       "artist": "陈粒",
       "candidates": [
         {
@@ -44707,6 +44779,7 @@
       "lang": "中文",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "小半",
+      "release_date": "2016-07-02",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/bd35efe3-c684-4b3e-8c4b-a3a13ff0ea4e/24491021841-500.jpg",
@@ -44812,7 +44885,7 @@
       "status": "confirmed"
     },
     "e9f403bb5d2dd270": {
-      "album": "",
+      "album": "美妙生活",
       "artist": "林宥嘉",
       "candidates": [
         {
@@ -44835,6 +44908,7 @@
       "lang": "中文",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "想自由",
+      "release_date": "2011-05-06",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/c9f4fe57-38cc-4cee-b0b6-119d1df09a71/7815021586-500.jpg",
@@ -45013,6 +45087,7 @@
       "lang": "中文",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "甜甜的",
+      "release_date": "2007-11-02",
       "release_group": "48ec5f95-6378-3dc1-bab0-d7275124b935",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/ccdeb01d-ecdf-4a9f-aeb2-c7c88ba52a1e/15988892704.jpg",
@@ -45298,6 +45373,7 @@
       "lang": "中文",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "传奇",
+      "release_date": "2003",
       "release_group": "9ca61394-c327-4564-9090-7bca8b8a3bd9",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/fa4e9949-9c18-41df-a45e-44c6759773ef/41430326437.jpg",
@@ -45701,7 +45777,7 @@
       "status": "confirmed"
     },
     "ed40ef90c46e897d": {
-      "album": "",
+      "album": "我很忙",
       "artist": "周杰伦",
       "candidates": [
         {
@@ -45724,6 +45800,7 @@
       "lang": "中文",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "最长的电影",
+      "release_date": "2007-11-02",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/ccdeb01d-ecdf-4a9f-aeb2-c7c88ba52a1e/15988892704-500.jpg",
@@ -46723,7 +46800,7 @@
       "status": "confirmed"
     },
     "f20b582cbecbfd78": {
-      "album": "",
+      "album": "迷藏",
       "artist": "梁博",
       "candidates": [
         {
@@ -46746,6 +46823,7 @@
       "lang": "中文",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "危险",
+      "release_date": "2018-11-13",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/f82ec15e-994e-4e52-a3ce-ec480e2ae65c/33313321520-500.jpg",
@@ -47517,7 +47595,7 @@
       "status": "confirmed"
     },
     "f5e65b1bcb07124a": {
-      "album": "",
+      "album": "我很忙",
       "artist": "周杰伦",
       "candidates": [
         {
@@ -47580,6 +47658,7 @@
       "lang": "中文",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "我不配",
+      "release_date": "2007-11-02",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/ccdeb01d-ecdf-4a9f-aeb2-c7c88ba52a1e/15988892704-500.jpg",
@@ -47930,7 +48009,7 @@
       "status": "none"
     },
     "f7f52e1981ea8988": {
-      "album": "",
+      "album": "Jay",
       "artist": "周杰伦",
       "candidates": [
         {
@@ -48007,6 +48086,7 @@
       "lang": "中文",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "星晴",
+      "release_date": "2000-11-07",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/255fd620-e9d8-4470-9cf5-2c73b46aabf6/4800880431-500.jpg",
@@ -48575,7 +48655,7 @@
       "status": "confirmed"
     },
     "fc3767379de743e5": {
-      "album": "",
+      "album": "いつも何度でも／いのちの名前",
       "artist": "木村弓",
       "candidates": [
         {
@@ -48638,6 +48718,7 @@
       "lang": "日语",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "いのちの名前",
+      "release_date": "2001-07-18",
       "release_group": "",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/b5155c13-eaf5-4a54-b4b9-09424619942c/25620716293-500.jpg",
@@ -49004,6 +49085,7 @@
       "lang": "日语",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "MILABO",
+      "release_date": "2020-07-13",
       "release_group": "b4110509-e52a-4e28-83db-ca9460d6ce9e",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/b970340e-cab1-450a-a65c-290466374f2e/40008855967.jpg",
@@ -49090,6 +49172,7 @@
       "lang": "中文",
       "license_note": "封面版权归原发行方所有，此处仅作歌曲识别用途；来源 MusicBrainz / Cover Art Archive",
       "name": "黑色幽默",
+      "release_date": "2000-11-07",
       "release_group": "877e9870-1b55-3153-8875-139cfe468679",
       "source": "coverartarchive",
       "source_url": "https://coverartarchive.org/release/255fd620-e9d8-4470-9cf5-2c73b46aabf6/4800880431.jpg",
