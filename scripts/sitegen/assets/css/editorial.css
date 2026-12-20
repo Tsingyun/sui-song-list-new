@@ -200,18 +200,29 @@
   .pg-head-in.has-cover .t-stroke { letter-spacing: .035em; font-size: 1rem !important; }
 }
 
-/* 点歌页的信笺插画和唱片纹样共用同一块画幅。 */
+/* 点歌页的立绘与唱片纹样延伸到页头边缘，底部渐隐至分隔线。 */
 .pg-head-in .pgh-title:has(.pgh-portrait[src$="/letter.webp"]) {
-  min-height: clamp(11rem, 17vw, 17rem);
-  padding-right: 40%;
+  min-height: clamp(14rem, 22vw, 25rem);
+  padding-right: 46%;
 }
-.pgh-portrait[src$="/letter.webp"] { width: 40%; }
+.pgh-portrait[src$="/letter.webp"] {
+  right: -1.5%;
+  width: 49%;
+  background:
+    radial-gradient(circle closest-side at 50% 50%, #9a3b3b 0 65%, #ac524c 74%, #7b373b00 84%,
+      #d9ad69a6 85% 85.5%, transparent 86% 94%, #d9ad6955 95% 95.5%, transparent 96%),
+    radial-gradient(ellipse 49% 50% at 50% 52%, #9e493a33, transparent);
+  mask-image: linear-gradient(#000 92%, transparent);
+}
 @media (max-width: 640px) {
   .pg-head-in .pgh-title:has(.pgh-portrait[src$="/letter.webp"]) {
-    min-height: 9rem;
-    padding-right: 48%;
+    min-height: 10.5rem;
+    padding-right: 50%;
   }
-  .pgh-portrait[src$="/letter.webp"] { width: 48%; }
+  .pg-head-in .pgh-title:has(.pgh-portrait[src$="/letter.webp"]) .t-line:not(.t-stroke) {
+    font-size: min(10vw, 3rem) !important;
+  }
+  .pgh-portrait[src$="/letter.webp"] { width: 52%; }
 }
 
 .sui-profile-body { min-width: 0; overflow-wrap: anywhere; }
@@ -222,19 +233,21 @@
   .sui-profile-photo { margin-inline: auto; width: 100%; }
 }
 @media (min-width: 1025px) {
-  /* 每个刻度各自落在纸底上，避免整条导航挡住黑场。 */
+  /* 颜色随每个刻度下方的背景切换。 */
   html.is-stage .ch-rail { right: 1rem; }
   html.is-stage .ch-rail .rail-item {
-    padding: .32rem .5rem; color: var(--ink-2); background: var(--paper);
+    padding: .32rem .5rem; color: var(--ink-2); background: transparent;
     font-size: .78rem; line-height: 1.65; gap: .55rem; letter-spacing: .06em;
   }
   html.is-stage .rail-item:not(.is-on):not(:hover):not(:focus-visible) b {
     position: absolute; width: 1px; height: 1px; overflow: hidden;
   }
   html.is-stage .rail-item .rail-line { width: .8rem; }
-  html.is-stage .ch-rail .rail-item:is(:hover,:focus-visible,.is-on) { color: var(--paper); background: var(--ink); }
+  html.is-stage .ch-rail .rail-item.on-plate { color: var(--plate-ink-2); }
+  html.is-stage .ch-rail .rail-item:is(:hover,:focus-visible,.is-on) { color: var(--accent-deep); }
+  html.is-stage .ch-rail .rail-item.on-plate:is(:hover,:focus-visible,.is-on) { color: var(--gold); }
   html.is-stage .rail-item:is(:hover,:focus-visible) b { opacity: 1; transform: none; }
-  html.is-stage .rail-item.is-on .rail-line { background: var(--accent); height: 2px; }
+  html.is-stage .rail-item.is-on .rail-line { height: 2px; }
 }
 
 /* 首页的演出索引和三张唱片内页 */

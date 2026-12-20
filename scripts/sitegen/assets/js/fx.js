@@ -628,6 +628,27 @@
       });
     });
 
+    // A fixed rail can straddle the dark header and the paper below it.
+    const plates = Array.from(container.querySelectorAll('.pg-head, .pg-plate, .plate'));
+    if (plates.length) {
+      FX.scroll.add({
+        el: rail,
+        read() {
+          if (!rail.getClientRects().length) return [];
+          const bounds = plates.map(plate => plate.getBoundingClientRect());
+          return items.map(item => {
+            const rect = item.getBoundingClientRect();
+            const x = rect.right - rect.width / 2;
+            const y = rect.top + rect.height / 2;
+            return bounds.some(box => x >= box.left && x <= box.right && y >= box.top && y <= box.bottom);
+          });
+        },
+        write(tones) {
+          tones.forEach((dark, index) => items[index].classList.toggle('on-plate', dark));
+        }
+      });
+    }
+
     if (!window.IntersectionObserver) return;
     /* own()：登记进换页回收表。原来这里直接 new 了一个从不 disconnect 的
        observer，回调闭包握着已离开 DOM 的章节节点，换十次页就攒十份。 */
@@ -640,7 +661,6 @@
           b.classList.toggle('is-on', on);
           if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
         });
-        rail.classList.toggle('on-plate', !!en.target.closest('.plate, .pg-head, .pg-plate'));
       });
     }, { rootMargin: '-45% 0px -50% 0px', threshold: 0 }));
     chapters.forEach(function (c) {
