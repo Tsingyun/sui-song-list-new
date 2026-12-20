@@ -27,9 +27,9 @@
   html[data-motion] .player.open { view-transition-name: deck; }
   [data-share="record"] { view-transition-name: record; }
   [data-share="track"] { view-transition-name: track; }
-  [data-share="sleeve"] { view-transition-name: sleeve; }
   .motion-mounted .pgh-title .t-line:first-child { width: fit-content; max-width: 100%; }
   .motion-mounted :is(.pgh-top,.pgh-cover,.pgh-bottom,.pgh-title .t-line i,.pgh-title .t-sub),
+  .motion-mounted .detail-side > div,
   .motion-landed:not(.fx-row-new) { animation: none !important; opacity: 1 !important; }
   ::view-transition { pointer-events: none; }
   ::view-transition-group(*) { animation-duration: var(--page-time); animation-timing-function: var(--motion-ease); }
@@ -48,46 +48,32 @@
   html[data-motion="leave"]::view-transition-new(root) { animation: hall-exit 360ms var(--motion-ease) both; }
   html[data-motion="leave"]::view-transition-new(root) { animation-direction: reverse; }
   html:is([data-motion="expand"],[data-motion="contract"]) { --shift: 0px; --page-time: var(--record-time); }
-  ::view-transition-group(record), ::view-transition-group(sleeve), ::view-transition-group(track) {
-    animation-duration: var(--record-time); animation-timing-function: var(--travel-ease); z-index: 2;
+  ::view-transition-group(record), ::view-transition-group(track) {
+    animation-duration: var(--record-time);
+    animation-timing-function: var(--travel-ease);
+    z-index: 2;
   }
-  ::view-transition-group(track), ::view-transition-group(sleeve) { z-index: 3; }
-  ::view-transition-image-pair(record) { overflow: clip; background: var(--plate); }
+  ::view-transition-group(track) { z-index: 3; }
+  ::view-transition-image-pair(record) { overflow: clip; }
   ::view-transition-old(record), ::view-transition-new(record) {
     height: 100%; object-fit: none; object-position: left top;
-    animation-timing-function: var(--travel-ease);
   }
-  ::view-transition-old(track), ::view-transition-new(track) { height: 100%; object-fit: contain; object-position: left center; }
-  ::view-transition-old(sleeve), ::view-transition-new(sleeve) { height: 100%; object-fit: cover; }
-  /* 封面沿浅弧跨过标题，卡面信息先收，再露出详情的控件。 */
-  html[data-motion="expand"]::view-transition-image-pair(sleeve),
-  html[data-motion="contract"]::view-transition-image-pair(sleeve) {
-    animation: sleeve-path var(--record-time) linear both;
+  ::view-transition-old(track), ::view-transition-new(track) {
+    height: 100%; object-fit: contain; object-position: left center;
   }
-  html[data-motion="contract"]::view-transition-image-pair(sleeve) { animation-direction: reverse; }
-  @keyframes sleeve-path {
-    0%, 100% { transform: translateY(0); }
-    27% { transform: translateY(-48px); }
-    56% { transform: translateY(-25px); }
+  /* 页头（含封面）、标题与正文共享同一条透明度曲线。 */
+  html:is([data-motion="expand"],[data-motion="contract"])::view-transition-old(root),
+  html:is([data-motion="expand"],[data-motion="contract"])::view-transition-old(record),
+  html:is([data-motion="expand"],[data-motion="contract"])::view-transition-old(track) {
+    animation: archive-out var(--record-time) var(--travel-ease) both;
   }
-  html[data-motion="expand"]::view-transition-old(record),
-  html[data-motion="contract"]::view-transition-new(record) { animation: record-out var(--record-time) both; }
-  html[data-motion="expand"]::view-transition-new(record),
-  html[data-motion="contract"]::view-transition-old(record) { animation: record-in var(--record-time) both; }
-  html[data-motion="contract"]::view-transition-new(record),
-  html[data-motion="contract"]::view-transition-old(record) { animation-direction: reverse; }
-  @keyframes record-out { 0% { opacity: 1; } 32%,100% { opacity: 0; } }
-  @keyframes record-in { 0%,44% { opacity: 0; } 100% { opacity: 1; } }
-  html[data-motion="expand"]::view-transition-new(track),
-  html[data-motion="contract"]::view-transition-old(track) { animation-duration: 140ms; }
-  html[data-motion="expand"]::view-transition-old(track),
-  html[data-motion="contract"]::view-transition-new(track) { animation-duration: 95ms; }
-  html[data-motion="contract"]::view-transition-old(track),
-  html[data-motion="contract"]::view-transition-new(track) { animation-delay: 285ms; animation-fill-mode: both; }
-  html[data-motion="expand"]::view-transition-new(root),
-  html[data-motion="contract"]::view-transition-old(root) { animation: room-in var(--record-time) both; }
-  html[data-motion="contract"]::view-transition-old(root) { animation-direction: reverse; }
-  @keyframes room-in { 0%,32% { opacity: 0; transform: translateY(16px); } 100% { opacity: 1; transform: none; } }
+  html:is([data-motion="expand"],[data-motion="contract"])::view-transition-new(root),
+  html:is([data-motion="expand"],[data-motion="contract"])::view-transition-new(record),
+  html:is([data-motion="expand"],[data-motion="contract"])::view-transition-new(track) {
+    animation: archive-in var(--record-time) var(--travel-ease) both;
+  }
+  @keyframes archive-out { to { opacity: 0; } }
+  @keyframes archive-in { from { opacity: 0; } }
   @keyframes route-exit { to { opacity: 0; transform: translateX(calc(-.55 * var(--shift))); } }
   @keyframes route-entry { from { opacity: 0; transform: translateX(var(--shift)); } }
   @keyframes hall-entry { from { opacity: 0; transform: translateY(5vh) scale(.986); } }

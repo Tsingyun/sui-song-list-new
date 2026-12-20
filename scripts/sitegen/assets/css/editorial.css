@@ -200,6 +200,20 @@
   .pg-head-in.has-cover .t-stroke { letter-spacing: .035em; font-size: 1rem !important; }
 }
 
+/* 点歌页的信笺插画和唱片纹样共用同一块画幅。 */
+.pg-head-in .pgh-title:has(.pgh-portrait[src$="/letter.webp"]) {
+  min-height: clamp(11rem, 17vw, 17rem);
+  padding-right: 40%;
+}
+.pgh-portrait[src$="/letter.webp"] { width: 40%; }
+@media (max-width: 640px) {
+  .pg-head-in .pgh-title:has(.pgh-portrait[src$="/letter.webp"]) {
+    min-height: 9rem;
+    padding-right: 48%;
+  }
+  .pgh-portrait[src$="/letter.webp"] { width: 48%; }
+}
+
 .sui-profile-body { min-width: 0; overflow-wrap: anywhere; }
 .sui-profile-photo figcaption { color: var(--plate-ink); }
 @media (max-width: 820px) {

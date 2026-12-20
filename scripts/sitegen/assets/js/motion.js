@@ -33,11 +33,11 @@
   function parts(el) {
     const box = el.closest('tr[data-song],.reunion-best,.listen-set li') || el;
     const text = box.querySelector('.nm,.hr-name b,.rr-name b,.rb-name,.pal-item strong,strong,li > a');
-    return [box, text && text !== box ? text : null, box.querySelector('.track-art,.pal-cover')];
+    return [box, text && text !== box ? text : null];
   }
 
   function detail() {
-    return ['.pg-head', '.pgh-title .t-line', '.alb-img'].map(sel => view.querySelector(sel));
+    return ['.pg-head', '.pgh-title .t-line'].map(sel => view.querySelector(sel));
   }
 
   function restingTop(el) {
@@ -96,7 +96,7 @@
 
   function mark(nodes) {
     nodes.forEach((el, i) => {
-      if (el && el.offsetWidth) el.dataset.share = ['record', 'track', 'sleeve'][i];
+      if (el && el.offsetWidth) el.dataset.share = ['record', 'track'][i];
     });
   }
 
@@ -140,20 +140,19 @@
         play(view, [{ transform: 'translateX(' + x + 'px)', opacity: .65 }, { transform: 'none', opacity: 1 }], 260);
         return;
       }
-      // 旧浏览器使用布局前后的矩形做 FLIP。卡面只移动，文字与封面等比缩放。
-      targets.forEach((el, i) => {
-        if (!el || !before[i] || !el.offsetWidth) return;
-        const end = el.getBoundingClientRect();
-        const start = before[i];
-        const x = start.left - end.left;
-        const y = start.top - end.top;
+      // 旧浏览器让页头和正文一起移动，标题补间保留原位置。
+      play(view, [{ transform: 'translateY(8px)', opacity: .75 }, { transform: 'none', opacity: 1 }], 355);
+      const title = targets[1];
+      if (title && before[1] && title.offsetWidth) {
+        const end = title.getBoundingClientRect();
+        const start = before[1];
         const scale = Math.min(start.width / end.width, start.height / end.height);
-        const transform = 'translate(' + x + 'px,' + y + 'px) scale(' + scale + ')';
-        play(el, [
-          { transform: i ? transform : 'translateY(' + y * .14 + 'px)', transformOrigin: '0 0', opacity: i ? 1 : .55 },
-          { transform: 'none', opacity: 1, transformOrigin: '0 0' }
+        play(title, [
+          { transform: 'translate(' + (start.left - end.left) + 'px,' +
+              (start.top - end.top - 8) + 'px) scale(' + scale + ')', transformOrigin: '0 0' },
+          { transform: 'none', transformOrigin: '0 0' }
         ], 355);
-      });
+      }
       return;
     }
     root.dataset.motion = kind;
@@ -167,10 +166,11 @@
         const destination = findOrigin(origin);
         if (destination) mark(parts(destination));
       }
-      const image = view.querySelector('img[data-share="sleeve"]');
+      // 整个页头只捕获一次，保留封面、遮罩和图注的合成关系。
+      // 给首次加载的封面一点解码时间，避免转场结束后才补进图片。
+      const image = kind === 'expand' && view.querySelector('.alb-img');
       if (image && !image.complete) {
-        image.loading = 'eager';
-        return Promise.race([image.decode().catch(() => {}), new Promise(resolve => setTimeout(resolve, 70))]);
+        return Promise.race([image.decode().catch(() => {}), new Promise(resolve => setTimeout(resolve, 90))]);
       }
     });
     active = transition;

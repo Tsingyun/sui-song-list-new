@@ -22,7 +22,10 @@ with sync_playwright() as p:
               const vt = run(fn);
               vt.ready.then(() => transitions.push({
                 kind: document.documentElement.dataset.motion,
-                layers: document.getAnimations().map(a => a.effect.pseudoElement)
+                layers: document.getAnimations().map(a => a.effect.pseudoElement),
+                fades: document.getAnimations()
+                  .filter(a => ['archive-in','archive-out'].includes(a.animationName || ''))
+                  .map(a => [a.effect.pseudoElement, a.effect.getTiming().duration, a.effect.getTiming().delay])
               }), () => {});
               return vt;
             };
@@ -64,7 +67,14 @@ with sync_playwright() as p:
             phases = page.evaluate('transitions')
             assert [t['kind'] for t in phases] == ['enter', 'expand', 'contract'], phases
             for phase in phases[1:]:
-                for name in ['record', 'track', 'sleeve']:
+                assert not any('sleeve' in (layer or '') for layer in phase['layers']), phase
+                assert {f[0] for f in phase['fades']} == {
+                    f'::view-transition-{side}({layer})'
+                    for side in ('new', 'old') for layer in ('root', 'record', 'track')
+                }, phase
+                assert {f[1] for f in phase['fades']} == {425}, phase
+                assert {f[2] for f in phase['fades']} == {0}, phase
+                for name in ['record', 'track']:
                     assert '::view-transition-group(' + name + ')' in phase['layers'], phase
         else:
             assert not page.evaluate('transitions.length')

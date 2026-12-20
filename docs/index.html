@@ -6594,6 +6594,20 @@ html.is-stage:has(.ch-rail) .pg-head-in {
   .pg-head-in.has-cover .t-stroke { letter-spacing: .035em; font-size: 1rem !important; }
 }
 
+/* 点歌页的信笺插画和唱片纹样共用同一块画幅。 */
+.pg-head-in .pgh-title:has(.pgh-portrait[src$="/letter.webp"]) {
+  min-height: clamp(11rem, 17vw, 17rem);
+  padding-right: 40%;
+}
+.pgh-portrait[src$="/letter.webp"] { width: 40%; }
+@media (max-width: 640px) {
+  .pg-head-in .pgh-title:has(.pgh-portrait[src$="/letter.webp"]) {
+    min-height: 9rem;
+    padding-right: 48%;
+  }
+  .pgh-portrait[src$="/letter.webp"] { width: 48%; }
+}
+
 .sui-profile-body { min-width: 0; overflow-wrap: anywhere; }
 .sui-profile-photo figcaption { color: var(--plate-ink); }
 @media (max-width: 820px) {
@@ -7374,9 +7388,9 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
   html[data-motion] .player.open { view-transition-name: deck; }
   [data-share="record"] { view-transition-name: record; }
   [data-share="track"] { view-transition-name: track; }
-  [data-share="sleeve"] { view-transition-name: sleeve; }
   .motion-mounted .pgh-title .t-line:first-child { width: fit-content; max-width: 100%; }
   .motion-mounted :is(.pgh-top,.pgh-cover,.pgh-bottom,.pgh-title .t-line i,.pgh-title .t-sub),
+  .motion-mounted .detail-side > div,
   .motion-landed:not(.fx-row-new) { animation: none !important; opacity: 1 !important; }
   ::view-transition { pointer-events: none; }
   ::view-transition-group(*) { animation-duration: var(--page-time); animation-timing-function: var(--motion-ease); }
@@ -7395,46 +7409,32 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
   html[data-motion="leave"]::view-transition-new(root) { animation: hall-exit 360ms var(--motion-ease) both; }
   html[data-motion="leave"]::view-transition-new(root) { animation-direction: reverse; }
   html:is([data-motion="expand"],[data-motion="contract"]) { --shift: 0px; --page-time: var(--record-time); }
-  ::view-transition-group(record), ::view-transition-group(sleeve), ::view-transition-group(track) {
-    animation-duration: var(--record-time); animation-timing-function: var(--travel-ease); z-index: 2;
+  ::view-transition-group(record), ::view-transition-group(track) {
+    animation-duration: var(--record-time);
+    animation-timing-function: var(--travel-ease);
+    z-index: 2;
   }
-  ::view-transition-group(track), ::view-transition-group(sleeve) { z-index: 3; }
-  ::view-transition-image-pair(record) { overflow: clip; background: var(--plate); }
+  ::view-transition-group(track) { z-index: 3; }
+  ::view-transition-image-pair(record) { overflow: clip; }
   ::view-transition-old(record), ::view-transition-new(record) {
     height: 100%; object-fit: none; object-position: left top;
-    animation-timing-function: var(--travel-ease);
   }
-  ::view-transition-old(track), ::view-transition-new(track) { height: 100%; object-fit: contain; object-position: left center; }
-  ::view-transition-old(sleeve), ::view-transition-new(sleeve) { height: 100%; object-fit: cover; }
-  /* 封面沿浅弧跨过标题，卡面信息先收，再露出详情的控件。 */
-  html[data-motion="expand"]::view-transition-image-pair(sleeve),
-  html[data-motion="contract"]::view-transition-image-pair(sleeve) {
-    animation: sleeve-path var(--record-time) linear both;
+  ::view-transition-old(track), ::view-transition-new(track) {
+    height: 100%; object-fit: contain; object-position: left center;
   }
-  html[data-motion="contract"]::view-transition-image-pair(sleeve) { animation-direction: reverse; }
-  @keyframes sleeve-path {
-    0%, 100% { transform: translateY(0); }
-    27% { transform: translateY(-48px); }
-    56% { transform: translateY(-25px); }
+  /* 页头（含封面）、标题与正文共享同一条透明度曲线。 */
+  html:is([data-motion="expand"],[data-motion="contract"])::view-transition-old(root),
+  html:is([data-motion="expand"],[data-motion="contract"])::view-transition-old(record),
+  html:is([data-motion="expand"],[data-motion="contract"])::view-transition-old(track) {
+    animation: archive-out var(--record-time) var(--travel-ease) both;
   }
-  html[data-motion="expand"]::view-transition-old(record),
-  html[data-motion="contract"]::view-transition-new(record) { animation: record-out var(--record-time) both; }
-  html[data-motion="expand"]::view-transition-new(record),
-  html[data-motion="contract"]::view-transition-old(record) { animation: record-in var(--record-time) both; }
-  html[data-motion="contract"]::view-transition-new(record),
-  html[data-motion="contract"]::view-transition-old(record) { animation-direction: reverse; }
-  @keyframes record-out { 0% { opacity: 1; } 32%,100% { opacity: 0; } }
-  @keyframes record-in { 0%,44% { opacity: 0; } 100% { opacity: 1; } }
-  html[data-motion="expand"]::view-transition-new(track),
-  html[data-motion="contract"]::view-transition-old(track) { animation-duration: 140ms; }
-  html[data-motion="expand"]::view-transition-old(track),
-  html[data-motion="contract"]::view-transition-new(track) { animation-duration: 95ms; }
-  html[data-motion="contract"]::view-transition-old(track),
-  html[data-motion="contract"]::view-transition-new(track) { animation-delay: 285ms; animation-fill-mode: both; }
-  html[data-motion="expand"]::view-transition-new(root),
-  html[data-motion="contract"]::view-transition-old(root) { animation: room-in var(--record-time) both; }
-  html[data-motion="contract"]::view-transition-old(root) { animation-direction: reverse; }
-  @keyframes room-in { 0%,32% { opacity: 0; transform: translateY(16px); } 100% { opacity: 1; transform: none; } }
+  html:is([data-motion="expand"],[data-motion="contract"])::view-transition-new(root),
+  html:is([data-motion="expand"],[data-motion="contract"])::view-transition-new(record),
+  html:is([data-motion="expand"],[data-motion="contract"])::view-transition-new(track) {
+    animation: archive-in var(--record-time) var(--travel-ease) both;
+  }
+  @keyframes archive-out { to { opacity: 0; } }
+  @keyframes archive-in { from { opacity: 0; } }
   @keyframes route-exit { to { opacity: 0; transform: translateX(calc(-.55 * var(--shift))); } }
   @keyframes route-entry { from { opacity: 0; transform: translateX(var(--shift)); } }
   @keyframes hall-entry { from { opacity: 0; transform: translateY(5vh) scale(.986); } }
@@ -8600,11 +8600,11 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
   function parts(el) {
     const box = el.closest('tr[data-song],.reunion-best,.listen-set li') || el;
     const text = box.querySelector('.nm,.hr-name b,.rr-name b,.rb-name,.pal-item strong,strong,li > a');
-    return [box, text && text !== box ? text : null, box.querySelector('.track-art,.pal-cover')];
+    return [box, text && text !== box ? text : null];
   }
 
   function detail() {
-    return ['.pg-head', '.pgh-title .t-line', '.alb-img'].map(sel => view.querySelector(sel));
+    return ['.pg-head', '.pgh-title .t-line'].map(sel => view.querySelector(sel));
   }
 
   function restingTop(el) {
@@ -8663,7 +8663,7 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
 
   function mark(nodes) {
     nodes.forEach((el, i) => {
-      if (el && el.offsetWidth) el.dataset.share = ['record', 'track', 'sleeve'][i];
+      if (el && el.offsetWidth) el.dataset.share = ['record', 'track'][i];
     });
   }
 
@@ -8707,20 +8707,19 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
         play(view, [{ transform: 'translateX(' + x + 'px)', opacity: .65 }, { transform: 'none', opacity: 1 }], 260);
         return;
       }
-      // 旧浏览器使用布局前后的矩形做 FLIP。卡面只移动，文字与封面等比缩放。
-      targets.forEach((el, i) => {
-        if (!el || !before[i] || !el.offsetWidth) return;
-        const end = el.getBoundingClientRect();
-        const start = before[i];
-        const x = start.left - end.left;
-        const y = start.top - end.top;
+      // 旧浏览器让页头和正文一起移动，标题补间保留原位置。
+      play(view, [{ transform: 'translateY(8px)', opacity: .75 }, { transform: 'none', opacity: 1 }], 355);
+      const title = targets[1];
+      if (title && before[1] && title.offsetWidth) {
+        const end = title.getBoundingClientRect();
+        const start = before[1];
         const scale = Math.min(start.width / end.width, start.height / end.height);
-        const transform = 'translate(' + x + 'px,' + y + 'px) scale(' + scale + ')';
-        play(el, [
-          { transform: i ? transform : 'translateY(' + y * .14 + 'px)', transformOrigin: '0 0', opacity: i ? 1 : .55 },
-          { transform: 'none', opacity: 1, transformOrigin: '0 0' }
+        play(title, [
+          { transform: 'translate(' + (start.left - end.left) + 'px,' +
+              (start.top - end.top - 8) + 'px) scale(' + scale + ')', transformOrigin: '0 0' },
+          { transform: 'none', transformOrigin: '0 0' }
         ], 355);
-      });
+      }
       return;
     }
     root.dataset.motion = kind;
@@ -8734,10 +8733,11 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
         const destination = findOrigin(origin);
         if (destination) mark(parts(destination));
       }
-      const image = view.querySelector('img[data-share="sleeve"]');
+      // 整个页头只捕获一次，保留封面、遮罩和图注的合成关系。
+      // 给首次加载的封面一点解码时间，避免转场结束后才补进图片。
+      const image = kind === 'expand' && view.querySelector('.alb-img');
       if (image && !image.complete) {
-        image.loading = 'eager';
-        return Promise.race([image.decode().catch(() => {}), new Promise(resolve => setTimeout(resolve, 70))]);
+        return Promise.race([image.decode().catch(() => {}), new Promise(resolve => setTimeout(resolve, 90))]);
       }
     });
     active = transition;
