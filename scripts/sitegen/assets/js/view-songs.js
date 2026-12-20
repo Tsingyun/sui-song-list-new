@@ -102,36 +102,16 @@
     }).slice(0, 10);
     return '<section class="sec-hits" aria-label="常唱金曲">' +
       '<div class="hit-list">' + top.map(function (s, i) {
-        return '<a class="hit-row" href="' + songHref(s.name) + '"' +
-          (s.art ? ' data-art="' + esc(s.art) + '"' : '') + '>' +
+        return '<a class="hit-row" href="' + songHref(s.name) + '">' +
           '<span class="hr-idx">' + (i + 1 < 10 ? '0' : '') + (i + 1) + '</span>' +
-          '<span class="hr-name"><b>' + esc(s.name) + '</b>' +
+          '<span class="hr-name">' +
+          (s.art ? '<img class="track-art" alt="" loading="lazy" width="44" height="44" src="' + esc(s.wall || s.art) + '">' : '') + '<b>' + esc(s.name) + '</b>' +
           (s.artist ? '<i>' + esc(s.artist) + '</i>' : '') + '</span>' +
           '<span class="hr-bar"><i style="--w:' + Math.round(s.count / top[0].count * 100) + '%"></i></span>' +
           '<span class="hr-count"><b>' + s.count + '</b> 次</span>' +
           '<span class="hr-last mono">' + esc(s.last || '—') + '</span>' +
-          '<span class="hr-art" aria-hidden="true"></span>' +
           '</a>';
       }).join('') + '</div></section>';
-  }
-
-  function bindCovers(container) {
-    /* 金曲行：悬停亮出封面（真实封面，没有就不亮） */
-    C.$$('.hit-row[data-art]', container).forEach(function (row) {
-      var holder = row.querySelector('.hr-art');
-      var img = null;
-      row.addEventListener('pointerenter', function () {
-        if (!img) {
-          img = new Image();
-          img.alt = '';
-          img.decoding = 'async';
-          img.src = row.dataset.art;
-          holder.appendChild(img);
-        }
-        row.classList.add('is-art');
-      });
-      row.addEventListener('pointerleave', function () { row.classList.remove('is-art'); });
-    });
   }
 
   function chapter(key, no, title, en, href, label) {
@@ -168,16 +148,6 @@
       hitsSection() + '</div>';
 
     renderList(params, container, header);
-    bindCovers(container);
-    // 详情页的返回入口保留阅读位置，普通滚动不写入历史。
-    container.querySelectorAll('.song-feature section, .song-index').forEach(function (block) {
-      block.addEventListener('click', function (event) {
-        if (!event.target.closest('a[href], tr[data-song]') || event.ctrlKey || event.metaKey) return;
-        var route = C.currentRoute();
-        var title = block.querySelector('.song-chapter') || block.previousElementSibling;
-        if (route && route.name === 'songs') route.params.at = title.dataset.anchor;
-      });
-    });
     C.reveal(container, '.stage-row, .reunion-row, .hit-row', 8);
   }
 

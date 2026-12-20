@@ -1,0 +1,100 @@
+"""验证浏览器实际创建的转场、列表返回位置、连续导航和减弱动效。"""
+from playwright.sync_api import sync_playwright
+import sitelib
+
+url, server = sitelib.setup()
+with sync_playwright() as p:
+    browser = p.chromium.launch()
+    for width, mode in [(390, 'native'), (1366, 'native'), (390, 'reduced'), (1366, 'fallback')]:
+        page = browser.new_page(viewport=dict(width=width, height=850),
+                                reduced_motion='reduce' if mode == 'reduced' else 'no-preference')
+        page.set_default_timeout(6000)
+        errors = []
+        page.on('pageerror', lambda e: errors.append(str(e)))
+        page.route('https://**/*', lambda r: r.abort())
+        if mode == 'fallback':
+            page.add_init_script('document.startViewTransition = undefined')
+        page.add_init_script("""
+          window.transitions = [];
+          if (document.startViewTransition) {
+            const run = document.startViewTransition.bind(document);
+            document.startViewTransition = fn => {
+              const vt = run(fn);
+              vt.ready.then(() => transitions.push({
+                kind: document.documentElement.dataset.motion,
+                layers: document.getAnimations().map(a => a.effect.pseudoElement)
+              }), () => {});
+              return vt;
+            };
+          }
+        """)
+
+        def settle(route):
+            page.wait_for_function("""name => window.SUICore?.currentRoute()?.name === name &&
+                !document.documentElement.dataset.motion""", arg=route)
+            if mode == 'fallback':
+                page.wait_for_timeout(400)
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+            assert page.locator('[data-share]').count() == 0
+
+        page.goto(url + '#/', wait_until='domcontentloaded')
+        page.click('[data-nav=songs]')
+        settle('songs')
+        page.click('.song-filters summary')
+        page.click('[data-quick=once]')
+        page.click('#langChips [data-lang="日语"]')
+        page.select_option('#songSort', 'count-asc')
+        page.wait_for_timeout(360)
+        row = page.locator('#songTable tr[data-song]:has(.track-art)').nth(1)
+        row.evaluate("e => e.scrollIntoView({block:'center',behavior:'instant'})")
+        page.wait_for_timeout(480)
+        pos = page.evaluate('scrollY')
+        song = row.get_attribute('data-song')
+        row.locator('.nm').click()
+        settle('song')
+        assert page.evaluate('scrollY') == 0
+        page.go_back()
+        settle('songs')
+        assert abs(page.evaluate('scrollY') - pos) <= 2
+        assert row.get_attribute('data-song') == song
+        assert page.locator('.song-filters').evaluate('e=>e.open')
+        assert page.evaluate("""[...document.querySelectorAll('#songTable tbody tr')].every(
+            row => getComputedStyle(row).opacity === '1')""")
+        if mode == 'native':
+            phases = page.evaluate('transitions')
+            assert [t['kind'] for t in phases] == ['enter', 'expand', 'contract'], phases
+            for phase in phases[1:]:
+                for name in ['record', 'track', 'sleeve']:
+                    assert '::view-transition-group(' + name + ')' in phase['layers'], phase
+        else:
+            assert not page.evaluate('transitions.length')
+        page.go_forward()
+        settle('song')
+        page.click('#songBack')
+        settle('songs')
+        assert abs(page.evaluate('scrollY') - pos) <= 2
+        page.fill('#palInput', '初恋')
+        page.locator('.pal-item').filter(has_text='First Love').first.click()
+        settle('song')
+        assert 'First Love' in page.title()
+        page.click('#albZoom')
+        page.wait_for_selector('.overlay')
+        page.keyboard.press('Escape')
+        page.wait_for_selector('.overlay', state='detached')
+        page.evaluate("""['songs','about','requests','me','insights','songs'].forEach(
+            (name, i) => setTimeout(() => location.hash = '#/' + name, i * 40))""")
+        page.wait_for_timeout(900)
+        settle('songs')
+        expected = page.evaluate("""() => {
+            const rows = document.querySelectorAll('.hit-row');
+            for (const row of [...rows].slice(0,3)) row.click();
+            return rows[2].hash;
+        }""")
+        settle('song')
+        assert page.evaluate('location.hash') == expected
+        assert not errors, errors
+        print(width, mode, 'OK', flush=True)
+        page.close()
+    browser.close()
+if server:
+    server.shutdown()

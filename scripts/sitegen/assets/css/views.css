@@ -1081,20 +1081,6 @@ a.req-song-row:focus-visible { outline: 2px solid var(--accent); outline-offset:
 
 /* ═══════ v3.7.11 交互动画与原唱卡片 ═══════ */
 
-/* 页面切换（v3.8.0）：core.js 先给 #view 加 .view-out 淡出上移 170ms，
-   渲染完成后用 inline 起始态 + CSS transition 淡入上浮 240ms。
-   两条状态共用 opacity/transform，不做 animation —— 连点导航时可以直接
-   打断旧状态，不会出现两套动画同时跑、结尾跳一下。 */
-.view {
-  transition: opacity .24s var(--ease), transform .24s var(--ease);
-}
-.view.view-out {
-  opacity: 0;
-  transform: translateY(-6px);
-  transition-duration: .17s;
-  pointer-events: none;
-}
-
 /* 歌曲详情返回按钮：明显的可点击面积（≥44px 触达），移动端同样清晰 */
 .back-btn {
   appearance: none; cursor: pointer;
@@ -1142,7 +1128,7 @@ a.req-song-row:focus-visible { outline: 2px solid var(--accent); outline-offset:
 
 /* reduced-motion：全部新动画让位 */
 @media (prefers-reduced-motion: reduce) {
-  .view, .view.view-out { transition: none !important; transform: none !important; }
+  .view { transition: none !important; transform: none !important; }
   .back-btn, .ac-song { transition: none !important; }
   .reveal { opacity: 1 !important; }
   .reveal.is-in { animation: none !important; }

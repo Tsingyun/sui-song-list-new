@@ -226,6 +226,7 @@
       if (ranks) html += '<td class="c-idx col-idx">' + (rank <= 10 ? '<b>★</b>' : '') + rank + '</td>';
       html += '<td class="c-name col-name" data-last="' + esc(s.last || '—') + '">' +
         '<a href="' + C.buildHash('song', {}, encodeURIComponent(s.name)) + '">' +
+        (table.id === 'songTable' && s.art ? '<img class="track-art" loading="lazy" alt="" width="40" height="40" src="' + esc(s.wall || s.art) + '">' : '') +
         '<span class="nm">' + D.highlight(s.name, query) + '</span></a>' +
         (sub ? '<span class="sub">' + sub + '</span>' : '') + '</td>';
       html += '<td class="col-artist">' + (s.artist

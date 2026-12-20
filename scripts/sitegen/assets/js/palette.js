@@ -304,7 +304,7 @@
     return `<div class="pal-suggest"><div><h3>没有找到匹配结果</h3><p>试试原唱、译名，或用“${D.dayList().at(-1)}”这样的日期找一场演出。</p>${scope === 'all' ? '' : '<button class="pal-link-button" type="button" data-pal-scope="all">搜索全部类型 →</button>'}</div><span class="sui-panel-art" aria-hidden="true"></span></div>`;
   }
   function searchBar(id) {
-    return `<form class="pal-form" role="search"><button type="submit" class="pal-magnifier" aria-label="搜索">${icon}</button><label class="pal-sr" for="${id}">搜索歌名、原唱、观众或演出日</label><input id="${id}" type="search" placeholder="搜索歌名、原唱或演出日期" autocomplete="off" autocapitalize="none" spellcheck="false" aria-expanded="false" aria-controls="palResults"><button class="pal-clear" type="button" hidden aria-label="清空搜索">×</button><kbd>${mx()}</kbd></form><div class="pal-results" id="palResults" aria-label="搜索结果" role="region" hidden><div class="pal-tabs" role="group" aria-label="搜索范围">${[['all', '全部'], ...groups].map(([key, name]) => `<button type="button" data-pal-scope="${key}" aria-pressed="${scope === key}">${name}</button>`).join('')}</div><div class="pal-status" role="status" aria-live="polite"></div><div class="pal-results-body"></div></div>`;
+    return `<form class="pal-form" role="search"><button type="submit" class="pal-magnifier" aria-label="搜索">${icon}</button><label id="${id}Label" class="pal-sr" for="${id}">搜索歌名、原唱、观众或演出日</label><input id="${id}" aria-labelledby="${id}Label" type="search" placeholder="搜索歌名、原唱或演出日期" autocomplete="off" autocapitalize="none" spellcheck="false" aria-expanded="false" aria-controls="palResults"><button class="pal-clear" type="button" hidden aria-label="清空搜索">×</button><kbd>${mx()}</kbd></form><div class="pal-results" id="palResults" aria-label="搜索结果" role="region" hidden><div class="pal-tabs" role="group" aria-label="搜索范围">${[['all', '全部'], ...groups].map(([key, name]) => `<button type="button" data-pal-scope="${key}" aria-pressed="${scope === key}">${name}</button>`).join('')}</div><div class="pal-status" role="status" aria-live="polite"></div><div class="pal-results-body"></div></div>`;
   }
   function view(root) {
     const input = root.querySelector('input'),
@@ -477,9 +477,8 @@
         close();
         if (song) C.openPlayer(song, 0);
       }
-      if (target.matches('a[href^="#"]')) {
-        close();
-      }
+      // 跨页时由路由钩子收起，保留旧画面供共享元素取样。
+      if (target.matches('a[href^="#"]') && target.hash === location.hash) close();
     });
     return { root, input, panel, open, close };
   }

@@ -86,7 +86,7 @@ def css_bundle():
     # 必须在 home.css 之后才能拿到同名选择器的最终值。
     # palette.css 放最后：全局面板与内页共用 .row-wish 等件，顺序不能反。
     files = ['tokens.css', 'base.css', 'sui.css', 'layout.css', 'components.css',
-             'views.css', 'responsive.css', 'home.css', 'stage.css', 'editorial.css', 'palette.css']
+             'views.css', 'responsive.css', 'home.css', 'stage.css', 'editorial.css', 'palette.css', 'motion.css']
     return '\n'.join(read_asset('css', f) for f in files)
 
 
@@ -95,7 +95,7 @@ def js_bundle():
     # 且各视图在加载时就要能调用 window.SUIFx。
     # palette.js 必须在 page.js **之前**：page.js 构建歌曲表行节点时就要问
     # window.SUIMe（想听状态），拿不到就渲染不出「已加入」。
-    files = ['domain.js', 'core.js', 'fx.js', 'palette.js', 'card.js', 'page.js', 'components.js',
+    files = ['domain.js', 'core.js', 'motion.js', 'fx.js', 'palette.js', 'card.js', 'page.js', 'components.js',
              'view-home.js', 'view-songs.js', 'view-song.js', 'view-live.js',
              'view-catalogs.js', 'view-insights.js', 'view-requests.js',
              'view-about.js', 'view-me.js', 'view-review.js', 'app.js']

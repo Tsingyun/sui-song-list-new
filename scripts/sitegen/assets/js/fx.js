@@ -270,33 +270,62 @@
     var rows = Array.prototype.slice.call(tbody.rows);
     if (!rows.length) { reorder(); return; }
     /* 行太多时不做补间：几百次 getBoundingClientRect 反而比重排更贵 */
-    if (rows.length > 240 || reduced()) { reorder(); return; }
+    if (rows.length > 240 || reduced() || !tbody.animate) { reorder(); return; }
 
     var before = new Map();
     rows.forEach(function (r) { before.set(r, r.getBoundingClientRect().top); });
 
+    rows.forEach(row => row.__move?.cancel());
     reorder();
 
-    var moved = [];
-    Array.prototype.forEach.call(tbody.rows, function (r) {
-      var d = before.get(r);
-      if (d === undefined) return;
-      d = d - r.getBoundingClientRect().top;
-      if (Math.abs(d) < 1) return;
-      r.style.transition = 'none';
-      r.style.transform = 'translateY(' + d.toFixed(1) + 'px)';
-      moved.push(r);
+    const moves = [];
+    for (const row of tbody.rows) {
+      const top = before.get(row);
+      const rect = row.getBoundingClientRect();
+      if (top == null || Math.abs(top - rect.top) < 1) continue;
+      if (Math.min(top, rect.top) > innerHeight || Math.max(top, rect.top) < -rect.height) continue;
+      moves.push([row, top - rect.top]);
+    }
+    moves.forEach(([row, dy]) => {
+      row.__move = row.animate([{ transform: 'translateY(' + dy + 'px)' }, { transform: 'none' }],
+        { duration: 255, easing: 'cubic-bezier(.2,.72,.18,1)' });
     });
-    if (!moved.length) return;
+  }
 
-    void tbody.offsetWidth;                 /* 提交起始态（唯一一次强制重排） */
-    moved.forEach(function (r) {
-      r.style.transition = 'transform .55s cubic-bezier(.16,1,.3,1)';
-      r.style.transform = '';
+  // 结果跨页或筛选时，仅复制视口内的行，实际表格同步更新，输入焦点始终留在原节点。
+  function fadeOldRows(tbody) {
+    if (reduced() || !tbody.rows.length || !tbody.animate) return;
+    const table = tbody.closest('table');
+    const box = table.getBoundingClientRect();
+    if (box.top > innerHeight || box.bottom < 0) return;
+    const visible = Array.from(tbody.rows).filter(row => {
+      const r = row.getBoundingClientRect();
+      return r.bottom > 0 && r.top < innerHeight;
     });
-    setTimeout(function () {
-      moved.forEach(function (r) { r.style.transition = ''; });
-    }, 640);
+    if (!visible.length) return;
+    table.__ghost?.remove();
+    const ghost = table.cloneNode(false);
+    ghost.removeAttribute('id');
+    ghost.inert = true;
+    ghost.setAttribute('aria-hidden', 'true');
+    const first = visible[0].getBoundingClientRect();
+    Object.assign(ghost.style, { position: 'fixed', pointerEvents: 'none', zIndex: 2,
+      left: box.left + 'px', top: first.top + 'px', width: box.width + 'px', margin: 0 });
+    const body = ghost.createTBody();
+    for (const row of visible) body.append(row.cloneNode(true));
+    ghost.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
+    Array.from(visible[0].cells).forEach((cell, i) => {
+      body.rows[0].cells[i].style.width = cell.getBoundingClientRect().width + 'px';
+    });
+    table.__ghost = ghost;
+    document.body.append(ghost);
+    ghost.querySelectorAll('tr').forEach(row => { row.style.animation = 'none'; });
+    const out = ghost.animate([{ opacity: .75 }, { opacity: 0, transform: 'translateY(-6px)' }],
+      { duration: 125, easing: 'ease-out' });
+    out.onfinish = () => {
+      ghost.remove();
+      if (table.__ghost === ghost) table.__ghost = null;
+    };
   }
 
   /* 按 key 缓存复用行节点地重填表体。
@@ -373,6 +402,7 @@
     /* key 集合变了（搜索 / 换页 / 换排序后翻到另一批歌）→ 整批换掉。
        旧行必须清干净：只 append 新行会把上一批留在表里（实测 50 → 97 行）。
        换掉时给新行一个很短的错峰入场，让「结果刷新」看得见但不拖沓。 */
+    if (revealed) fadeOldRows(tbody);
     tbody.textContent = '';
     var frag = document.createDocumentFragment();
     order.forEach(function (n, idx) {

@@ -170,7 +170,7 @@
      光标/选区随之丢失（中间退格会被弹到末尾），IME 组合也会被打断。
      输入类交互只需刷新结果区，用这个保持 URL 可分享/可刷新即可。 */
   C.replaceQuiet = function (name, params, sub) {
-    history.replaceState(null, '', C.buildHash(name, params, sub));
+    history.replaceState(history.state, '', C.buildHash(name, params, sub));
     if (currentRoute && currentRoute.name === name) currentRoute.params = params || {};
   };
 
@@ -296,39 +296,19 @@
   var routeHooks = [];
   C.onRoute = function (fn) { routeHooks.push(fn); };
 
-  /* ─────────── 切页过渡（v3.8.0）───────────
-     旧做法是 innerHTML 清空后同步重渲，再给 #view 套一个 280ms 淡入：
-     旧内容瞬间消失、新内容从无到有，观感是「啪」一下换页。现在拆成三步：
-       ① 旧视图 .view-out 淡出上移 170ms；
-       ② 渲染新视图（此时 #view 仍是淡出状态，不会露出旧内容）；
-       ③ 清掉 inline 样式，让 CSS transition 从「透明 + 下移 8px」过渡回正常。
-     三个硬约束：
-       · gen 代次守卫：连点导航时只让最后一次渲染落地，旧 timer 一律作废；
-       · instant 通道：C.replace 用于搜索/筛选，走同步渲染，不参与退场 ——
-         否则每敲一个筛选按钮都会闪一次；
-       · 退场期间 #view 设 pointer-events:none，避免点到底下已经要消失的链接。 */
   var renderGen = 0;
-  var renderTimer = null;
   var firstRender = true;
-  var PAGE_OUT_MS = 170;
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 
-  /* 减弱动效时不能「先淡出 170ms 再渲染」—— 那 170ms 会是一块空白。
-     直接跳过退场，同步换页；CSS 侧的 transition 也由全局媒体查询压到 0.01ms。 */
   function prefersReduced() {
     return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   }
 
-  /* html 上有 scroll-behavior:smooth，直接 scrollTo(0,0) 会变成一段可见滚动，
-     新页先露出中段再滑上去。切页置顶必须是瞬时的，临时把 smooth 关掉。 */
   function scrollTopInstant() {
-    var root = document.documentElement;
-    var prev = root.style.scrollBehavior;
-    root.style.scrollBehavior = 'auto';
-    window.scrollTo(0, 0);
-    root.style.scrollBehavior = prev;
+    window.scrollTo({ left: 0, top: 0, behavior: 'instant' });
   }
 
-  function finishRender(gen, parsed, name, view, instant) {
+  function finishRender(gen, parsed, name, view, journey) {
     if (gen !== renderGen) return;
     var container = document.getElementById('view');
     var fn = view.render;
@@ -358,7 +338,7 @@
       }
     } catch (e) { /* 忽略：导航滚动只是锦上添花 */ }
 
-    container.classList.remove('view-out');
+    container.classList.toggle('motion-mounted', !!journey);
     container.innerHTML = '';
     C.tip.hide(true);        /* 换页立刻收，不留 140ms 尾巴（否则会挂在新页面上） */
     /* 版面类交给路由层统一开关（v5）：首页与内页都是满幅出血版面，
@@ -391,22 +371,6 @@
     currentRoute = { name: name, params: parsed.params, sub: parsed.parts[1] || '' };
     firstRender = false;
 
-    if (!instant) {
-      /* 先钉住起始态（透明 + 下移 8px），强制 reflow 后再交还给 CSS transition。
-         用 transition 而不是 animation：退场/进场共用一套属性，连点重放不会叠帧。 */
-      container.style.transition = 'none';
-      container.style.opacity = '0';
-      container.style.transform = 'translateY(8px)';
-      void container.offsetWidth;
-      container.style.transition = '';
-      container.style.opacity = '';
-      container.style.transform = '';
-    } else {
-      container.style.transition = '';
-      container.style.opacity = '';
-      container.style.transform = '';
-    }
-
     // 页面标题 + 分享元信息
     var t = '岁己SUI · 歌单档案';
     if (view.title) {
@@ -424,13 +388,18 @@
 
     var skip = _skipScroll;
     _skipScroll = false;
+    if (journey && journey.origin) currentRoute.origin = journey.origin;
+    if (journey && journey.restore) {
+      C.motion.restore(container, journey.restore);
+      return;
+    }
     if (!skip) scrollTopInstant();
 
     // 语言视图锚点（#/languages?_anchor=日语）
     if (parsed.params._anchor) {
       var anchor = document.getElementById('lang-' + parsed.params._anchor) ||
         document.getElementById(parsed.params._anchor);
-      if (anchor) anchor.scrollIntoView({ block: 'start' });
+      if (anchor) anchor.scrollIntoView({ block: 'start', behavior: 'instant' });
     }
 
     /* 可分享的区块锚点：#/song/xxx?at=timeline。
@@ -443,10 +412,11 @@
         if (!el) return;
         var done = false;
         var run = function () {
-          if (done || !el.isConnected) return;
+          if (done || !el.isConnected || gen !== renderGen) return;
           done = true;
           C.jumpTo(el, { instant: true, flash: name !== 'songs' });
         };
+        if (journey) run();
         if (document.fonts && document.fonts.ready) {
           document.fonts.ready.then(function () { setTimeout(run, 0); });
         }
@@ -461,22 +431,17 @@
     var name = routeName(parsed);
     var view = views[name];
     if (!view) return;
-    if (renderTimer) { clearTimeout(renderTimer); renderTimer = null; }
-
-    var container = document.getElementById('view');
-    if (instant || firstRender || !container.firstChild || prefersReduced()) {
-      finishRender(gen, parsed, name, view, true);
+    const mount = journey => finishRender(gen, parsed, name, view, journey);
+    C.motion.stop();
+    if (instant || firstRender || !currentRoute) {
+      mount(null);
       return;
     }
-
-    container.classList.add('view-out');
-    renderTimer = setTimeout(function () {
-      renderTimer = null;
-      finishRender(gen, parsed, name, view, false);
-    }, PAGE_OUT_MS);
+    C.motion.navigate(currentRoute, name, parsed, mount);
   }
 
-  window.addEventListener('hashchange', function () {
+  window.addEventListener('hashchange', function (event) {
+    if (event.newURL && event.newURL !== location.href) return;
     var compat = compatHash(location.hash);
     if (compat) { location.replace(compat); return; }
     renderCurrent(false);
@@ -513,10 +478,7 @@
   function scrollY(top, smooth) {
     top = Math.max(0, Math.round(top));
     if (smooth) { window.scrollTo({ top: top, behavior: 'smooth' }); return; }
-    var root = document.documentElement, prev = root.style.scrollBehavior;
-    root.style.scrollBehavior = 'auto';
-    window.scrollTo(0, top);
-    root.style.scrollBehavior = prev;
+    window.scrollTo({ top: top, behavior: 'instant' });
   }
 
   /* 短暂高亮：加一次 .is-flash，动画自己跑完。
