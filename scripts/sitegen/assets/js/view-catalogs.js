@@ -567,7 +567,7 @@
           { v: D.fmtInt(totalPerf), k: '次演唱' }
         ],
         anchor: { v: D.fmtInt(all.length), count: all.length, unit: '位原唱', sub: top ? '最多的是 ' + top.name : '' },
-        lede: '输入原唱姓名，或点击一行查看代表曲。<br>翻唱和音综版本统一归入原唱名下。',
+        lede: '输入原唱姓名，或点击一行查看全部歌曲。<br>翻唱和音综版本统一归入原唱名下。',
         actions: [
           { label: '← 歌曲', href: C.buildHash('songs') },
           { label: '完整歌单 →', href: C.buildHash('songs', { section: 'list' }) }
@@ -581,7 +581,7 @@
       '<span class="tbl-meta" id="artistMeta"></span>' +
       '</div>' +
       '<div class="tbl-wrap"><table class="tbl" id="artistTable">' +
-      '<caption>ARTISTS · 点击一行看该原唱的代表曲</caption>' +
+      '<caption>ARTISTS · 点击原唱查看全部歌曲</caption>' +
       '<thead><tr>' +
       '<th class="col-idx" aria-label="序号">#</th>' +
       '<th data-sort="name" data-type="text" class="col-name">原唱</th>' +
@@ -641,7 +641,7 @@
         if (!table.classList.contains('fx-in')) tr.classList.add('fx-rv');
         tr.innerHTML =
           '<td class="c-idx col-idx"></td>' +
-          '<td class="c-name col-name"><span class="nm">' + esc(r.name) + '</span></td>' +
+          '<td class="c-name col-name"><a href="' + C.buildHash('songs', { artist: r.name }) + '"><span class="nm">' + esc(r.name) + '</span></a></td>' +
           '<td class="c-count col-count" data-v="' + r.songs + '"><b class="num">' + r.songs + '</b>' +
           '<span class="tbar"><i style="--w:' + (r.songs / maxSongs).toFixed(3) + '"></i></span></td>' +
           '<td class="c-count col-count col-opt" data-v="' + r.perf + '"><b class="num">' + r.perf + '</b>' +
@@ -676,7 +676,7 @@
 
     tbody.addEventListener('click', function (e) {
       var tr = e.target.closest('tr[data-artist]');
-      if (tr) openArtistCard(tr.dataset.artist);
+      if (tr && !e.target.closest('a')) C.go('songs', { artist: tr.dataset.artist });
     });
 
     var commit = C.debounce(function () {
@@ -691,52 +691,6 @@
       commit();
     });
     input.addEventListener('compositionend', function () { commit(); });
-  }
-
-  /* ─── 原唱详情卡片（v3.7.11）：统计 + 代表曲列表 + 查看全部 ─── */
-  function openArtistCard(name) {
-    var a = window.SUI.songs.artists.filter(function (x) { return x.name === name; })[0];
-    if (!a) return;
-    var songs = D.songs().filter(function (s) {
-      return (s.artist || '未知') === name ||
-        (s.artists && s.artists.indexOf(name) !== -1);
-    })
-      .sort(function (x, y) { return y.count - x.count; });
-    var first = null, last = null;
-    songs.forEach(function (s) {
-      if (s.first && (!first || s.first < first)) first = s.first;
-      if (s.last && (!last || s.last > last)) last = s.last;
-    });
-    var list = songs.slice(0, 8).map(function (s, i) {
-      return '<a class="ac-song" href="' + C.buildHash('song', {}, encodeURIComponent(s.name)) + '">' +
-        '<span class="ac-rk num">' + (i + 1) + '</span>' +
-        '<span class="ac-nm">' + esc(s.name) + '</span>' +
-        '<span class="ac-ct"><b class="num">' + s.count + '</b> 次</span></a>';
-    }).join('');
-    var more = songs.length > 8
-      ? '<p class="ac-more">…还有 ' + (songs.length - 8) + ' 首，点下方按钮查看全部</p>' : '';
-    var body =
-      '<div class="artist-card">' +
-      '<div class="ac-band" aria-hidden="true"></div>' +
-      '<div class="ac-stats">' +
-      '<div class="ac-stat"><b class="num">' + a.songs + '</b><span>收录歌曲</span></div>' +
-      '<div class="ac-stat"><b class="num">' + a.perf + '</b><span>演唱次数</span></div>' +
-      '<div class="ac-stat"><b class="num">' + (first ? first.slice(0, 4) : '—') + '</b><span>首次年份</span></div>' +
-      '</div>' +
-      (first && last ? '<p class="ac-span mono">' + esc(first) + ' ～ ' + esc(last) + '</p>' : '') +
-      '<div class="ac-list">' + list + '</div>' + more +
-      '<button type="button" class="btn btn-primary ac-all">查看全部 ' + a.songs + ' 首 →</button>' +
-      '</div>';
-    var api = C.openModal({ kicker: 'ARTIST · 原唱', title: name, body: body });
-    api.body.querySelector('.ac-all').addEventListener('click', function () {
-      api.close();
-      /* 精确按原唱筛，不再用 q —— 模糊搜索会把「歌名里带这几个字」的别的歌也算进来 */
-      C.go('songs', { artist: name });
-    });
-    /* 点具体歌：先关卡片再进详情，避免返回时卡片还在 */
-    api.body.querySelectorAll('.ac-song').forEach(function (el) {
-      el.addEventListener('click', function () { api.close(); });
-    });
   }
 
   C.registerView('frequent', { title: '常唱金曲', stage: true, render: renderFrequent });

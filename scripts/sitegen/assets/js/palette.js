@@ -372,7 +372,7 @@
       return `<div class="pal-row">${action(href, s.name, sub, art)}<div class="pal-row-tools">${play}<button class="pal-wish ${saved ? 'is-on' : ''}" type="button" data-wish="${esc(s.name)}" aria-pressed="${saved}" aria-label="${saved ? '从想听清单移除' : '加入想听清单'} ${esc(s.name)}">${saved ? '♥' : '♡'}</button></div></div>`;
     }
     if (key === 'artists')
-      return `<div class="pal-row">${action(C.buildHash('artists', { q: r.name }), r.name, `${r.n} 首歌曲 · ${r.c} 次演唱`)}</div>`;
+      return `<div class="pal-row">${action(C.buildHash('songs', { artist: r.name }), r.name, `${r.n} 首歌曲 · ${r.c} 次演唱`)}</div>`;
     if (key === 'days')
       return `<div class="pal-row">${action(C.buildHash('live', {}, r.date), r.date.replaceAll('-', '.'), `${r.n} 首歌曲 · 演出日`)}</div>`;
     return `<div class="pal-row">${action(C.buildHash('requests', { q: r.name, kind: 'total' }), r.name, `${r.n} 次点歌 · 观众`)}</div>`;

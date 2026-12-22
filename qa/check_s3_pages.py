@@ -255,18 +255,12 @@ with sync_playwright() as p:
     exp = pg.evaluate("() => !!document.querySelector('.export-wrap .export-btn')")
     rep.ok(exp, '导出按钮还在（功能没丢）')
 
-    # ══════════ F. 原唱页：点行弹卡片 ══════════
-    sitelib.goto(pg, URL + '#/artists')
-    pg.wait_for_timeout(700)
-    pg.click('#artistTable tbody tr:first-child')
-    pg.wait_for_timeout(500)
-    modal = pg.evaluate("""() => {
-        const m = document.querySelector('.modal');
-        return m ? { title: (m.querySelector('.modal-title') || {}).textContent, songs: m.querySelectorAll('.ac-song').length } : null;
-      }""")
-    rep.ok(modal and modal['songs'] > 0, '点原唱行弹出详情卡片', str(modal))
-    pg.keyboard.press('Escape')
-    pg.wait_for_timeout(400)
+    # 原唱名称直接打开该歌手的完整曲目。
+    sitelib.goto(pg, URL + '#/artists?q=周杰伦')
+    pg.click('#artistTable tbody tr:first-child .nm')
+    pg.wait_for_selector('#songScopeName')
+    rep.ok(pg.locator('#songScopeName').inner_text() == '周杰伦', '原唱入口直接打开完整曲目')
+    rep.ok(pg.locator('.overlay').count() == 0, '原唱入口没有弹窗')
 
     # ══════════ G. 语言页：分布条 + 多张表 ══════════
     sitelib.goto(pg, URL + '#/languages')
