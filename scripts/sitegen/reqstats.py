@@ -10,12 +10,13 @@ time (the stats repo's own rule: derive, never hand-patch).
 Business rules (fixed, see REBUILD_NOTES.md §4):
 
 点歌占比 (share of requests)
-    向下取整 (floor); the LAST item of the COMPLETE board receives the
-    remainder so the column sums to exactly 100%. Never re-normalized on
-    truncated views (top-10 etc.) — that was the inflation bug the stats
-    site fixed on 2026-07-22. Boards whose integer shares would all collapse
-    to 0 (the 500+ song board) use the same rule at 0.1% granularity so the
-    floor step stays meaningful.
+    Denominator = total requests in the COMPLETE board (sum of counter values).
+    Floor at 0.1% granularity (scale=1000), then distribute the remaining units
+    by largest fractional part so the column sums to exactly 100% without
+    inflating any single row. Never re-normalized on truncated views (top-10
+    etc.) — that was the inflation bug the stats site fixed on 2026-07-22.
+    The old integer-floor + "all remainder to the last item" rule collapsed
+    small shares (2 requests = 0%) while giving one 1-request audience 24%.
 
 🔥 连续点歌 (per month only)
     Within a month, order the dates on which AT LEAST ONE audience requested
@@ -284,16 +285,30 @@ def compute_song_network(raw, top_nodes=30, top_edges=50):
     }
 
 
-def floor_shares(counts, scale=100):
-    """Floor shares + remainder to the last item; sums to exactly `scale`.
+def floor_shares(counts, scale=1000):
+    """Floor shares at 0.1% granularity + largest-remainder distribution.
 
-    scale=100 -> integer percents; scale=1000 -> one-decimal percents.
+    Returns integer units of `1/scale` percent (scale=1000 -> one decimal,
+    so a 2-request audience out of 927 shows 0.2% instead of 0%). The leftover
+    units after flooring go one each to the rows with the largest fractional
+    parts (ties: higher count first, then original board order = name asc),
+    so the COMPLETE board sums to exactly `scale` (100%) without dumping the
+    whole remainder on one arbitrarily-last row.
+
+    Empty / zero-total boards return all zeros. Truncated views are never
+    re-normalized — each row keeps its share of the full board.
     """
     total = sum(counts)
-    if total <= 0:
+    if total <= 0 or not counts:
         return [0] * len(counts)
-    shares = [c * scale // total for c in counts]
-    shares[-1] += scale - sum(shares)
+    exact = [c * scale / total for c in counts]
+    shares = [int(x) for x in exact]
+    rem = scale - sum(shares)
+    if rem > 0:
+        order = sorted(range(len(counts)),
+                       key=lambda i: (-(exact[i] - shares[i]), -counts[i], i))
+        for i in order[:rem]:
+            shares[i] += 1
     return shares
 
 
@@ -309,11 +324,11 @@ def level_of(count):
     return 1
 
 
-def _board(counter, scale=100, with_level=False):
+def _board(counter, scale=1000, with_level=False):
     """counter -> [{n, c, pct, level?}] sorted by count desc, then name.
 
-    pct is expressed in percent (not fraction): scale=100 -> integers,
-    scale=1000 -> one-decimal floats (floor_shares units are 1/scale percent).
+    pct is expressed in percent (not fraction): floor_shares units are
+    1/scale percent, so scale=1000 gives one-decimal percentages.
     """
     items = sorted(counter.items(), key=lambda kv: (-kv[1], kv[0]))
     shares = floor_shares([c for _, c in items], scale)
@@ -439,8 +454,8 @@ def build_request_payload():
     dates = sorted(e['date'] for e in raw)
     streaks = compute_streaks(raw)
 
-    # song board: integer shares all collapse to 0 (counts < 1% each),
-    # so the same floor+remainder rule runs at 0.1% granularity there.
+    # 所有榜单统一 0.1% 粒度 + 最大余数法（见 floor_shares）；
+    # 分母 = 该完整榜单的 total requests，绝不在截断视图上重新归一化。
     king = total.most_common(1)[0] if total else ('', 0)
 
     # ---- merged from the stats site (all derived, never hand-patched) ----
@@ -452,7 +467,7 @@ def build_request_payload():
         'end': dates[-1] if dates else '',
         'liveDays': len(live_dates),
     }
-    total_board = _board(total, with_level=True)
+    total_board = _board(total, scale=1000, with_level=True)
 
     # compact raw records (d/s/a) so the page can filter, search and export
     # without a second data file: ~40 KB for the current 863 records.

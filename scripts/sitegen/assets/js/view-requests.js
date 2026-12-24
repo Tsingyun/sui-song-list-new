@@ -14,7 +14,7 @@
      ⑤ document 级监听改成模块级只绑一次（原来每次重渲都再绑一个且从不卸载）。
 
    业务规则（构建期已定，勿改）：
-   - 占比：完整榜单向下取整、末项补齐余数，总和严格 100%。
+   - 占比：分母 = 完整榜单总点歌数，0.1% 粒度向下取整 + 最大余数法分配，总和严格 100%（截断视图不重新归一化）。
    - 🔥 = 连续点球场次 - 1（纯主播日透明，不跨月）。
    - 等级 Lv.1-5：1-10 / 11-30 / 31-60 / 61-100 / 100+。
    - 月度冠军 👑：只有「显著领先」才产生冠军，否则该月一个皇冠都不显示。
@@ -334,7 +334,7 @@
   }
 
   /* ═════════════════════════ 表格填充（只重画表体） ═════════════════════════ */
-  function sortBy(list, key, dir) {
+  function sortBy(list, key, dir, lastDates) {
     var m = /^(name|count|pct|last|len)-(asc|desc)$/.exec(key || '');
     var col = m ? m[1] : 'count';
     var sign = (m && m[2] === 'asc') ? 1 : -1;
@@ -342,7 +342,10 @@
       name: function (r) { return r.n; },
       count: function (r) { return r.c; },
       pct: function (r) { return r.pct; },
-      last: function (r) { return r.d || r.last || ''; },
+      /* 榜单行来自 reqstats._board()，只有 {n,c,pct,level}；
+         最近点歌日另存在 R.lastDates[n]（渲染该列时也是读它）。
+         少了这一层回退，点「最近点歌」表头会得到全空串 → 退化为按名字排序。 */
+      last: function (r) { return r.d || r.last || (lastDates && lastDates[r.n]) || ''; },
       len: function (r) { return r.len; }
     }[col];
     list.sort(function (a, b) {
@@ -406,7 +409,7 @@
       var maxC = all.reduce(function (m, r) { return Math.max(m, r.c); }, 1);
       var kw = state.q.toLowerCase();
       var list = kw ? all.filter(function (r) { return r.n.toLowerCase().indexOf(kw) !== -1; }) : all.slice();
-      sortBy(list, boardTable.__suiSort || 'count-desc', '');
+      sortBy(list, boardTable.__suiSort || 'count-desc', '', R.lastDates);
       var shown = list.slice(0, state.boardLimit);
 
       FX.fill(boardTbody, shown, function (r) { return r.n; }, function (r) {
@@ -556,7 +559,10 @@
       });
       return Object.keys(win).map(function (n) {
         return { n: n, count: win[n].count, last: win[n].last };
-      }).sort(function (a, b) { return a.last < b.last ? 1 : (a.last > b.last ? -1 : 0); });
+      }).sort(function (a, b) {
+        if (a.last !== b.last) return a.last < b.last ? 1 : -1;
+        return b.count - a.count || String(a.n).localeCompare(String(b.n), 'zh-Hans-CN');
+      });
     });
   }
 
@@ -586,9 +592,14 @@
       });
     }
 
+    var countByAud = {};
+    (R.boards.total || []).forEach(function (r) { countByAud[r.n] = r.c; });
     var recent = Object.keys(R.lastDates || {})
-      .map(function (n) { return { n: n, d: R.lastDates[n] }; })
-      .sort(function (a, b) { return a.d < b.d ? 1 : a.d > b.d ? -1 : 0; })
+      .map(function (n) { return { n: n, d: R.lastDates[n], c: countByAud[n] || 0 }; })
+      .sort(function (a, b) {
+        if (a.d !== b.d) return a.d < b.d ? 1 : -1;
+        return b.c - a.c || String(a.n).localeCompare(String(b.n), 'zh-Hans-CN');
+      })
       .slice(0, 3);
     if (recent.length) {
       cards.push({
