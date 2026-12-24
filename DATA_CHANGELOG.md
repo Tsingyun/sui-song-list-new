@@ -3,6 +3,27 @@
 > 每次歌曲/点歌数据的变更都在此留痕：日期、变更内容、涉及文件。
 > 自 2026-09-19 起按「固定提交流程」维护（见 README「数据更新」段），更早的历史改动见 git log。
 
+## 2026-12-24 · 12-22 / 12-24 两场点歌录入（含两首新歌 + 两位新观众 UID）
+
+- 提交原文：
+  - `2026年12月22日\t半句再见\t好想打GG` / `莉莉安\t芝士Ayumu`
+  - `2026年12月24日\tSnow halation` / `WHITE ALBUM\t岁己家的雨中月` / `好き！雪！本気マジック\tVaserkia` / `圣诞结\t恋诗夜` / `Into the Unknown` / `Do You Want to Build a Snowman?\tL1f3n0w0v3R710w_` / `Snowman` / `あなたに出会わなければ~夏雪冬花~`
+- 歌名归一化：「あなたに出会わなければ~夏雪冬花~」按全角波浪号对齐曲库既有条目「あなたに出会わなければ〜夏雪冬花〜」，未新建重复条目。
+- 新增两首英文歌（联网核实原唱）：
+  - `Do You Want to Build a Snowman?` — Kristen Bell/Agatha Lee Monn/Katie Lopez，迪士尼《冰雪奇缘》(2013) 插曲，英文，译名「你想不想堆雪人」。
+  - `Snowman` — Sia，2017 圣诞专辑《Everyday Is Christmas》原唱，英文，译名「雪人」（注：按圣诞代表曲录入，若主播实际演唱其他同名版本需再确认）。
+- 已有 8 首次数 +1：半句再见 4→5、莉莉安 8→9、Snow halation 4→5、WHITE ALBUM 6→7、好き！雪！本気マジック 3→4、圣诞结 4→5、Into the Unknown 1→2、あなたに出会わなければ〜夏雪冬花〜 4→5。
+- `raw_data` +6（927→933）；`live_dates` 新增 2026-12-22、2026-12-24。
+- 两位新点歌人经 B 站搜索 + card 接口双重核对，昵称精确一致，补 UID（int）：好想打GG = 396604586、芝士Ayumu = 295669395；`user_uids` 41→43。全量核对 43 位 UID 一致、无改名。
+- 歌切补搜抓最新 3 页，新增 11 条片段：936 首 / 2,769 条（原 933 首 / 2,758 条）。
+- 统计实算：1,179 首 / 3,500 次演唱 / 933 条点歌（95 位观众、531 首被点歌曲）；语言分布 中文 703 / 日语 395 / 英文 73 / 韩语 8。
+- 数据哈希（SHA-256）：
+  - `song_data.json` = `dde6d2010decfad0e06251e436cda6646df83e4ba4cbfb2eb02f9974663c8f73`
+  - `sui_song_list_complete.json` = `b5a0bd3b95a6b174c7832fc156ec0d1d6fa7442c26381c2db3117e334676622a`
+  - `request_stats.json` = `4893251a7fe7a9e0d8de916871cb523b9541f974017d128c88a00c77ba952675`
+  - `song_bilibili_map.json` = `2071452937d1b4ffd4261927b2d5416acd51038fdf9d5d476cd0a95b3dda8ac8`
+  - `song_artwork.json` = `be31ae144b26581de23caac55c5d9ea1b8f417913f33f0ce9d01e1319e970bd6`
+
 ## 2026-12-24 · 语言分类纠错（rain stops, good-bye → 日语）
 
 - 用户指出《rain stops, good-bye》不是英文，分类有误。

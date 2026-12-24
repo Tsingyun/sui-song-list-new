@@ -2897,7 +2897,7 @@
     "song_name": "莉莉安",
     "song_translated_name": null,
     "artist": "宋冬野",
-    "date_list": "2022/12/10，2023/10/20，2023/3/31，2024/10/5，2025/1/17，2025/10/9，2025/5/22，2026/3/14",
+    "date_list": "2022/12/10，2023/10/20，2023/3/31，2024/10/5，2025/1/17，2025/10/9，2025/5/22，2026/3/14，2026/12/22",
     "remarks": null,
     "language": "华语",
     "song_count": 8,
@@ -3040,7 +3040,7 @@
     "song_name": "圣诞结",
     "song_translated_name": null,
     "artist": "陈奕迅",
-    "date_list": "2022/12/24，2022/12/25，2023/12/24，2025/12/25",
+    "date_list": "2022/12/24，2022/12/25，2023/12/24，2025/12/25，2026/12/24",
     "remarks": null,
     "language": "华语",
     "song_count": 4,
@@ -3744,7 +3744,7 @@
     "song_name": "あなたに出会わなければ〜夏雪冬花〜",
     "song_translated_name": "如果不曾遇见你~夏雪冬花~",
     "artist": "Aimer",
-    "date_list": "2022/9/5，2023/2/6，2026/1/18，2026/9/8",
+    "date_list": "2022/9/5，2023/2/6，2026/1/18，2026/9/8，2026/12/24",
     "remarks": "TV动画《夏雪密会》ED",
     "language": "日语",
     "song_count": 3,
@@ -4624,7 +4624,7 @@
     "song_name": "Snow halation",
     "song_translated_name": "雪色光晕",
     "artist": "μ's",
-    "date_list": "2023/12/24，2023/4/9，2025/12/24，2025/2/1",
+    "date_list": "2023/12/24，2023/4/9，2025/12/24，2025/2/1，2026/12/24",
     "remarks": null,
     "language": "日语",
     "song_count": 4,
@@ -5339,7 +5339,7 @@
     "song_name": "好き！雪！本気マジック",
     "song_translated_name": null,
     "artist": "Mitchie M初音ミク",
-    "date_list": "2023/5/6，2023/8/19，2025/12/24",
+    "date_list": "2023/5/6，2023/8/19，2025/12/24，2026/12/24",
     "remarks": null,
     "language": "日语",
     "song_count": 1,
@@ -8562,7 +8562,7 @@
     "song_name": "半句再见",
     "song_translated_name": null,
     "artist": "孙燕姿",
-    "date_list": "2023/10/7，2024/4/2，2025/5/10，2025/5/9",
+    "date_list": "2023/10/7，2024/4/2，2025/5/10，2025/5/9，2026/12/22",
     "remarks": null,
     "language": "华语",
     "song_count": 4,
@@ -11917,7 +11917,7 @@
     "song_name": "WHITE ALBUM",
     "song_translated_name": null,
     "artist": "平野綾",
-    "date_list": "2023/12/16，2023/12/24，2024/12/08，2025/12/25，2025/7/25，2026/12/12",
+    "date_list": "2023/12/16，2023/12/24，2024/12/08，2025/12/25，2025/7/25，2026/12/12，2026/12/24",
     "remarks": null,
     "language": "英文",
     "song_count": 5,
@@ -12247,7 +12247,7 @@
     "song_name": "Into the Unknown",
     "song_translated_name": "未知的真相",
     "artist": "Idina Menzel",
-    "date_list": "2022/11/4",
+    "date_list": "2022/11/4，2026/12/24",
     "remarks": null,
     "language": "英文",
     "song_count": 1,
@@ -13723,5 +13723,13 @@
   {
     "song_name": "time machine",
     "date_list": "2026/12/16"
+  },
+  {
+    "song_name": "Do You Want to Build a Snowman?",
+    "date_list": "2026/12/24"
+  },
+  {
+    "song_name": "Snowman",
+    "date_list": "2026/12/24"
   }
 ]

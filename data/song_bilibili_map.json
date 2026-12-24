@@ -1,9 +1,9 @@
 {
   "stats": {
-    "total_songs": 1177,
-    "matched_songs": 933,
-    "unmatched_songs": 244,
-    "total_clips": 2758
+    "total_songs": 1179,
+    "matched_songs": 936,
+    "unmatched_songs": 243,
+    "total_clips": 2769
   },
   "matches": {
     "君の知らない物語": [
@@ -573,6 +573,13 @@
       }
     ],
     "暗号": [
+      {
+        "bvid": "BV1C2SwzpE2X",
+        "title": "【岁己SUI】暗号【20261221歌切】",
+        "duration": 274,
+        "date": "2026-12-21",
+        "added": "2026-12-25"
+      },
       {
         "bvid": "BV14ysPzKEwW",
         "title": "【岁己SUI】暗号【20251017直播歌切】",
@@ -3161,6 +3168,13 @@
       }
     ],
     "莉莉安": [
+      {
+        "bvid": "BV1uVUSztEjV",
+        "title": "【岁己SUI】莉莉安【20261222歌切】",
+        "duration": 361,
+        "date": "2026-12-22",
+        "added": "2026-12-25"
+      },
       {
         "bvid": "BV1EWw8zKELc",
         "title": "【岁己SUI】莉莉安【20260314歌切】",
@@ -6440,6 +6454,13 @@
     ],
     "退后": [
       {
+        "bvid": "BV1ssSAz4Eb7",
+        "title": "【岁己SUI】“我知道你我都没有错，只是忘了怎么退后”｜《退后》 翻唱【20261221歌切】",
+        "duration": 265,
+        "date": "2026-12-21",
+        "added": "2026-12-25"
+      },
+      {
         "bvid": "BV1zDfUBUEbK",
         "title": "【岁己SUI】退后【20260223歌切】",
         "duration": 263,
@@ -8674,6 +8695,13 @@
     ],
     "Snow halation": [
       {
+        "bvid": "BV1TQShzkEi9",
+        "title": "【岁己SUI】Snow halation【20261224歌切】",
+        "duration": 260,
+        "date": "2026-12-24",
+        "added": "2026-12-25"
+      },
+      {
         "bvid": "BV1nLB1BWETC",
         "title": "【岁己SUI】Snow halation【20251224直播歌切】",
         "duration": 256,
@@ -9287,6 +9315,13 @@
       }
     ],
     "圣诞结": [
+      {
+        "bvid": "BV1NoShzuEPA",
+        "title": "【岁己SUI】圣诞结【20261224歌切】",
+        "duration": 274,
+        "date": "2026-12-24",
+        "added": "2026-12-25"
+      },
       {
         "bvid": "BV1ifBXBTEHG",
         "title": "【岁己SUI】圣诞结【20251225直播歌切】",
@@ -11064,6 +11099,13 @@
       }
     ],
     "半句再见": [
+      {
+        "bvid": "BV1U5USzoEK6",
+        "title": "【岁己SUI】半句再见【20261222歌切】",
+        "duration": 241,
+        "date": "2026-12-22",
+        "added": "2026-12-25"
+      },
       {
         "bvid": "BV1hKETzTE2E",
         "title": "【岁己SUI】半句再见   5.10直播歌切",
@@ -13046,6 +13088,13 @@
       }
     ],
     "WHITE ALBUM": [
+      {
+        "bvid": "BV1TQShzkEHN",
+        "title": "【岁己SUI】WHITE ALBUM【20261224歌切】",
+        "duration": 286,
+        "date": "2026-12-24",
+        "added": "2026-12-25"
+      },
       {
         "bvid": "BV153C1zyEDU",
         "title": "【岁己SUI】WHITE ALBUM【20261212歌切】",
@@ -16422,6 +16471,13 @@
     ],
     "好き！雪！本気マジック": [
       {
+        "bvid": "BV1NoShzuENU",
+        "title": "【岁己SUI】好き！雪！本気マジック【20261224歌切】",
+        "duration": 206,
+        "date": "2026-12-24",
+        "added": "2026-12-25"
+      },
+      {
         "bvid": "BV16LB1BWEYG",
         "title": "【岁己SUI】好き！雪！本気マジック【20251224直播歌切】",
         "duration": 197,
@@ -18428,6 +18484,33 @@
         "duration": 209,
         "date": "2026-12-16"
       }
+    ],
+    "Snowman": [
+      {
+        "bvid": "BV1Z3SazZE5T",
+        "title": "【岁己SUI】Snowman【20261224歌切】",
+        "duration": 170,
+        "date": "2026-12-24",
+        "added": "2026-12-25"
+      }
+    ],
+    "Do You Want to Build a Snowman?": [
+      {
+        "bvid": "BV1NRShz6ERC",
+        "title": "【岁己SUI】Do You Want to Build a Snowman?【20261224歌切】",
+        "duration": 173,
+        "date": "2026-12-24",
+        "added": "2026-12-25"
+      }
+    ],
+    "Into the Unknown": [
+      {
+        "bvid": "BV1NRShz6E9G",
+        "title": "【岁己SUI】Into the Unknown【20261224歌切】",
+        "duration": 200,
+        "date": "2026-12-24",
+        "added": "2026-12-25"
+      }
     ]
   },
   "unmatched": [
@@ -18482,7 +18565,6 @@
     "Good Day",
     "Hide and Seek",
     "If I Ain't Got You",
-    "Into the Unknown",
     "LUVORATORRRRRY!",
     "Lemon Tree",
     "Let It Go",
