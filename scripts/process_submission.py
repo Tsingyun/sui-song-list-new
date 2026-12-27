@@ -169,7 +169,13 @@ def backfill_recent_clips(submit_max, max_pages=3):
                 '--save-clips', cache, '--max-pages', str(max_pages)]
     print('\n[前几日歌切补搜] 抓最新 %d 页（重点覆盖 %s 前 1~2 日）'
           % (max_pages, submit_max))
-    r = subprocess.run(cmd, cwd=PROJECT_ROOT, capture_output=True, text=True)
+    try:
+        r = subprocess.run(cmd, cwd=PROJECT_ROOT, capture_output=True, text=True,
+                           timeout=180)
+    except subprocess.TimeoutExpired:
+        print('WARN: 前几日歌切补搜超时（180s，多为 B站页面卡住），跳过（不影响提交）',
+              file=sys.stderr)
+        return False
     if r.returncode != 0:
         print('WARN: 前几日歌切补搜失败（不影响提交）：%s'
               % (r.stderr or r.stdout).strip()[:400], file=sys.stderr)
