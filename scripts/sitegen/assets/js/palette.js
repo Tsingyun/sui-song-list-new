@@ -441,7 +441,7 @@
     return `<div class="pal-row">${action(C.buildHash('requests', { q: r.name, kind: 'total' }), r.name, `${r.n} 次点歌 · 观众`)}</div>`;
   }
   function sampleMarkup() {
-    return `<div class="pal-suggest"><div><h3>从一首歌开始</h3><div class="pal-examples">${['孤独摇滚', '初恋', D.dayList().at(-1)].map((v) => `<button type="button" data-pal-example="${v}">${v} <span aria-hidden="true">↗</span></button>`).join('')}</div></div><span class="sui-panel-art" aria-hidden="true"></span></div>`;
+    return `<div class="pal-suggest"><div><h3>从一首歌开始</h3><div class="pal-examples">${['孤独摇滚', '初恋', '2023年唱过的日语歌', '只唱过一次而且有录播的歌', D.dayList().at(-1)].map((v) => `<button type="button" data-pal-example="${v}">${v} <span aria-hidden="true">↗</span></button>`).join('')}</div></div><span class="sui-panel-art" aria-hidden="true"></span></div>`;
   }
   function notFound() {
     const near = D.nearTitles(query, recorded);
@@ -488,7 +488,8 @@
       if (scope === 'all') keys.sort((a, b) => found[b][0].score - found[a][0].score);
       const count = keys.reduce((n, key) => n + found[key].length, 0);
       status.hidden = false;
-      status.textContent = `${D.fmtInt(count)} 项结果`;
+      const intent = (scope === 'songs' || scope === 'all') && D.songIntent(query);
+      status.textContent = `${D.fmtInt(count)} 项结果` + (intent ? '　' + intent.labels.join(' · ') : '');
       content.innerHTML = count
         ? keys
             .map((key) => {

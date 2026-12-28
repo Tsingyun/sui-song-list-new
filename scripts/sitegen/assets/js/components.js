@@ -121,7 +121,7 @@
     window.SUIMe.listen(song, clip);
     const art = document.getElementById('deckArt');
     art.hidden = !song.art;
-    if (song.art) art.src = song.wall || song.art;
+    if (song.art) art.src = song.art;
     else art.removeAttribute('src');
     if (els.panel.classList.contains('open') && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
       els.panel.querySelector('.player-titles').animate(
@@ -130,8 +130,16 @@
     }
     document.getElementById('playerSongName').href = C.buildHash('song', {}, encodeURIComponent(song.name));
     document.getElementById('playerSongName').textContent = song.name;
-    document.getElementById('playerSongMeta').textContent =
-      (song.artist || '—') + ' · ' + (clip.live || clip.dt || '') + (clip.d ? ' · ' + D.fmtDur(clip.d) : '');
+    const date = document.createElement('span');
+    date.style.whiteSpace = 'nowrap';
+    date.textContent = (clip.live || clip.dt || '') + (clip.d ? ' · ' + D.fmtDur(clip.d) : '');
+    document.getElementById('playerSongMeta').replaceChildren((song.artist || '—') + ' ', date);
+    const live = document.getElementById('deckLive');
+    live.hidden = !clip.live;
+    if (clip.live) {
+      live.href = C.buildHash('live', {}, clip.live);
+      live.textContent = '查看本场歌单 →';
+    }
     var link = document.getElementById('playerBiliLink');
     link.href = 'https://www.bilibili.com/video/' + clip.bv;
     var sel = document.getElementById('playerClipSelect');
@@ -173,8 +181,11 @@
     }
     var mb = document.getElementById('playerMaximize');
     const mobile = matchMedia('(max-width: 640px)').matches;
-    mb.textContent = mobile ? (on ? '收起' : '展开') : (on ? '⤡' : '⤢');
-    mb.title = mobile ? mb.textContent : (on ? '还原' : '放大');
+    mb.textContent = on ? '收起' : (mobile ? '展开' : '沉浸');
+    mb.title = on ? '收起' : '展开沉浸';
+    mb.setAttribute('aria-label', on ? '收起播放器' : '展开沉浸播放');
+    mb.setAttribute('aria-expanded', String(on));
+    els.panel.scrollTop = 0;
     mb.setAttribute('aria-label', mb.title + '播放器');
   }
 
@@ -182,6 +193,11 @@
     els.panel = document.getElementById('playerPanel');
     setMaximized(false);
     matchMedia('(max-width: 640px)').addEventListener('change', () => setMaximized(false));
+    C.onRoute(() => { if (player.maximized) setMaximized(false); });
+    document.addEventListener('keydown', e => {
+      if (player.maximized && e.key === 'Escape' && !e.defaultPrevented &&
+          !document.querySelector('.overlay, #palResults:not([hidden])')) setMaximized(false);
+    });
     document.getElementById('playerClose').addEventListener('click', closePlayer);
     document.getElementById('playerClipSelect').addEventListener('change', function () {
       player.clipIdx = parseInt(this.value, 10);
@@ -196,7 +212,7 @@
     // Keep a dragged deck inside the viewport when its queue or video expands.
     function fitDeck() {
       const panel = els.panel;
-      if (!panel.style.top || panel.hidden) return;
+      if (player.maximized || !panel.style.top || panel.hidden) return;
       const maxY = innerHeight - panel.offsetHeight - 8;
       panel.style.top = Math.max(headHeight()+8, Math.min(parseFloat(panel.style.top), maxY)) + 'px';
       panel.style.left = Math.max(8, Math.min(parseFloat(panel.style.left), innerWidth-panel.offsetWidth-8)) + 'px';
@@ -205,7 +221,7 @@
     window.addEventListener('resize', fitDeck);
     var dragging = false, dx = 0, dy = 0;
     function start(e) {
-      if (matchMedia('(max-width: 640px)').matches) return;
+      if (player.maximized || matchMedia('(max-width: 640px)').matches) return;
       if (e.target.closest('.player-btn, .player-select, .player-link, a, button')) return;
       dragging = true;
       var rect = els.panel.getBoundingClientRect();

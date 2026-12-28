@@ -191,8 +191,57 @@
     return searchIndex.get(s);
   }
 
+  // Only consume phrases with a recognizable constraint. Plain titles stay literal.
+  D.songIntent = function (text) {
+    let rest = text.normalize('NFKC').trim().toLowerCase();
+    if (!rest || rest.length > 120 || /^\d{4}年\d/.test(rest)) return null;
+    const tests = [], labels = [];
+    function take(pattern, label, test) {
+      if (!pattern.test(rest)) return;
+      rest = rest.replace(pattern, ' ');
+      labels.push(label);
+      tests.push(test);
+    }
+    const year = rest.match(/(20\d\d)年/);
+    if (year) take(/20\d\d年/, year[0], s => D.dates()[s.name]?.some(d => d.startsWith(year[1] + '-')));
+    take(/只唱过?(?:一|1)次|仅唱过?一次/, '只唱过一次', s => s.count === 1);
+    take(/(?:很久|好久|半年)没(?:有)?唱过?/, '至少半年未唱', s => s.last && D.daysSince(s.last) >= 180);
+    take(/(?:常唱|经常唱)的?/, '演唱至少 5 次', s => s.count >= 5);
+    take(/(?:没有|无)录播/, '无录播', s => !s.bili?.length);
+    take(/有录播|有歌切/, '有录播', s => s.bili?.length);
+    take(/适合(?:在)?(?:晚上|夜晚|深夜|睡前)听/, '夜听 · 抒情 / 民谣 / 爵士',
+      s => s.tags?.some(tag => ['抒情','民谣','爵士'].includes(tag)));
+    const lang = rest.match(/中文|国语|日语|日文|英语|英文|韩语|韩文/);
+    if (lang) {
+      const value = ({国语:'中文',日文:'日语',英语:'英文',韩文:'韩语'})[lang[0]] || lang[0];
+      take(new RegExp(lang[0]), value, s => s.lang === value);
+    }
+    const framed = /唱过|的歌(?:曲)?$/.test(rest);
+    if (!labels.length && !framed) return null;
+    rest = rest.replace(/^(?:帮我找|我想听|想听|找一?些|岁己|小岁|sui)\s*/g, '')
+      .replace(/(?:唱过|演唱过|而且|并且|同时|以及|还有|演唱的)/g, ' ')
+      .trim().replace(/^的/, '').replace(/(?:的歌曲?|的)$/, '').trim();
+    if (/^歌曲?$/.test(rest)) rest = '';
+    if (!labels.length && !rest) return null;
+    const key = fold(rest);
+    const credited = s => [s.artist, ...(s.artists || [])].some(a => fold(a) === key);
+    const exact = key && D.songs().some(credited);
+    const artist = exact || (key && D.songs().some(s => fields(s).artists.includes(key)));
+    if (!labels.length && !artist) return null;
+    if (rest) labels.push(rest);
+    return { labels, matches(s) {
+      if (!tests.every(test => test(s))) return false;
+      if (!key) return true;
+      const f = fields(s);
+      if (exact) return credited(s);
+      return artist ? f.artists.includes(key) :
+        [...f.titles, ...f.artists, ...(s.tags || []).map(fold)].some(v => v.includes(key));
+    }};
+  };
+
   D.songMatcher = function (text, includeTags) {
     const raw = text.normalize('NFKC').trim().toLowerCase();
+    const intent = D.songIntent(raw);
     const key = fold(raw);
     const words = raw.split(/\s+/).map(fold).filter(Boolean);
     const fuzzy = /^[a-z]{6,}$/.test(key);
@@ -202,6 +251,7 @@
       if (!key) return name.includes(raw) ? 78 : 0;
       if (titles[0] === key) return 119;
       if (titles.includes(key)) return 110;
+      if (intent) return intent.matches(s) ? 85 : 0;
       if (titles[0]?.startsWith(key)) return 95;
       if (titles.some(t => t.includes(key))) return 78;
       const matches = w => artists.some(a => a.includes(w)) ||

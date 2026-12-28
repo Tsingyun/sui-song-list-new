@@ -43,7 +43,7 @@
   #homeStage .stage-actions { width: 100%; }
 }
 @media (max-aspect-ratio: 9/10) {
-  .stage-print { --center: 54.5%; --size: min(90vw,61svh); }
+  .stage-print { --center: 51.5%; --size: min(90vw,61svh); }
   .stage-title .sui-imprint { display:none; }
   #homeStage .stage-title .t-sub { margin-top:12px; }
   .stage-portrait { top: 53%; }

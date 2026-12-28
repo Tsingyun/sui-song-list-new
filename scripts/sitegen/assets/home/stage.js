@@ -206,9 +206,11 @@ export function createStage(opts) {
     return small;
   }
 
+  let disposed = false;
   let gateOpened = false;
 
   function pump() {
+    if (disposed) return;
     while (pending < MAX_INFLIGHT && queue.length) {
       /* 第一批没落完就先停手：闸门是按「已完成」开的，不是按「已派发」，
          否则刚派出 56 个就又补满并发，等于一点没分批。 */
@@ -217,6 +219,7 @@ export function createStage(opts) {
       pending++;
       started++;
       loader.load(job.src, function (tex) {
+        if (disposed) { tex.dispose(); return; }
         tex = fitTex(tex);
         tex.colorSpace = THREE.SRGBColorSpace;
         tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
@@ -253,7 +256,7 @@ export function createStage(opts) {
   let last = performance.now();
   let loopOn = false;
   let visible = true;
-  let disposed = false;
+
   let renders = 0;
   let elapsed = 0;
 
@@ -339,7 +342,7 @@ export function createStage(opts) {
     const w = canvas.clientWidth || canvas.width;
     const h = canvas.clientHeight || canvas.height;
     if (!w || !h) return;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobile ? 1.25 : 1.75));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();

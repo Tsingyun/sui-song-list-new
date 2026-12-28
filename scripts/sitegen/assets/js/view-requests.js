@@ -1060,6 +1060,11 @@
     var bodyHtml = '<div>' +
       '<p class="req-detail-count">共点歌 <b class="mono">' + count + '</b> 次 · Lv.' + level + '</p>' +
       lastHtml +
+      '<section class="fan-report"><header><strong>点歌回顾</strong><select id="fanPeriod" aria-label="回顾年份">' +
+      '<option value="">全部年份</option>' +
+      [...new Set(records.map(r => r.d.slice(0, 4)))].sort().reverse()
+        .map(y => '<option>' + esc(y) + '</option>').join('') +
+      '</select></header><div id="fanStats"></div><button class="btn btn-sm" id="fanTicket">生成纪念票</button></section>' +
       audTrendHtml(records) +
       (periodSongs.length ? '<h4 class="req-detail-h4">' + esc(periodLabel) + ' 点过的歌</h4>' +
         periodSongs.map(function (s) { return songRowHtml(s, false); }).join('') +
@@ -1080,6 +1085,30 @@
       '</div></div>';
 
     var panel = C.openModal({ kicker: 'AUDIENCE', title: name, body: C.h(bodyHtml) });
+    const period = panel.body.querySelector('#fanPeriod');
+    const stats = panel.body.querySelector('#fanStats');
+    let report;
+    function recap() {
+      const rows = records.filter(r => r.d.startsWith(period.value)).sort((a,b) => a.d.localeCompare(b.d));
+      const counts = new Map(), langs = new Map();
+      for (const r of rows) {
+        counts.set(r.s, (counts.get(r.s) || 0) + 1);
+        const lang = D.findSong(r.s)?.lang;
+        if (lang) langs.set(lang, (langs.get(lang) || 0) + 1);
+      }
+      const ranked = m => [...m.entries()].sort((a,b) => b[1] - a[1]);
+      const languages = ranked(langs);
+      const fav = languages.filter(l => l[1] === languages[0][1]).map(l => l[0]).join(' / ');
+      report = { year: period.value, first: rows[0].d, last: rows[rows.length - 1].d,
+        count: rows.length, size: counts.size, top: ranked(counts).slice(0, 3), fav };
+      stats.innerHTML = '<p>' + esc(report.first) + ' 至 ' + esc(report.last) + '</p>' +
+        '<strong>' + report.count + ' 次点歌 · ' + report.size + ' 首不同歌曲</strong>' +
+        (fav ? '<p>最常点的语种 · ' + esc(fav) + '（按已匹配曲目）</p>' : '') +
+        report.top.map(([n,c]) => songRowHtml({n,c,d:''}, true)).join('');
+    }
+    period.addEventListener('change', recap);
+    recap();
+    panel.body.querySelector('#fanTicket').onclick = () => window.SUICard.fan(name, report);
     panel.body.querySelector('#audCopy').addEventListener('click', function () {
       var thisMonth = D.thisMonth();
       var monthCount = records.filter(function (r) { return r.d.indexOf(thisMonth) === 0; }).length;

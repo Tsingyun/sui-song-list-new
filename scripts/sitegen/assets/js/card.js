@@ -181,22 +181,41 @@
     cv.width = W; cv.height = H;
     var g = cv.getContext('2d');
     plate(g);
-    vinyl(g, W - PAD - 116, PAD + 772, 156);
-    topBar(g, 'TRACK RECORD', 'SUI · ARCHIVE ' + ('0000' + (s.i + 1)).slice(-4));
+    const art = document.querySelector('#albZoom img');
+    if (art && art.complete && art.naturalWidth && art.getAttribute('src') === s.art &&
+        new URL(art.src).origin === location.origin && location.protocol !== 'file:') {
+      vinyl(g, 845, 854, 150);
+      const scale = 300 / Math.max(art.naturalWidth, art.naturalHeight);
+      g.drawImage(art, 705 - art.naturalWidth * scale / 2, 854 - art.naturalHeight * scale / 2,
+        art.naturalWidth * scale, art.naturalHeight * scale);
+    } else vinyl(g, 840, 854, 150);
+    topBar(g, 'TRACK RECORD', 'SUI · ARCHIVE #' + (window.SUIDomain.rankMap()[s.name] || '—'));
 
     g.font = '500 22px ' + F_DISPLAY;
     g.fillStyle = ACCENT;
     g.fillText('SONG · 歌曲档案', PAD, PAD + 150);
 
     /* 歌名：两行以内自适应 */
-    var nameSize = fit(g, s.name, W - PAD * 2, 110, 44, '900', F_SANS);
+    const family = s.lang === '日语' ? '"Noto Sans JP", ' + F_SANS : F_SANS;
+    const width = W - PAD * 2;
+    let lines = [s.name];
+    let nameSize = fit(g, s.name, width, 110, 60, '900', family);
+    if (g.measureText(s.name).width > width) {
+      const chars = Array.from(s.name);
+      const middle = Math.ceil(chars.length / 2);
+      const space = chars.findIndex((c,i) => c === ' ' && Math.abs(i - middle) < chars.length / 6);
+      const cut = space > 0 ? space : middle;
+      lines = [chars.slice(0,cut).join(''), chars.slice(cut).join('').trim()];
+      nameSize = Math.min(...lines.map(t => fit(g,t,width,84,32,'900',family)));
+      g.font = '900 ' + nameSize + 'px ' + family;
+    }
     g.fillStyle = INK;
-    g.fillText(s.name, PAD, PAD + 150 + nameSize, W - PAD * 2);
+    lines.forEach((t,i) => g.fillText(t, PAD, PAD + 150 + nameSize * (1 + i * 1.16), width));
 
     if (s.t) {
       fit(g, s.t, W - PAD * 2, 40, 22, '400', F_SANS);
       g.fillStyle = GOLD;
-      g.fillText(s.t, PAD, PAD + 150 + nameSize + 58, W - PAD * 2);
+      g.fillText(s.t, PAD, PAD + 150 + nameSize * (lines.length === 2 ? 2.16 : 1) + 58, W - PAD * 2);
     }
 
     var y2 = PAD + 470;
@@ -226,7 +245,7 @@
     if (s.tags && s.tags.length) {
       g.font = '400 24px ' + F_SANS;
       g.fillStyle = INK3;
-      g.fillText(s.tags.slice(0, 6).join('  ·  '), PAD, PAD + 1140);
+      g.fillText(s.tags.slice(0, 6).join('  ·  '), PAD, PAD + 1118);
     }
 
     foot(g);
@@ -310,5 +329,43 @@
     });
   }
 
-  window.SUICard = { ticket, year: year, song: song, drawYear: drawYear, drawSong: drawSong, W: W, H: H };
+  async function fan(name, report) {
+    await fontsReady();
+    const cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    const g = cv.getContext('2d');
+    plate(g);
+    topBar(g, 'REQUESTS · 点歌纪念票', report.year || 'ALL YEARS');
+    fit(g, name, W - PAD * 2, 94, 34, '900', F_SANS);
+    g.fillStyle = INK;
+    g.fillText(name, PAD, 335, W - PAD * 2);
+    g.font = '400 32px ' + F_MONO;
+    g.fillStyle = GOLD;
+    g.fillText(report.first + ' — ' + report.last, PAD, 408);
+    vinyl(g, 862, 602, 128);
+    g.font = '600 144px ' + F_DISPLAY;
+    g.fillText(report.count, PAD, 660);
+    g.fillText(report.size, 393, 660);
+    g.font = '500 30px ' + F_SANS;
+    g.fillStyle = INK2;
+    g.fillText('次点歌', PAD, 720);
+    g.fillText('首不同歌曲', 393, 720);
+    line(g, PAD, 794, W - PAD);
+    g.fillStyle = GOLD;
+    g.fillText('常点曲目', PAD, 865);
+    report.top.forEach(([title,count],i) => {
+      fit(g,title,720,46,24,'700',F_SANS);
+      g.fillStyle = INK;
+      g.fillText(title,PAD,958 + i * 95,720);
+      g.font = '500 32px ' + F_SANS;
+      g.textAlign = 'right';
+      g.fillStyle = GOLD;
+      g.fillText(count + ' 次',W - PAD,958 + i * 95);
+      g.textAlign = 'left';
+    });
+    foot(g);
+    show(cv, 'sui-requests-' + (report.year || 'all') + '.png', '点歌纪念票');
+  }
+
+  window.SUICard = { fan, ticket, year: year, song: song, drawYear: drawYear, drawSong: drawSong, W: W, H: H };
 })();

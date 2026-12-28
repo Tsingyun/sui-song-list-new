@@ -7415,7 +7415,7 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
   #homeStage .stage-actions { width: 100%; }
 }
 @media (max-aspect-ratio: 9/10) {
-  .stage-print { --center: 54.5%; --size: min(90vw,61svh); }
+  .stage-print { --center: 51.5%; --size: min(90vw,61svh); }
   .stage-title .sui-imprint { display:none; }
   #homeStage .stage-title .t-sub { margin-top:12px; }
   .stage-portrait { top: 53%; }
@@ -7853,6 +7853,134 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
   @keyframes chapter-in { from { opacity:0; transform:translateX(calc(38px * var(--turn))); } }
 }
 
+/* Light and wind remain separate from the portrait. */
+#homeStage[data-light=day] { --beam:var(--gold-rgb); }
+#homeStage[data-light=sunset] { --beam:230,117,81; }
+#homeStage[data-light=night] { --beam:97,134,211; }
+.stage-beam {
+  position:absolute; inset:0; pointer-events:none;
+  background:radial-gradient(ellipse at 72% 32%,rgba(var(--beam),.24),transparent 56%);
+}
+.stage-feather { position:absolute; left:41%; top:28%; width:clamp(30px,4vw,68px); color:var(--plate-ink-2); }
+@media(max-width:820px) { .stage-feather { left:80%; top:17%; } }
+@media(prefers-reduced-motion:no-preference) {
+  .stage-beam { animation:beam-drift 12s ease-in-out infinite alternate; }
+  .stage-feather { animation:feather-drift 8s ease-in-out infinite alternate; }
+  @keyframes beam-drift { to { translate:var(--drift-x,0) 4%; opacity:.4; } }
+  @keyframes feather-drift { from { rotate:-13deg; } to { translate:16px 22px; rotate:17deg; } }
+  .dial::after { transition:left .28s var(--motion-ease); }
+  .daily-pick .sleeve::before { transition:rotate .55s var(--motion-ease),translate .4s var(--motion-ease); }
+  .daily-pick .sleeve:hover::before { rotate:36deg; translate:7% 0; }
+}
+.daily-program { background:var(--plate); color:var(--plate-ink); position:relative; isolation:isolate; }
+.daily-program .daily-pick {
+  display:grid; grid-template-columns:41% 1fr; gap:10%; padding:clamp(32px,5vw,78px) 7%;
+  border:0; background:radial-gradient(ellipse at 18% 10%,rgba(var(--gold-rgb),.19),transparent 64%);
+}
+.daily-pick .sleeve { display:block; position:relative; width:82%; aspect-ratio:1; isolation:isolate; }
+.daily-pick .sleeve img { width:100%; display:block; box-shadow:0 12px 22px rgba(0,0,0,.28); }
+.daily-pick .sleeve::before {
+  content:''; position:absolute; width:98%; aspect-ratio:1; top:1%; left:32%; z-index:-1;
+  border-radius:50%; border:1px solid var(--plate-line);
+  background:radial-gradient(circle,var(--gold) 0 1%,var(--accent) 1% 22%,transparent 22%),
+   repeating-radial-gradient(circle,transparent 0 3px,var(--plate-line) 3px 3.5px),
+   conic-gradient(from 35deg,var(--plate),#51473b,var(--plate) 26% 53%,#51473b,var(--plate) 80%);
+}
+.daily-pick .sleeve:empty::before { left:0; }
+.daily-program .liner { min-width:0; }
+.daily-program .liner h2 { display:flex; flex-wrap:wrap; align-items:center; gap:.8rem; padding:0; border:0; font-size:1rem; color:var(--gold); }
+.daily-program .liner h2::before { display:none; }
+.liner h2 small { color:var(--plate-ink-2); font:500 .82rem var(--display); letter-spacing:.13em; }
+.daily-pick .liner strong {
+  display:block; margin:1.35rem 0 .65rem; font-size:clamp(2rem,4vw,4.5rem);
+  line-height:1.13; text-wrap:balance; overflow-wrap:anywhere; letter-spacing:-.025em;
+}
+.daily-pick .liner a:hover { color:var(--gold); }
+.liner p { color:var(--plate-ink-2); margin-bottom:1.5rem; }
+.liner p span { white-space:nowrap; }
+.daily-program .time-radio { border-top:1px solid var(--plate-line); padding:1.25rem 7%; gap:1.5rem; }
+.time-radio .dial { flex:1; height:24px; position:relative; background:repeating-linear-gradient(90deg,var(--plate-line) 0 1px,transparent 1px 7px); }
+.dial::after { content:''; position:absolute; left:var(--tune); inset-block:-5px; width:2px; background:var(--gold); }
+.time-radio :is(.btn,.select) { border-color:var(--plate-line); color:var(--plate-ink); background:var(--plate-2); min-height:44px; }
+.time-radio .btn:hover { color:var(--plate); background:var(--gold); }
+.listen-set .set-head img { width:clamp(72px,8vw,118px); }
+.on-this-day a { gap:clamp(1rem,5vw,5rem); }
+.on-this-day time { font-size:clamp(.9rem,2vw,1.6rem); }
+@media(max-width:680px) {
+  .daily-program .daily-pick { display:flex; flex-direction:column; gap:1.6rem; padding:1.8rem 1.35rem; align-items:stretch; }
+  .daily-pick .sleeve { width:min(66%,224px); margin-left:7%; }
+  .daily-pick .liner strong { font-size:clamp(1.6rem,7vw,2.5rem); margin-top:.75rem; }
+  .daily-program .time-radio { gap:.55rem; padding:1rem; }
+  .time-radio .dial { display:none; }
+  .time-radio h3 { font-size:1rem; }
+  .time-radio :is(.select,.btn) { padding-inline:.5rem; font-size:.87rem; }
+}
+/* Expand the same player. Never move or recreate the embedded video. */
+#playerPanel #playerMaximize { width:44px; }
+#deckLive { display:none; }
+html:has(#playerPanel.open.maximized) { overflow:hidden; }
+#playerPanel.open.maximized {
+  position:fixed; inset:var(--head-h) 0 var(--mobile-dock,0px) !important;
+  overflow:auto; max-height:none; width:auto; height:auto; border:0; box-shadow:none;
+  padding:clamp(20px,4vw,76px); display:grid; align-content:center; align-content:safe center;
+  grid-template-columns:minmax(230px,30%) minmax(0,1fr); grid-template-rows:auto auto;
+  gap:0 clamp(28px,5vw,100px); overscroll-behavior:contain;
+  background:radial-gradient(ellipse at 10% 35%,rgba(var(--gold-rgb),.16),transparent 55%),var(--plate);
+  transition:opacity .22s var(--motion-ease);
+}
+#playerPanel.maximized .player-bar { grid-row:1/3; display:flex; flex-direction:column; flex-wrap:nowrap; align-items:stretch; justify-content:center; gap:1rem; border:0; padding:0; cursor:auto; touch-action:auto; }
+#playerPanel.maximized .deck-sleeve { width:min(100%,34vh); height:auto; aspect-ratio:1; }
+#playerPanel.maximized .player-titles, #playerPanel.maximized .player-tools { flex:none; }
+#playerPanel.maximized .player-tools { flex-wrap:wrap; row-gap:.55rem; }
+#playerPanel.maximized .player-song { font-size:clamp(1.4rem,2.2vw,2.5rem); line-height:1.25; white-space:normal; overflow-wrap:anywhere; }
+#playerPanel.maximized .player-meta { font-size:.9rem; margin-top:.5rem; white-space:normal; }
+.maximized #deckLive:not([hidden]) { display:inline-block; color:var(--gold); margin-top:.55rem; font-size:.9rem; }
+#playerPanel.maximized .player-body { grid-column:2; grid-row:1; align-self:center; width:100%; }
+#playerPanel.maximized .deck-drawer { grid-column:2; grid-row:2; align-self:start; }
+#playerPanel.maximized #deckQueue { max-height:clamp(100px,19vh,260px); }
+#playerPanel.maximized #queueToggle { align-self:flex-start; }
+#playerPanel.maximized .player-btn { min-width:36px; min-height:40px; }
+#playerPanel.maximized #playerClose { position:absolute; right:1rem; top:.6rem; font-size:1.15rem; }
+#playerPanel.maximized .player-select { max-width:100%; flex:1; min-width:86px; height:38px; }
+@media(max-width:900px) {
+  #playerPanel.open.maximized { display:flex; flex-direction:column; padding:1rem; gap:1rem; }
+  #playerPanel.maximized .player-bar { display:grid; grid-template-columns:64px 1fr; gap:.75rem; flex:none; }
+  #playerPanel.maximized .deck-sleeve { width:64px; }
+  #playerPanel.maximized .player-titles { padding-right:2.2rem; }
+  #playerPanel.maximized .player-tools { grid-column:1/-1; }
+  #playerPanel.maximized .player-song { font-size:1.15rem; }
+  #playerPanel.maximized .player-meta { font-size:.78rem; }
+  #playerPanel.maximized .player-meta span { display:block; }
+  #playerPanel.maximized .player-body { order:2; flex:none; }
+  #playerPanel.maximized .deck-drawer { order:3; flex:none; width:100%; }
+  #playerPanel.maximized #queueToggle { grid-column:1/-1; grid-row:3; }
+  #playerPanel.maximized #deckQueue { max-height:27vh; }
+}
+@media(prefers-reduced-motion:no-preference) {
+  #playerPanel.maximized .deck-sleeve { animation:cover-arrive .34s var(--motion-ease) both; }
+  @keyframes cover-arrive { from { opacity:0; translate:0 14px; rotate:-3deg; } }
+}
+
+#playerPanel.maximized .deck-sleeve { align-self:start; }
+.fan-report { margin:1rem 0; padding:1rem; background:#191715; color:#f8f3ea; }
+.fan-report header { display:flex; align-items:center; justify-content:space-between; gap:.5rem; }
+.fan-report select { color:inherit; background:#27231e; border:1px solid #756a58; padding:.45rem; font:inherit; }
+#fanStats p { font-size:.82rem; color:#d5cbbd; margin:.6rem 0; }
+#fanStats strong, #fanStats .cnt { color:#e7be7b; }
+#fanStats .req-song-row { border-color:#ffffff36; color:inherit; }
+#fanStats .req-song-row:hover { background:#ffffff12; }
+#fanTicket { margin-top:.8rem; background:transparent; color:#f8f3ea; border-color:#95866f; }
+#fanTicket:hover { background:#f8f3ea; color:#191715; }
+
+#playerPanel.maximized .player-meta { text-wrap:balance; }
+#playerSongMeta span::before { content:"· "; }
+@media(max-width:900px) { #playerPanel.maximized #playerSongMeta span::before { content:none; } }
+#playerPanel.maximized .player-qbtn { min-width:40px; min-height:40px; }
+@media(max-width:600px) {
+  .pg-head-in .pgh-actions:has(#heroCard) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .pg-head-in .pgh-actions:has(#heroCard) .btn { width:100%; min-width:0; }
+}
+
 </style>
 </head>
 <body>
@@ -7906,6 +8034,7 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
     <div class="player-titles">
       <a class="player-song" id="playerSongName"></a>
       <span class="player-meta" id="playerSongMeta"></span>
+      <a id="deckLive" hidden></a>
     </div>
     <button type="button" id="queueToggle" aria-controls="deckQueue" aria-expanded="false" hidden>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 12h11M3 19h11M18 11l4 4-4 4"/></svg>队列
@@ -8139,8 +8268,57 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
     return searchIndex.get(s);
   }
 
+  // Only consume phrases with a recognizable constraint. Plain titles stay literal.
+  D.songIntent = function (text) {
+    let rest = text.normalize('NFKC').trim().toLowerCase();
+    if (!rest || rest.length > 120 || /^\d{4}年\d/.test(rest)) return null;
+    const tests = [], labels = [];
+    function take(pattern, label, test) {
+      if (!pattern.test(rest)) return;
+      rest = rest.replace(pattern, ' ');
+      labels.push(label);
+      tests.push(test);
+    }
+    const year = rest.match(/(20\d\d)年/);
+    if (year) take(/20\d\d年/, year[0], s => D.dates()[s.name]?.some(d => d.startsWith(year[1] + '-')));
+    take(/只唱过?(?:一|1)次|仅唱过?一次/, '只唱过一次', s => s.count === 1);
+    take(/(?:很久|好久|半年)没(?:有)?唱过?/, '至少半年未唱', s => s.last && D.daysSince(s.last) >= 180);
+    take(/(?:常唱|经常唱)的?/, '演唱至少 5 次', s => s.count >= 5);
+    take(/(?:没有|无)录播/, '无录播', s => !s.bili?.length);
+    take(/有录播|有歌切/, '有录播', s => s.bili?.length);
+    take(/适合(?:在)?(?:晚上|夜晚|深夜|睡前)听/, '夜听 · 抒情 / 民谣 / 爵士',
+      s => s.tags?.some(tag => ['抒情','民谣','爵士'].includes(tag)));
+    const lang = rest.match(/中文|国语|日语|日文|英语|英文|韩语|韩文/);
+    if (lang) {
+      const value = ({国语:'中文',日文:'日语',英语:'英文',韩文:'韩语'})[lang[0]] || lang[0];
+      take(new RegExp(lang[0]), value, s => s.lang === value);
+    }
+    const framed = /唱过|的歌(?:曲)?$/.test(rest);
+    if (!labels.length && !framed) return null;
+    rest = rest.replace(/^(?:帮我找|我想听|想听|找一?些|岁己|小岁|sui)\s*/g, '')
+      .replace(/(?:唱过|演唱过|而且|并且|同时|以及|还有|演唱的)/g, ' ')
+      .trim().replace(/^的/, '').replace(/(?:的歌曲?|的)$/, '').trim();
+    if (/^歌曲?$/.test(rest)) rest = '';
+    if (!labels.length && !rest) return null;
+    const key = fold(rest);
+    const credited = s => [s.artist, ...(s.artists || [])].some(a => fold(a) === key);
+    const exact = key && D.songs().some(credited);
+    const artist = exact || (key && D.songs().some(s => fields(s).artists.includes(key)));
+    if (!labels.length && !artist) return null;
+    if (rest) labels.push(rest);
+    return { labels, matches(s) {
+      if (!tests.every(test => test(s))) return false;
+      if (!key) return true;
+      const f = fields(s);
+      if (exact) return credited(s);
+      return artist ? f.artists.includes(key) :
+        [...f.titles, ...f.artists, ...(s.tags || []).map(fold)].some(v => v.includes(key));
+    }};
+  };
+
   D.songMatcher = function (text, includeTags) {
     const raw = text.normalize('NFKC').trim().toLowerCase();
+    const intent = D.songIntent(raw);
     const key = fold(raw);
     const words = raw.split(/\s+/).map(fold).filter(Boolean);
     const fuzzy = /^[a-z]{6,}$/.test(key);
@@ -8150,6 +8328,7 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
       if (!key) return name.includes(raw) ? 78 : 0;
       if (titles[0] === key) return 119;
       if (titles.includes(key)) return 110;
+      if (intent) return intent.matches(s) ? 85 : 0;
       if (titles[0]?.startsWith(key)) return 95;
       if (titles.some(t => t.includes(key))) return 78;
       const matches = w => artists.some(a => a.includes(w)) ||
@@ -10380,7 +10559,7 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
     return `<div class="pal-row">${action(C.buildHash('requests', { q: r.name, kind: 'total' }), r.name, `${r.n} 次点歌 · 观众`)}</div>`;
   }
   function sampleMarkup() {
-    return `<div class="pal-suggest"><div><h3>从一首歌开始</h3><div class="pal-examples">${['孤独摇滚', '初恋', D.dayList().at(-1)].map((v) => `<button type="button" data-pal-example="${v}">${v} <span aria-hidden="true">↗</span></button>`).join('')}</div></div><span class="sui-panel-art" aria-hidden="true"></span></div>`;
+    return `<div class="pal-suggest"><div><h3>从一首歌开始</h3><div class="pal-examples">${['孤独摇滚', '初恋', '2023年唱过的日语歌', '只唱过一次而且有录播的歌', D.dayList().at(-1)].map((v) => `<button type="button" data-pal-example="${v}">${v} <span aria-hidden="true">↗</span></button>`).join('')}</div></div><span class="sui-panel-art" aria-hidden="true"></span></div>`;
   }
   function notFound() {
     const near = D.nearTitles(query, recorded);
@@ -10427,7 +10606,8 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
       if (scope === 'all') keys.sort((a, b) => found[b][0].score - found[a][0].score);
       const count = keys.reduce((n, key) => n + found[key].length, 0);
       status.hidden = false;
-      status.textContent = `${D.fmtInt(count)} 项结果`;
+      const intent = (scope === 'songs' || scope === 'all') && D.songIntent(query);
+      status.textContent = `${D.fmtInt(count)} 项结果` + (intent ? '　' + intent.labels.join(' · ') : '');
       content.innerHTML = count
         ? keys
             .map((key) => {
@@ -10886,22 +11066,41 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
     cv.width = W; cv.height = H;
     var g = cv.getContext('2d');
     plate(g);
-    vinyl(g, W - PAD - 116, PAD + 772, 156);
-    topBar(g, 'TRACK RECORD', 'SUI · ARCHIVE ' + ('0000' + (s.i + 1)).slice(-4));
+    const art = document.querySelector('#albZoom img');
+    if (art && art.complete && art.naturalWidth && art.getAttribute('src') === s.art &&
+        new URL(art.src).origin === location.origin && location.protocol !== 'file:') {
+      vinyl(g, 845, 854, 150);
+      const scale = 300 / Math.max(art.naturalWidth, art.naturalHeight);
+      g.drawImage(art, 705 - art.naturalWidth * scale / 2, 854 - art.naturalHeight * scale / 2,
+        art.naturalWidth * scale, art.naturalHeight * scale);
+    } else vinyl(g, 840, 854, 150);
+    topBar(g, 'TRACK RECORD', 'SUI · ARCHIVE #' + (window.SUIDomain.rankMap()[s.name] || '—'));
 
     g.font = '500 22px ' + F_DISPLAY;
     g.fillStyle = ACCENT;
     g.fillText('SONG · 歌曲档案', PAD, PAD + 150);
 
     /* 歌名：两行以内自适应 */
-    var nameSize = fit(g, s.name, W - PAD * 2, 110, 44, '900', F_SANS);
+    const family = s.lang === '日语' ? '"Noto Sans JP", ' + F_SANS : F_SANS;
+    const width = W - PAD * 2;
+    let lines = [s.name];
+    let nameSize = fit(g, s.name, width, 110, 60, '900', family);
+    if (g.measureText(s.name).width > width) {
+      const chars = Array.from(s.name);
+      const middle = Math.ceil(chars.length / 2);
+      const space = chars.findIndex((c,i) => c === ' ' && Math.abs(i - middle) < chars.length / 6);
+      const cut = space > 0 ? space : middle;
+      lines = [chars.slice(0,cut).join(''), chars.slice(cut).join('').trim()];
+      nameSize = Math.min(...lines.map(t => fit(g,t,width,84,32,'900',family)));
+      g.font = '900 ' + nameSize + 'px ' + family;
+    }
     g.fillStyle = INK;
-    g.fillText(s.name, PAD, PAD + 150 + nameSize, W - PAD * 2);
+    lines.forEach((t,i) => g.fillText(t, PAD, PAD + 150 + nameSize * (1 + i * 1.16), width));
 
     if (s.t) {
       fit(g, s.t, W - PAD * 2, 40, 22, '400', F_SANS);
       g.fillStyle = GOLD;
-      g.fillText(s.t, PAD, PAD + 150 + nameSize + 58, W - PAD * 2);
+      g.fillText(s.t, PAD, PAD + 150 + nameSize * (lines.length === 2 ? 2.16 : 1) + 58, W - PAD * 2);
     }
 
     var y2 = PAD + 470;
@@ -10931,7 +11130,7 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
     if (s.tags && s.tags.length) {
       g.font = '400 24px ' + F_SANS;
       g.fillStyle = INK3;
-      g.fillText(s.tags.slice(0, 6).join('  ·  '), PAD, PAD + 1140);
+      g.fillText(s.tags.slice(0, 6).join('  ·  '), PAD, PAD + 1118);
     }
 
     foot(g);
@@ -11015,7 +11214,45 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
     });
   }
 
-  window.SUICard = { ticket, year: year, song: song, drawYear: drawYear, drawSong: drawSong, W: W, H: H };
+  async function fan(name, report) {
+    await fontsReady();
+    const cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    const g = cv.getContext('2d');
+    plate(g);
+    topBar(g, 'REQUESTS · 点歌纪念票', report.year || 'ALL YEARS');
+    fit(g, name, W - PAD * 2, 94, 34, '900', F_SANS);
+    g.fillStyle = INK;
+    g.fillText(name, PAD, 335, W - PAD * 2);
+    g.font = '400 32px ' + F_MONO;
+    g.fillStyle = GOLD;
+    g.fillText(report.first + ' — ' + report.last, PAD, 408);
+    vinyl(g, 862, 602, 128);
+    g.font = '600 144px ' + F_DISPLAY;
+    g.fillText(report.count, PAD, 660);
+    g.fillText(report.size, 393, 660);
+    g.font = '500 30px ' + F_SANS;
+    g.fillStyle = INK2;
+    g.fillText('次点歌', PAD, 720);
+    g.fillText('首不同歌曲', 393, 720);
+    line(g, PAD, 794, W - PAD);
+    g.fillStyle = GOLD;
+    g.fillText('常点曲目', PAD, 865);
+    report.top.forEach(([title,count],i) => {
+      fit(g,title,720,46,24,'700',F_SANS);
+      g.fillStyle = INK;
+      g.fillText(title,PAD,958 + i * 95,720);
+      g.font = '500 32px ' + F_SANS;
+      g.textAlign = 'right';
+      g.fillStyle = GOLD;
+      g.fillText(count + ' 次',W - PAD,958 + i * 95);
+      g.textAlign = 'left';
+    });
+    foot(g);
+    show(cv, 'sui-requests-' + (report.year || 'all') + '.png', '点歌纪念票');
+  }
+
+  window.SUICard = { fan, ticket, year: year, song: song, drawYear: drawYear, drawSong: drawSong, W: W, H: H };
 })();
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -11494,7 +11731,7 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
     window.SUIMe.listen(song, clip);
     const art = document.getElementById('deckArt');
     art.hidden = !song.art;
-    if (song.art) art.src = song.wall || song.art;
+    if (song.art) art.src = song.art;
     else art.removeAttribute('src');
     if (els.panel.classList.contains('open') && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
       els.panel.querySelector('.player-titles').animate(
@@ -11503,8 +11740,16 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
     }
     document.getElementById('playerSongName').href = C.buildHash('song', {}, encodeURIComponent(song.name));
     document.getElementById('playerSongName').textContent = song.name;
-    document.getElementById('playerSongMeta').textContent =
-      (song.artist || '—') + ' · ' + (clip.live || clip.dt || '') + (clip.d ? ' · ' + D.fmtDur(clip.d) : '');
+    const date = document.createElement('span');
+    date.style.whiteSpace = 'nowrap';
+    date.textContent = (clip.live || clip.dt || '') + (clip.d ? ' · ' + D.fmtDur(clip.d) : '');
+    document.getElementById('playerSongMeta').replaceChildren((song.artist || '—') + ' ', date);
+    const live = document.getElementById('deckLive');
+    live.hidden = !clip.live;
+    if (clip.live) {
+      live.href = C.buildHash('live', {}, clip.live);
+      live.textContent = '查看本场歌单 →';
+    }
     var link = document.getElementById('playerBiliLink');
     link.href = 'https://www.bilibili.com/video/' + clip.bv;
     var sel = document.getElementById('playerClipSelect');
@@ -11546,8 +11791,11 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
     }
     var mb = document.getElementById('playerMaximize');
     const mobile = matchMedia('(max-width: 640px)').matches;
-    mb.textContent = mobile ? (on ? '收起' : '展开') : (on ? '⤡' : '⤢');
-    mb.title = mobile ? mb.textContent : (on ? '还原' : '放大');
+    mb.textContent = on ? '收起' : (mobile ? '展开' : '沉浸');
+    mb.title = on ? '收起' : '展开沉浸';
+    mb.setAttribute('aria-label', on ? '收起播放器' : '展开沉浸播放');
+    mb.setAttribute('aria-expanded', String(on));
+    els.panel.scrollTop = 0;
     mb.setAttribute('aria-label', mb.title + '播放器');
   }
 
@@ -11555,6 +11803,11 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
     els.panel = document.getElementById('playerPanel');
     setMaximized(false);
     matchMedia('(max-width: 640px)').addEventListener('change', () => setMaximized(false));
+    C.onRoute(() => { if (player.maximized) setMaximized(false); });
+    document.addEventListener('keydown', e => {
+      if (player.maximized && e.key === 'Escape' && !e.defaultPrevented &&
+          !document.querySelector('.overlay, #palResults:not([hidden])')) setMaximized(false);
+    });
     document.getElementById('playerClose').addEventListener('click', closePlayer);
     document.getElementById('playerClipSelect').addEventListener('change', function () {
       player.clipIdx = parseInt(this.value, 10);
@@ -11569,7 +11822,7 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
     // Keep a dragged deck inside the viewport when its queue or video expands.
     function fitDeck() {
       const panel = els.panel;
-      if (!panel.style.top || panel.hidden) return;
+      if (player.maximized || !panel.style.top || panel.hidden) return;
       const maxY = innerHeight - panel.offsetHeight - 8;
       panel.style.top = Math.max(headHeight()+8, Math.min(parseFloat(panel.style.top), maxY)) + 'px';
       panel.style.left = Math.max(8, Math.min(parseFloat(panel.style.left), innerWidth-panel.offsetWidth-8)) + 'px';
@@ -11578,7 +11831,7 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
     window.addEventListener('resize', fitDeck);
     var dragging = false, dx = 0, dy = 0;
     function start(e) {
-      if (matchMedia('(max-width: 640px)').matches) return;
+      if (player.maximized || matchMedia('(max-width: 640px)').matches) return;
       if (e.target.closest('.player-btn, .player-select, .player-link, a, button')) return;
       dragging = true;
       var rect = els.panel.getBoundingClientRect();
@@ -12175,6 +12428,7 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
   }
 
   function teardown() {
+    releaseRail?.(); releaseRail = null;
     unbindFigures();
     unbindScroll();
     if (stage) { try { stage.destroy(); } catch (e) { /* 忽略 */ } stage = null; }
@@ -12201,10 +12455,14 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
   /* ── 00 舞台 ──────────────────────────────────────────────────── */
   function stageSection(S, span) {
     var art = 'assets/home/vocal.webp';
-    return '<section class="stage" id="homeStage" style="--p:0">' +
+    const hour = new Date().getHours();
+    const light = hour < 6 || hour >= 21 ? 'night' : hour >= 17 ? 'sunset' : 'day';
+    return '<section class="stage" data-light="' + light + '" id="homeStage" style="--p:0">' +
       '<div class="stage-pin">' +
       '<canvas class="stage-canvas" aria-hidden="true"></canvas>' +
       '<div class="stage-print" aria-hidden="true">' +
+      '<div class="stage-beam"></div>' +
+      '<svg class="stage-feather" viewBox="0 0 96 48" fill="currentColor"><path d="M3 44Q35 33 42 14Q61 -1 94 3Q85 20 70 26L77 19L64 29Q53 35 36 34L46 28L30 34L4 46Z"/><path d="M9 43Q46 30 81 9" stroke="var(--plate)" fill="none"/></svg>' +
       '<img class="stage-portrait" src="' + esc(art) + '" alt="" fetchpriority="high" decoding="async">' +
       '</div>' +
       '<div class="stage-vignette" aria-hidden="true"></div>' +
@@ -12300,6 +12558,7 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
     rail.classList.toggle('on-plate', onPlate);
   }
 
+  let releaseRail;
   function bindRail(container) {
     var rail = container.querySelector('.ch-rail');
     if (!rail) return;
@@ -12317,25 +12576,34 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
       });
     });
 
-    if (!window.IntersectionObserver) return;
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) {
-        if (!en.isIntersecting) return;
-        var id = en.target.id;
-        items.forEach(function (b) {
-          var on = b.dataset.target === id;
-          b.classList.toggle('is-on', on);
-          if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
-        });
-        /* 轨的颜色要跟「它此刻压在什么上」一致（黑场段 / 黑场卡都要反色） */
-        railTone(id);
+    const sections = CHAPTERS.map(c => container.querySelector('#' + c.id)).filter(Boolean);
+    const program = container.querySelector('.daily-program');
+    let current, frame;
+    function syncRail() {
+      frame = 0;
+      const middle = window.innerHeight / 2;
+      const section = sections.filter(el => el.getBoundingClientRect().top <= middle).pop();
+      const id = program && program.getBoundingClientRect().top <= middle &&
+        section?.id === 'homeNews' ? 'homeSets' : section?.id || 'homeStage';
+      if (id === current) return;
+      current = id;
+      items.forEach(b => {
+        const on = b.dataset.target === id;
+        b.classList.toggle('is-on', on);
+        if (on) b.setAttribute('aria-current', 'true');
+        else b.removeAttribute('aria-current');
       });
-    }, { rootMargin: '-45% 0px -50% 0px', threshold: 0 });
-    CHAPTERS.forEach(function (c) {
-      var el = document.getElementById(c.id);
-      if (el) io.observe(el);
-    });
-    rail.classList.add('on-plate');
+      railTone(id);
+    }
+    function schedule() { if (!frame) frame = requestAnimationFrame(syncRail); }
+    window.addEventListener('scroll', schedule, { passive:true });
+    window.addEventListener('resize', schedule);
+    releaseRail = () => {
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+      cancelAnimationFrame(frame);
+    };
+    schedule();
   }
 
   /* ── 03 数字：五张满屏卡逐张叠起 ─────────────────────────────── */
@@ -12718,19 +12986,24 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
     const day = now.getFullYear() + '-' + mmdd;
     const past = D.dayList().filter(d => d < day && d.endsWith(mmdd)).reverse();
     const playable = D.songs().filter(s => s.bili?.length);
-    if (!playable.length) return '';
+    if (!playable.length) return { program:'', archive:'' };
     const pick = playable[Math.floor(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()) / 86400000) % playable.length];
     const years = [...new Set(playable.flatMap(s => s.bili.map(c => c.live?.slice(0,4)).filter(Boolean)))].sort().reverse();
-    return '<section class="daily-program"><h2>今日推荐</h2><div class="daily-pick">' +
-      '<a href="' + C.buildHash('song', {}, encodeURIComponent(pick.name)) + '">' +
-      (pick.art ? '<img width="112" height="112" loading="lazy" alt="" src="' + esc(pick.wall || pick.art) + '">' : '') +
-      '<span><strong>' + esc(pick.name) + '</strong><small>' + esc(pick.artist || '') + ' <span>· ' + pick.count + ' 次演唱</span></small></span></a>' +
-      '<button type="button" class="btn btn-primary" data-play="' + esc(pick.name) + '">▶ 听录播</button></div>' +
-      (years.length ? '<div class="time-radio"><h3>时光电台</h3><select class="select" aria-label="演出年份">' +
-        years.map(y => '<option>' + esc(y) + '</option>').join('') + '</select><button class="btn btn-ghost" id="yearRadio" type="button">▶ 随机听</button></div>' : '') +
-      (past.length ? '<div class="on-this-day"><h3>那年今日</h3>' +
-        past.map(d => '<a href="' + C.buildHash('live', {}, d) + '"><time>' + d + '</time><span>' +
-          D.songsOnDay(d).slice(0,3).map(esc).join('　') + '</span> →</a>').join('') + '</div>' : '') + '</section>';
+    const cover = pick.art ? '<img width="320" height="320" loading="lazy" alt="" src="' + esc(pick.art) + '">' : '';
+    const href = esc(trackUrl(pick));
+    const program = '<section class="daily-program"><div class="daily-pick">' +
+      '<a class="sleeve" tabindex="-1" aria-hidden="true" href="' + href + '">' + cover + '</a>' +
+      '<div class="liner"><h2>今日推荐 <small>DAILY PICK　/　' + mmdd.replace('-', '.') + '</small></h2>' +
+      '<a href="' + href + '"><strong>' + esc(pick.name) + '</strong></a>' +
+      '<p>' + esc(pick.artist || '') + '　·　' + pick.count + ' 次演唱</p>' +
+      '<button type="button" class="btn btn-primary" data-play="' + esc(pick.name) + '">▶ 听录播</button></div></div>' +
+      (years.length ? '<div class="time-radio"><h3>时光电台</h3><span class="dial" aria-hidden="true"></span>' +
+        '<select class="select" aria-label="演出年份">' + years.map(y => '<option>' + esc(y) + '</option>').join('') +
+        '</select><button class="btn btn-ghost" id="yearRadio" type="button">▶ 随机听</button></div>' : '') + '</section>';
+    const archive = past.length ? '<section class="on-this-day"><h2>那年今日</h2>' +
+      past.map(d => '<a href="' + C.buildHash('live', {}, d) + '"><time>' + d + '</time><span>' +
+        D.songsOnDay(d).slice(0,3).map(esc).join('　') + '</span> →</a>').join('') + '</section>' : '';
+    return { program, archive };
   }
 
   function playYear(year) {
@@ -12747,6 +13020,7 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
   }
 
   function listeningSection(sets) {
+    const { program, archive } = dailyProgram();
     const albums = sets.map((set, i) => {
       const tracks = set.songs.map((song, n) =>
         '<li><a href="' + esc(trackUrl(song)) + '">' + esc(song.name) + '</a>' +
@@ -12759,8 +13033,8 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
         set.songs.length + (set.pairs ? ' 首 / ' + (2 * set.songs.length) + ' 段' : ' 首') + '</button></div></div><p>' + set.note + '</p><ol>' + tracks + '</ol></article>';
     }).join('');
     return '<div class="listening"><section id="homeNews" class="song-feature"><h2>最近演唱<a href="#/insights">全部场次 →</a></h2>' + window.SUIStages() +
-      '</section>' + dailyProgram() + '<section id="homeSets"><h2>主题歌单</h2><div class="set-grid">' + albums +
-      '</div></section></div>';
+      '</section>' + program + '<section id="homeSets"><h2>主题歌单</h2><div class="set-grid">' + albums +
+      '</div></section>' + archive + '</div>';
   }
 
   function render(params, container) {
@@ -12780,6 +13054,13 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
 
     container.querySelector('.daily-pick button')?.addEventListener('click', e =>
       window.SUIQueue.set([D.findSong(e.currentTarget.dataset.play)], 0));
+    const dial = container.querySelector('.time-radio select');
+    if (dial) {
+      const tune = () => dial.parentElement.style.setProperty('--tune',
+        (95 - 90 * dial.selectedIndex / Math.max(1, dial.length - 1)) + '%');
+      dial.addEventListener('change', tune);
+      tune();
+    }
     container.querySelector('#yearRadio')?.addEventListener('click', () =>
       playYear(container.querySelector('.time-radio select').value));
     container.querySelectorAll('[data-set]').forEach(button => {
@@ -12857,7 +13138,7 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
   function mountStage(container) {
     var canvas = container.querySelector('.stage-canvas');
 
-    if (!canvas || reduced()) return;
+    if (!canvas || reduced() || navigator.connection?.saveData) return;
     var covers = D.songs().filter(function (s) { return !!s.art; })
       .map(function (s) { return { name: s.name, art: s.art, wall: s.wall || '' }; });
     if (!covers.length) return;
@@ -16729,6 +17010,11 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
     var bodyHtml = '<div>' +
       '<p class="req-detail-count">共点歌 <b class="mono">' + count + '</b> 次 · Lv.' + level + '</p>' +
       lastHtml +
+      '<section class="fan-report"><header><strong>点歌回顾</strong><select id="fanPeriod" aria-label="回顾年份">' +
+      '<option value="">全部年份</option>' +
+      [...new Set(records.map(r => r.d.slice(0, 4)))].sort().reverse()
+        .map(y => '<option>' + esc(y) + '</option>').join('') +
+      '</select></header><div id="fanStats"></div><button class="btn btn-sm" id="fanTicket">生成纪念票</button></section>' +
       audTrendHtml(records) +
       (periodSongs.length ? '<h4 class="req-detail-h4">' + esc(periodLabel) + ' 点过的歌</h4>' +
         periodSongs.map(function (s) { return songRowHtml(s, false); }).join('') +
@@ -16749,6 +17035,30 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
       '</div></div>';
 
     var panel = C.openModal({ kicker: 'AUDIENCE', title: name, body: C.h(bodyHtml) });
+    const period = panel.body.querySelector('#fanPeriod');
+    const stats = panel.body.querySelector('#fanStats');
+    let report;
+    function recap() {
+      const rows = records.filter(r => r.d.startsWith(period.value)).sort((a,b) => a.d.localeCompare(b.d));
+      const counts = new Map(), langs = new Map();
+      for (const r of rows) {
+        counts.set(r.s, (counts.get(r.s) || 0) + 1);
+        const lang = D.findSong(r.s)?.lang;
+        if (lang) langs.set(lang, (langs.get(lang) || 0) + 1);
+      }
+      const ranked = m => [...m.entries()].sort((a,b) => b[1] - a[1]);
+      const languages = ranked(langs);
+      const fav = languages.filter(l => l[1] === languages[0][1]).map(l => l[0]).join(' / ');
+      report = { year: period.value, first: rows[0].d, last: rows[rows.length - 1].d,
+        count: rows.length, size: counts.size, top: ranked(counts).slice(0, 3), fav };
+      stats.innerHTML = '<p>' + esc(report.first) + ' 至 ' + esc(report.last) + '</p>' +
+        '<strong>' + report.count + ' 次点歌 · ' + report.size + ' 首不同歌曲</strong>' +
+        (fav ? '<p>最常点的语种 · ' + esc(fav) + '（按已匹配曲目）</p>' : '') +
+        report.top.map(([n,c]) => songRowHtml({n,c,d:''}, true)).join('');
+    }
+    period.addEventListener('change', recap);
+    recap();
+    panel.body.querySelector('#fanTicket').onclick = () => window.SUICard.fan(name, report);
     panel.body.querySelector('#audCopy').addEventListener('click', function () {
       var thisMonth = D.thisMonth();
       var monthCount = records.filter(function (r) { return r.d.indexOf(thisMonth) === 0; }).length;

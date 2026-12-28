@@ -71,6 +71,7 @@
   }
 
   function teardown() {
+    releaseRail?.(); releaseRail = null;
     unbindFigures();
     unbindScroll();
     if (stage) { try { stage.destroy(); } catch (e) { /* 忽略 */ } stage = null; }
@@ -97,10 +98,14 @@
   /* ── 00 舞台 ──────────────────────────────────────────────────── */
   function stageSection(S, span) {
     var art = 'assets/home/vocal.webp';
-    return '<section class="stage" id="homeStage" style="--p:0">' +
+    const hour = new Date().getHours();
+    const light = hour < 6 || hour >= 21 ? 'night' : hour >= 17 ? 'sunset' : 'day';
+    return '<section class="stage" data-light="' + light + '" id="homeStage" style="--p:0">' +
       '<div class="stage-pin">' +
       '<canvas class="stage-canvas" aria-hidden="true"></canvas>' +
       '<div class="stage-print" aria-hidden="true">' +
+      '<div class="stage-beam"></div>' +
+      '<svg class="stage-feather" viewBox="0 0 96 48" fill="currentColor"><path d="M3 44Q35 33 42 14Q61 -1 94 3Q85 20 70 26L77 19L64 29Q53 35 36 34L46 28L30 34L4 46Z"/><path d="M9 43Q46 30 81 9" stroke="var(--plate)" fill="none"/></svg>' +
       '<img class="stage-portrait" src="' + esc(art) + '" alt="" fetchpriority="high" decoding="async">' +
       '</div>' +
       '<div class="stage-vignette" aria-hidden="true"></div>' +
@@ -196,6 +201,7 @@
     rail.classList.toggle('on-plate', onPlate);
   }
 
+  let releaseRail;
   function bindRail(container) {
     var rail = container.querySelector('.ch-rail');
     if (!rail) return;
@@ -213,25 +219,34 @@
       });
     });
 
-    if (!window.IntersectionObserver) return;
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) {
-        if (!en.isIntersecting) return;
-        var id = en.target.id;
-        items.forEach(function (b) {
-          var on = b.dataset.target === id;
-          b.classList.toggle('is-on', on);
-          if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
-        });
-        /* 轨的颜色要跟「它此刻压在什么上」一致（黑场段 / 黑场卡都要反色） */
-        railTone(id);
+    const sections = CHAPTERS.map(c => container.querySelector('#' + c.id)).filter(Boolean);
+    const program = container.querySelector('.daily-program');
+    let current, frame;
+    function syncRail() {
+      frame = 0;
+      const middle = window.innerHeight / 2;
+      const section = sections.filter(el => el.getBoundingClientRect().top <= middle).pop();
+      const id = program && program.getBoundingClientRect().top <= middle &&
+        section?.id === 'homeNews' ? 'homeSets' : section?.id || 'homeStage';
+      if (id === current) return;
+      current = id;
+      items.forEach(b => {
+        const on = b.dataset.target === id;
+        b.classList.toggle('is-on', on);
+        if (on) b.setAttribute('aria-current', 'true');
+        else b.removeAttribute('aria-current');
       });
-    }, { rootMargin: '-45% 0px -50% 0px', threshold: 0 });
-    CHAPTERS.forEach(function (c) {
-      var el = document.getElementById(c.id);
-      if (el) io.observe(el);
-    });
-    rail.classList.add('on-plate');
+      railTone(id);
+    }
+    function schedule() { if (!frame) frame = requestAnimationFrame(syncRail); }
+    window.addEventListener('scroll', schedule, { passive:true });
+    window.addEventListener('resize', schedule);
+    releaseRail = () => {
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+      cancelAnimationFrame(frame);
+    };
+    schedule();
   }
 
   /* ── 03 数字：五张满屏卡逐张叠起 ─────────────────────────────── */
@@ -614,19 +629,24 @@
     const day = now.getFullYear() + '-' + mmdd;
     const past = D.dayList().filter(d => d < day && d.endsWith(mmdd)).reverse();
     const playable = D.songs().filter(s => s.bili?.length);
-    if (!playable.length) return '';
+    if (!playable.length) return { program:'', archive:'' };
     const pick = playable[Math.floor(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()) / 86400000) % playable.length];
     const years = [...new Set(playable.flatMap(s => s.bili.map(c => c.live?.slice(0,4)).filter(Boolean)))].sort().reverse();
-    return '<section class="daily-program"><h2>今日推荐</h2><div class="daily-pick">' +
-      '<a href="' + C.buildHash('song', {}, encodeURIComponent(pick.name)) + '">' +
-      (pick.art ? '<img width="112" height="112" loading="lazy" alt="" src="' + esc(pick.wall || pick.art) + '">' : '') +
-      '<span><strong>' + esc(pick.name) + '</strong><small>' + esc(pick.artist || '') + ' <span>· ' + pick.count + ' 次演唱</span></small></span></a>' +
-      '<button type="button" class="btn btn-primary" data-play="' + esc(pick.name) + '">▶ 听录播</button></div>' +
-      (years.length ? '<div class="time-radio"><h3>时光电台</h3><select class="select" aria-label="演出年份">' +
-        years.map(y => '<option>' + esc(y) + '</option>').join('') + '</select><button class="btn btn-ghost" id="yearRadio" type="button">▶ 随机听</button></div>' : '') +
-      (past.length ? '<div class="on-this-day"><h3>那年今日</h3>' +
-        past.map(d => '<a href="' + C.buildHash('live', {}, d) + '"><time>' + d + '</time><span>' +
-          D.songsOnDay(d).slice(0,3).map(esc).join('　') + '</span> →</a>').join('') + '</div>' : '') + '</section>';
+    const cover = pick.art ? '<img width="320" height="320" loading="lazy" alt="" src="' + esc(pick.art) + '">' : '';
+    const href = esc(trackUrl(pick));
+    const program = '<section class="daily-program"><div class="daily-pick">' +
+      '<a class="sleeve" tabindex="-1" aria-hidden="true" href="' + href + '">' + cover + '</a>' +
+      '<div class="liner"><h2>今日推荐 <small>DAILY PICK　/　' + mmdd.replace('-', '.') + '</small></h2>' +
+      '<a href="' + href + '"><strong>' + esc(pick.name) + '</strong></a>' +
+      '<p>' + esc(pick.artist || '') + '　·　' + pick.count + ' 次演唱</p>' +
+      '<button type="button" class="btn btn-primary" data-play="' + esc(pick.name) + '">▶ 听录播</button></div></div>' +
+      (years.length ? '<div class="time-radio"><h3>时光电台</h3><span class="dial" aria-hidden="true"></span>' +
+        '<select class="select" aria-label="演出年份">' + years.map(y => '<option>' + esc(y) + '</option>').join('') +
+        '</select><button class="btn btn-ghost" id="yearRadio" type="button">▶ 随机听</button></div>' : '') + '</section>';
+    const archive = past.length ? '<section class="on-this-day"><h2>那年今日</h2>' +
+      past.map(d => '<a href="' + C.buildHash('live', {}, d) + '"><time>' + d + '</time><span>' +
+        D.songsOnDay(d).slice(0,3).map(esc).join('　') + '</span> →</a>').join('') + '</section>' : '';
+    return { program, archive };
   }
 
   function playYear(year) {
@@ -643,6 +663,7 @@
   }
 
   function listeningSection(sets) {
+    const { program, archive } = dailyProgram();
     const albums = sets.map((set, i) => {
       const tracks = set.songs.map((song, n) =>
         '<li><a href="' + esc(trackUrl(song)) + '">' + esc(song.name) + '</a>' +
@@ -655,8 +676,8 @@
         set.songs.length + (set.pairs ? ' 首 / ' + (2 * set.songs.length) + ' 段' : ' 首') + '</button></div></div><p>' + set.note + '</p><ol>' + tracks + '</ol></article>';
     }).join('');
     return '<div class="listening"><section id="homeNews" class="song-feature"><h2>最近演唱<a href="#/insights">全部场次 →</a></h2>' + window.SUIStages() +
-      '</section>' + dailyProgram() + '<section id="homeSets"><h2>主题歌单</h2><div class="set-grid">' + albums +
-      '</div></section></div>';
+      '</section>' + program + '<section id="homeSets"><h2>主题歌单</h2><div class="set-grid">' + albums +
+      '</div></section>' + archive + '</div>';
   }
 
   function render(params, container) {
@@ -676,6 +697,13 @@
 
     container.querySelector('.daily-pick button')?.addEventListener('click', e =>
       window.SUIQueue.set([D.findSong(e.currentTarget.dataset.play)], 0));
+    const dial = container.querySelector('.time-radio select');
+    if (dial) {
+      const tune = () => dial.parentElement.style.setProperty('--tune',
+        (95 - 90 * dial.selectedIndex / Math.max(1, dial.length - 1)) + '%');
+      dial.addEventListener('change', tune);
+      tune();
+    }
     container.querySelector('#yearRadio')?.addEventListener('click', () =>
       playYear(container.querySelector('.time-radio select').value));
     container.querySelectorAll('[data-set]').forEach(button => {
@@ -753,7 +781,7 @@
   function mountStage(container) {
     var canvas = container.querySelector('.stage-canvas');
 
-    if (!canvas || reduced()) return;
+    if (!canvas || reduced() || navigator.connection?.saveData) return;
     var covers = D.songs().filter(function (s) { return !!s.art; })
       .map(function (s) { return { name: s.name, art: s.art, wall: s.wall || '' }; });
     if (!covers.length) return;
