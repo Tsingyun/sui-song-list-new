@@ -142,6 +142,17 @@ with sync_playwright() as p:
             (name, i) => setTimeout(() => location.hash = '#/' + name, i * 40))""")
         page.wait_for_timeout(900)
         settle('songs')
+        # Verify the next chapter transition still works after rapid input.
+        assert page.locator('[data-nav=songs]').evaluate("el => el.classList.contains('active')")
+        for target in ('requests', 'insights', 'me', 'songs'):
+            page.click(f'[data-nav={target}]')
+            settle(target)
+            figure = page.locator('.chapter-figure').bounding_box()
+            assert abs(figure['height'] - figure['width']) < 1
+            if mode == 'native':
+                layers = page.evaluate('transitions.at(-1)?.layers || []')
+                for layer in ('platter', 'soloist', 'headline', 'notes'):
+                    assert f'::view-transition-group({layer})' in layers, layers
         expected = page.evaluate("""() => {
             const rows = document.querySelectorAll('.hit-row');
             for (const row of [...rows].slice(0,3)) row.click();

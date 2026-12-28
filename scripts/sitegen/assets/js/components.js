@@ -119,9 +119,17 @@
     var clip = song.bili[player.clipIdx];
     els.panel = els.panel || document.getElementById('playerPanel');
     window.SUIMe.listen(song, clip);
+    const art = document.getElementById('deckArt');
+    art.hidden = !song.art;
+    if (song.art) art.src = song.wall || song.art;
+    else art.removeAttribute('src');
+    if (els.panel.classList.contains('open') && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
+      els.panel.querySelector('.player-titles').animate(
+        [{ opacity:.4, transform:'translateY(5px)' },{ opacity:1, transform:'none' }],
+        { duration:200, easing:'ease-out' });
+    }
     document.getElementById('playerSongName').href = C.buildHash('song', {}, encodeURIComponent(song.name));
-    document.getElementById('playerSongName').textContent = song.name +
-      (song.bili.length === 1 && clip.live ? ' · ' + clip.live : '');
+    document.getElementById('playerSongName').textContent = song.name;
     document.getElementById('playerSongMeta').textContent =
       (song.artist || '—') + ' · ' + (clip.live || clip.dt || '') + (clip.d ? ' · ' + D.fmtDur(clip.d) : '');
     var link = document.getElementById('playerBiliLink');
@@ -140,6 +148,8 @@
   }
 
   function closePlayer() {
+    const toggle = document.getElementById('queueToggle');
+    if (toggle.getAttribute('aria-expanded') === 'true') toggle.click();
     els.panel = els.panel || document.getElementById('playerPanel');
     els.panel.classList.remove('open');
     var iframe = document.getElementById('playerIframe');
@@ -183,6 +193,16 @@
 
     /* 拖拽（桌面 + 触屏） */
     var bar = document.getElementById('playerDrag');
+    // Keep a dragged deck inside the viewport when its queue or video expands.
+    function fitDeck() {
+      const panel = els.panel;
+      if (!panel.style.top || panel.hidden) return;
+      const maxY = innerHeight - panel.offsetHeight - 8;
+      panel.style.top = Math.max(headHeight()+8, Math.min(parseFloat(panel.style.top), maxY)) + 'px';
+      panel.style.left = Math.max(8, Math.min(parseFloat(panel.style.left), innerWidth-panel.offsetWidth-8)) + 'px';
+    }
+    if (window.ResizeObserver) new ResizeObserver(fitDeck).observe(els.panel);
+    window.addEventListener('resize', fitDeck);
     var dragging = false, dx = 0, dy = 0;
     function start(e) {
       if (matchMedia('(max-width: 640px)').matches) return;
@@ -207,7 +227,7 @@
       var nx = Math.max(8, Math.min(cx - dx, vw - els.panel.offsetWidth - 8));
       /* 下界不能是 8：顶栏永远可点（z=910），播放器若能被拖到顶栏带上就会盖住
          导航 —— 又是「点标签没反应」。这里按当前顶栏高度把上界让出来。 */
-      var ny = Math.max(headHeight() + 8, Math.min(cy - dy, vh - 60));
+      var ny = Math.max(headHeight() + 8, Math.min(cy - dy, vh - els.panel.offsetHeight - 8));
       els.panel.style.left = nx + 'px';
       els.panel.style.top = ny + 'px';
       e.preventDefault();
@@ -228,11 +248,12 @@
       kicker: 'BLIND BOX',
       title: '随机一首',
       body: '<div class="rnd-slot mono" style="height:3.2rem;overflow:hidden;border:1px solid var(--line);border-radius:5px;position:relative;background:var(--paper);">' +
-        '<div class="rnd-reel" style="transition:transform 2.4s cubic-bezier(.15,.8,.25,1);"></div>' +
+        '<div class="rnd-reel"></div>' +
         '<div class="rnd-hint" style="position:absolute;inset:0;display:grid;place-items:center;background:var(--paper);font-size:var(--fs-sm);color:var(--ink-3);letter-spacing:.08em;transition:opacity .25s ease;">' +
         '? ? ? &nbsp;·&nbsp; 共 ' + D.fmtInt(songs.length) + ' 首 · 点击「抽一首」开始</div>' +
         '</div>' +
         '<div class="rnd-result" aria-live="polite" style="display:none;margin-top:1.2rem;text-align:center;">' +
+        '<img class="rnd-jacket" alt="" hidden>' +
         '<a class="rnd-name" style="font-family:var(--serif);font-size:1.7rem;font-weight:900;"></a>' +
         '<div class="rnd-meta mono" style="font-size:var(--fs-sm);color:var(--ink-3);margin-top:.3rem;"></div>' +
         '<div class="rnd-actions" style="display:flex;gap:.5rem;justify-content:center;margin-top:1rem;"></div>' +
@@ -262,20 +283,25 @@
     }
 
     function roll(steps, done) {
+      if (matchMedia('(prefers-reduced-motion:reduce)').matches) { done(); return; }
       fillMask(steps + 1);
       reel.style.transition = 'none';
       reel.style.transform = 'translateY(0)';
       requestAnimationFrame(function () {
         requestAnimationFrame(function () {
-          reel.style.transition = 'transform 2.4s cubic-bezier(.15,.8,.25,1)';
+          reel.style.transition = 'transform .74s cubic-bezier(.15,.8,.25,1)';
           reel.style.transform = 'translateY(-' + steps * 3.2 + 'rem)';
         });
       });
-      setTimeout(done, 2500);
+      setTimeout(() => { if (reel.isConnected) done(); }, 800);
     }
 
     function showResult(picked) {
       result.style.display = '';
+      const cover = result.querySelector('.rnd-jacket');
+      cover.hidden = !picked.art;
+      if (picked.art) cover.src = picked.wall || picked.art;
+      reel.parentElement.hidden = true;
       /* 结果区整体缩放淡入，歌名/元信息/按钮再错峰 60ms 出现。
          先移除再强制 reflow 再添加，保证「再抽一次」也会重放。 */
       result.classList.remove('is-revealing');
@@ -317,8 +343,9 @@
       C.setBusy(btn, true, '抽取中…');
       result.style.display = 'none';
       hint.style.opacity = '0';
+      reel.parentElement.hidden = false;
       var picked = pick();
-      roll(24, function () {
+      roll(10, function () {
         showResult(picked);
         C.setBusy(btn, false);
         btn.textContent = '再抽一次';
@@ -695,7 +722,7 @@
       backTop.classList.toggle('visible', window.scrollY > 400);
     }, { passive: true });
     backTop.addEventListener('click', function () {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'instant' : 'smooth' });
     });
   }
 

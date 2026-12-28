@@ -7,6 +7,7 @@
   const view = document.getElementById('view');
   const nav = Array.from(document.querySelectorAll('[data-nav]'), a => a.dataset.nav);
   let active, clicked;
+  let lastNavigation = -Infinity;
   const fallback = new Set();
   const relatedPage = {
     song: 'songs', languages: 'songs', artists: 'songs', frequent: 'songs',
@@ -113,6 +114,7 @@
     view.querySelectorAll('[data-share]').forEach(el => el.removeAttribute('data-share'));
     document.querySelectorAll('#globalSearch [data-share]').forEach(el => el.removeAttribute('data-share'));
     delete root.dataset.motion;
+    delete root.dataset.chapter;
     root.removeAttribute('data-search-motion');
   }
 
@@ -165,7 +167,12 @@
     if (!source && kind === 'expand') kind = 'right';
     const shared = kind === 'expand' || kind === 'contract';
     const samePage = from.name === name && from.sub === target.sub;
-    if (reduced.matches || document.hidden || (samePage && !shared)) { mount(journey); return; }
+    // A burst of hash changes can otherwise queue several native snapshots
+    // before the browser finishes cancelling the preceding one.
+    const now = performance.now();
+    const rapid = now - lastNavigation < 120;
+    lastNavigation = now;
+    if (rapid || reduced.matches || document.hidden || (samePage && !shared)) { mount(journey); return; }
     if (!document.startViewTransition) {
       const nodes = kind === 'expand' ? parts(source) : kind === 'contract' ? detail() : [];
       const before = nodes.map(el => el?.getBoundingClientRect());
@@ -196,6 +203,12 @@
       return;
     }
     root.dataset.motion = kind;
+    // Only pin matching chapter covers when both routes start at their heading.
+    const chapters = ['songs','requests','insights','me'];
+    if (chapters.includes(from.name) && chapters.includes(name) && from.name !== name &&
+        scrollY < 2 && !Object.keys(parsed.params).length && view.querySelector('.chapter-figure')) {
+      root.dataset.chapter = kind;
+    }
     if (source?.closest('#globalSearch') || journey.restore?.search) root.setAttribute('data-search-motion', '');
     if (kind === 'expand') mark(parts(source));
     if (kind === 'contract') mark(detail());
@@ -210,7 +223,7 @@
       }
       // 整个页头只捕获一次，保留封面、遮罩和图注的合成关系。
       // 给首次加载的封面一点解码时间，避免转场结束后才补进图片。
-      const image = view.querySelector(kind === 'expand' ? '.alb-img' : '.song-art img');
+      const image = view.querySelector(kind === 'expand' ? '.alb-img' : '.chapter-figure img');
       if (image && !image.complete) {
         return Promise.race([image.decode().catch(() => {}), new Promise(resolve => setTimeout(resolve, 90))]);
       }

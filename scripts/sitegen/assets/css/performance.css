@@ -1,0 +1,117 @@
+/* One atlas, four chapters. Crop the cell, never stretch the illustration. */
+.pg-head--record .song-art { container-type:size; display:grid; place-items:end center; grid-template-columns:100%; grid-template-rows:100%; }
+.chapter-figure {
+  position:relative; z-index:1; height:auto; width:min(98cqw,97cqh);
+  aspect-ratio:1; overflow:hidden; mask-image:linear-gradient(transparent 0%,black 2% 82%,transparent 100%);
+}
+.pg-head--record .chapter-figure img {
+  width:200%; height:200%; max-width:none; max-height:none; top:0; left:0;
+  object-fit:contain; mask-image:none;
+}
+.chapter-figure:is([data-scene=letter],[data-scene=collection]) img { left:-100%; }
+.chapter-figure:is([data-scene=record],[data-scene=collection]) img { top:-100%; }
+
+/* Keep the sleeve in the same hit area as the original cover link. */
+#songTable.records .c-name > a { position:relative; isolation:isolate; }
+#songTable.records .c-name > a:has(img)::after, .deck-sleeve {
+  background: radial-gradient(circle,var(--plate-ink) 0 2%,var(--accent) 2% 22%,transparent 23%),
+    repeating-radial-gradient(circle,transparent 0 3px,var(--plate-line) 3px 4px),
+    conic-gradient(from 35deg,var(--plate),#51473b,var(--plate) 26% 53%,#51473b,var(--plate) 80%);
+  border-radius:50%;
+}
+#songTable.records .c-name > a:has(img)::after {
+  content:""; position:absolute; z-index:-1; width:94%; aspect-ratio:1; left:3%; top:0; margin-top:3%;
+}
+#songTable.records tbody tr::after { content:none; }
+@media(max-width:360px) {
+  .pg-head--record .pg-head-in .pgh-title :is(.t-stroke,.t-sub) { letter-spacing:.025em; font-size: .84rem; }
+}
+#songTable.records tr[data-song]:hover { translate:none; box-shadow:none; }
+#songTable.records tr[data-song]:hover .track-art { scale:1; }
+@media (hover:hover) and (pointer:fine) {
+  #songTable.records tr:is(:hover,:focus-within) .c-name a:has(img)::after { translate:10% 0; rotate:28deg; }
+  #songTable.records tr:is(:hover,:focus-within) .track-art { translate:-4% -2%; rotate:-3deg; }
+}
+
+.copy-confirm::before { content:'✓'; display:inline-block; margin-right:.45rem; color:var(--gold); }
+.rnd-jacket { width:84px; height:84px; display:block; margin:0 auto .7rem; }
+.rnd-jacket[hidden] { display:none; }
+/* Listening deck */
+#playerPanel { max-height:calc(100dvh - var(--head-h) - var(--mobile-dock,0px) - 24px); overflow:auto; }
+.deck-sleeve { width:44px; height:44px; flex:none; }
+.deck-sleeve img { display:block; width:100%; height:100%; object-fit:cover; }
+.deck-sleeve img[hidden], #queueToggle[hidden] { display:none; }
+#playerPanel .player-titles { flex:1 1 0; }
+#playerPanel .player-tools { flex:1 0 100%; min-width:0; }
+#queueToggle { display:flex; align-items:center; gap:5px; color:var(--plate-ink-2); font-size:var(--fs-sm); min-height:42px; }
+#queueToggle svg { width:19px; fill:none; stroke:currentColor; stroke-width:1.65; }
+#queueToggle:is(:hover,[aria-expanded=true]) { color:var(--gold); }
+.deck-drawer { display:grid; grid-template-rows:1fr; background:var(--plate-2); }
+.deck-drawer[inert] { grid-template-rows:0fr; }
+#deckQueue { min-height:0; overflow:auto; max-height:min(28dvh,240px); position:relative; overscroll-behavior:contain; }
+#deckQueue button {
+  display:block; width:100%; text-align:left; padding:.7rem .9rem; min-height:44px;
+  color:var(--plate-ink-2); border-bottom:1px solid var(--plate-line); font-size:var(--fs-sm);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+#deckQueue button:hover { color:var(--plate-ink); }
+#deckQueue [aria-current=true] { color:var(--plate-ink); box-shadow:inset 3px 0 var(--accent); }
+@media(max-width:640px) {
+  #playerPanel .player-meta { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #playerPanel .player-tools { flex-wrap:wrap; }
+  #playerPanel .player-qpos:not(:empty) { display:block; font-size:.73rem; }
+  #playerPanel .player-select { min-width:60px; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .copy-confirm::before { animation:confirm-copy .22s var(--motion-ease) both; }
+  @keyframes confirm-copy { from { clip-path:inset(0 100% 0 0); } to { clip-path:inset(0); } }
+  .deck-drawer { transition:grid-template-rows .24s var(--motion-ease); }
+  .stage-print::before { transform-origin:0 0; animation:needle-in .72s var(--motion-ease) backwards; }
+  @keyframes needle-in { from { rotate:-24deg; opacity:.15; } }
+  #homeStage .stage-portrait {
+    translate:var(--drift-x,0px) var(--drift-y,0px);
+    transition:translate .3s ease-out;
+    animation:vocal-in .56s var(--motion-ease) backwards;
+  }
+  @keyframes vocal-in { from { translate:3% 3%; opacity:0; } }
+  #homeStage .stage-title .t-line i {
+    animation:ink-rise .42s var(--motion-ease) calc(var(--n) * 36ms) backwards;
+  }
+  @keyframes ink-rise { from { clip-path:inset(0 0 100%); translate:0 .14em; } to { clip-path:inset(-10%); } }
+  #songTable.records .c-name > a::after, #songTable.records .track-art {
+    transition:translate .27s var(--motion-ease),rotate .32s var(--motion-ease),box-shadow .2s;
+  }
+  .row-wish.is-on,.pal-wish.is-on { animation:save-track .2s var(--motion-ease); }
+  @keyframes save-track { from { scale:.84; } }
+  #backTop:hover .back-top-perch { rotate:8deg; }
+  .pal-search:focus-within .pal-magnifier { rotate:-12deg; }
+  .pal-magnifier,.back-top-perch { transition:rotate .18s ease-out,transform .2s ease-out; }
+
+  html[data-chapter] { --turn:1; }
+  html[data-chapter=left] { --turn:-1; }
+  html[data-chapter] .pg-head--record { view-transition-name:platter; }
+  html[data-chapter] .chapter-figure { view-transition-name:soloist; }
+  html[data-chapter] .pg-head--record .pgh-title { view-transition-name:headline; }
+  html[data-chapter] .pg-head--record .pgh-bottom { view-transition-name:notes; }
+  ::view-transition-group(platter) { z-index:2; }
+  ::view-transition-group(soloist) { z-index:3; }
+  ::view-transition-group(headline),::view-transition-group(notes) { z-index:4; }
+  ::view-transition-old(soloist),::view-transition-new(soloist),
+  ::view-transition-old(headline),::view-transition-new(headline),
+  ::view-transition-old(notes),::view-transition-new(notes) { mix-blend-mode:normal; }
+  ::view-transition-old(soloist),::view-transition-old(headline),::view-transition-old(notes) {
+    animation:chapter-out 210ms var(--motion-ease) both;
+  }
+  ::view-transition-new(soloist),::view-transition-new(headline),::view-transition-new(notes) {
+    animation:chapter-in 310ms 65ms var(--motion-ease) both;
+  }
+  /* Additive compositing keeps a constant exposure across the overlap. */
+  ::view-transition-image-pair(soloist),::view-transition-image-pair(headline) { isolation:isolate; }
+  ::view-transition-old(soloist),::view-transition-new(soloist),
+  ::view-transition-old(headline),::view-transition-new(headline) {
+    animation-duration:360ms; animation-delay:0s; mix-blend-mode:plus-lighter;
+  }
+  ::view-transition-new(notes) { animation-delay:75ms; }
+  @keyframes chapter-out { to { opacity:0; transform:translateX(calc(-28px * var(--turn))); } }
+  @keyframes chapter-in { from { opacity:0; transform:translateX(calc(38px * var(--turn))); } }
+}

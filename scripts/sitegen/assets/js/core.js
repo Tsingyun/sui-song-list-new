@@ -568,9 +568,10 @@
   };
 
   /* ---------- Toast / Tooltip ---------- */
-  C.toast = function (text) {
+  C.toast = function (text, copied) {
     var root = document.getElementById('toastRoot');
     var el = C.h('<div class="toast">' + C.esc(text) + '</div>');
+    if (copied) el.classList.add('copy-confirm');
     root.appendChild(el);
     setTimeout(function () { el.classList.add('out'); }, 1600);
     setTimeout(function () { el.remove(); }, 1800);
@@ -635,12 +636,12 @@
         ta.focus(); ta.select();
         var ok = document.execCommand('copy');
         document.body.removeChild(ta);
-        C.toast(ok ? (okMsg || '已复制') : '复制失败，请手动选择');
+        C.toast(ok ? (okMsg || '已复制') : '复制失败，请手动选择', ok);
       } catch (err) { C.toast('复制失败'); }
     }
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(function () { C.toast(okMsg || '已复制'); }, fallback);
+        navigator.clipboard.writeText(text).then(function () { C.toast(okMsg || '已复制', true); }, fallback);
       } else fallback();
     } catch (err) { fallback(); }
   };

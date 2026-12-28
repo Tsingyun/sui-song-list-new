@@ -199,9 +199,53 @@
     if (pos) pos.textContent = n ? (queue.idx + 1) + ' / ' + n : '';
     var prev = document.getElementById('playerPrev');
     var next = document.getElementById('playerNext');
+    const toggle = document.getElementById('queueToggle');
+    toggle.hidden = n < 2;
+    const drawer = document.querySelector('.deck-drawer');
+    if (toggle.hidden) {
+      drawer.inert = true;
+      toggle.setAttribute('aria-expanded','false');
+    } else if (!drawer.inert) paintQueue();
     if (prev) prev.disabled = queue.idx <= 0;
     if (next) next.disabled = queue.idx >= n - 1;
   }
+
+  function paintQueue() {
+    const list = document.getElementById('deckQueue');
+    list.replaceChildren(...queue.items.map((song,i) => {
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.dataset.index = i;
+      item.setAttribute('aria-current', String(queue.idx === i));
+      item.textContent = (i+1) + '　' + song.name +
+        (song.bili.length === 1 && song.bili[0].live ? ' · ' + song.bili[0].live : '');
+      return item;
+    }));
+    const current = list.querySelector('[aria-current=true]');
+    if (current) list.scrollTop = current.offsetTop - 48;
+  }
+
+  const toggleQueue = document.getElementById('queueToggle');
+  const drawer = document.querySelector('.deck-drawer');
+  toggleQueue.addEventListener('click', () => {
+    drawer.inert = !drawer.inert;
+    toggleQueue.setAttribute('aria-expanded', String(!drawer.inert));
+    if (!drawer.inert) paintQueue();
+  });
+  drawer.addEventListener('click', e => {
+    const item = e.target.closest('[data-index]');
+    if (!item) return;
+    toggleQueue.click();
+    toggleQueue.focus({ preventScroll:true });
+    playAt(Number(item.dataset.index));
+  });
+  document.getElementById('playerPanel').addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !drawer.inert) {
+      e.stopPropagation();
+      toggleQueue.click();
+      toggleQueue.focus();
+    }
+  });
 
   function playAt(i, bv) {
     var s = queue.items[i];

@@ -86,7 +86,7 @@ def css_bundle():
     # 必须在 home.css 之后才能拿到同名选择器的最终值。
     # palette.css 放最后：全局面板与内页共用 .row-wish 等件，顺序不能反。
     files = ['tokens.css', 'base.css', 'sui.css', 'layout.css', 'components.css',
-             'views.css', 'responsive.css', 'home.css', 'stage.css', 'editorial.css', 'palette.css', 'cover.css', 'motion.css', 'records.css']
+             'views.css', 'responsive.css', 'home.css', 'stage.css', 'editorial.css', 'palette.css', 'cover.css', 'motion.css', 'records.css', 'performance.css']
     return '\n'.join(read_asset('css', f) for f in files)
 
 

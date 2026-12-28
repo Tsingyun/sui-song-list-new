@@ -24,6 +24,11 @@ def check(page, url, width):
     assert '#/song/' in page.url
     click('.brand')
     click('#yearRadio')
+    click('#queueToggle')
+    assert page.locator('#deckQueue button').count() == page.evaluate('SUIQueue.size()')
+    click('#deckQueue button:nth-child(2)')
+    assert page.evaluate('SUIQueue.index()') == 1
+    assert page.locator('#queueToggle').get_attribute('aria-expanded') == 'false'
     assert page.evaluate('''() => SUIQueue.size() > 0 && SUIQueue.size() <= 12 &&
       SUIQueue.items().every(s => s.bili.length === 1 &&
         s.bili[0].live.startsWith(document.querySelector('.time-radio select').value))''')

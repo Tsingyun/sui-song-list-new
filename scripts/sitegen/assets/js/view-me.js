@@ -62,7 +62,7 @@
     function headHtml(list) {
       var st = stats(list);
       return P.head({
-        portrait: 'record',
+        recordArt: 'collection',
         no: 'PERSONAL · FILE',
         kicker: 'MY ARCHIVE',
         cn: '我的档案',

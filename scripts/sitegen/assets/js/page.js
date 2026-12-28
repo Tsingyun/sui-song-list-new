@@ -50,8 +50,8 @@
           lede(HTML), actions:[{label,href|id,primary}] }
      stats / anchor 可以带 href（跨页）或 jump（同页锚点，见 core.js 的 data-jump）。 */
   P.recordArt = function (portrait) {
-    return '<div class="song-art" aria-hidden="true"><img alt="" src="assets/home/' +
-      esc(portrait) + '.webp"></div>';
+    return '<div class="song-art" aria-hidden="true"><div class="chapter-figure" data-scene="' +
+      esc(portrait) + '"><img alt="" src="assets/home/chapters.webp" decoding="async"></div></div>';
   };
 
   P.head = function (o) {

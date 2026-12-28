@@ -694,6 +694,17 @@
         window.SUIQueue.set(pairs, start * 2);
       });
     });
+    const pin = container.querySelector('.stage-pin');
+    const pointer = matchMedia('(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)');
+    pin.addEventListener('pointermove', e => {
+      if (!pointer.matches) return;
+      pin.style.setProperty('--drift-x', ((e.clientX / innerWidth - .5) * 16) + 'px');
+      pin.style.setProperty('--drift-y', ((e.clientY / innerHeight - .5) * 10) + 'px');
+    });
+    pin.addEventListener('pointerleave', () => {
+      pin.style.removeProperty('--drift-x');
+      pin.style.removeProperty('--drift-y');
+    });
     bindScroll();
     bindRail(container);
     var paged = bindFigures(container);     /* 滚轮分页接管（触屏/减弱动效返回 false） */
