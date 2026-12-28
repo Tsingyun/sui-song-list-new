@@ -13,6 +13,58 @@
 
   function songUrl(s) { return C.buildHash('song', {}, encodeURIComponent(s.name)); }
 
+  // Sample a thumbnail once per loaded cover. Chroma weighting ignores white borders.
+  function tintStage(img) {
+    if (!img) return;
+    function apply() {
+      if (!img.isConnected || !img.naturalWidth) return;
+      const ctx = document.createElement('canvas').getContext('2d');
+      if (!ctx) return;
+      ctx.drawImage(img, 0, 0, 16, 16);
+      let pixels;
+      try { pixels = ctx.getImageData(0, 0, 16, 16).data; } catch { return; }
+      const sum = [0,0,0];
+      let total = 0;
+      for (let i = 0; i < pixels.length; i += 4) {
+        const [r,g,b,a] = pixels.subarray(i, i+4);
+        const weight = a * (Math.max(r,g,b) - Math.min(r,g,b)) ** 2;
+        sum[0] += r * weight; sum[1] += g * weight; sum[2] += b * weight;
+        total += weight;
+      }
+      if (!total) return;
+      const range = Math.max(...sum) - Math.min(...sum);
+      if (range / total < 12) return;
+      const rgb = sum.map(v => Math.round(18 + 46 * (v - Math.min(...sum)) / range));
+      img.closest('.pg-head').style.setProperty('--sleeve', 'rgb(' + rgb.join(',') + ')');
+    }
+    if (img.complete) apply();
+    else img.addEventListener('load', apply, { once:true });
+  }
+
+  function discoveries(song, dates, related) {
+    const used = new Set([song.name, ...related.map(s => s.name)]);
+    const day = dates.slice().reverse().find(d => D.songsOnDay(d).length > 1);
+    const peers = day ? D.songsOnDay(day).filter(n => n !== song.name).map(n => D.findSong(n)).filter(Boolean).slice(0,4) : [];
+    peers.forEach(s => used.add(s.name));
+    const tags = new Set(song.tags || []);
+    const matches = tags.size ? D.songs().filter(s => !used.has(s.name) && s.lang === song.lang)
+      .map(s => ({ song:s, shared:(s.tags || []).filter(t => tags.has(t)) }))
+      .filter(m => m.shared.length)
+      .sort((a,b) => b.shared.length - a.shared.length || b.song.count - a.song.count).slice(0,4) : [];
+    function track(s, note) {
+      return '<a href="' + songUrl(s) + '">' +
+        (s.art ? '<img class="track-art" width="52" height="52" loading="lazy" alt="" src="' + esc(s.wall || s.art) + '">' : '') +
+        '<span><strong>' + esc(s.name) + '</strong><small>' + esc(note || s.artist || '') + '</small></span></a>';
+    }
+    if (!peers.length && !matches.length) return '';
+    return '<div class="discover-tracks">' +
+      (peers.length ? '<section><h2>同场演唱 <a href="' + C.buildHash('live', {}, day) + '">' + esc(day) + ' ↗</a></h2>' +
+        peers.map(s => track(s)).join('') + '</section>' : '') +
+      (matches.length ? '<section><h2>相似歌曲</h2>' +
+        matches.map(m => track(m.song, [m.song.artist, ...m.shared.slice(0,2)].filter(Boolean).join(' · '))).join('') + '</section>' : '') +
+      '</div>';
+  }
+
   function render(params, container, parsed) {
     var name = decodeURIComponent(parsed.parts[1] || '');
     var song = D.findSong(name);
@@ -107,8 +159,13 @@
         '<span class="dur">' + (clip.d ? D.fmtDur(clip.d) : '') + '</span>' +
         '<span class="go">▶ 播放</span></button></div>';
     });
+    const clipYears = versions.map(c => (c.live || c.dt || '').slice(0,4) || '未知');
+    const available = [...new Set(clipYears)].sort();
+    const yearBar = available.length < 2 ? '' : '<div class="clip-years" role="group" aria-label="按演出年份筛选，缺少演出日期时采用录播年份">' +
+      ['全部', ...available].map(y => '<button type="button" data-year="' + esc(y) + '" aria-pressed="' + (y === '全部') + '">' +
+        esc(y) + '<small>' + (y === '全部' ? clips.length : clipYears.filter(v => v === y).length) + '</small></button>').join('') + '</div>';
     const versionPanel = clips.length ? '<section class="versions" data-anchor="versions">' +
-      '<h2>选择录播版本 <small>' + clips.length + ' 段</small></h2>' + clips.slice(0, 3).join('') +
+      '<h2>选择录播版本 <small>' + clips.length + ' 段</small></h2>' + yearBar + clips.slice(0, 3).join('') +
       (clips.length > 3 ? '<details><summary>其余 ' + (clips.length - 3) + ' 段录播</summary>' +
         clips.slice(3).join('') + '</details>' : '') + '</section>' : '';
 
@@ -387,7 +444,27 @@
       (prev ? '<a class="btn btn-ghost btn-sm" href="' + songUrl(prev) + '">← ' + esc(prev.name) + '</a>' : '') +
       (next ? '<a class="btn btn-ghost btn-sm" href="' + songUrl(next) + '">' + esc(next.name) + ' →</a>' : '') +
       '</div>' +
-      '</aside></div></div>';
+      '</aside></div>' + discoveries(song, dates, related) + '</div>';
+
+    tintStage(container.querySelector('#albZoom img'));
+    const yearButtons = container.querySelectorAll('.clip-years button');
+    const more = container.querySelector('.versions details');
+    let expanded = false;
+    yearButtons.forEach(btn => btn.addEventListener('click', () => {
+      const year = btn.dataset.year;
+      const all = year === '全部';
+      if (btn.getAttribute('aria-pressed') === 'true') return;
+      yearButtons.forEach(el => el.setAttribute('aria-pressed', String(el === btn)));
+      if (more) {
+        if (!more.classList.contains('filtered')) expanded = more.open;
+        more.classList.toggle('filtered', !all);
+        more.open = !all || expanded;
+        more.querySelector('summary').hidden = !all;
+      }
+      container.querySelectorAll('.version-row').forEach((row,i) => {
+        row.hidden = !all && clipYears[i] !== year;
+      });
+    }));
 
     /* 同原唱表：走与歌曲列表同一套填充（可排序 + FLIP） */
     var relTable = container.querySelector('#relTable');

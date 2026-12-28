@@ -90,6 +90,21 @@
     const clip = song?.bili?.find(c => c.bv === item.bv);
     return clip ? { name: song.name, bv: clip.bv, fixed: item.fixed === true } : null;
   }
+  // Backups may overlap. Keep the larger count per song/year on repeated imports.
+  function mergeYears(...sources) {
+    const years = {};
+    for (const source of sources) {
+      for (const [year, songs] of Object.entries(source || {})) {
+        if (!/^20[0-9]{2}$/.test(year) || !songs) continue;
+        for (const [name, count] of Object.entries(songs)) {
+          if (!Number.isSafeInteger(count) || count <= 0 || D.findSong(name)?.name !== name) continue;
+          const bucket = years[year] ||= Object.create(null);
+          bucket[name] = Math.max(bucket[name] || 0, count);
+        }
+      }
+    }
+    return years;
+  }
   function normalizeLog(log) {
     const history = new Map();
     for (const item of log.history) {
@@ -101,9 +116,9 @@
     const tracks = log.tracks.map(resolveTrack);
     const current = tracks[log.index];
     const valid = tracks.filter(Boolean);
-    return { history: [...history.values()], tracks: valid, index: Math.max(0, valid.indexOf(current)) };
+    return { years:mergeYears(log.years), history: [...history.values()], tracks: valid, index: Math.max(0, valid.indexOf(current)) };
   }
-  let log = { history: [], tracks: [], index: 0 };
+  let log = { history: [], tracks: [], index: 0, years: {} };
   try {
     const saved = localStorage.getItem(LOG_KEY);
     if (saved) log = normalizeLog(JSON.parse(saved));
@@ -112,6 +127,9 @@
   Me.log = () => log;
   Me.listen = (song, clip) => {
     const track = { name: song.name, bv: clip.bv };
+    const year = new Date().getFullYear();
+    const counts = log.years[year] ||= Object.create(null);
+    counts[song.name] = (counts[song.name] || 0) + 1;
     log.history = [track, ...log.history.filter(r => r.bv !== clip.bv)].slice(0, 30);
     if (queue.items.length) {
       log.index = queue.idx;
@@ -125,7 +143,7 @@
   };
   Me.clearListening = () => {
     try { localStorage.removeItem(LOG_KEY); } catch (_) { C.toast('无法清除本地记录'); return; }
-    log = { history: [], tracks: [], index: 0 };
+    log = { history: [], tracks: [], index: 0, years: {} };
     changed();
   };
   Me.resume = () => {
@@ -144,9 +162,10 @@
     }
     const incoming = normalizeLog(data);
     const names = data.wishlist.filter(n => D.findSong(n)?.name === n);
-    if (!names.length && !incoming.history.length && !incoming.tracks.length) throw Error('没有匹配当前曲库的记录');
+    if (!names.length && !incoming.history.length && !incoming.tracks.length && !Object.keys(incoming.years).length) throw Error('没有匹配当前曲库的记录');
     const merged = [...new Set([...Object.keys(wish()), ...names])];
     const next = normalizeLog({ ...(incoming.tracks.length ? incoming : log), history: incoming.history.concat(log.history) });
+    next.years = mergeYears(log.years, incoming.years);
     const old = localStorage.getItem(LOG_KEY);
     localStorage.setItem(LOG_KEY, JSON.stringify(next));
     try { localStorage.setItem(WISH_KEY, JSON.stringify(merged)); }

@@ -608,6 +608,40 @@
     return C.buildHash('song', {}, encodeURIComponent(song.name));
   }
 
+  function dailyProgram() {
+    const now = new Date();
+    const mmdd = String(now.getMonth()+1).padStart(2,'0') + '-' + String(now.getDate()).padStart(2,'0');
+    const day = now.getFullYear() + '-' + mmdd;
+    const past = D.dayList().filter(d => d < day && d.endsWith(mmdd)).reverse();
+    const playable = D.songs().filter(s => s.bili?.length);
+    if (!playable.length) return '';
+    const pick = playable[Math.floor(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()) / 86400000) % playable.length];
+    const years = [...new Set(playable.flatMap(s => s.bili.map(c => c.live?.slice(0,4)).filter(Boolean)))].sort().reverse();
+    return '<section class="daily-program"><h2>今日推荐</h2><div class="daily-pick">' +
+      '<a href="' + C.buildHash('song', {}, encodeURIComponent(pick.name)) + '">' +
+      (pick.art ? '<img width="112" height="112" loading="lazy" alt="" src="' + esc(pick.wall || pick.art) + '">' : '') +
+      '<span><strong>' + esc(pick.name) + '</strong><small>' + esc(pick.artist || '') + ' <span>· ' + pick.count + ' 次演唱</span></small></span></a>' +
+      '<button type="button" class="btn btn-primary" data-play="' + esc(pick.name) + '">▶ 听录播</button></div>' +
+      (years.length ? '<div class="time-radio"><h3>时光电台</h3><select class="select" aria-label="演出年份">' +
+        years.map(y => '<option>' + esc(y) + '</option>').join('') + '</select><button class="btn btn-ghost" id="yearRadio" type="button">▶ 随机听</button></div>' : '') +
+      (past.length ? '<div class="on-this-day"><h3>那年今日</h3>' +
+        past.map(d => '<a href="' + C.buildHash('live', {}, d) + '"><time>' + d + '</time><span>' +
+          D.songsOnDay(d).slice(0,3).map(esc).join('　') + '</span> →</a>').join('') + '</div>' : '') + '</section>';
+  }
+
+  function playYear(year) {
+    const pool = [];
+    for (const song of D.songs()) {
+      const clips = song.bili?.filter(c => c.live?.startsWith(year + '-'));
+      if (clips?.length) pool.push({ ...song, bili:[clips[Math.floor(Math.random()*clips.length)]] });
+    }
+    for (let i = pool.length-1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i+1));
+      [pool[i],pool[j]] = [pool[j],pool[i]];
+    }
+    if (pool.length) window.SUIQueue.set(pool.slice(0,12), 0);
+  }
+
   function listeningSection(sets) {
     const albums = sets.map((set, i) => {
       const tracks = set.songs.map((song, n) =>
@@ -621,7 +655,7 @@
         set.songs.length + (set.pairs ? ' 首 / ' + (2 * set.songs.length) + ' 段' : ' 首') + '</button></div></div><p>' + set.note + '</p><ol>' + tracks + '</ol></article>';
     }).join('');
     return '<div class="listening"><section id="homeNews" class="song-feature"><h2>最近演唱<a href="#/insights">全部场次 →</a></h2>' + window.SUIStages() +
-      '</section><section id="homeSets"><h2>主题歌单</h2><div class="set-grid">' + albums +
+      '</section>' + dailyProgram() + '<section id="homeSets"><h2>主题歌单</h2><div class="set-grid">' + albums +
       '</div></section></div>';
   }
 
@@ -640,6 +674,10 @@
       outroSection(S) +
       railSection();
 
+    container.querySelector('.daily-pick button')?.addEventListener('click', e =>
+      window.SUIQueue.set([D.findSong(e.currentTarget.dataset.play)], 0));
+    container.querySelector('#yearRadio')?.addEventListener('click', () =>
+      playYear(container.querySelector('.time-radio select').value));
     container.querySelectorAll('[data-set]').forEach(button => {
       button.addEventListener('click', () => {
         const set = sets[Number(button.dataset.set)];

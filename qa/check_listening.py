@@ -23,7 +23,17 @@ def check(page, url, width):
     click('.sr-song')
     assert '#/song/' in page.url
     click('.brand')
+    click('#yearRadio')
+    assert page.evaluate('''() => SUIQueue.size() > 0 && SUIQueue.size() <= 12 &&
+      SUIQueue.items().every(s => s.bili.length === 1 &&
+        s.bili[0].live.startsWith(document.querySelector('.time-radio select').value))''')
+    click('#playerClose')
     click('#homeNews .sr-date')
+    click('#liveTicket')
+    with page.expect_download() as ticket:
+        click('#cardDl')
+    assert ticket.value.suggested_filename.startswith('sui-live-')
+    page.keyboard.press('Escape')
     assert page.locator('[data-track-share]').count()
     go('live/2025-10-23')
     row = page.locator('#liveTable tbody tr').nth(2)
@@ -59,6 +69,14 @@ def check(page, url, width):
     go('songs?q=孤独摇滚&recorded=1')
     assert page.is_checked('#recordFilter')
     assert page.locator('#songTable tbody tr[data-song]').count() == 2
+    click('[data-layout=records]')
+    assert page.locator('#songTable.records tbody tr[data-song]').count() == 2
+    click('#songTable .c-name a')
+    click('#songBack')
+    page.wait_for_selector('#songTable.records')
+    assert page.is_checked('#recordFilter')
+    assert page.input_value('#songSearch') == '孤独摇滚'
+    click('[data-layout=list]')
     go('me')
     page.evaluate('''() => {
       SUIMe.toggle('First Love');
@@ -69,18 +87,20 @@ def check(page, url, width):
         click('#meExport')
     backup = download.value.path()
     data = json.loads(backup.read_text(encoding='utf8'))
+    assert data['years'] and page.locator('.annual-log').is_visible()
     assert data['index'] == 1 and data['history'][0]['bv'] == data['tracks'][1]['bv']
     page.evaluate('localStorage.clear()')
     page.reload(wait_until='domcontentloaded')
     page.set_input_files('#meFile', backup)
     page.wait_for_selector('#resumeQueue')
     assert page.evaluate('SUIMe.has("First Love")')
+    assert page.evaluate('SUIMe.log().years') == data['years']
     click('#resumeQueue')
     assert page.evaluate('SUIQueue.index()') == 1
     assert data['tracks'][1]['bv'] in page.locator('#playerIframe').get_attribute('src')
     click('#clearListening')
     click('#confirmClearListening')
-    assert page.evaluate('!SUIMe.log().history.length && SUIMe.has("First Love")')
+    assert page.evaluate('!Object.keys(SUIMe.log().years).length && !SUIMe.log().history.length && SUIMe.has("First Love")')
     assert not errors, errors
     print(width, 'OK')
 

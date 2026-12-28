@@ -191,7 +191,7 @@
       '<button type="button" class="scope-x" id="songScopeClear">✕ 清除原唱筛选</button>' +
       '</div>' +
       /* 带筛选的直达链接自动展开，方便查看和调整条件。 */
-      '<details class="song-filters"' + (state.lang !== 'all' || state.tag !== 'all' || state.recorded || state.quick !== 'all' ? ' open' : '') + '>' +
+      '<div class="catalog-options"><details class="song-filters"' + (state.lang !== 'all' || state.tag !== 'all' || state.recorded || state.quick !== 'all' ? ' open' : '') + '>' +
       '<summary>筛选<span id="filterSummary"></span></summary>' +
       '<div class="filter-row">' +
       '<label class="record-filter"><input type="checkbox" id="recordFilter"' + (state.recorded ? ' checked' : '') + '> 有录播</label>' +
@@ -209,9 +209,13 @@
       '</div>' +
 
       '</details>' +
+      '<div class="catalog-layout" role="group" aria-label="歌单布局">' +
+      '<button type="button" data-layout="list" aria-pressed="true"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 3h14M1 8h14M1 13h14"/></svg>列表</button>' +
+      '<button type="button" data-layout="records" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h4v4H2zM10 2h4v4h-4zM2 10h4v4H2zM10 10h4v4h-4z"/></svg>唱片</button></div></div>' +
       '<div id="nearTitles" hidden></div>' +
       '<div id="songTableBox">' + P.songTable({ id: 'songTable', sort: state.sort }) + '</div>' +
       '<div class="pager" id="songPager"></div>' +
+      '<button type="button" class="index-top btn btn-ghost">返回顶部 ↑</button>' +
       '</div>';
 
     renderTagChips(container, state, function () { drawList(); syncUrl(); });
@@ -220,6 +224,35 @@
     });
 
     var table = container.querySelector('#songTable');
+    container.querySelector('.index-top').onclick = () => document.getElementById('backTop').click();
+    const layouts = container.querySelectorAll('[data-layout]');
+    function switchLayout(mode, animate) {
+      const records = mode === 'records';
+      if (records === table.classList.contains('records')) return;
+      const move = animate && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const covers = move ? [...table.querySelectorAll('.track-art')] : [];
+      const before = covers.map(img => {
+        img.getAnimations().forEach(anim => anim.cancel());
+        return img.getBoundingClientRect();
+      });
+      table.classList.toggle('records', records);
+      layouts.forEach(btn => btn.setAttribute('aria-pressed', String(btn.dataset.layout === mode)));
+      const after = covers.map(img => img.getBoundingClientRect());
+      after.forEach((r, i) => {
+        if (!r.width || r.top > innerHeight || r.bottom < 0) return;
+        const prev = before[i];
+        const start = prev.top < innerHeight && prev.bottom > 0 && prev.width
+          ? { transformOrigin: 'top left', transform: 'translate(' + (prev.x-r.x) + 'px,' + (prev.y-r.y) + 'px) scale(' + prev.width/r.width + ')' }
+          : { opacity: 0, transform: 'translateY(8px)' };
+        covers[i].animate([start, { transformOrigin: 'top left', transform: 'none', opacity: 1 }],
+          { duration: 280, easing: 'cubic-bezier(.22,.68,.24,1)' });
+      });
+    }
+    try { switchLayout(sessionStorage.getItem('sui.layout'), false); } catch {}
+    layouts.forEach(btn => btn.addEventListener('click', () => {
+      switchLayout(btn.dataset.layout, true);
+      try { sessionStorage.setItem('sui.layout', btn.dataset.layout); } catch {}
+    }));
 
     /* 结果区绘制：只重画表体 / 分页 / 统计。输入框节点保持不动。 */
     function drawList() {

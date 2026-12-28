@@ -118,6 +118,7 @@
         actions: [
           { label: '↻ 换一场', id: 'liveRandom', primary: true },
           { label: '分享演出单', id: 'liveShare' },
+          { label: '纪念票根', id: 'liveTicket' },
           set.length ? { label: '▶ 播放本场', id: 'livePlayAll' } : null,
           { label: '← 返回', id: 'liveBack' }
         ].filter(Boolean)
@@ -262,6 +263,7 @@
     var back2 = container.querySelector('#liveBack2');
     if (back2) back2.addEventListener('click', goBack);
 
+    container.querySelector('#liveTicket').addEventListener('click', () => window.SUICard.ticket(date, names, nav.index + 1));
     container.querySelector('#liveRandom').addEventListener('click', function () {
       C.go('live', {}, D.randomDay(date));
     });

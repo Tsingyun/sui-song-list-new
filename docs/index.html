@@ -7627,6 +7627,114 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
   .pal-results, .pal-row, .modal-root .modal, .modal-root .overlay, .track-art { animation: none !important; transition: none !important; }
 }
 
+/* A single table keeps the same controls, focus and sort order in both densities. */
+.catalog-layout { display:flex; justify-content:flex-end; gap:2px; margin: 12px 0; }
+.catalog-layout button, .clip-years button {
+  display:inline-flex; align-items:center; justify-content:center; gap:.5rem;
+  min-height:40px; padding:0 1rem; font-size:var(--fs-sm); color:var(--ink-2);
+}
+.catalog-layout svg { width:16px; height:16px; stroke:currentColor; stroke-width:1.5; fill:none; }
+.catalog-layout button[aria-pressed=true] { background:var(--ink); color:var(--paper); }
+#songTable.records { display:block; border:0; width:100%; }
+#songTable.records :is(thead,caption,colgroup,.col-lang,.col-idx,.col-date,.sub,.tbar) { display:none; }
+#songTable.records .c-name::after { content:none; }
+#songTable.records tbody {
+  display:grid; grid-template-columns:repeat(auto-fill,minmax(min(190px,100%),1fr));
+  gap:2rem clamp(16px,2vw,32px);
+}
+#songTable.records tbody tr:not([data-song]) { grid-column:1/-1; display:block; }
+#songTable.records tr[data-song] {
+  display:grid; grid-template-columns:1fr auto; grid-template-rows:auto 1fr auto; min-width:0;
+  border:0; border-bottom:1px solid var(--line); padding-bottom:.45rem; background:none;
+}
+#songTable.records tr[data-song] td {
+  display:block; width:auto; min-width:0; padding:0; border:0;
+  text-align:left; white-space:normal; background:none; overflow-wrap:anywhere;
+}
+#songTable.records tr[data-song] td:is(.col-idx,.col-lang,.col-date) { display:none; }
+#songTable.records .c-name, #songTable.records .col-artist { grid-column:1/-1; }
+#songTable.records .c-name > a { text-wrap:balance; display:block; width:100%; font-size:1.05rem; line-height:1.45; }
+#songTable.records .track-art, #songTable.records .c-name > a:not(:has(img))::before {
+  display:block; aspect-ratio:1; width:100%; height:auto; margin-bottom:.7rem; border-radius:0;
+}
+#songTable.records .c-name > a:not(:has(img))::before {
+  content:''; background: radial-gradient(circle,var(--paper) 2%,var(--accent) 2% 15%,transparent 15%),
+  repeating-radial-gradient(circle,var(--plate) 0 4px,var(--plate-2) 4px 6px);
+}
+#songTable.records .col-artist a { font-size:var(--fs-sm); color:var(--ink-2); }
+#songTable.records .c-count { align-self:center; }
+#songTable.records .c-count b { font:500 .86rem var(--mono); }
+#songTable.records .c-count::after { content:' 次'; color:var(--ink-2); font-size:.8rem; }
+#songTable.records tr[data-song] .c-act { white-space:nowrap; }
+#songTable.records tr[data-song]:hover .track-art { scale:1.015; }
+.pg-head:has(.has-cover) { background:linear-gradient(108deg,var(--plate) 5%,var(--sleeve,var(--plate)) 64%,var(--plate)); }
+.clip-years { display:flex; gap:.35rem; flex-wrap:wrap; margin:.7rem 0; }
+.clip-years button { position:relative; border-bottom:2px solid var(--line-strong); font-variant-numeric:tabular-nums; }
+.clip-years button small { margin:0; color:inherit; font-size:.76rem; }
+.clip-years button[aria-pressed=true] { color:var(--accent); border-color:currentColor; font-weight:700; }
+.clip-years button:hover, .catalog-layout button[aria-pressed=false]:hover { background:rgba(var(--ink-rgb),.06); }
+.versions [hidden] { display:none; }
+.discover-tracks { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,26rem),1fr)); gap:2rem; margin:3rem 0; }
+.discover-tracks h2 { display:flex; align-items:center; justify-content:space-between; border-bottom:2px solid var(--ink); font-size:var(--chapter-size); padding-bottom:.7rem; }
+.discover-tracks h2 a { font:500 .9rem var(--mono); }
+.discover-tracks section > a { display:flex; align-items:center; gap:1rem; padding:.85rem 0; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
+.discover-tracks small { display:block; color:var(--ink-2); margin-top:.2rem; font-size:var(--fs-sm); }
+.discover-tracks a:hover { color:var(--accent); }
+@media (max-width:640px) {
+  #songTable.records tbody { grid-template-columns:repeat(2,minmax(0,1fr)); gap:1.2rem 14px; }
+  #songTable.records .c-name > a { font-size:1rem; }
+  .catalog-layout button, .clip-years button { min-height:44px; padding-inline:.7rem; }
+  #songTableBox #songTable.records .c-act :is(.row-wish,.row-play) { width:38px; height:40px; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .versions:has(.filtered) .version-row:not([hidden]) { animation: clip-in .2s var(--ease-out); }
+  @keyframes clip-in { from { opacity:0; transform:translateY(4px); } }
+}
+.catalog-options { position:relative; }
+.catalog-options summary { padding-right:12rem; }
+.catalog-options .catalog-layout { position:absolute; right:0; top:4px; margin:0; }
+.index-top { display:none; }
+.daily-pick, .time-radio, .on-this-day a, .annual-log, .annual-log a {
+  display:flex; align-items:center; gap:1rem; padding-block:1rem;
+  border-bottom:1px solid var(--line);
+}
+.daily-pick > a { flex:1; display:flex; align-items:center; gap:1.4rem; min-width:0; overflow-wrap:anywhere; }
+.daily-pick img { width:clamp(70px,12vw,150px); height:auto; aspect-ratio:1; }
+.daily-pick strong { font-size:clamp(1.2rem,2.2vw,2rem); line-height:1.4; }
+.daily-pick small { display:block; margin-top:.4rem; color:var(--ink-2); }
+.daily-pick button, .time-radio button { min-height:44px; }
+.time-radio h3, .on-this-day h3, .annual-log h3 { font-weight:700; font-size:1.15rem; }
+.time-radio h3 { margin-right:auto; }
+.on-this-day h3 { margin-top:1.25rem; }
+.on-this-day time, .annual-log a b { font-family:var(--mono); color:var(--accent); white-space:nowrap; }
+.on-this-day span { flex:1; overflow-wrap:anywhere; }
+.annual-log { flex-wrap:wrap; margin-bottom:1.5rem; }
+.annual-log > div { width:100%; }
+.annual-log small { color:var(--ink-2); margin-left:auto; }
+.annual-log a { overflow-wrap:anywhere; }
+.annual-log a:last-child { border:0; }
+.annual-log a small { white-space:nowrap; }
+.annual-log a:hover, .daily-pick a:hover, .on-this-day a:hover { color:var(--accent); }
+@media (max-width:640px) {
+  .catalog-options #filterSummary { display:none; }
+  .catalog-options .song-filters summary { min-height:54px; padding-right:10rem; }
+  body:has(.song-index #songTable) #backTop { display:none; }
+  .index-top { display:block; margin:1rem auto; }
+  .daily-pick, .daily-pick > a, .time-radio { gap:.65rem; }
+  .time-radio { flex-wrap:wrap; }
+  .annual-log p small { display:block; }
+}
+
+.card-cv canvas { margin:auto; max-width:max(180px,calc((78dvh - 145px) * .8)); }
+.discover-tracks section > a:not(:has(img))::before {
+  content:''; flex:none; width:52px; aspect-ratio:1;
+  background:radial-gradient(circle,var(--paper) 3%,var(--accent) 4% 20%,var(--plate) 21% 64%,transparent 65%);
+}
+@media (max-width:640px) {
+  .discover-tracks section > a:not(:has(img))::before { width:32px; }
+  .daily-pick small span { white-space:nowrap; }
+}
+
 </style>
 </head>
 <body>
@@ -9784,6 +9892,21 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
     const clip = song?.bili?.find(c => c.bv === item.bv);
     return clip ? { name: song.name, bv: clip.bv, fixed: item.fixed === true } : null;
   }
+  // Backups may overlap. Keep the larger count per song/year on repeated imports.
+  function mergeYears(...sources) {
+    const years = {};
+    for (const source of sources) {
+      for (const [year, songs] of Object.entries(source || {})) {
+        if (!/^20[0-9]{2}$/.test(year) || !songs) continue;
+        for (const [name, count] of Object.entries(songs)) {
+          if (!Number.isSafeInteger(count) || count <= 0 || D.findSong(name)?.name !== name) continue;
+          const bucket = years[year] ||= Object.create(null);
+          bucket[name] = Math.max(bucket[name] || 0, count);
+        }
+      }
+    }
+    return years;
+  }
   function normalizeLog(log) {
     const history = new Map();
     for (const item of log.history) {
@@ -9795,9 +9918,9 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
     const tracks = log.tracks.map(resolveTrack);
     const current = tracks[log.index];
     const valid = tracks.filter(Boolean);
-    return { history: [...history.values()], tracks: valid, index: Math.max(0, valid.indexOf(current)) };
+    return { years:mergeYears(log.years), history: [...history.values()], tracks: valid, index: Math.max(0, valid.indexOf(current)) };
   }
-  let log = { history: [], tracks: [], index: 0 };
+  let log = { history: [], tracks: [], index: 0, years: {} };
   try {
     const saved = localStorage.getItem(LOG_KEY);
     if (saved) log = normalizeLog(JSON.parse(saved));
@@ -9806,6 +9929,9 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
   Me.log = () => log;
   Me.listen = (song, clip) => {
     const track = { name: song.name, bv: clip.bv };
+    const year = new Date().getFullYear();
+    const counts = log.years[year] ||= Object.create(null);
+    counts[song.name] = (counts[song.name] || 0) + 1;
     log.history = [track, ...log.history.filter(r => r.bv !== clip.bv)].slice(0, 30);
     if (queue.items.length) {
       log.index = queue.idx;
@@ -9819,7 +9945,7 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
   };
   Me.clearListening = () => {
     try { localStorage.removeItem(LOG_KEY); } catch (_) { C.toast('无法清除本地记录'); return; }
-    log = { history: [], tracks: [], index: 0 };
+    log = { history: [], tracks: [], index: 0, years: {} };
     changed();
   };
   Me.resume = () => {
@@ -9838,9 +9964,10 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
     }
     const incoming = normalizeLog(data);
     const names = data.wishlist.filter(n => D.findSong(n)?.name === n);
-    if (!names.length && !incoming.history.length && !incoming.tracks.length) throw Error('没有匹配当前曲库的记录');
+    if (!names.length && !incoming.history.length && !incoming.tracks.length && !Object.keys(incoming.years).length) throw Error('没有匹配当前曲库的记录');
     const merged = [...new Set([...Object.keys(wish()), ...names])];
     const next = normalizeLog({ ...(incoming.tracks.length ? incoming : log), history: incoming.history.concat(log.history) });
+    next.years = mergeYears(log.years, incoming.years);
     const old = localStorage.getItem(LOG_KEY);
     localStorage.setItem(LOG_KEY, JSON.stringify(next));
     try { localStorage.setItem(WISH_KEY, JSON.stringify(merged)); }
@@ -10559,11 +10686,26 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
     return cv;
   }
 
+  function vinyl(g, x, y, radius) {
+    g.save();
+    g.translate(x, y);
+    for (let r = radius; r > radius*.35; r -= 9) {
+      g.strokeStyle = r === radius ? GOLD : LINE;
+      g.beginPath(); g.arc(0,0,r,0,Math.PI*2); g.stroke();
+    }
+    g.fillStyle = ACCENT;
+    g.beginPath(); g.arc(0,0,radius*.34,0,Math.PI*2); g.fill();
+    g.fillStyle = PLATE;
+    g.beginPath(); g.arc(0,0,9,0,Math.PI*2); g.fill();
+    g.restore();
+  }
+
   function drawSong(s) {
     var cv = document.createElement('canvas');
     cv.width = W; cv.height = H;
     var g = cv.getContext('2d');
     plate(g);
+    vinyl(g, W - PAD - 116, PAD + 772, 156);
     topBar(g, 'TRACK RECORD', 'SUI · ARCHIVE ' + ('0000' + (s.i + 1)).slice(-4));
 
     g.font = '500 22px ' + F_DISPLAY;
@@ -10571,15 +10713,14 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
     g.fillText('SONG · 歌曲档案', PAD, PAD + 150);
 
     /* 歌名：两行以内自适应 */
-    fit(g, s.name, W - PAD * 2, 110, 44, '900', F_SANS);
+    var nameSize = fit(g, s.name, W - PAD * 2, 110, 44, '900', F_SANS);
     g.fillStyle = INK;
-    var nameSize = parseInt(g.font.replace(/[^0-9]/g, ''), 10) || 110;
-    g.fillText(s.name, PAD, PAD + 150 + nameSize);
+    g.fillText(s.name, PAD, PAD + 150 + nameSize, W - PAD * 2);
 
     if (s.t) {
       fit(g, s.t, W - PAD * 2, 40, 22, '400', F_SANS);
       g.fillStyle = GOLD;
-      g.fillText(s.t, PAD, PAD + 150 + nameSize + 58);
+      g.fillText(s.t, PAD, PAD + 150 + nameSize + 58, W - PAD * 2);
     }
 
     var y2 = PAD + 470;
@@ -10588,7 +10729,7 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
     g.fillText('ORIGINAL · 原唱', PAD, y2);
     fit(g, s.artist || '—', W - PAD * 2, 60, 30, '700', F_SANS);
     g.fillStyle = INK;
-    g.fillText(s.artist || '—', PAD, y2 + 68);
+    g.fillText(s.artist || '—', PAD, y2 + 68, W - PAD * 2);
 
     /* 巨型次数 */
     g.font = '600 230px ' + F_DISPLAY;
@@ -10657,7 +10798,43 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
     });
   }
 
-  window.SUICard = { year: year, song: song, drawYear: drawYear, drawSong: drawSong, W: W, H: H };
+  function ticket(date, names, number) {
+    fontsReady().then(() => {
+      const cv = document.createElement('canvas');
+      cv.width = W; cv.height = H;
+      const g = cv.getContext('2d');
+      plate(g);
+      if (names.length <= 2) vinyl(g, W - PAD - 90, 1040, 184);
+      topBar(g, 'SUI   /   LIVE ARCHIVE', 'NO. ' + String(number).padStart(4,'0'));
+      g.fillStyle = GOLD;
+      g.font = '600 128px ' + F_DISPLAY;
+      g.fillText(date.replaceAll('-', '.'), PAD, 310);
+      g.fillStyle = INK;
+      g.font = '700 46px ' + F_SANS;
+      g.fillText('岁己 SUI   ·   演出纪念票', PAD, 402);
+      g.strokeStyle = GOLD;
+      g.setLineDash([10,10]);
+      g.beginPath(); g.moveTo(0,465); g.lineTo(W,465); g.stroke();
+      g.fillStyle = INK2;
+      g.font = '500 28px ' + F_MONO;
+      g.fillText('SETLIST   /   ' + names.length + ' 首', PAD, 542);
+      const lines = names.length > 9 ? [...names.slice(0,8),'另有 ' + (names.length-8) + ' 首'] : names;
+      const step = Math.min(106, 610 / lines.length);
+      lines.forEach((name,i) => {
+        const y = 576 + (i+.75)*step;
+        g.fillStyle = GOLD;
+        g.font = '500 28px ' + F_MONO;
+        g.fillText(i === 8 && names.length > 9 ? '··' : String(i+1).padStart(2,'0'), PAD, y);
+        g.fillStyle = INK;
+        fit(g, name, W-PAD*2-86, Math.min(64,step*.65),30,'700',F_SANS);
+        g.fillText(name,PAD+86,y,W-PAD*2-86);
+      });
+      foot(g);
+      show(cv, 'sui-live-' + date + '.png', '演出纪念票');
+    });
+  }
+
+  window.SUICard = { ticket, year: year, song: song, drawYear: drawYear, drawSong: drawSong, W: W, H: H };
 })();
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -12327,6 +12504,40 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
     return C.buildHash('song', {}, encodeURIComponent(song.name));
   }
 
+  function dailyProgram() {
+    const now = new Date();
+    const mmdd = String(now.getMonth()+1).padStart(2,'0') + '-' + String(now.getDate()).padStart(2,'0');
+    const day = now.getFullYear() + '-' + mmdd;
+    const past = D.dayList().filter(d => d < day && d.endsWith(mmdd)).reverse();
+    const playable = D.songs().filter(s => s.bili?.length);
+    if (!playable.length) return '';
+    const pick = playable[Math.floor(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()) / 86400000) % playable.length];
+    const years = [...new Set(playable.flatMap(s => s.bili.map(c => c.live?.slice(0,4)).filter(Boolean)))].sort().reverse();
+    return '<section class="daily-program"><h2>今日推荐</h2><div class="daily-pick">' +
+      '<a href="' + C.buildHash('song', {}, encodeURIComponent(pick.name)) + '">' +
+      (pick.art ? '<img width="112" height="112" loading="lazy" alt="" src="' + esc(pick.wall || pick.art) + '">' : '') +
+      '<span><strong>' + esc(pick.name) + '</strong><small>' + esc(pick.artist || '') + ' <span>· ' + pick.count + ' 次演唱</span></small></span></a>' +
+      '<button type="button" class="btn btn-primary" data-play="' + esc(pick.name) + '">▶ 听录播</button></div>' +
+      (years.length ? '<div class="time-radio"><h3>时光电台</h3><select class="select" aria-label="演出年份">' +
+        years.map(y => '<option>' + esc(y) + '</option>').join('') + '</select><button class="btn btn-ghost" id="yearRadio" type="button">▶ 随机听</button></div>' : '') +
+      (past.length ? '<div class="on-this-day"><h3>那年今日</h3>' +
+        past.map(d => '<a href="' + C.buildHash('live', {}, d) + '"><time>' + d + '</time><span>' +
+          D.songsOnDay(d).slice(0,3).map(esc).join('　') + '</span> →</a>').join('') + '</div>' : '') + '</section>';
+  }
+
+  function playYear(year) {
+    const pool = [];
+    for (const song of D.songs()) {
+      const clips = song.bili?.filter(c => c.live?.startsWith(year + '-'));
+      if (clips?.length) pool.push({ ...song, bili:[clips[Math.floor(Math.random()*clips.length)]] });
+    }
+    for (let i = pool.length-1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i+1));
+      [pool[i],pool[j]] = [pool[j],pool[i]];
+    }
+    if (pool.length) window.SUIQueue.set(pool.slice(0,12), 0);
+  }
+
   function listeningSection(sets) {
     const albums = sets.map((set, i) => {
       const tracks = set.songs.map((song, n) =>
@@ -12340,7 +12551,7 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
         set.songs.length + (set.pairs ? ' 首 / ' + (2 * set.songs.length) + ' 段' : ' 首') + '</button></div></div><p>' + set.note + '</p><ol>' + tracks + '</ol></article>';
     }).join('');
     return '<div class="listening"><section id="homeNews" class="song-feature"><h2>最近演唱<a href="#/insights">全部场次 →</a></h2>' + window.SUIStages() +
-      '</section><section id="homeSets"><h2>主题歌单</h2><div class="set-grid">' + albums +
+      '</section>' + dailyProgram() + '<section id="homeSets"><h2>主题歌单</h2><div class="set-grid">' + albums +
       '</div></section></div>';
   }
 
@@ -12359,6 +12570,10 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
       outroSection(S) +
       railSection();
 
+    container.querySelector('.daily-pick button')?.addEventListener('click', e =>
+      window.SUIQueue.set([D.findSong(e.currentTarget.dataset.play)], 0));
+    container.querySelector('#yearRadio')?.addEventListener('click', () =>
+      playYear(container.querySelector('.time-radio select').value));
     container.querySelectorAll('[data-set]').forEach(button => {
       button.addEventListener('click', () => {
         const set = sets[Number(button.dataset.set)];
@@ -12646,7 +12861,7 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
       '<button type="button" class="scope-x" id="songScopeClear">✕ 清除原唱筛选</button>' +
       '</div>' +
       /* 带筛选的直达链接自动展开，方便查看和调整条件。 */
-      '<details class="song-filters"' + (state.lang !== 'all' || state.tag !== 'all' || state.recorded || state.quick !== 'all' ? ' open' : '') + '>' +
+      '<div class="catalog-options"><details class="song-filters"' + (state.lang !== 'all' || state.tag !== 'all' || state.recorded || state.quick !== 'all' ? ' open' : '') + '>' +
       '<summary>筛选<span id="filterSummary"></span></summary>' +
       '<div class="filter-row">' +
       '<label class="record-filter"><input type="checkbox" id="recordFilter"' + (state.recorded ? ' checked' : '') + '> 有录播</label>' +
@@ -12664,9 +12879,13 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
       '</div>' +
 
       '</details>' +
+      '<div class="catalog-layout" role="group" aria-label="歌单布局">' +
+      '<button type="button" data-layout="list" aria-pressed="true"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 3h14M1 8h14M1 13h14"/></svg>列表</button>' +
+      '<button type="button" data-layout="records" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h4v4H2zM10 2h4v4h-4zM2 10h4v4H2zM10 10h4v4h-4z"/></svg>唱片</button></div></div>' +
       '<div id="nearTitles" hidden></div>' +
       '<div id="songTableBox">' + P.songTable({ id: 'songTable', sort: state.sort }) + '</div>' +
       '<div class="pager" id="songPager"></div>' +
+      '<button type="button" class="index-top btn btn-ghost">返回顶部 ↑</button>' +
       '</div>';
 
     renderTagChips(container, state, function () { drawList(); syncUrl(); });
@@ -12675,6 +12894,35 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
     });
 
     var table = container.querySelector('#songTable');
+    container.querySelector('.index-top').onclick = () => document.getElementById('backTop').click();
+    const layouts = container.querySelectorAll('[data-layout]');
+    function switchLayout(mode, animate) {
+      const records = mode === 'records';
+      if (records === table.classList.contains('records')) return;
+      const move = animate && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const covers = move ? [...table.querySelectorAll('.track-art')] : [];
+      const before = covers.map(img => {
+        img.getAnimations().forEach(anim => anim.cancel());
+        return img.getBoundingClientRect();
+      });
+      table.classList.toggle('records', records);
+      layouts.forEach(btn => btn.setAttribute('aria-pressed', String(btn.dataset.layout === mode)));
+      const after = covers.map(img => img.getBoundingClientRect());
+      after.forEach((r, i) => {
+        if (!r.width || r.top > innerHeight || r.bottom < 0) return;
+        const prev = before[i];
+        const start = prev.top < innerHeight && prev.bottom > 0 && prev.width
+          ? { transformOrigin: 'top left', transform: 'translate(' + (prev.x-r.x) + 'px,' + (prev.y-r.y) + 'px) scale(' + prev.width/r.width + ')' }
+          : { opacity: 0, transform: 'translateY(8px)' };
+        covers[i].animate([start, { transformOrigin: 'top left', transform: 'none', opacity: 1 }],
+          { duration: 280, easing: 'cubic-bezier(.22,.68,.24,1)' });
+      });
+    }
+    try { switchLayout(sessionStorage.getItem('sui.layout'), false); } catch {}
+    layouts.forEach(btn => btn.addEventListener('click', () => {
+      switchLayout(btn.dataset.layout, true);
+      try { sessionStorage.setItem('sui.layout', btn.dataset.layout); } catch {}
+    }));
 
     /* 结果区绘制：只重画表体 / 分页 / 统计。输入框节点保持不动。 */
     function drawList() {
@@ -12958,6 +13206,58 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
 
   function songUrl(s) { return C.buildHash('song', {}, encodeURIComponent(s.name)); }
 
+  // Sample a thumbnail once per loaded cover. Chroma weighting ignores white borders.
+  function tintStage(img) {
+    if (!img) return;
+    function apply() {
+      if (!img.isConnected || !img.naturalWidth) return;
+      const ctx = document.createElement('canvas').getContext('2d');
+      if (!ctx) return;
+      ctx.drawImage(img, 0, 0, 16, 16);
+      let pixels;
+      try { pixels = ctx.getImageData(0, 0, 16, 16).data; } catch { return; }
+      const sum = [0,0,0];
+      let total = 0;
+      for (let i = 0; i < pixels.length; i += 4) {
+        const [r,g,b,a] = pixels.subarray(i, i+4);
+        const weight = a * (Math.max(r,g,b) - Math.min(r,g,b)) ** 2;
+        sum[0] += r * weight; sum[1] += g * weight; sum[2] += b * weight;
+        total += weight;
+      }
+      if (!total) return;
+      const range = Math.max(...sum) - Math.min(...sum);
+      if (range / total < 12) return;
+      const rgb = sum.map(v => Math.round(18 + 46 * (v - Math.min(...sum)) / range));
+      img.closest('.pg-head').style.setProperty('--sleeve', 'rgb(' + rgb.join(',') + ')');
+    }
+    if (img.complete) apply();
+    else img.addEventListener('load', apply, { once:true });
+  }
+
+  function discoveries(song, dates, related) {
+    const used = new Set([song.name, ...related.map(s => s.name)]);
+    const day = dates.slice().reverse().find(d => D.songsOnDay(d).length > 1);
+    const peers = day ? D.songsOnDay(day).filter(n => n !== song.name).map(n => D.findSong(n)).filter(Boolean).slice(0,4) : [];
+    peers.forEach(s => used.add(s.name));
+    const tags = new Set(song.tags || []);
+    const matches = tags.size ? D.songs().filter(s => !used.has(s.name) && s.lang === song.lang)
+      .map(s => ({ song:s, shared:(s.tags || []).filter(t => tags.has(t)) }))
+      .filter(m => m.shared.length)
+      .sort((a,b) => b.shared.length - a.shared.length || b.song.count - a.song.count).slice(0,4) : [];
+    function track(s, note) {
+      return '<a href="' + songUrl(s) + '">' +
+        (s.art ? '<img class="track-art" width="52" height="52" loading="lazy" alt="" src="' + esc(s.wall || s.art) + '">' : '') +
+        '<span><strong>' + esc(s.name) + '</strong><small>' + esc(note || s.artist || '') + '</small></span></a>';
+    }
+    if (!peers.length && !matches.length) return '';
+    return '<div class="discover-tracks">' +
+      (peers.length ? '<section><h2>同场演唱 <a href="' + C.buildHash('live', {}, day) + '">' + esc(day) + ' ↗</a></h2>' +
+        peers.map(s => track(s)).join('') + '</section>' : '') +
+      (matches.length ? '<section><h2>相似歌曲</h2>' +
+        matches.map(m => track(m.song, [m.song.artist, ...m.shared.slice(0,2)].filter(Boolean).join(' · '))).join('') + '</section>' : '') +
+      '</div>';
+  }
+
   function render(params, container, parsed) {
     var name = decodeURIComponent(parsed.parts[1] || '');
     var song = D.findSong(name);
@@ -13052,8 +13352,13 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
         '<span class="dur">' + (clip.d ? D.fmtDur(clip.d) : '') + '</span>' +
         '<span class="go">▶ 播放</span></button></div>';
     });
+    const clipYears = versions.map(c => (c.live || c.dt || '').slice(0,4) || '未知');
+    const available = [...new Set(clipYears)].sort();
+    const yearBar = available.length < 2 ? '' : '<div class="clip-years" role="group" aria-label="按演出年份筛选，缺少演出日期时采用录播年份">' +
+      ['全部', ...available].map(y => '<button type="button" data-year="' + esc(y) + '" aria-pressed="' + (y === '全部') + '">' +
+        esc(y) + '<small>' + (y === '全部' ? clips.length : clipYears.filter(v => v === y).length) + '</small></button>').join('') + '</div>';
     const versionPanel = clips.length ? '<section class="versions" data-anchor="versions">' +
-      '<h2>选择录播版本 <small>' + clips.length + ' 段</small></h2>' + clips.slice(0, 3).join('') +
+      '<h2>选择录播版本 <small>' + clips.length + ' 段</small></h2>' + yearBar + clips.slice(0, 3).join('') +
       (clips.length > 3 ? '<details><summary>其余 ' + (clips.length - 3) + ' 段录播</summary>' +
         clips.slice(3).join('') + '</details>' : '') + '</section>' : '';
 
@@ -13332,7 +13637,27 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
       (prev ? '<a class="btn btn-ghost btn-sm" href="' + songUrl(prev) + '">← ' + esc(prev.name) + '</a>' : '') +
       (next ? '<a class="btn btn-ghost btn-sm" href="' + songUrl(next) + '">' + esc(next.name) + ' →</a>' : '') +
       '</div>' +
-      '</aside></div></div>';
+      '</aside></div>' + discoveries(song, dates, related) + '</div>';
+
+    tintStage(container.querySelector('#albZoom img'));
+    const yearButtons = container.querySelectorAll('.clip-years button');
+    const more = container.querySelector('.versions details');
+    let expanded = false;
+    yearButtons.forEach(btn => btn.addEventListener('click', () => {
+      const year = btn.dataset.year;
+      const all = year === '全部';
+      if (btn.getAttribute('aria-pressed') === 'true') return;
+      yearButtons.forEach(el => el.setAttribute('aria-pressed', String(el === btn)));
+      if (more) {
+        if (!more.classList.contains('filtered')) expanded = more.open;
+        more.classList.toggle('filtered', !all);
+        more.open = !all || expanded;
+        more.querySelector('summary').hidden = !all;
+      }
+      container.querySelectorAll('.version-row').forEach((row,i) => {
+        row.hidden = !all && clipYears[i] !== year;
+      });
+    }));
 
     /* 同原唱表：走与歌曲列表同一套填充（可排序 + FLIP） */
     var relTable = container.querySelector('#relTable');
@@ -13583,6 +13908,7 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
         actions: [
           { label: '↻ 换一场', id: 'liveRandom', primary: true },
           { label: '分享演出单', id: 'liveShare' },
+          { label: '纪念票根', id: 'liveTicket' },
           set.length ? { label: '▶ 播放本场', id: 'livePlayAll' } : null,
           { label: '← 返回', id: 'liveBack' }
         ].filter(Boolean)
@@ -13727,6 +14053,7 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
     var back2 = container.querySelector('#liveBack2');
     if (back2) back2.addEventListener('click', goBack);
 
+    container.querySelector('#liveTicket').addEventListener('click', () => window.SUICard.ticket(date, names, nav.index + 1));
     container.querySelector('#liveRandom').addEventListener('click', function () {
       C.go('live', {}, D.randomDay(date));
     });
@@ -17098,6 +17425,25 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
       });
     }
 
+    function annualLog(box, years) {
+      const keys = Object.keys(years).sort().reverse();
+      if (!keys.length) return;
+      box.insertAdjacentHTML('afterbegin', '<section class="annual-log"><h3>年度听歌档案</h3>' +
+        '<select class="select" aria-label="听歌年份">' + keys.map(y => '<option>' + y + '</option>').join('') +
+        '</select><div aria-live="polite"></div></section>');
+      const picker = box.querySelector('.annual-log select');
+      function showYear() {
+        const songs = Object.entries(years[picker.value]).sort((a,b) => b[1]-a[1]);
+        const total = songs.reduce((n,t) => n+t[1],0);
+        picker.nextElementSibling.innerHTML = '<p>打开录播 <b>' + total + '</b> 次，听过 <b>' + songs.length +
+          '</b> 首歌。<small>从启用年度记录起统计，仅保存在本机。</small></p>' +
+          songs.slice(0,5).map(([name,n],i) => '<a href="' + C.buildHash('song', {}, encodeURIComponent(name)) +
+            '"><b>0' + (i+1) + '</b> ' + C.esc(name) + '<small>' + n + ' 次</small></a>').join('');
+      }
+      picker.onchange = showYear;
+      showYear();
+    }
+
     function paintLog() {
       const box = container.querySelector('#meListening');
       if (!box) return;
@@ -17116,14 +17462,15 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
             '</small></span></a><button type="button" data-heard="' + i + '" aria-label="重听 ' +
             C.esc(t.name) + '">▶</button></div>';
         }).join('') + '</div>' : '<p class="sec-note">打开录播后，这里会保留最近 30 个版本。</p>');
-      if (history.length || current) {
+      annualLog(box, Me.log().years);
+      if (history.length || current || Object.keys(Me.log().years).length) {
         box.insertAdjacentHTML('beforeend', '<button class="btn btn-sm" id="clearListening">清除听歌记录</button>');
       }
       box.onclick = e => {
         if (e.target.closest('#clearListening')) {
           const panel = C.openModal({
             title: '清除听歌记录？',
-            body: '<p>将移除最近听过的版本与续听位置，保留想听清单。</p>' +
+            body: '<p>将移除年度听歌统计、最近听过的版本与续听位置，保留想听清单。</p>' +
               '<button class="btn btn-primary" id="confirmClearListening">确认清除</button>'
           });
           panel.body.querySelector('#confirmClearListening').onclick = () => {

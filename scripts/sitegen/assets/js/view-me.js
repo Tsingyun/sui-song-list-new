@@ -82,6 +82,25 @@
       });
     }
 
+    function annualLog(box, years) {
+      const keys = Object.keys(years).sort().reverse();
+      if (!keys.length) return;
+      box.insertAdjacentHTML('afterbegin', '<section class="annual-log"><h3>年度听歌档案</h3>' +
+        '<select class="select" aria-label="听歌年份">' + keys.map(y => '<option>' + y + '</option>').join('') +
+        '</select><div aria-live="polite"></div></section>');
+      const picker = box.querySelector('.annual-log select');
+      function showYear() {
+        const songs = Object.entries(years[picker.value]).sort((a,b) => b[1]-a[1]);
+        const total = songs.reduce((n,t) => n+t[1],0);
+        picker.nextElementSibling.innerHTML = '<p>打开录播 <b>' + total + '</b> 次，听过 <b>' + songs.length +
+          '</b> 首歌。<small>从启用年度记录起统计，仅保存在本机。</small></p>' +
+          songs.slice(0,5).map(([name,n],i) => '<a href="' + C.buildHash('song', {}, encodeURIComponent(name)) +
+            '"><b>0' + (i+1) + '</b> ' + C.esc(name) + '<small>' + n + ' 次</small></a>').join('');
+      }
+      picker.onchange = showYear;
+      showYear();
+    }
+
     function paintLog() {
       const box = container.querySelector('#meListening');
       if (!box) return;
@@ -100,14 +119,15 @@
             '</small></span></a><button type="button" data-heard="' + i + '" aria-label="重听 ' +
             C.esc(t.name) + '">▶</button></div>';
         }).join('') + '</div>' : '<p class="sec-note">打开录播后，这里会保留最近 30 个版本。</p>');
-      if (history.length || current) {
+      annualLog(box, Me.log().years);
+      if (history.length || current || Object.keys(Me.log().years).length) {
         box.insertAdjacentHTML('beforeend', '<button class="btn btn-sm" id="clearListening">清除听歌记录</button>');
       }
       box.onclick = e => {
         if (e.target.closest('#clearListening')) {
           const panel = C.openModal({
             title: '清除听歌记录？',
-            body: '<p>将移除最近听过的版本与续听位置，保留想听清单。</p>' +
+            body: '<p>将移除年度听歌统计、最近听过的版本与续听位置，保留想听清单。</p>' +
               '<button class="btn btn-primary" id="confirmClearListening">确认清除</button>'
           });
           panel.body.querySelector('#confirmClearListening').onclick = () => {

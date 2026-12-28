@@ -162,11 +162,26 @@
     return cv;
   }
 
+  function vinyl(g, x, y, radius) {
+    g.save();
+    g.translate(x, y);
+    for (let r = radius; r > radius*.35; r -= 9) {
+      g.strokeStyle = r === radius ? GOLD : LINE;
+      g.beginPath(); g.arc(0,0,r,0,Math.PI*2); g.stroke();
+    }
+    g.fillStyle = ACCENT;
+    g.beginPath(); g.arc(0,0,radius*.34,0,Math.PI*2); g.fill();
+    g.fillStyle = PLATE;
+    g.beginPath(); g.arc(0,0,9,0,Math.PI*2); g.fill();
+    g.restore();
+  }
+
   function drawSong(s) {
     var cv = document.createElement('canvas');
     cv.width = W; cv.height = H;
     var g = cv.getContext('2d');
     plate(g);
+    vinyl(g, W - PAD - 116, PAD + 772, 156);
     topBar(g, 'TRACK RECORD', 'SUI · ARCHIVE ' + ('0000' + (s.i + 1)).slice(-4));
 
     g.font = '500 22px ' + F_DISPLAY;
@@ -174,15 +189,14 @@
     g.fillText('SONG · 歌曲档案', PAD, PAD + 150);
 
     /* 歌名：两行以内自适应 */
-    fit(g, s.name, W - PAD * 2, 110, 44, '900', F_SANS);
+    var nameSize = fit(g, s.name, W - PAD * 2, 110, 44, '900', F_SANS);
     g.fillStyle = INK;
-    var nameSize = parseInt(g.font.replace(/[^0-9]/g, ''), 10) || 110;
-    g.fillText(s.name, PAD, PAD + 150 + nameSize);
+    g.fillText(s.name, PAD, PAD + 150 + nameSize, W - PAD * 2);
 
     if (s.t) {
       fit(g, s.t, W - PAD * 2, 40, 22, '400', F_SANS);
       g.fillStyle = GOLD;
-      g.fillText(s.t, PAD, PAD + 150 + nameSize + 58);
+      g.fillText(s.t, PAD, PAD + 150 + nameSize + 58, W - PAD * 2);
     }
 
     var y2 = PAD + 470;
@@ -191,7 +205,7 @@
     g.fillText('ORIGINAL · 原唱', PAD, y2);
     fit(g, s.artist || '—', W - PAD * 2, 60, 30, '700', F_SANS);
     g.fillStyle = INK;
-    g.fillText(s.artist || '—', PAD, y2 + 68);
+    g.fillText(s.artist || '—', PAD, y2 + 68, W - PAD * 2);
 
     /* 巨型次数 */
     g.font = '600 230px ' + F_DISPLAY;
@@ -260,5 +274,41 @@
     });
   }
 
-  window.SUICard = { year: year, song: song, drawYear: drawYear, drawSong: drawSong, W: W, H: H };
+  function ticket(date, names, number) {
+    fontsReady().then(() => {
+      const cv = document.createElement('canvas');
+      cv.width = W; cv.height = H;
+      const g = cv.getContext('2d');
+      plate(g);
+      if (names.length <= 2) vinyl(g, W - PAD - 90, 1040, 184);
+      topBar(g, 'SUI   /   LIVE ARCHIVE', 'NO. ' + String(number).padStart(4,'0'));
+      g.fillStyle = GOLD;
+      g.font = '600 128px ' + F_DISPLAY;
+      g.fillText(date.replaceAll('-', '.'), PAD, 310);
+      g.fillStyle = INK;
+      g.font = '700 46px ' + F_SANS;
+      g.fillText('岁己 SUI   ·   演出纪念票', PAD, 402);
+      g.strokeStyle = GOLD;
+      g.setLineDash([10,10]);
+      g.beginPath(); g.moveTo(0,465); g.lineTo(W,465); g.stroke();
+      g.fillStyle = INK2;
+      g.font = '500 28px ' + F_MONO;
+      g.fillText('SETLIST   /   ' + names.length + ' 首', PAD, 542);
+      const lines = names.length > 9 ? [...names.slice(0,8),'另有 ' + (names.length-8) + ' 首'] : names;
+      const step = Math.min(106, 610 / lines.length);
+      lines.forEach((name,i) => {
+        const y = 576 + (i+.75)*step;
+        g.fillStyle = GOLD;
+        g.font = '500 28px ' + F_MONO;
+        g.fillText(i === 8 && names.length > 9 ? '··' : String(i+1).padStart(2,'0'), PAD, y);
+        g.fillStyle = INK;
+        fit(g, name, W-PAD*2-86, Math.min(64,step*.65),30,'700',F_SANS);
+        g.fillText(name,PAD+86,y,W-PAD*2-86);
+      });
+      foot(g);
+      show(cv, 'sui-live-' + date + '.png', '演出纪念票');
+    });
+  }
+
+  window.SUICard = { ticket, year: year, song: song, drawYear: drawYear, drawSong: drawSong, W: W, H: H };
 })();
