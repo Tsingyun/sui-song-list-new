@@ -89,7 +89,7 @@ with sync_playwright() as p:
     # ── C. 阻断 CDN 后仍用本地字体 ─────────────────────────────────────────
     # 固定成纯黑底 + 关动画，才能把两次截图逐像素对比（封面背景会一直转）
     FLAT = """html,body,.stage{background:#000!important}
-    .stage-canvas,.stage-fallback,.stage-vignette,.hud-top,.hud-bottom,
+    .stage-canvas,.stage-print,.stage-vignette,.hud-top,.hud-bottom,
     .stage-cue,.t-a,.t-sub{display:none!important}
     .stage-hud{padding:0!important;align-items:center!important;justify-content:center!important}
     .stage-title{transform:none!important;opacity:1!important;margin:0!important}

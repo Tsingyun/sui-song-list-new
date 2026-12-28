@@ -106,8 +106,8 @@ with sync_playwright() as p:
             pg.wait_for_timeout(500)
         sd = stage_dbg(pg)
         rep.ok(sd['lit'] == sd['slots'], '全部封面已亮起（无永久空洞）', '%d/%d' % (sd['lit'], sd['slots']))
-        rep.ok(sd['heroReady'] and sd['heroOpacity'] > 0.5, '立绘已上屏',
-               'opacity=%s' % sd['heroOpacity'])
+        rep.ok(pg.locator('.stage-portrait').evaluate('img => img.naturalWidth > 0'), '立绘已上屏',
+               'DOM portrait')
         rep.ok(sd['loopOn'], '在视口内时渲染循环在跑')
         cam0 = sd['camZ']
 
@@ -130,7 +130,8 @@ with sync_playwright() as p:
     pg.evaluate('() => window.scrollTo(0, %d)' % (d['hero']['bottom'] - HEAD_H - 60))
     pg.wait_for_timeout(1200)
     sd3 = stage_dbg(pg)
-    rep.ok(sd3['heroOpacity'] < 0.15, '滚到舞台末尾时立绘淡出', str(sd3['heroOpacity']))
+    opacity = float(pg.locator('.stage-print').evaluate('el => getComputedStyle(el).opacity'))
+    rep.ok(opacity < 0.15, '滚到舞台末尾时立绘淡出', str(opacity))
 
     # ══════════ C. 章节排版 ══════════
     pg.evaluate('() => window.scrollTo(0, %d)' % (d['hero']['bottom'] + 200))
@@ -303,7 +304,7 @@ with sync_playwright() as p:
     nd = home_info(npg)
     rep.ok(nd['stage'] and not nd['is3d'], 'WebGL 不可用：退回 CSS 立绘兜底')
     rep.ok(npg.evaluate("""() => {
-      const e = document.querySelector('.stage-fallback-art');
+      const e = document.querySelector('.stage-portrait');
       return !!e && e.getBoundingClientRect().height > 100;
     }"""), '兜底立绘真的显示出来了')
     nstages = npg.evaluate("() => (window.SUIDomain && window.SUIDomain.stats().days) || 0")

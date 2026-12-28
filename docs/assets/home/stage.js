@@ -157,7 +157,7 @@ export function createStage(opts) {
   let heroReady = false;
   let swap = 1, swapTo = 1;        /* 换图过渡：1 全显，0 全暗（避免硬切一下） */
   let heroToken = 0;
-  loader.load(opts.heroSrc, function (tex) {
+  if (opts.heroSrc) loader.load(opts.heroSrc, function (tex) {
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
     const img = tex.image;

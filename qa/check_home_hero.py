@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""首页完整立绘、平滑换装和相机推进时的边界。"""
+"""首页封面、窄屏导航与滚动推进。"""
 import sitelib
 from playwright.sync_api import sync_playwright
 
@@ -12,34 +12,25 @@ with sync_playwright() as p:
         pg.on("pageerror", lambda e: errors.append(str(e)))
         pg.route("https://**/*", lambda r: r.abort())
         sitelib.goto(pg, URL + '#/')
-        pg.wait_for_function('window.__homeStage?.debug().heroReady')
-        assert pg.evaluate('SUI.heroArt.slice(0,2)') == ['assets/hero/hero-01.webp','assets/hero/hero-05.webp']
-        pg.wait_for_function('window.__homeStage.debug().heroOpacity > .95')
-        # 首张是窄幅粉色外套，第二张有双翼。观察完整的淡出和淡入。
-        pg.wait_for_function('window.__homeStage.debug().heroSwap < .5', timeout=16000)
-        pg.wait_for_function('''() => {
-            const d = window.__homeStage.debug();
-            return d.heroOpacity > .95 && d.heroW / d.heroH > .45;
-        }''', timeout=16000)
-        for step in [0,.35,.6,.8]:
-            pg.evaluate('s => window.__homeStage.setProgress(s)', step)
-            pg.wait_for_timeout(260)
-            bounds = pg.evaluate('''() => {
-                const d = window.__homeStage.debug();
-                const r = d.heroRect;
-                const cv = document.querySelector('.stage-canvas').getBoundingClientRect();
-                const hud = document.querySelector('.hud-bottom').getBoundingClientRect();
-                return [r.top, r.bottom, Math.min(r.canvasH,hud.top-cv.top),d.heroOpacity];
-            }''')
-            top, bottom, limit, opacity = bounds
-            assert top > 0, (width, step, bounds)
-            if not step:
-                assert bottom <= limit
-                initial = bottom - top
-            else:
-                assert bottom - top > initial * (1 + step)
-            if step == .8:
-                assert 0 < opacity < .35
+        art = pg.locator('.stage-portrait')
+        pg.wait_for_function("document.querySelector('.stage-portrait')?.naturalWidth > 0")
+        pin = pg.locator('.stage-pin').bounding_box()
+        initial = art.bounding_box()
+        assert initial['y'] >= pin['y']
+        assert initial['x'] >= 0 and initial['x'] + initial['width'] <= width
+        if width <= 640:
+            assert pg.locator('#siteNav a:visible').count() == 5
+            assert pg.locator('#siteNav').bounding_box()['y'] >= pin['y'] + pin['height'] - 1
+        for step in [.35, .6, .8]:
+            pg.evaluate('''s => {
+              const travel = document.querySelector('.stage').offsetHeight -
+                             document.querySelector('.stage-pin').offsetHeight;
+              scrollTo({top: travel * s, behavior: 'instant'});
+            }''', step)
+            pg.wait_for_function('s => parseFloat(document.querySelector(".stage").style.getPropertyValue("--p")) >= s - .01', arg=step)
+            assert art.bounding_box()['height'] > initial['height'] * (1 + step)
+        opacity = pg.locator('.stage-print').evaluate('el => +getComputedStyle(el).opacity')
+        assert 0 < opacity < .35
         assert not errors, errors
         print(width, 'OK')
         pg.close()

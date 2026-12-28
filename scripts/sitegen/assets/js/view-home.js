@@ -50,7 +50,7 @@
       var r = hero.getBoundingClientRect();
       var pin = hero.querySelector('.stage-pin');
       var span = Math.max(1, r.height - (pin ? pin.offsetHeight : window.innerHeight));
-      var p = Math.min(1, Math.max(0, -r.top / span));
+      var p = Math.min(1, Math.max(0, (pin.getBoundingClientRect().top - r.top) / span));
       hero.style.setProperty('--p', p.toFixed(4));
       if (stage) stage.setProgress(p);
     });
@@ -71,7 +71,6 @@
   }
 
   function teardown() {
-    stopHeroRotate();
     unbindFigures();
     unbindScroll();
     if (stage) { try { stage.destroy(); } catch (e) { /* 忽略 */ } stage = null; }
@@ -97,12 +96,12 @@
 
   /* ── 00 舞台 ──────────────────────────────────────────────────── */
   function stageSection(S, span) {
-    var art = (window.SUI.heroArt || [])[0] || 'assets/sui-fullbody.webp';
+    var art = 'assets/home/vocal.webp';
     return '<section class="stage" id="homeStage" style="--p:0">' +
       '<div class="stage-pin">' +
       '<canvas class="stage-canvas" aria-hidden="true"></canvas>' +
-      '<div class="stage-fallback" aria-hidden="true">' +
-      '<img class="stage-fallback-art" src="' + esc(art) + '" alt="" decoding="async">' +
+      '<div class="stage-print" aria-hidden="true">' +
+      '<img class="stage-portrait" src="' + esc(art) + '" alt="" fetchpriority="high" decoding="async">' +
       '</div>' +
       '<div class="stage-vignette" aria-hidden="true"></div>' +
 
@@ -110,7 +109,7 @@
       '<div class="hud-row hud-top">' +
       '<span class="hud-code">ARCHIVE 01 <em>/ 08</em></span>' +
       '<span class="hud-sep"></span>' +
-      '<span class="hud-en">COVER</span>' +
+      '<span class="hud-en">SUI SONG ARCHIVE</span>' +
       '<span class="hud-gap"></span>' +
       /* v6：数字与标签拆成两层（<b> 数值 / <i> 标签），才能让数字真正可读 ——
          原来 12px 一行「1,175 首收录」，在 1440 屏上要凑近才看得清，
@@ -131,11 +130,10 @@
       '<span class="anchor-num" id="homeAnchor">' + D.fmtInt(S.days) + '</span>' +
       '<span class="anchor-label">场演出<i class="mono">' + esc(span) + '</i></span>' +
       '</div>' +
-      '<p class="stage-lede">完整收录每一次演唱、每一首歌。<br>' +
-      '从 2022 年 9 月的第一场，到昨天。</p>' +
+      '<a class="latest-show" href="' + C.buildHash('live', {}, S.last) + '">最近演唱 <b>' + esc(S.last.replaceAll('-', '.')) + ' →</b></a>' +
       '<div class="stage-actions">' +
-      '<button type="button" class="btn btn-primary btn-lg" id="homeRandomLive">随机演出</button>' +
-      '<a class="btn btn-plate btn-lg" href="' + C.buildHash('songs', { section: 'list' }) + '">浏览曲库</a>' +
+      '<a class="btn btn-primary btn-lg" href="' + C.buildHash('songs', { section: 'list' }) + '">浏览曲库</a>' +
+      '<button type="button" class="btn btn-plate btn-lg" id="homeRandomLive">随机演出</button>' +
       '<button type="button" class="btn btn-plate btn-lg" id="stageBlindbox">盲盒抽歌</button>' +
       '</div>' +
       '</div>' +
@@ -705,19 +703,19 @@
   /* ── 挂载三维舞台（失败就保持 CSS 兜底）───────────────────────── */
   function mountStage(container) {
     var canvas = container.querySelector('.stage-canvas');
-    var hero = container.querySelector('.stage-fallback-art');
-    if (!canvas) return;
+
+    if (!canvas || reduced()) return;
     var covers = D.songs().filter(function (s) { return !!s.art; })
       .map(function (s) { return { name: s.name, art: s.art, wall: s.wall || '' }; });
     if (!covers.length) return;
 
     import('./assets/home/stage.js').then(function (mod) {
-      if (!document.getElementById('homeStage')) return;   /* 已经换页了 */
+      if (!canvas.isConnected) return;   /* 已经换页了 */
       try {
         stage = mod.createStage({
           canvas: canvas,
           covers: covers,
-          heroSrc: hero ? hero.getAttribute('src') : 'assets/sui-fullbody.webp',
+          heroSrc: null, // 人物由 DOM 统一处理，画布只渲染唱片墙
           mobile: isNarrow(),
           reduced: reduced(),
         });
@@ -727,35 +725,10 @@
       if (stage) {
         container.querySelector('.stage').classList.add('is-3d');
         window.__homeStage = stage;      /* 调试探针：只读 */
-        startHeroRotate();
+
         onScroll();
       }
     }).catch(function () { stage = null; });
-  }
-
-  /* ── 立绘轮换 ────────────────────────────────────────────────────
-     首页用粉色外套和白翼制服两套完整立绘，每 5.6 秒切换一次。
-     够看清一张，又不至于让人以为页面卡住了。
-     减弱动效时**不轮换**：那类用户明确要求少动，而且 swap 淡入淡出
-     在 reduced 下是直接跳变，切过去只会更刺眼。 */
-  var HERO_EVERY = 5600;
-  var heroTimer = 0;
-  var heroIdx = 0;
-
-  function startHeroRotate() {
-    stopHeroRotate();
-    var list = (window.SUI.heroArt || []).slice(0, 2);   /* 只轮前两张 */
-    if (reduced() || list.length < 2) return;
-    heroIdx = 0;
-    heroTimer = window.setInterval(function () {
-      if (!stage || document.hidden) return;
-      heroIdx = (heroIdx + 1) % list.length;
-      stage.setHero(list[heroIdx]);
-    }, HERO_EVERY);
-  }
-
-  function stopHeroRotate() {
-    if (heroTimer) { window.clearInterval(heroTimer); heroTimer = 0; }
   }
 
   C.registerView('home', { render: render, page: 'home', bare: true });

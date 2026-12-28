@@ -608,6 +608,27 @@
   }
 
   head.innerHTML = searchBar('palInput');
+  const more = document.querySelector('.mobile-more');
+  function closeMore() { more.open = false; }
+  more.addEventListener('click', event => {
+    const item = event.target.closest('button, a');
+    if (!item) return;
+    closeMore();
+    more.querySelector('summary').focus();
+    if (item.dataset.trigger) document.getElementById(item.dataset.trigger).click();
+  });
+  for (const type of ['pointerdown', 'focusin']) {
+    document.addEventListener(type, event => {
+      if (more.open && !more.contains(event.target)) closeMore();
+    });
+  }
+  more.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+      closeMore();
+      more.querySelector('summary').focus();
+    }
+  });
+  C.onRoute(closeMore);
   const nav = document.querySelector('#siteNav');
   for (const [id, name] of [
     ['globalRandom', '盲盒抽歌'],
@@ -624,7 +645,7 @@
   const panelView = view(head);
   const narrow = matchMedia('(max-width: 600px)');
   const syncPlaceholder = () => {
-    panelView.input.placeholder = narrow.matches ? '歌名、作品或日期' : '歌名、作品、原唱或日期';
+    panelView.input.placeholder = narrow.matches ? '搜歌、原唱' : '歌名、作品、原唱或日期';
   };
   narrow.addEventListener('change', syncPlaceholder);
   syncPlaceholder();

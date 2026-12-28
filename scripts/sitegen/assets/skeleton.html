@@ -79,12 +79,12 @@
     </a>
     <!-- 分类索引收在歌曲页，顶栏保留四个主入口和个人、关于。 -->
     <nav class="site-nav" id="siteNav" aria-label="站内导航">
-      <a href="#/" data-nav="home">首页</a>
-      <a href="#/songs" data-nav="songs">歌曲</a>
-      <a href="#/requests" data-nav="requests">点歌</a>
-      <a href="#/insights" data-nav="insights">洞察</a>
+      <a href="#/" data-nav="home"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10 12 3l9 7v11h-7v-7h-4v7H3Z"/></svg>首页</a>
+      <a href="#/songs" data-nav="songs"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 17V5l11-2v12M9 9l11-2M9 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0M20 15a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg>歌曲</a>
+      <a href="#/requests" data-nav="requests"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0ZM5 10a7 7 0 0 0 14 0M12 17v4M9 21h6"/></svg>点歌</a>
+      <a href="#/insights" data-nav="insights"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 10v10M9 4v16M14 12v8M19 7v13"/></svg>洞察</a>
       <span class="nav-div" aria-hidden="true"></span>
-      <a href="#/me" data-nav="me">我的档案<em class="me-badge" id="meBadge" hidden></em></a>
+      <a href="#/me" data-nav="me"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0"/></svg>我的档案<em class="me-badge" id="meBadge" hidden></em></a>
       <a href="#/about" data-nav="about">关于</a>
     </nav>
     <div class="pal pal-search" id="globalSearch"></div>
@@ -92,6 +92,12 @@
       <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.4 14.2A8.4 8.4 0 0 1 9.8 3.6a8.4 8.4 0 1 0 10.6 10.6z"/></svg>
       <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M19.1 4.9l-1.6 1.6M6.5 17.5l-1.6 1.6"/></svg>
     </button>
+    <details class="mobile-more">
+      <summary aria-label="更多操作"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></summary>
+      <div><button type="button" data-trigger="globalRandom">盲盒抽歌</button>
+        <button type="button" data-trigger="globalContribute">我要补充 ↗</button>
+        <a href="#/about">关于</a></div>
+    </details>
     <div class="head-actions">
       <button type="button" class="btn btn-ghost btn-sm" id="globalRandom">盲盒抽歌</button>
       <!-- 提交入口用静音样式：绯红的语义固定为「当前 / 选中 / 播放中」，
