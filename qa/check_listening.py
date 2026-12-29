@@ -25,8 +25,8 @@ def check(page, url, width):
     click('.brand')
     click('#yearRadio')
     click('#queueToggle')
-    assert page.locator('#deckQueue button').count() == page.evaluate('SUIQueue.size()')
-    click('#deckQueue button:nth-child(2)')
+    assert page.locator('#deckQueue [data-index]').count() == page.evaluate('SUIQueue.size()')
+    click('#deckQueue [data-index="1"]')
     assert page.evaluate('SUIQueue.index()') == 1
     assert page.locator('#queueToggle').get_attribute('aria-expanded') == 'false'
     assert page.evaluate('''() => SUIQueue.size() > 0 && SUIQueue.size() <= 12 &&

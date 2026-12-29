@@ -91,13 +91,23 @@
   };
   var els = {};
 
+  C.currentTake = () => player.song && { song:player.song, clip:player.song.bili[player.clipIdx] };
+
   function playerUrl(bv) {
     return 'https://player.bilibili.com/player.html?bvid=' + bv + '&autoplay=1&high_quality=1&danmaku=0';
   }
 
   C.openPlayer = function (song, clipIdx) {
     if (!song || !song.bili || !song.bili.length) return;
-    if (window.SUIQueue && SUIQueue.items()[SUIQueue.index()] !== song) SUIQueue.clear();
+    if (window.SUIQueue) {
+      const queued = SUIQueue.items();
+      if (queued.length && queued[SUIQueue.index()] !== song) {
+        const index = queued.findIndex(s => s.name === song.name &&
+          (s.selectedTake || s.bili[0]).bv === song.bili[clipIdx || 0]?.bv);
+        if (index >= 0) return SUIQueue.play(index);
+        SUIQueue.clear();
+      }
+    }
     player.song = song;
     player.clipIdx = clipIdx || 0;
     els.panel = els.panel || document.getElementById('playerPanel');
@@ -220,10 +230,21 @@
     }, 220);
     setTimeout(function () { if (els.panel.hidden) iframe.src = ''; }, 300);
     player.song = null;
+    setFolded(false);
+    document.dispatchEvent(new Event('sui:deck-close'));
     setMaximized(false);
   }
 
+  function setFolded(folded) {
+    const button = document.getElementById('foldVideo');
+    els.panel.classList.toggle('video-folded', folded);
+    button.textContent = folded ? '看画面' : '收画面';
+    button.setAttribute('aria-expanded', String(!folded));
+    document.getElementById('playerVideo').inert = folded;
+  }
+
   function setMaximized(on) {
+    if (on) setFolded(false);
     player.maximized = on;
     els.panel = els.panel || document.getElementById('playerPanel');
     els.panel.classList.toggle('maximized', on);
@@ -255,6 +276,8 @@
     });
     document.getElementById('deckCopy').onclick = () =>
       C.copy(document.getElementById('deckSource').href, '已复制当前录播的 B 站链接');
+    document.getElementById('foldVideo').onclick = () =>
+      setFolded(!els.panel.classList.contains('video-folded'));
     document.getElementById('deckStandard').onclick = () => setFrame(false);
     document.getElementById('deckWide').onclick = () => setFrame(true);
     document.getElementById('playerClose').addEventListener('click', closePlayer);

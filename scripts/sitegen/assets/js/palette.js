@@ -131,16 +131,23 @@
     const counts = log.years[year] ||= Object.create(null);
     counts[song.name] = (counts[song.name] || 0) + 1;
     log.history = [track, ...log.history.filter(r => r.bv !== clip.bv)].slice(0, 30);
+    savePlayback(clip);
+    if (queue.items.length && !drawer.inert) paintQueue();
+  };
+  function savePlayback(clip) {
     if (queue.items.length) {
+      // A catalog song can occur repeatedly with different recordings.
+      // Keep each selection on its own queue entry, never on the catalog object.
+      queue.items[queue.idx] = { ...queue.items[queue.idx], selectedTake:clip };
       log.index = queue.idx;
-      log.tracks = queue.items.map((s, i) => ({
-        name: s.name, bv: i === queue.idx ? clip.bv : s.bili[0].bv,
+      log.tracks = queue.items.map(s => ({
+        name: s.name, bv: (s.selectedTake || s.bili[0]).bv,
         fixed: s.bili.length === 1
       }));
     }
     try { localStorage.setItem(LOG_KEY, JSON.stringify(log)); } catch (_) {}
     changed();
-  };
+  }
   Me.clearListening = () => {
     try { localStorage.removeItem(LOG_KEY); } catch (_) { C.toast('无法清除本地记录'); return; }
     log = { history: [], tracks: [], index: 0, years: {} };
@@ -149,7 +156,8 @@
   Me.resume = () => {
     const items = log.tracks.map(t => {
       const s = D.findSong(t.name);
-      return t.fixed ? { ...s, bili: s.bili.filter(c => c.bv === t.bv) } : s;
+      const selectedTake = s.bili.find(c => c.bv === t.bv);
+      return { ...s, selectedTake, bili:t.fixed ? [selectedTake] : s.bili };
     });
     if (items.length) window.SUIQueue.set(items, log.index, log.tracks[log.index].bv);
   };
@@ -217,12 +225,29 @@
       item.type = 'button';
       item.dataset.index = i;
       item.setAttribute('aria-current', String(queue.idx === i));
-      item.textContent = (i+1) + '　' + song.name +
-        (song.bili.length === 1 && song.bili[0].live ? ' · ' + song.bili[0].live : '');
-      return item;
+      const take = song.selectedTake || song.bili[0];
+      const date = take.live || take.dt;
+      item.textContent = (i+1) + '　' + song.name + (date ? ' · ' + date : '');
+      item.title = item.textContent;
+      const row = document.createElement('div');
+      row.className = 'queue-row';
+      row.append(item);
+      function action(key, text) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.edit = key;
+        button.textContent = text;
+        button.setAttribute('aria-label', text + ' · ' + song.name);
+        row.append(button);
+      }
+      if (i !== queue.idx) {
+        if (i !== queue.idx + 1) action('next','下一首');
+        action('remove','移除');
+      }
+      return row;
     }));
     const current = list.querySelector('[aria-current=true]');
-    if (current) list.scrollTop = current.offsetTop - 48;
+    if (current) list.scrollTop = current.parentNode.offsetTop - 42;
   }
 
   const toggleQueue = document.getElementById('queueToggle');
@@ -232,12 +257,38 @@
     toggleQueue.setAttribute('aria-expanded', String(!drawer.inert));
     if (!drawer.inert) paintQueue();
   });
+  drawer.addEventListener('keydown', e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const rows = drawer.querySelectorAll('[data-index]');
+    const i = Number(e.target.closest('.queue-row')?.querySelector('[data-index]').dataset.index);
+    const next = {ArrowUp:i-1, ArrowDown:i+1, Home:0, End:rows.length-1}[e.key];
+    if (next == null || !Number.isInteger(i)) return;
+    e.preventDefault();
+    rows[Math.max(0,Math.min(rows.length-1,next))].focus();
+  });
   drawer.addEventListener('click', e => {
+    const action = e.target.closest('[data-edit]');
+    if (action) {
+      const i = Number(action.parentNode.querySelector('[data-index]').dataset.index);
+      const mode = action.dataset.edit;
+      const moved = queue.items.splice(i,1)[0];
+      if (i < queue.idx) queue.idx--;
+      if (mode === 'next') queue.items.splice(queue.idx + 1, 0, moved);
+      syncQueueUi();
+      savePlayback(C.currentTake().clip);
+      const focus = mode === 'next' ? queue.idx + 1 : Math.min(i, queue.items.length - 1);
+      const target = toggleQueue.hidden ? document.getElementById('playerMaximize') :
+        drawer.querySelector('[data-index="' + focus + '"]');
+      target.focus({preventScroll:true});
+      if (!toggleQueue.hidden) target.scrollIntoView({block:'nearest'});
+      C.toast(mode === 'next' ? '已设为下一首' : '已移出队列');
+      return;
+    }
     const item = e.target.closest('[data-index]');
     if (!item) return;
     toggleQueue.click();
     toggleQueue.focus({ preventScroll:true });
-    playAt(Number(item.dataset.index));
+    if (queue.idx !== Number(item.dataset.index)) playAt(Number(item.dataset.index));
   });
   document.getElementById('playerPanel').addEventListener('keydown', e => {
     if (e.key === 'Escape' && !drawer.inert) {
@@ -251,6 +302,7 @@
     var s = queue.items[i];
     if (!s) return false;
     queue.idx = i;
+    bv = bv || s.selectedTake?.bv;
     C.openPlayer(s, bv ? Math.max(0, s.bili.findIndex(c => c.bv === bv)) : 0);
     syncQueueUi();
     return true;
@@ -266,8 +318,27 @@
       var at = queue.items.indexOf(want);
       return playAt(at < 0 ? 0 : at, bv);
     },
+    append(song, index) {
+      const active = C.currentTake();
+      const clip = song.bili[index];
+      if (!active || !clip) return;
+      if (!queue.items.length) {
+        queue.items = [active.song];
+        queue.idx = 0;
+      }
+      if (queue.items.length >= 5000) { C.toast('队列已满'); return; }
+      if (queue.items.some((item,i) => (i === queue.idx ? active.clip : item.selectedTake || item.bili[0]).bv === clip.bv && item.name === song.name)) {
+        C.toast('该录播已在队列中');
+        return;
+      }
+      queue.items.push({ ...song, bili:[clip] });
+      syncQueueUi();
+      savePlayback(active.clip);
+      C.toast('已加入队尾 · 第 ' + queue.items.length + ' 首');
+    },
     next: function () { return playAt(queue.idx + 1); },
     prev: function () { return playAt(queue.idx - 1); },
+    play: function (i) { return playAt(i); },
     clear: function () { queue.items = []; queue.idx = -1; syncQueueUi(); },
     size: function () { return queue.items.length; },
     index: function () { return queue.idx; },

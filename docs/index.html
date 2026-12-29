@@ -8058,6 +8058,118 @@ html:has(#playerPanel.open.maximized) { overflow:hidden; }
   #takeList [aria-current=true] span:first-child::before { content:'▶'; color:var(--gold); font-size:.78rem; }
 }
 
+
+/* Listening shortcuts and chronological index share the same section heading. */
+@media(min-width:901px) {
+  .pg-head .pg-head-in:has(#heroCard) { min-height:clamp(360px,28vw,490px); }
+}
+.pg-head-in .pgh-title a.pgh-artist { align-self:flex-start; color:var(--gold); }
+.pg-head-in .pgh-title a.pgh-artist:hover { text-decoration:underline; text-underline-offset:.25em; }
+.pg-head-in:has(#heroCard) .pgh-title { padding-block:1.5rem; }
+.pg-head-in:has(#heroCard) .pgh-actions { justify-content:flex-start; }
+.take-layout { margin-top:1rem; }
+.take-layout:has(.take-picks) {
+  display:grid; grid-template-columns:clamp(19rem,26vw,26rem) minmax(0,1fr);
+  align-items:start; gap:clamp(1.5rem,3vw,4rem);
+}
+.take-picks {
+  position:relative; isolation:isolate; overflow:hidden; color:var(--plate-ink); background:var(--plate);
+  padding:1.25rem 1.4rem .75rem;
+}
+.take-picks::before {
+  content:''; position:absolute; z-index:-1; width:96%; aspect-ratio:1; border-radius:50%; right:-52%; top:-26%;
+  background:repeating-radial-gradient(circle,transparent 0 5px,rgba(var(--gold-rgb),.15) 5px 6px);
+}
+.take-picks h3 { display:flex; align-items:center; gap:.6rem; font-size:1rem; margin:0 0 .7rem; }
+.take-picks h3 small { color:var(--gold); font:500 .82rem var(--display); letter-spacing:.15em; }
+.take-picks button {
+  display:flex; width:100%; gap:.7rem; align-items:center; font-size:.9rem;
+  min-height:56px; border-top:1px solid var(--plate-line); text-align:left;
+}
+.take-picks button span { color:var(--gold); font-size:.7rem; }
+.take-picks time,.take-picks button small { color:var(--plate-ink-2); font:.8rem var(--mono); }
+.take-picks time { margin-left:auto; }
+.take-picks button small { margin:0; }
+.take-picks button:is(:hover,:focus-visible) :is(strong,time,small) { color:var(--gold); }
+.take-index { min-width:0; }
+.take-index .clip-years { margin-top:0; }
+.take-index .version-row { grid-template-columns:9.4rem minmax(0,1fr) auto; }
+.take-index .version-row .clip-item { min-width:0; gap:.85rem; }
+.duration-mark { margin-left:auto; flex:0 0 clamp(3rem,7vw,8rem); height:12px;
+  background:linear-gradient(to right,var(--ink) var(--length),var(--line) var(--length));
+  mask:repeating-linear-gradient(to right,black 0 2px,transparent 2px 4px);
+}
+.clip-item:hover .duration-mark { background:linear-gradient(to right,var(--accent) var(--length),var(--line) var(--length)); }
+.take-index .clip-item .dur { margin-left:0; }
+.enqueue { display:none; font-size:1.25rem; min-height:44px; width:42px; color:var(--ink-2); }
+body:has(#playerPanel.open) .enqueue { display:block; }
+.enqueue:hover,.listen-group:hover { color:var(--accent); background:rgba(var(--ink-rgb),.05); }
+.listen-group { font-size:var(--fs-sm); min-height:44px; margin-top:.6rem; padding:0 1rem; border:1px solid var(--line-strong); }
+.queue-row { display:flex; align-items:stretch; }
+#deckQueue .queue-row [data-index] { flex:1; min-width:0; }
+#deckQueue .queue-row [data-edit] { width:auto; font-size:.78rem; padding-inline:.55rem; }
+#deckQueue .queue-row button:is(:hover,:focus-visible) { background:var(--plate); color:var(--gold); outline-offset:-2px; }
+@media(prefers-reduced-motion:no-preference) {
+  .take-picks button span { transition:translate .18s var(--motion-ease); }
+  .take-picks button:hover span { translate:3px 0; }
+  .take-picks button { animation:take-in .25s var(--motion-ease) both; }
+  .take-picks button:nth-of-type(2) { animation-delay:35ms; }
+  .take-picks button:nth-of-type(3) { animation-delay:70ms; }
+  @keyframes take-in { from { opacity:0; transform:translateX(-9px); } }
+}
+@media(max-width:1100px) { .duration-mark { display:none; } .take-index .clip-item .dur { margin-left:auto; } }
+@media(max-width:900px) {
+  .take-layout:has(.take-picks) { display:block; }
+  .take-picks { display:flex; padding:0; margin-bottom:.7rem; }
+  .take-picks h3,.take-picks time { display:none; }
+  .take-picks button { flex:1; justify-content:center; gap:.4rem; border:0; min-height:46px; font-size:.8rem; }
+  .take-picks button + button { border-left:1px solid var(--plate-line); }
+  .take-index .version-row { grid-template-columns:8rem minmax(0,1fr) auto; }
+}
+@media(max-width:640px) {
+  .take-index .version-row { grid-template-columns:minmax(0,1fr) auto auto; }
+  .take-index .version-row .clip-item { gap:.4rem; padding-inline:.2rem; }
+  .take-picks button small { display:none; }
+  .enqueue { width:32px; }
+}
+@media(max-width:370px) { .take-index .version-row .go { display:none; } }
+
+#foldVideo { display:none; }
+@media(min-width:641px) {
+  #playerPanel.open:not(.maximized) { width:426px; }
+  #playerPanel:not(.maximized) #foldVideo {
+    display:block; color:var(--plate-ink-2); white-space:nowrap; font-size:var(--fs-sm); min-height:34px;
+  }
+  #playerPanel:not(.maximized) #foldVideo:hover { color:var(--gold); }
+  #playerPanel:not(.maximized) .player-select { min-width:0; flex:1; max-width:142px; }
+  #playerPanel:not(.maximized) .player-queue:has(#playerQueuePos:empty) { display:none; }
+}
+#playerPanel.video-folded .player-body { height:0; overflow:hidden; }
+#playerPanel.video-folded iframe { height:auto; aspect-ratio:16/9; }
+.enqueue:disabled { opacity:1; color:var(--ink-2); cursor:default; }
+.current-take { background:rgba(var(--gold-rgb),.14); }
+.current-take .enqueue { color:var(--accent); }
+@media(max-width:640px) {
+  .take-index .clip-years { flex-wrap:nowrap; overflow-x:auto; }
+  .take-index .clip-years button { flex-shrink:0; padding-inline:.55rem; }
+}
+
+/* Fade the outside edge when the content column ends before the viewport. */
+@media(min-width:901px) {
+  .has-cover .pgh-cover {
+    --overhang:clamp(0px,calc((100vw - var(--w-home)) / 2 - var(--pad-x)), 144px);
+  }
+  .has-cover .pgh-cover #albZoom {
+    width:calc(100% + var(--overhang));
+    mask-image:linear-gradient(to right,transparent 9%,black 48%,black calc(100% - var(--overhang)),transparent);
+  }
+  .pg-head .has-cover .pgh-cover-cap {
+    right:calc(-1 * var(--overhang));
+    padding-right:calc(var(--pad-x) + var(--overhang));
+    mask-image:linear-gradient(to right,transparent,black 28%,black calc(100% - var(--overhang)),transparent);
+  }
+}
+
 </style>
 </head>
 <body>
@@ -8130,6 +8242,7 @@ html:has(#playerPanel.open.maximized) { overflow:hidden; }
       </div>
       <select class="player-select" id="playerClipSelect" aria-label="切换录播版本"></select>
       <a class="player-link" id="playerBiliLink" target="_blank" rel="noopener">B站</a>
+      <button type="button" id="foldVideo" aria-controls="playerVideo" aria-expanded="true">收画面</button>
       <button type="button" class="player-btn" id="playerMaximize" aria-label="放大播放器" title="放大">⤢</button>
       <button type="button" class="player-btn" id="playerClose" aria-label="关闭播放器" title="关闭">✕</button>
     </div>
@@ -8142,7 +8255,7 @@ html:has(#playerPanel.open.maximized) { overflow:hidden; }
   </div>
   <section class="room-notes"><h3 id="takeLabel"></h3><div id="takeList"></div></section>
   <div class="deck-drawer" inert><div id="deckQueue" role="group" aria-label="播放队列"></div></div>
-  <div class="player-body">
+  <div class="player-body" id="playerVideo">
     <!-- 全屏权限只写在 allow 里：同时留 allowfullscreen 会让 Chromium 每次加载
          都报一条「Allow attribute will take precedence」，控制台看起来像有报错。 -->
     <iframe id="playerIframe" title="B站录播播放器" scrolling="no" frameborder="0"
@@ -10335,16 +10448,23 @@ html:has(#playerPanel.open.maximized) { overflow:hidden; }
     const counts = log.years[year] ||= Object.create(null);
     counts[song.name] = (counts[song.name] || 0) + 1;
     log.history = [track, ...log.history.filter(r => r.bv !== clip.bv)].slice(0, 30);
+    savePlayback(clip);
+    if (queue.items.length && !drawer.inert) paintQueue();
+  };
+  function savePlayback(clip) {
     if (queue.items.length) {
+      // A catalog song can occur repeatedly with different recordings.
+      // Keep each selection on its own queue entry, never on the catalog object.
+      queue.items[queue.idx] = { ...queue.items[queue.idx], selectedTake:clip };
       log.index = queue.idx;
-      log.tracks = queue.items.map((s, i) => ({
-        name: s.name, bv: i === queue.idx ? clip.bv : s.bili[0].bv,
+      log.tracks = queue.items.map(s => ({
+        name: s.name, bv: (s.selectedTake || s.bili[0]).bv,
         fixed: s.bili.length === 1
       }));
     }
     try { localStorage.setItem(LOG_KEY, JSON.stringify(log)); } catch (_) {}
     changed();
-  };
+  }
   Me.clearListening = () => {
     try { localStorage.removeItem(LOG_KEY); } catch (_) { C.toast('无法清除本地记录'); return; }
     log = { history: [], tracks: [], index: 0, years: {} };
@@ -10353,7 +10473,8 @@ html:has(#playerPanel.open.maximized) { overflow:hidden; }
   Me.resume = () => {
     const items = log.tracks.map(t => {
       const s = D.findSong(t.name);
-      return t.fixed ? { ...s, bili: s.bili.filter(c => c.bv === t.bv) } : s;
+      const selectedTake = s.bili.find(c => c.bv === t.bv);
+      return { ...s, selectedTake, bili:t.fixed ? [selectedTake] : s.bili };
     });
     if (items.length) window.SUIQueue.set(items, log.index, log.tracks[log.index].bv);
   };
@@ -10421,12 +10542,29 @@ html:has(#playerPanel.open.maximized) { overflow:hidden; }
       item.type = 'button';
       item.dataset.index = i;
       item.setAttribute('aria-current', String(queue.idx === i));
-      item.textContent = (i+1) + '　' + song.name +
-        (song.bili.length === 1 && song.bili[0].live ? ' · ' + song.bili[0].live : '');
-      return item;
+      const take = song.selectedTake || song.bili[0];
+      const date = take.live || take.dt;
+      item.textContent = (i+1) + '　' + song.name + (date ? ' · ' + date : '');
+      item.title = item.textContent;
+      const row = document.createElement('div');
+      row.className = 'queue-row';
+      row.append(item);
+      function action(key, text) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.edit = key;
+        button.textContent = text;
+        button.setAttribute('aria-label', text + ' · ' + song.name);
+        row.append(button);
+      }
+      if (i !== queue.idx) {
+        if (i !== queue.idx + 1) action('next','下一首');
+        action('remove','移除');
+      }
+      return row;
     }));
     const current = list.querySelector('[aria-current=true]');
-    if (current) list.scrollTop = current.offsetTop - 48;
+    if (current) list.scrollTop = current.parentNode.offsetTop - 42;
   }
 
   const toggleQueue = document.getElementById('queueToggle');
@@ -10436,12 +10574,38 @@ html:has(#playerPanel.open.maximized) { overflow:hidden; }
     toggleQueue.setAttribute('aria-expanded', String(!drawer.inert));
     if (!drawer.inert) paintQueue();
   });
+  drawer.addEventListener('keydown', e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const rows = drawer.querySelectorAll('[data-index]');
+    const i = Number(e.target.closest('.queue-row')?.querySelector('[data-index]').dataset.index);
+    const next = {ArrowUp:i-1, ArrowDown:i+1, Home:0, End:rows.length-1}[e.key];
+    if (next == null || !Number.isInteger(i)) return;
+    e.preventDefault();
+    rows[Math.max(0,Math.min(rows.length-1,next))].focus();
+  });
   drawer.addEventListener('click', e => {
+    const action = e.target.closest('[data-edit]');
+    if (action) {
+      const i = Number(action.parentNode.querySelector('[data-index]').dataset.index);
+      const mode = action.dataset.edit;
+      const moved = queue.items.splice(i,1)[0];
+      if (i < queue.idx) queue.idx--;
+      if (mode === 'next') queue.items.splice(queue.idx + 1, 0, moved);
+      syncQueueUi();
+      savePlayback(C.currentTake().clip);
+      const focus = mode === 'next' ? queue.idx + 1 : Math.min(i, queue.items.length - 1);
+      const target = toggleQueue.hidden ? document.getElementById('playerMaximize') :
+        drawer.querySelector('[data-index="' + focus + '"]');
+      target.focus({preventScroll:true});
+      if (!toggleQueue.hidden) target.scrollIntoView({block:'nearest'});
+      C.toast(mode === 'next' ? '已设为下一首' : '已移出队列');
+      return;
+    }
     const item = e.target.closest('[data-index]');
     if (!item) return;
     toggleQueue.click();
     toggleQueue.focus({ preventScroll:true });
-    playAt(Number(item.dataset.index));
+    if (queue.idx !== Number(item.dataset.index)) playAt(Number(item.dataset.index));
   });
   document.getElementById('playerPanel').addEventListener('keydown', e => {
     if (e.key === 'Escape' && !drawer.inert) {
@@ -10455,6 +10619,7 @@ html:has(#playerPanel.open.maximized) { overflow:hidden; }
     var s = queue.items[i];
     if (!s) return false;
     queue.idx = i;
+    bv = bv || s.selectedTake?.bv;
     C.openPlayer(s, bv ? Math.max(0, s.bili.findIndex(c => c.bv === bv)) : 0);
     syncQueueUi();
     return true;
@@ -10470,8 +10635,27 @@ html:has(#playerPanel.open.maximized) { overflow:hidden; }
       var at = queue.items.indexOf(want);
       return playAt(at < 0 ? 0 : at, bv);
     },
+    append(song, index) {
+      const active = C.currentTake();
+      const clip = song.bili[index];
+      if (!active || !clip) return;
+      if (!queue.items.length) {
+        queue.items = [active.song];
+        queue.idx = 0;
+      }
+      if (queue.items.length >= 5000) { C.toast('队列已满'); return; }
+      if (queue.items.some((item,i) => (i === queue.idx ? active.clip : item.selectedTake || item.bili[0]).bv === clip.bv && item.name === song.name)) {
+        C.toast('该录播已在队列中');
+        return;
+      }
+      queue.items.push({ ...song, bili:[clip] });
+      syncQueueUi();
+      savePlayback(active.clip);
+      C.toast('已加入队尾 · 第 ' + queue.items.length + ' 首');
+    },
     next: function () { return playAt(queue.idx + 1); },
     prev: function () { return playAt(queue.idx - 1); },
+    play: function (i) { return playAt(i); },
     clear: function () { queue.items = []; queue.idx = -1; syncQueueUi(); },
     size: function () { return queue.items.length; },
     index: function () { return queue.idx; },
@@ -11447,8 +11631,8 @@ html:has(#playerPanel.open.maximized) { overflow:hidden; }
       '</div>' +
       '<h1 class="pgh-title" aria-label="' + esc((o.cn || '') + ' ' + (o.en || '')) + '">' +
       splitLine(o.cn || '', '', cnSize) +
-      splitLine(o.en || '', 't-stroke', enSize) +
-      (o.sub ? '<span class="t-sub">' + esc(o.sub) + '</span>' : '') +
+      (o.en ? splitLine(o.en, 't-stroke', enSize) : '') +
+      (o.artistLink ? '<a class="t-sub pgh-artist" href="' + esc(o.artistLink) + '">' + esc(o.sub) + ' ↗</a>' : o.sub ? '<span class="t-sub">' + esc(o.sub) + '</span>' : '') +
       (o.portrait ? '<img class="pgh-portrait" alt="" src="assets/home/' + esc(o.portrait) + '.webp">' : '') +
       '</h1>' +
       /* 可选封面（v5.3，歌曲详情用）：挂在 .pgh-title 之后、.pgh-bottom 之前，
@@ -11787,13 +11971,23 @@ html:has(#playerPanel.open.maximized) { overflow:hidden; }
   };
   var els = {};
 
+  C.currentTake = () => player.song && { song:player.song, clip:player.song.bili[player.clipIdx] };
+
   function playerUrl(bv) {
     return 'https://player.bilibili.com/player.html?bvid=' + bv + '&autoplay=1&high_quality=1&danmaku=0';
   }
 
   C.openPlayer = function (song, clipIdx) {
     if (!song || !song.bili || !song.bili.length) return;
-    if (window.SUIQueue && SUIQueue.items()[SUIQueue.index()] !== song) SUIQueue.clear();
+    if (window.SUIQueue) {
+      const queued = SUIQueue.items();
+      if (queued.length && queued[SUIQueue.index()] !== song) {
+        const index = queued.findIndex(s => s.name === song.name &&
+          (s.selectedTake || s.bili[0]).bv === song.bili[clipIdx || 0]?.bv);
+        if (index >= 0) return SUIQueue.play(index);
+        SUIQueue.clear();
+      }
+    }
     player.song = song;
     player.clipIdx = clipIdx || 0;
     els.panel = els.panel || document.getElementById('playerPanel');
@@ -11916,10 +12110,21 @@ html:has(#playerPanel.open.maximized) { overflow:hidden; }
     }, 220);
     setTimeout(function () { if (els.panel.hidden) iframe.src = ''; }, 300);
     player.song = null;
+    setFolded(false);
+    document.dispatchEvent(new Event('sui:deck-close'));
     setMaximized(false);
   }
 
+  function setFolded(folded) {
+    const button = document.getElementById('foldVideo');
+    els.panel.classList.toggle('video-folded', folded);
+    button.textContent = folded ? '看画面' : '收画面';
+    button.setAttribute('aria-expanded', String(!folded));
+    document.getElementById('playerVideo').inert = folded;
+  }
+
   function setMaximized(on) {
+    if (on) setFolded(false);
     player.maximized = on;
     els.panel = els.panel || document.getElementById('playerPanel');
     els.panel.classList.toggle('maximized', on);
@@ -11951,6 +12156,8 @@ html:has(#playerPanel.open.maximized) { overflow:hidden; }
     });
     document.getElementById('deckCopy').onclick = () =>
       C.copy(document.getElementById('deckSource').href, '已复制当前录播的 B 站链接');
+    document.getElementById('foldVideo').onclick = () =>
+      setFolded(!els.panel.classList.contains('video-folded'));
     document.getElementById('deckStandard').onclick = () => setFrame(false);
     document.getElementById('deckWide').onclick = () => setFrame(true);
     document.getElementById('playerClose').addEventListener('click', closePlayer);
@@ -13890,18 +14097,25 @@ html:has(#playerPanel.open.maximized) { overflow:hidden; }
       .filter(m => m.shared.length)
       .sort((a,b) => b.shared.length - a.shared.length || b.song.count - a.song.count).slice(0,4) : [];
     function track(s, note) {
-      return '<a href="' + songUrl(s) + '">' +
+      return '<a data-discover="' + esc(s.name) + '" href="' + songUrl(s) + '">' +
         (s.art ? '<img class="track-art" width="52" height="52" loading="lazy" alt="" src="' + esc(s.wall || s.art) + '">' : '') +
         '<span><strong>' + esc(s.name) + '</strong><small>' + esc(note || s.artist || '') + '</small></span></a>';
     }
     if (!peers.length && !matches.length) return '';
+    function listen(tracks, date) {
+      const playable = tracks.filter(s => s.bili?.some(c => !date || c.live === date));
+      return playable.length ? '<button class="listen-group" data-group-day="' + (date || '') + '">▶ 听这组 · ' + playable.length + '</button>' : '';
+    }
     return '<div class="discover-tracks">' +
       (peers.length ? '<section><h2>同场演唱 <a href="' + C.buildHash('live', {}, day) + '">' + esc(day) + ' ↗</a></h2>' +
-        peers.map(s => track(s)).join('') + '</section>' : '') +
+        peers.map(s => track(s)).join('') + listen(peers,day) + '</section>' : '') +
       (matches.length ? '<section><h2>相似歌曲</h2>' +
-        matches.map(m => track(m.song, [m.song.artist, ...m.shared.slice(0,2)].filter(Boolean).join(' · '))).join('') + '</section>' : '') +
+        matches.map(m => track(m.song, [m.song.artist, ...m.shared.slice(0,2)].filter(Boolean).join(' · '))).join('') + listen(matches.map(m => m.song)) + '</section>' : '') +
       '</div>';
   }
+
+  let clearSelection;
+  C.onRoute(() => { clearSelection?.(); clearSelection = null; });
 
   function render(params, container, parsed) {
     var name = decodeURIComponent(parsed.parts[1] || '');
@@ -13984,6 +14198,7 @@ html:has(#playerPanel.open.maximized) { overflow:hidden; }
         '暂无逐日演唱记录（仅有次数统计）</p>';
     }
 
+    const maxDuration = Math.max(0, ...versions.map(c => Number(c.d) || 0));
     const clips = versions.map((clip, i) => {
       const date = clip.live || clip.dt;
       const when = clip.live
@@ -13994,8 +14209,10 @@ html:has(#playerPanel.open.maximized) { overflow:hidden; }
       return '<div class="version-row">' + when +
         '<button class="clip-item" type="button" data-clip="' + i + '" title="' + esc(clip.t) + '">' +
         '<b>' + label + '</b><span class="version-title">' + esc(clip.t) + '</span>' +
-        '<span class="dur">' + (clip.d ? D.fmtDur(clip.d) : '') + '</span>' +
-        '<span class="go">▶ 播放</span></button></div>';
+        '<span class="duration-mark" aria-hidden="true" style="--length:' + (clip.d && maxDuration ? 100 * clip.d / maxDuration : 0) + '%"></span>' +
+        '<span class="dur">' + (clip.d ? D.fmtDur(clip.d) : '—') + '</span>' +
+        '<span class="go">▶ 播放</span></button>' +
+        '<button class="enqueue" data-add-clip="' + i + '" aria-label="加入播放队列 ' + esc(date || label) + '" title="加入播放队列">＋</button></div>';
     });
     const clipYears = versions.map(c => (c.live || c.dt || '').slice(0,4) || '未知');
     const available = [...new Set(clipYears)].sort();
@@ -14003,9 +14220,11 @@ html:has(#playerPanel.open.maximized) { overflow:hidden; }
       ['全部', ...available].map(y => '<button type="button" data-year="' + esc(y) + '" aria-pressed="' + (y === '全部') + '">' +
         esc(y) + '<small>' + (y === '全部' ? clips.length : clipYears.filter(v => v === y).length) + '</small></button>').join('') + '</div>';
     const versionPanel = clips.length ? '<section class="versions" data-anchor="versions">' +
-      '<h2>选择录播版本 <small>' + clips.length + ' 段</small></h2>' + yearBar + clips.slice(0, 3).join('') +
+      '<h2>选择录播版本 <small>' + clips.length + ' 段</small></h2>' +
+      '<div class="take-layout">' + (versions.length > 1 ? '<aside class="take-picks" aria-label="快速试听"></aside>' : '') +
+      '<div class="take-index">' + yearBar + clips.slice(0, 3).join('') +
       (clips.length > 3 ? '<details><summary>其余 ' + (clips.length - 3) + ' 段录播</summary>' +
-        clips.slice(3).join('') + '</details>' : '') + '</section>' : '';
+        clips.slice(3).join('') + '</details>' : '') + '</div></div></section>' : '';
 
     var related = D.songs().filter(function (s) {
       if (s.name === song.name) return false;
@@ -14084,12 +14303,8 @@ html:has(#playerPanel.open.maximized) { overflow:hidden; }
        原唱 → 该原唱的全部歌曲；语言 → 该语种的筛选结果；常唱/偶尔/稀有 → 对应次数档。
        以前它们是纯文本，用户读完只知道「是什么」，不知道「还能往里走」。 */
     var quickKey = song.count >= 5 ? 'frequent' : (song.count >= 2 ? 'occasional' : 'once');
-    var lede = (song.artist
-      ? '<a class="il pgh-artist" href="' + C.buildHash('songs', { artist: song.artist }) +
-        '" title="看 ' + esc(song.artist) + ' 的全部歌曲">' + esc(song.artist) + '</a>'
-      : '<span class="pgh-artist">未知原唱</span>') +
-      (song.t ? ' <span class="pgh-tr">' + esc(song.t) + '</span>' : '') +
-      '<br><span class="pgh-tags">' +
+    var lede = (song.t ? '<span class="pgh-tr">' + esc(song.t) + '</span><br>' : '') +
+      '<span class="pgh-tags">' +
       '<a class="il" href="' + C.buildHash('songs', { lang: song.lang }) + '" title="看全部' +
       esc(song.lang) + '歌曲">' + esc(song.lang) + '</a> · ' +
       '<a class="il" href="' + C.buildHash('songs', { quick: quickKey }) + '" title="看同一档次的歌">' +
@@ -14154,8 +14369,9 @@ html:has(#playerPanel.open.maximized) { overflow:hidden; }
         no: 'TRACK RECORD',
         kicker: 'ARCHIVE · #' + (rank || '—'),
         cn: song.name,
-        en: 'TRACK RECORD',
+        en: '',
         sub: song.artist || '未知原唱',
+        artistLink: song.artist ? C.buildHash('songs', { artist:song.artist }) : '',
         stats: [
           { v: String(dates.length || song.count), k: '场有记录', jump: 'history', jumpLabel: '历史演出' },
           { v: String(years.length), k: '个年份', jump: 'timeline', jumpLabel: '演出时间轴' }
@@ -14285,13 +14501,77 @@ html:has(#playerPanel.open.maximized) { overflow:hidden; }
       '</aside></div>' + discoveries(song, dates, related) + '</div>';
 
     tintStage(container.querySelector('#albZoom img'));
+    container.querySelectorAll('[data-group-day]').forEach(btn => {
+      btn.onclick = () => {
+        const day = btn.dataset.groupDay;
+        const items = Array.from(btn.parentNode.querySelectorAll('[data-discover]'), link => {
+          const s = D.findSong(link.dataset.discover);
+          return day ? { ...s, bili:(s.bili || []).filter(c => c.live === day) } : s;
+        });
+        window.SUIQueue.set(items, 0);
+      };
+    });
     const yearButtons = container.querySelectorAll('.clip-years button');
     const more = container.querySelector('.versions details');
+    function markSelection() {
+      const active = C.currentTake();
+      const queued = window.SUIQueue.items().filter(s => s.name === song.name);
+      const ids = new Set(queued.map(s => (s.selectedTake || s.bili[0]).bv));
+      container.querySelectorAll('[data-add-clip]').forEach(btn => {
+        const clip = versions[Number(btn.dataset.addClip)];
+        const current = active?.song.name === song.name && clip.bv === active.clip.bv;
+        const present = current || ids.has(clip.bv);
+        btn.disabled = present;
+        btn.textContent = present ? '✓' : '＋';
+        btn.title = current ? '当前录播' : present ? '已在队列' : '加入播放队列';
+        btn.setAttribute('aria-label', btn.title + ' ' + (clip.live || clip.dt || ''));
+        btn.closest('.version-row').classList.toggle('current-take',current);
+      });
+    }
+    markSelection();
+    document.addEventListener('sui:listening',markSelection);
+    document.addEventListener('sui:deck-close',markSelection);
+    clearSelection = () => {
+      document.removeEventListener('sui:listening',markSelection);
+      document.removeEventListener('sui:deck-close',markSelection);
+    };
+    const picks = container.querySelector('.take-picks');
+    function drawPicks(year) {
+      if (!picks) return;
+      const indices = versions.map((_, i) => i).filter(i => year === '全部' || clipYears[i] === year);
+      const date = i => versions[i].live || versions[i].dt || '';
+      const dated = indices.filter(date).sort((a,b) => date(a).localeCompare(date(b)));
+      const longest = indices.filter(i => versions[i].d > 0).sort((a,b) => versions[b].d - versions[a].d)[0];
+      const chosen = new Map();
+      function add(i, label) {
+        if (i == null) return;
+        chosen.set(i, chosen.has(i) ? chosen.get(i) + ' · ' + label : label);
+      }
+      if (dated.length > 1 && date(dated[0]) !== date(dated.at(-1))) {
+        add(dated.at(-1), '最新');
+        add(dated[0], '最早');
+      }
+      if (indices.length > 1) add(longest, '最长');
+      if (!chosen.size) add(indices[0], '试听');
+      picks.innerHTML = '<h3>快速试听 <small>' + (year === '全部' ? 'ON RECORD' : esc(year)) + '</small></h3>' +
+        [...chosen].map(([i,label]) => '<button type="button" data-pick="' + i + '"><span aria-hidden="true">▶</span><strong>' +
+          label + '</strong><time>' + esc(date(i) || '日期未知') + '</time><small>' +
+          (versions[i].d ? D.fmtDur(versions[i].d) : '') + '</small></button>').join('');
+    }
+    drawPicks('全部');
+    picks?.addEventListener('click', e => {
+      const btn = e.target.closest('[data-pick]');
+      if (btn) C.openPlayer(song, Number(btn.dataset.pick));
+    });
+    container.querySelectorAll('[data-add-clip]').forEach(btn => {
+      btn.onclick = () => window.SUIQueue.append(song, Number(btn.dataset.addClip));
+    });
     let expanded = false;
     yearButtons.forEach(btn => btn.addEventListener('click', () => {
       const year = btn.dataset.year;
       const all = year === '全部';
       if (btn.getAttribute('aria-pressed') === 'true') return;
+      drawPicks(year);
       yearButtons.forEach(el => el.setAttribute('aria-pressed', String(el === btn)));
       if (more) {
         if (!more.classList.contains('filtered')) expanded = more.open;

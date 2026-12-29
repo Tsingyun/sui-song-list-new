@@ -52,18 +52,25 @@
       .filter(m => m.shared.length)
       .sort((a,b) => b.shared.length - a.shared.length || b.song.count - a.song.count).slice(0,4) : [];
     function track(s, note) {
-      return '<a href="' + songUrl(s) + '">' +
+      return '<a data-discover="' + esc(s.name) + '" href="' + songUrl(s) + '">' +
         (s.art ? '<img class="track-art" width="52" height="52" loading="lazy" alt="" src="' + esc(s.wall || s.art) + '">' : '') +
         '<span><strong>' + esc(s.name) + '</strong><small>' + esc(note || s.artist || '') + '</small></span></a>';
     }
     if (!peers.length && !matches.length) return '';
+    function listen(tracks, date) {
+      const playable = tracks.filter(s => s.bili?.some(c => !date || c.live === date));
+      return playable.length ? '<button class="listen-group" data-group-day="' + (date || '') + '">▶ 听这组 · ' + playable.length + '</button>' : '';
+    }
     return '<div class="discover-tracks">' +
       (peers.length ? '<section><h2>同场演唱 <a href="' + C.buildHash('live', {}, day) + '">' + esc(day) + ' ↗</a></h2>' +
-        peers.map(s => track(s)).join('') + '</section>' : '') +
+        peers.map(s => track(s)).join('') + listen(peers,day) + '</section>' : '') +
       (matches.length ? '<section><h2>相似歌曲</h2>' +
-        matches.map(m => track(m.song, [m.song.artist, ...m.shared.slice(0,2)].filter(Boolean).join(' · '))).join('') + '</section>' : '') +
+        matches.map(m => track(m.song, [m.song.artist, ...m.shared.slice(0,2)].filter(Boolean).join(' · '))).join('') + listen(matches.map(m => m.song)) + '</section>' : '') +
       '</div>';
   }
+
+  let clearSelection;
+  C.onRoute(() => { clearSelection?.(); clearSelection = null; });
 
   function render(params, container, parsed) {
     var name = decodeURIComponent(parsed.parts[1] || '');
@@ -146,6 +153,7 @@
         '暂无逐日演唱记录（仅有次数统计）</p>';
     }
 
+    const maxDuration = Math.max(0, ...versions.map(c => Number(c.d) || 0));
     const clips = versions.map((clip, i) => {
       const date = clip.live || clip.dt;
       const when = clip.live
@@ -156,8 +164,10 @@
       return '<div class="version-row">' + when +
         '<button class="clip-item" type="button" data-clip="' + i + '" title="' + esc(clip.t) + '">' +
         '<b>' + label + '</b><span class="version-title">' + esc(clip.t) + '</span>' +
-        '<span class="dur">' + (clip.d ? D.fmtDur(clip.d) : '') + '</span>' +
-        '<span class="go">▶ 播放</span></button></div>';
+        '<span class="duration-mark" aria-hidden="true" style="--length:' + (clip.d && maxDuration ? 100 * clip.d / maxDuration : 0) + '%"></span>' +
+        '<span class="dur">' + (clip.d ? D.fmtDur(clip.d) : '—') + '</span>' +
+        '<span class="go">▶ 播放</span></button>' +
+        '<button class="enqueue" data-add-clip="' + i + '" aria-label="加入播放队列 ' + esc(date || label) + '" title="加入播放队列">＋</button></div>';
     });
     const clipYears = versions.map(c => (c.live || c.dt || '').slice(0,4) || '未知');
     const available = [...new Set(clipYears)].sort();
@@ -165,9 +175,11 @@
       ['全部', ...available].map(y => '<button type="button" data-year="' + esc(y) + '" aria-pressed="' + (y === '全部') + '">' +
         esc(y) + '<small>' + (y === '全部' ? clips.length : clipYears.filter(v => v === y).length) + '</small></button>').join('') + '</div>';
     const versionPanel = clips.length ? '<section class="versions" data-anchor="versions">' +
-      '<h2>选择录播版本 <small>' + clips.length + ' 段</small></h2>' + yearBar + clips.slice(0, 3).join('') +
+      '<h2>选择录播版本 <small>' + clips.length + ' 段</small></h2>' +
+      '<div class="take-layout">' + (versions.length > 1 ? '<aside class="take-picks" aria-label="快速试听"></aside>' : '') +
+      '<div class="take-index">' + yearBar + clips.slice(0, 3).join('') +
       (clips.length > 3 ? '<details><summary>其余 ' + (clips.length - 3) + ' 段录播</summary>' +
-        clips.slice(3).join('') + '</details>' : '') + '</section>' : '';
+        clips.slice(3).join('') + '</details>' : '') + '</div></div></section>' : '';
 
     var related = D.songs().filter(function (s) {
       if (s.name === song.name) return false;
@@ -246,12 +258,8 @@
        原唱 → 该原唱的全部歌曲；语言 → 该语种的筛选结果；常唱/偶尔/稀有 → 对应次数档。
        以前它们是纯文本，用户读完只知道「是什么」，不知道「还能往里走」。 */
     var quickKey = song.count >= 5 ? 'frequent' : (song.count >= 2 ? 'occasional' : 'once');
-    var lede = (song.artist
-      ? '<a class="il pgh-artist" href="' + C.buildHash('songs', { artist: song.artist }) +
-        '" title="看 ' + esc(song.artist) + ' 的全部歌曲">' + esc(song.artist) + '</a>'
-      : '<span class="pgh-artist">未知原唱</span>') +
-      (song.t ? ' <span class="pgh-tr">' + esc(song.t) + '</span>' : '') +
-      '<br><span class="pgh-tags">' +
+    var lede = (song.t ? '<span class="pgh-tr">' + esc(song.t) + '</span><br>' : '') +
+      '<span class="pgh-tags">' +
       '<a class="il" href="' + C.buildHash('songs', { lang: song.lang }) + '" title="看全部' +
       esc(song.lang) + '歌曲">' + esc(song.lang) + '</a> · ' +
       '<a class="il" href="' + C.buildHash('songs', { quick: quickKey }) + '" title="看同一档次的歌">' +
@@ -316,8 +324,9 @@
         no: 'TRACK RECORD',
         kicker: 'ARCHIVE · #' + (rank || '—'),
         cn: song.name,
-        en: 'TRACK RECORD',
+        en: '',
         sub: song.artist || '未知原唱',
+        artistLink: song.artist ? C.buildHash('songs', { artist:song.artist }) : '',
         stats: [
           { v: String(dates.length || song.count), k: '场有记录', jump: 'history', jumpLabel: '历史演出' },
           { v: String(years.length), k: '个年份', jump: 'timeline', jumpLabel: '演出时间轴' }
@@ -447,13 +456,77 @@
       '</aside></div>' + discoveries(song, dates, related) + '</div>';
 
     tintStage(container.querySelector('#albZoom img'));
+    container.querySelectorAll('[data-group-day]').forEach(btn => {
+      btn.onclick = () => {
+        const day = btn.dataset.groupDay;
+        const items = Array.from(btn.parentNode.querySelectorAll('[data-discover]'), link => {
+          const s = D.findSong(link.dataset.discover);
+          return day ? { ...s, bili:(s.bili || []).filter(c => c.live === day) } : s;
+        });
+        window.SUIQueue.set(items, 0);
+      };
+    });
     const yearButtons = container.querySelectorAll('.clip-years button');
     const more = container.querySelector('.versions details');
+    function markSelection() {
+      const active = C.currentTake();
+      const queued = window.SUIQueue.items().filter(s => s.name === song.name);
+      const ids = new Set(queued.map(s => (s.selectedTake || s.bili[0]).bv));
+      container.querySelectorAll('[data-add-clip]').forEach(btn => {
+        const clip = versions[Number(btn.dataset.addClip)];
+        const current = active?.song.name === song.name && clip.bv === active.clip.bv;
+        const present = current || ids.has(clip.bv);
+        btn.disabled = present;
+        btn.textContent = present ? '✓' : '＋';
+        btn.title = current ? '当前录播' : present ? '已在队列' : '加入播放队列';
+        btn.setAttribute('aria-label', btn.title + ' ' + (clip.live || clip.dt || ''));
+        btn.closest('.version-row').classList.toggle('current-take',current);
+      });
+    }
+    markSelection();
+    document.addEventListener('sui:listening',markSelection);
+    document.addEventListener('sui:deck-close',markSelection);
+    clearSelection = () => {
+      document.removeEventListener('sui:listening',markSelection);
+      document.removeEventListener('sui:deck-close',markSelection);
+    };
+    const picks = container.querySelector('.take-picks');
+    function drawPicks(year) {
+      if (!picks) return;
+      const indices = versions.map((_, i) => i).filter(i => year === '全部' || clipYears[i] === year);
+      const date = i => versions[i].live || versions[i].dt || '';
+      const dated = indices.filter(date).sort((a,b) => date(a).localeCompare(date(b)));
+      const longest = indices.filter(i => versions[i].d > 0).sort((a,b) => versions[b].d - versions[a].d)[0];
+      const chosen = new Map();
+      function add(i, label) {
+        if (i == null) return;
+        chosen.set(i, chosen.has(i) ? chosen.get(i) + ' · ' + label : label);
+      }
+      if (dated.length > 1 && date(dated[0]) !== date(dated.at(-1))) {
+        add(dated.at(-1), '最新');
+        add(dated[0], '最早');
+      }
+      if (indices.length > 1) add(longest, '最长');
+      if (!chosen.size) add(indices[0], '试听');
+      picks.innerHTML = '<h3>快速试听 <small>' + (year === '全部' ? 'ON RECORD' : esc(year)) + '</small></h3>' +
+        [...chosen].map(([i,label]) => '<button type="button" data-pick="' + i + '"><span aria-hidden="true">▶</span><strong>' +
+          label + '</strong><time>' + esc(date(i) || '日期未知') + '</time><small>' +
+          (versions[i].d ? D.fmtDur(versions[i].d) : '') + '</small></button>').join('');
+    }
+    drawPicks('全部');
+    picks?.addEventListener('click', e => {
+      const btn = e.target.closest('[data-pick]');
+      if (btn) C.openPlayer(song, Number(btn.dataset.pick));
+    });
+    container.querySelectorAll('[data-add-clip]').forEach(btn => {
+      btn.onclick = () => window.SUIQueue.append(song, Number(btn.dataset.addClip));
+    });
     let expanded = false;
     yearButtons.forEach(btn => btn.addEventListener('click', () => {
       const year = btn.dataset.year;
       const all = year === '全部';
       if (btn.getAttribute('aria-pressed') === 'true') return;
+      drawPicks(year);
       yearButtons.forEach(el => el.setAttribute('aria-pressed', String(el === btn)));
       if (more) {
         if (!more.classList.contains('filtered')) expanded = more.open;

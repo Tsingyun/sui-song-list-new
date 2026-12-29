@@ -137,6 +137,7 @@
       </div>
       <select class="player-select" id="playerClipSelect" aria-label="切换录播版本"></select>
       <a class="player-link" id="playerBiliLink" target="_blank" rel="noopener">B站</a>
+      <button type="button" id="foldVideo" aria-controls="playerVideo" aria-expanded="true">收画面</button>
       <button type="button" class="player-btn" id="playerMaximize" aria-label="放大播放器" title="放大">⤢</button>
       <button type="button" class="player-btn" id="playerClose" aria-label="关闭播放器" title="关闭">✕</button>
     </div>
@@ -149,7 +150,7 @@
   </div>
   <section class="room-notes"><h3 id="takeLabel"></h3><div id="takeList"></div></section>
   <div class="deck-drawer" inert><div id="deckQueue" role="group" aria-label="播放队列"></div></div>
-  <div class="player-body">
+  <div class="player-body" id="playerVideo">
     <!-- 全屏权限只写在 allow 里：同时留 allowfullscreen 会让 Chromium 每次加载
          都报一条「Allow attribute will take precedence」，控制台看起来像有报错。 -->
     <iframe id="playerIframe" title="B站录播播放器" scrolling="no" frameborder="0"

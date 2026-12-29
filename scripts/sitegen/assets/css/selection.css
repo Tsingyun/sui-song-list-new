@@ -1,0 +1,111 @@
+
+/* Listening shortcuts and chronological index share the same section heading. */
+@media(min-width:901px) {
+  .pg-head .pg-head-in:has(#heroCard) { min-height:clamp(360px,28vw,490px); }
+}
+.pg-head-in .pgh-title a.pgh-artist { align-self:flex-start; color:var(--gold); }
+.pg-head-in .pgh-title a.pgh-artist:hover { text-decoration:underline; text-underline-offset:.25em; }
+.pg-head-in:has(#heroCard) .pgh-title { padding-block:1.5rem; }
+.pg-head-in:has(#heroCard) .pgh-actions { justify-content:flex-start; }
+.take-layout { margin-top:1rem; }
+.take-layout:has(.take-picks) {
+  display:grid; grid-template-columns:clamp(19rem,26vw,26rem) minmax(0,1fr);
+  align-items:start; gap:clamp(1.5rem,3vw,4rem);
+}
+.take-picks {
+  position:relative; isolation:isolate; overflow:hidden; color:var(--plate-ink); background:var(--plate);
+  padding:1.25rem 1.4rem .75rem;
+}
+.take-picks::before {
+  content:''; position:absolute; z-index:-1; width:96%; aspect-ratio:1; border-radius:50%; right:-52%; top:-26%;
+  background:repeating-radial-gradient(circle,transparent 0 5px,rgba(var(--gold-rgb),.15) 5px 6px);
+}
+.take-picks h3 { display:flex; align-items:center; gap:.6rem; font-size:1rem; margin:0 0 .7rem; }
+.take-picks h3 small { color:var(--gold); font:500 .82rem var(--display); letter-spacing:.15em; }
+.take-picks button {
+  display:flex; width:100%; gap:.7rem; align-items:center; font-size:.9rem;
+  min-height:56px; border-top:1px solid var(--plate-line); text-align:left;
+}
+.take-picks button span { color:var(--gold); font-size:.7rem; }
+.take-picks time,.take-picks button small { color:var(--plate-ink-2); font:.8rem var(--mono); }
+.take-picks time { margin-left:auto; }
+.take-picks button small { margin:0; }
+.take-picks button:is(:hover,:focus-visible) :is(strong,time,small) { color:var(--gold); }
+.take-index { min-width:0; }
+.take-index .clip-years { margin-top:0; }
+.take-index .version-row { grid-template-columns:9.4rem minmax(0,1fr) auto; }
+.take-index .version-row .clip-item { min-width:0; gap:.85rem; }
+.duration-mark { margin-left:auto; flex:0 0 clamp(3rem,7vw,8rem); height:12px;
+  background:linear-gradient(to right,var(--ink) var(--length),var(--line) var(--length));
+  mask:repeating-linear-gradient(to right,black 0 2px,transparent 2px 4px);
+}
+.clip-item:hover .duration-mark { background:linear-gradient(to right,var(--accent) var(--length),var(--line) var(--length)); }
+.take-index .clip-item .dur { margin-left:0; }
+.enqueue { display:none; font-size:1.25rem; min-height:44px; width:42px; color:var(--ink-2); }
+body:has(#playerPanel.open) .enqueue { display:block; }
+.enqueue:hover,.listen-group:hover { color:var(--accent); background:rgba(var(--ink-rgb),.05); }
+.listen-group { font-size:var(--fs-sm); min-height:44px; margin-top:.6rem; padding:0 1rem; border:1px solid var(--line-strong); }
+.queue-row { display:flex; align-items:stretch; }
+#deckQueue .queue-row [data-index] { flex:1; min-width:0; }
+#deckQueue .queue-row [data-edit] { width:auto; font-size:.78rem; padding-inline:.55rem; }
+#deckQueue .queue-row button:is(:hover,:focus-visible) { background:var(--plate); color:var(--gold); outline-offset:-2px; }
+@media(prefers-reduced-motion:no-preference) {
+  .take-picks button span { transition:translate .18s var(--motion-ease); }
+  .take-picks button:hover span { translate:3px 0; }
+  .take-picks button { animation:take-in .25s var(--motion-ease) both; }
+  .take-picks button:nth-of-type(2) { animation-delay:35ms; }
+  .take-picks button:nth-of-type(3) { animation-delay:70ms; }
+  @keyframes take-in { from { opacity:0; transform:translateX(-9px); } }
+}
+@media(max-width:1100px) { .duration-mark { display:none; } .take-index .clip-item .dur { margin-left:auto; } }
+@media(max-width:900px) {
+  .take-layout:has(.take-picks) { display:block; }
+  .take-picks { display:flex; padding:0; margin-bottom:.7rem; }
+  .take-picks h3,.take-picks time { display:none; }
+  .take-picks button { flex:1; justify-content:center; gap:.4rem; border:0; min-height:46px; font-size:.8rem; }
+  .take-picks button + button { border-left:1px solid var(--plate-line); }
+  .take-index .version-row { grid-template-columns:8rem minmax(0,1fr) auto; }
+}
+@media(max-width:640px) {
+  .take-index .version-row { grid-template-columns:minmax(0,1fr) auto auto; }
+  .take-index .version-row .clip-item { gap:.4rem; padding-inline:.2rem; }
+  .take-picks button small { display:none; }
+  .enqueue { width:32px; }
+}
+@media(max-width:370px) { .take-index .version-row .go { display:none; } }
+
+#foldVideo { display:none; }
+@media(min-width:641px) {
+  #playerPanel.open:not(.maximized) { width:426px; }
+  #playerPanel:not(.maximized) #foldVideo {
+    display:block; color:var(--plate-ink-2); white-space:nowrap; font-size:var(--fs-sm); min-height:34px;
+  }
+  #playerPanel:not(.maximized) #foldVideo:hover { color:var(--gold); }
+  #playerPanel:not(.maximized) .player-select { min-width:0; flex:1; max-width:142px; }
+  #playerPanel:not(.maximized) .player-queue:has(#playerQueuePos:empty) { display:none; }
+}
+#playerPanel.video-folded .player-body { height:0; overflow:hidden; }
+#playerPanel.video-folded iframe { height:auto; aspect-ratio:16/9; }
+.enqueue:disabled { opacity:1; color:var(--ink-2); cursor:default; }
+.current-take { background:rgba(var(--gold-rgb),.14); }
+.current-take .enqueue { color:var(--accent); }
+@media(max-width:640px) {
+  .take-index .clip-years { flex-wrap:nowrap; overflow-x:auto; }
+  .take-index .clip-years button { flex-shrink:0; padding-inline:.55rem; }
+}
+
+/* Fade the outside edge when the content column ends before the viewport. */
+@media(min-width:901px) {
+  .has-cover .pgh-cover {
+    --overhang:clamp(0px,calc((100vw - var(--w-home)) / 2 - var(--pad-x)), 144px);
+  }
+  .has-cover .pgh-cover #albZoom {
+    width:calc(100% + var(--overhang));
+    mask-image:linear-gradient(to right,transparent 9%,black 48%,black calc(100% - var(--overhang)),transparent);
+  }
+  .pg-head .has-cover .pgh-cover-cap {
+    right:calc(-1 * var(--overhang));
+    padding-right:calc(var(--pad-x) + var(--overhang));
+    mask-image:linear-gradient(to right,transparent,black 28%,black calc(100% - var(--overhang)),transparent);
+  }
+}
