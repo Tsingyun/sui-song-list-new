@@ -55,6 +55,21 @@ class Radio(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.lib.export(file)
 
+    def test_snapshot_matches_live_catalog(self):
+        path = client.DATA / 'radio_neighbors.json'
+        if not path.exists():
+            self.skipTest('Metadata fallback only')
+        snapshot = json.loads(path.read_text('utf8'))
+        if snapshot['key'] != self.lib.key:
+            self.skipTest('Stale snapshot, using metadata')
+        result = self.lib.export()
+        self.assertEqual(result['mode'], 'model')
+        report = json.loads((client.REPORT/'amd-full.json').read_text('utf8'))
+        self.assertEqual(self.lib.key, report['key'])
+        for r in report['rows']:
+            ids = result['neighbors'][self.lib.ids[r['seed']]]
+            self.assertEqual([self.lib.songs[i]['name'] for i in ids[:4]], r['top4']['hybrid'])
+
     def test_resume(self):
         with TemporaryDirectory() as d:
             cache = Path(d)
@@ -73,10 +88,18 @@ class Radio(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 client.Factory()
         stub = client.Factory.__new__(client.Factory)
-        stub.request = lambda path: ({'rpm_limit':30,'daily_cost_remaining_usd':0,
-                                       'daily_cost_limit_usd':1},0)
-        with self.assertRaises(RuntimeError):
-            stub.embed(['a'])
+        free = dict(tf_credits_tier='base', tf_credits_plan_pro=False,
+                    tf_credits_paid_today=False,rpm_limit=30,
+                    daily_cost_remaining_usd=1,daily_cost_limit_usd=1)
+        stub.request = lambda path: (quota,0)
+        quota = free.copy()
+        stub.check(['a'])
+        for change in [dict(daily_cost_remaining_usd=0),dict(tf_credits_tier='pro'),
+                       dict(tf_credits_plan_pro=True),dict(tf_credits_paid_today=True),
+                       dict(tf_credits_tier=None)]:
+            quota = {**free,**change}
+            with self.assertRaises(RuntimeError):
+                stub.check(['a'])
         self.assertFalse(client.validate([float('nan')]*client.DIM))
 
     def test_pilot(self):

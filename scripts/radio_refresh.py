@@ -59,6 +59,10 @@ class Factory:
 
     def check(self, texts):
         quota, _ = self.request('usage')
+        if (quota.get('tf_credits_tier') != 'base' or
+                quota.get('tf_credits_plan_pro') is not False or
+                quota.get('tf_credits_paid_today') is not False):
+            raise RuntimeError('Only confirmed free base tier is allowed.')
         rpm = int(quota.get('rpm_limit', 0))
         balance = float(quota.get('daily_cost_remaining_usd', 0))
         limit = float(quota.get('daily_cost_limit_usd', 0))

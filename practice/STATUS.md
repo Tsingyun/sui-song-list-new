@@ -4,13 +4,19 @@
 
 ## 进度与维护
 
-- [x] 独立 worktree，原始曲库、录播与请求数据未改。沿用静态路由和播放器。新增数据仅限 data/radio_edits.json 的主观联想，不含歌词。
+- [x] 独立 worktree，原始曲库、录播与请求数据未改。沿用静态路由和播放器。新增数据包含 data/radio_edits.json 的主观联想和派生的候选编号，不含歌词。
 - [x] 已固定 15 对 30 首，离线小样验证后全库索引。offline-pilot.json、offline-full.json 逐项保留命中与未命中。样本联想与编辑标签有重合，不能外推到其他听众。
 - [x] 从歌曲 → 选曲电台，或搜索「类似 First Love」「温柔的日语歌」。自由选曲支持曲风、心情、主题、语言、录播同时筛选。主题为人工编辑，按选曲顺序播放可用版本。
 - [x] 1536、390、320 Chromium 验证，装载后断网、清空、空集、分页返回、录播队列和搜索通过。独立复查后修正丢页、狭窄导航、中文虚词和入口冲突。
-- [x] 5 项无网单测。浏览器脚本 check_radio、check_search_aliases、check_song_links、check_katakana_en、check_phase5、check_grooves、check_selection、check_listening、check_motion、check_tapes 通过。
-- [ ] 等待 AMD_API_KEY 和仅用每日基础额度确认。无真实 AMD 回执，无 AMD 质量或延迟结论。模型分支还未接管站点。
-- [ ] 真实试验顺序为 pilot、核查样本、full、复核、构建、回归、PR 更新。最后补充本机投稿稿件。未批准不合并、不发布。
+- [x] 6 项无网单测。浏览器脚本 check_radio、check_search_aliases、check_song_links、check_katakana_en、check_phase5、check_grooves、check_selection、check_listening、check_motion、check_tapes 通过。
+- [x] 已实测基础额度。每批检查 tf_credits_tier 为 base，tf_credits_plan_pro 与 tf_credits_paid_today 均为 false。任何一项缺失或不符合即停止。
+- [x] 用户确认已报名。正式发布与投稿仍待审批，不在本分支触发。
+
+## 真实 AMD 回归
+
+- 已先执行 30 首试验，再复用 30 条缓存扩展到 1,179 首。前四命中数按同原唱、同标签、元数据、纯向量、混合顺序，小样分别为 10、17、25、25、25，全库为 6、6、15、14、19。采用混合快照。逐项结果见 amd-pilot.json 与 amd-full.json。两份 usage 为累计值，勿相加。
+- 服务用量接口核实 Qwen3-Embedding-8B 共 25 次成功、0 错误，47,045 个输入 token，约 0.001646575 pts，批次中位耗时 2,172 ms。未使用云积分。向量仅在本地缓存，生产页面仅含静态编号。
+- 对比元数据，混合新增 5 项命中，丢失「夏天的风 → 花に亡霊」。Ref:rain → 雨爱 排第一，反向未入前四。样本量小且与编辑选曲有交集。未做独立听众实验。
 
 ## 常规构建、预览和回滚
 
