@@ -272,12 +272,13 @@
     C.onRoute(() => { if (player.maximized) setMaximized(false); });
     document.addEventListener('keydown', e => {
       if (player.maximized && e.key === 'Escape' && !e.defaultPrevented &&
-          !document.querySelector('.overlay, #palResults:not([hidden])')) setMaximized(false);
+          !document.querySelector('.overlay, #palResults:not([hidden])')) C.gestures.resize(els.panel, () => setMaximized(false));
     });
     document.getElementById('deckCopy').onclick = () =>
       C.copy(document.getElementById('deckSource').href, '已复制当前录播的 B 站链接');
     document.getElementById('foldVideo').onclick = () =>
-      setFolded(!els.panel.classList.contains('video-folded'));
+      C.gestures.fold(document.getElementById('playerVideo'), () =>
+        setFolded(!els.panel.classList.contains('video-folded')));
     document.getElementById('deckStandard').onclick = () => setFrame(false);
     document.getElementById('deckWide').onclick = () => setFrame(true);
     document.getElementById('playerClose').addEventListener('click', closePlayer);
@@ -286,7 +287,7 @@
       showClip();
     });
     document.getElementById('playerMaximize').addEventListener('click', function () {
-      setMaximized(!player.maximized);
+      C.gestures.resize(els.panel, () => setMaximized(!player.maximized));
     });
 
     /* 拖拽（桌面 + 触屏） */

@@ -313,6 +313,7 @@
     var container = document.getElementById('view');
     var fn = view.render;
 
+    var navOrigin = document.querySelector('#siteNav a.active')?.getBoundingClientRect();
     var navNow = null;
     document.querySelectorAll('#siteNav a').forEach(function (a) {
       var on = a.dataset.nav === name || (a.dataset.nav === 'songs' &&
@@ -320,6 +321,7 @@
       a.classList.toggle('active', on);
       if (on) navNow = a;
     });
+    window.SUICore.gestures.underline(navOrigin, navNow);
     /* 窄屏导航是横向滚动的（九个标签放不下），不把当前项滚进视野的话，
        手机上根本看不到自己停在哪一页。
        不用 scrollIntoView：它只滚到「刚好露出」就停，右侧会被裁掉几个像素，

@@ -67,7 +67,7 @@
         kicker: 'MY ARCHIVE',
         cn: '我的档案',
         en: 'MY ARCHIVE',
-        sub: '想听清单 · 最近听过',
+        sub: '私人磁带 · 最近听过 · 想听清单',
         stats: [
           { v: D.fmtInt(st.playable), k: '首有录播' },
           { v: D.fmtInt(st.artists), k: '位原唱' },
@@ -127,7 +127,7 @@
         if (e.target.closest('#clearListening')) {
           const panel = C.openModal({
             title: '清除听歌记录？',
-            body: '<p>将移除年度听歌统计、最近听过的版本与续听位置，保留想听清单。</p>' +
+            body: '<p>将移除年度听歌统计、最近听过的版本与续听位置，保留私人磁带和想听清单。</p>' +
               '<button class="btn btn-primary" id="confirmClearListening">确认清除</button>'
           });
           panel.body.querySelector('#confirmClearListening').onclick = () => {
@@ -168,12 +168,13 @@
 
     function bodyHtml(list) {
       return '<div class="pg-main">' +
-        '<div class="archive-tools"><span>导入会合并想听与听歌记录，并恢复备份中的队列。</span>' +
+        '<div class="archive-tools"><span>导入会合并磁带、想听与听歌记录，并恢复备份中的队列。</span>' +
         '<button class="btn btn-sm" id="meExport">导出备份</button><button class="btn btn-sm" id="meImport">导入档案</button>' +
         '<input id="meFile" type="file" hidden accept=".json,application/json"></div>' +
-        '<section class="pg-sec">' + P.sec('01', 'HISTORY', '最近听过') + '<div id="meListening"></div></section>' +
+        '<section class="pg-sec tape-section">' + P.sec('01', 'MIXTAPES', '私人磁带') + '<div id="tapeShelf"></div></section>' +
+        '<section class="pg-sec">' + P.sec('02', 'HISTORY', '最近听过') + '<div id="meListening"></div></section>' +
         '<section class="pg-sec" id="me-list">' +
-        P.sec('02', 'WISHLIST', '想听清单') +
+        P.sec('03', 'WISHLIST', '想听清单') +
         (list.length
           ? P.songTable({ id: 'meTable', rank: false, caption: 'WISHLIST · 点击表头排序' })
           : '<div class="me-empty"><p>清单还是空的</p>' +
@@ -208,6 +209,7 @@
       var table = container.querySelector('#meTable');
       if (table) paintBody(list);
       bindBackup();
+      window.SUITapes.paint();
       paintLog();
       bindHead();
       bindTable();
@@ -285,7 +287,8 @@
     }
     document.addEventListener('sui:wishlist', onWish);
     document.addEventListener('sui:listening', paintLog);
-    offWish = function () { document.removeEventListener('sui:listening', paintLog); document.removeEventListener('sui:wishlist', onWish); };
+    document.addEventListener('sui:tapes', window.SUITapes.paint);
+    offWish = function () { document.removeEventListener('sui:tapes', window.SUITapes.paint); document.removeEventListener('sui:listening', paintLog); document.removeEventListener('sui:wishlist', onWish); };
   }
 
   C.registerView('me', { title: '我的档案', page: 'me', stage: true, render: render });

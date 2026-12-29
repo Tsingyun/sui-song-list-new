@@ -105,6 +105,23 @@
     }
     return years;
   }
+  function mergeTapes(...sources) {
+    const tapes = new Map();
+    for (const list of sources) {
+      if (list == null) continue;
+      if (!Array.isArray(list)) throw Error('磁带格式无效');
+      for (const tape of list) {
+        if (typeof tape?.name !== 'string' || !tape.name.trim() ||
+            !Array.isArray(tape.tracks) || tape.tracks.length > 5000) throw Error('磁带格式无效');
+        const tracks = tape.tracks.map(resolveTrack).filter(Boolean);
+        if (!tracks.length) continue;
+        const name = tape.name.trim().slice(0,60);
+        const key = JSON.stringify([name, tracks.map(t => [t.name,t.bv])]);
+        tapes.set(key, {name, tracks});
+      }
+    }
+    return [...tapes.values()];
+  }
   function normalizeLog(log) {
     const history = new Map();
     for (const item of log.history) {
@@ -116,13 +133,36 @@
     const tracks = log.tracks.map(resolveTrack);
     const current = tracks[log.index];
     const valid = tracks.filter(Boolean);
-    return { years:mergeYears(log.years), history: [...history.values()], tracks: valid, index: Math.max(0, valid.indexOf(current)) };
+    return { tapes:mergeTapes(log.tapes), years:mergeYears(log.years), history: [...history.values()], tracks: valid, index: Math.max(0, valid.indexOf(current)) };
   }
-  let log = { history: [], tracks: [], index: 0, years: {} };
+  let log = { tapes: [], history: [], tracks: [], index: 0, years: {} };
   try {
     const saved = localStorage.getItem(LOG_KEY);
     if (saved) log = normalizeLog(JSON.parse(saved));
   } catch (_) { /* 存储不可用时仍可在当前会话中使用。 */ }
+  // Playback is frequent and tab-local. Never overwrite another tab's tape edits.
+  const TAPE_KEY = 'sui-tapes-v1';
+  let tapeSnapshot = null;
+  function refreshTapes() {
+    const raw = localStorage.getItem(TAPE_KEY);
+    if (raw === tapeSnapshot) return false;
+    log.tapes = mergeTapes(JSON.parse(raw || '[]'));
+    tapeSnapshot = raw;
+    document.dispatchEvent(new Event('sui:tapes'));
+    return true;
+  }
+  try { refreshTapes(); } catch (_) {}
+  window.addEventListener('storage', e => {
+    if (!e.key || e.key === TAPE_KEY) refreshTapes();
+  });
+  function checkTapes(tapes) {
+    if (refreshTapes()) throw Error('磁带已在其他标签页更改，请重试');
+    const data = JSON.stringify(tapes);
+    if (data.length > (tapeSnapshot?.length || 0) && new Blob([data]).size > 1200000)
+      throw Error('磁带过多，请先导出备份并整理磁带');
+    return data;
+  }
+  const playbackJSON = data => JSON.stringify({...data, tapes:undefined});
   function changed() { document.dispatchEvent(new CustomEvent('sui:listening')); }
   Me.log = () => log;
   Me.listen = (song, clip) => {
@@ -145,13 +185,21 @@
         fixed: s.bili.length === 1
       }));
     }
-    try { localStorage.setItem(LOG_KEY, JSON.stringify(log)); } catch (_) {}
+    try { localStorage.setItem(LOG_KEY, playbackJSON(log)); } catch (_) {}
     changed();
   }
   Me.clearListening = () => {
+    const next = { history: [], tracks: [], index: 0, years: {}, tapes:log.tapes };
     try { localStorage.removeItem(LOG_KEY); } catch (_) { C.toast('无法清除本地记录'); return; }
-    log = { history: [], tracks: [], index: 0, years: {} };
+    log = next;
     changed();
+  };
+  Me.saveTapes = tapes => {
+    const data = checkTapes(tapes);
+    localStorage.setItem(TAPE_KEY, data);
+    tapeSnapshot = data;
+    log.tapes = tapes;
+    document.dispatchEvent(new Event('sui:tapes'));
   };
   Me.resume = () => {
     const items = log.tracks.map(t => {
@@ -161,7 +209,7 @@
     });
     if (items.length) window.SUIQueue.set(items, log.index, log.tracks[log.index].bv);
   };
-  Me.backup = () => JSON.stringify({ version: 1, wishlist: Object.keys(wish()), ...log }, null, 2);
+  Me.backup = () => JSON.stringify({ version: 1, wishlist: Object.keys(wish()), ...log });
   Me.restore = raw => {
     const data = Array.isArray(raw) ? { version: 1, wishlist: raw, history: [], tracks: [], index: 0 } : raw;
     if (data?.version !== 1 || !Array.isArray(data.wishlist) || data.wishlist.length > 5000 || !data.wishlist.every(n => typeof n === 'string') ||
@@ -170,14 +218,21 @@
     }
     const incoming = normalizeLog(data);
     const names = data.wishlist.filter(n => D.findSong(n)?.name === n);
-    if (!names.length && !incoming.history.length && !incoming.tracks.length && !Object.keys(incoming.years).length) throw Error('没有匹配当前曲库的记录');
+    if (!incoming.tapes.length && !names.length && !incoming.history.length && !incoming.tracks.length && !Object.keys(incoming.years).length) throw Error('没有匹配当前曲库的记录');
     const merged = [...new Set([...Object.keys(wish()), ...names])];
     const next = normalizeLog({ ...(incoming.tracks.length ? incoming : log), history: incoming.history.concat(log.history) });
+    next.tapes = mergeTapes(log.tapes, incoming.tapes);
     next.years = mergeYears(log.years, incoming.years);
+    const encoded = checkTapes(next.tapes);
     const old = localStorage.getItem(LOG_KEY);
-    localStorage.setItem(LOG_KEY, JSON.stringify(next));
-    try { localStorage.setItem(WISH_KEY, JSON.stringify(merged)); }
-    catch (e) {
+    const oldWishes = localStorage.getItem(WISH_KEY);
+    localStorage.setItem(LOG_KEY, playbackJSON(next));
+    try {
+      localStorage.setItem(WISH_KEY, JSON.stringify(merged));
+      localStorage.setItem(TAPE_KEY, encoded);
+      tapeSnapshot = encoded;
+    } catch (e) {
+      if (oldWishes == null) localStorage.removeItem(WISH_KEY); else localStorage.setItem(WISH_KEY, oldWishes);
       if (old == null) localStorage.removeItem(LOG_KEY); else localStorage.setItem(LOG_KEY, old);
       throw e;
     }
@@ -185,6 +240,7 @@
     wishSet = null;
     syncWishUi();
     changed();
+    document.dispatchEvent(new Event("sui:tapes"));
   };
 
   /* 文档级一次委托：全站 [data-wish] 按钮共用，不在每个视图里重复绑定 */
@@ -193,7 +249,7 @@
     if (!b) return;
     e.preventDefault();
     e.stopPropagation();
-    Me.toggle(b.getAttribute('data-wish'));
+    C.gestures.wish(b, Me.toggle(b.getAttribute('data-wish')));
   });
 
   /* ═══════ 播放队列 ═══════
@@ -220,7 +276,12 @@
 
   function paintQueue() {
     const list = document.getElementById('deckQueue');
-    list.replaceChildren(...queue.items.map((song,i) => {
+    const save = document.createElement('button');
+    save.type = 'button';
+    save.className = 'save-tape';
+    save.textContent = '＋ 保存为磁带';
+    save.onclick = () => window.SUITapes.capture();
+    list.replaceChildren(save, ...queue.items.map((song,i) => {
       const item = document.createElement('button');
       item.type = 'button';
       item.dataset.index = i;
@@ -271,6 +332,7 @@
     if (action) {
       const i = Number(action.parentNode.querySelector('[data-index]').dataset.index);
       const mode = action.dataset.edit;
+      const settle = C.gestures.queue(drawer, queue.items);
       const moved = queue.items.splice(i,1)[0];
       if (i < queue.idx) queue.idx--;
       if (mode === 'next') queue.items.splice(queue.idx + 1, 0, moved);
@@ -281,6 +343,7 @@
         drawer.querySelector('[data-index="' + focus + '"]');
       target.focus({preventScroll:true});
       if (!toggleQueue.hidden) target.scrollIntoView({block:'nearest'});
+      if (!toggleQueue.hidden) settle(queue.items);
       C.toast(mode === 'next' ? '已设为下一首' : '已移出队列');
       return;
     }
@@ -334,6 +397,7 @@
       queue.items.push({ ...song, bili:[clip] });
       syncQueueUi();
       savePlayback(active.clip);
+      C.gestures.appended();
       C.toast('已加入队尾 · 第 ' + queue.items.length + ' 首');
     },
     next: function () { return playAt(queue.idx + 1); },

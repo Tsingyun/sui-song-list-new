@@ -8310,6 +8310,123 @@ body:has(#playerPanel.open) .enqueue { display:block; }
   .pg-head--record.song-cover .song-art { bottom:10rem; }
 }
 
+/* A paper insert and two working reels, sized relative to the tape shell. */
+@media (min-width:641px) {
+  #playerPanel:not(.maximized) #playerVideo { overflow:hidden; }
+  #playerPanel:not(.maximized) #playerIframe { height:auto; aspect-ratio:16/9; display:block; }
+}
+#deckQueue { scroll-padding-top:42px; }
+#deckQueue .save-tape {
+  position:sticky; top:0; z-index:2; height:42px; min-height:42px; padding-block:0;
+  color:var(--gold); background:var(--plate); text-align:right; font-weight:650;
+}
+#deckQueue .save-tape:is(:hover,:focus-visible) { background:var(--plate-2); color:var(--plate-ink); outline-offset:-3px; }
+[data-capture][hidden] { display:none; }
+.tape-intro, .tape-tools { display:flex; align-items:center; flex-wrap:wrap; gap:.85rem; }
+.tape-intro { padding-block:1rem; justify-content:space-between; color:var(--ink-2); }
+.tape-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,295px),1fr)); gap:2rem; align-items:start; }
+.tape-grid article, .tape-play { min-width:0; }
+.tape-play { width:100%; display:block; text-align:left; }
+.tape-play strong { display:block; padding-top:.8rem; overflow-wrap:anywhere; font-size:1.1rem; }
+.tape-tools button, .tape-tracks button { font-size:var(--fs-sm); min-height:42px; color:var(--ink-2); }
+.tape-tools button:first-child { margin-right:auto; color:var(--ink); font-weight:600; }
+.tape-section button:is(:hover,:focus-visible) { color:var(--accent); }
+.tape-tracks { max-height:21rem; overflow:auto; }
+.tape-tracks button {
+  display:grid; grid-template-columns:1.6rem 1fr auto auto; gap:.35rem; align-items:center;
+  border-top:1px solid var(--line); text-align:left; width:100%;
+}
+.tape-tracks time, .tape-tracks small { font: .75rem var(--mono); }
+.tape-tracks small:last-child { min-width:3rem; text-align:right; }
+@media(min-width:900px) {
+  .tape-grid article:only-child {
+    grid-column:1/-1; display:grid; grid-template-columns:min(32%,365px) minmax(0,1fr);
+    column-gap:clamp(2rem,4vw,5rem); grid-template-rows:auto 1fr; align-items:start;
+  }
+  .tape-grid article:only-child .tape-tools { grid-column:1; }
+  .tape-grid article:only-child .tape-tracks { grid-area:1/2/3; }
+  .tape-grid article:only-child .tape-tracks button { min-height:46px; gap:1rem; font-size:1rem; }
+  .tape-grid article:only-child .tape-tracks :is(time,small) { font-size:.85rem; }
+}
+@media(min-width:1190px) {
+  .tape-grid article:only-child .tape-tracks:not([hidden]):has(button:nth-child(8)) {
+    display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:2rem;
+  }
+}
+.tape-tracks span { overflow-wrap:anywhere; font-weight:600; }
+.tape-editor .cassette { width:min(100%,318px); margin:0 auto 1.25rem; }
+.tape-editor label { display:block; font-weight:700; }
+.tape-editor input { margin-top:.5rem; width:100%; min-height:44px; padding:.5rem .75rem; border:1px solid var(--line-strong); background:var(--paper); color:var(--ink); }
+.tape-editor p { font-size:var(--fs-sm); color:var(--ink-2); margin-block:.75rem; }
+.tape-editor [role=alert] { color:var(--accent); }
+.tape-editor .btn { width:100%; min-height:44px; justify-content:center; }
+.cassette {
+  position:relative; aspect-ratio:1.82; isolation:isolate; border-radius:6px;
+  color:var(--plate-ink); background:var(--plate-2); border:1px solid var(--plate);
+  box-shadow:inset 0 0 0 3px var(--plate-line),inset 0 0 0 6px var(--plate);
+}
+.cassette::before {
+  content:''; position:absolute; inset:4%; pointer-events:none;
+  background:radial-gradient(circle,var(--plate) 1px,var(--plate-ink-2) 1.5px 2px, transparent 2.5px) 0 0 / 7px 7px;
+  background-repeat:space;
+  mask:linear-gradient(currentColor 7px,transparent 7px calc(100% - 7px),currentColor 0),
+       linear-gradient(90deg,currentColor 7px,transparent 7px calc(100% - 7px),currentColor 0);
+  mask-composite:intersect;
+}
+.tape-label {
+  position:absolute; inset:9% 8% 61%; display:flex; align-items:center; gap:5%; padding-inline:5%;
+  background:var(--plate-ink); color:var(--plate); border-bottom:5px solid var(--accent); text-align:left;
+}
+.cassette[data-band="0"] .tape-label { border-color:var(--gold); }
+.cassette[data-band="1"] .tape-label { border-color:var(--navy); }
+.tape-label span { font:900 .9rem var(--mono); letter-spacing:.06em; }
+.tape-label b { flex:1; font-size:1rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; border-bottom:1px solid var(--plate); }
+.tape-heads {
+  display:flex; align-items:center; justify-content:space-evenly; position:absolute; inset:43% 8% 24%;
+  background:repeating-linear-gradient(0deg,var(--plate) 0 3px,var(--plate-line) 3px 4px);
+}
+.tape-heads i {
+  height:77%; aspect-ratio:1; border-radius:50%; box-shadow:0 0 0 4px var(--plate);
+  background:radial-gradient(circle,var(--plate) 33%,transparent 34% 49%,var(--plate-ink) 50% 63%,var(--plate) 64% 68%,var(--gold) 69%),
+    repeating-conic-gradient(var(--plate-ink) 0 20deg,var(--plate) 21deg 60deg);
+}
+.tape-heads span {
+  width:32%; height:50%; border:2px solid var(--plate); outline:1px solid var(--plate-line);
+  background:radial-gradient(circle at -15% 50%,var(--plate) 40%,transparent 41%),
+    radial-gradient(circle at 115% 50%,var(--plate) 28%,transparent 29%),
+    repeating-linear-gradient(90deg,var(--plate-ink-2) 0 1px,transparent 1px 10%) center/100% 32% no-repeat,var(--navy);
+}
+.tape-bottom {
+  position:absolute; inset:80% 16% 2%; display:grid; place-items:center; background:var(--plate);
+  color:var(--gold); font:600 .7rem var(--mono); letter-spacing:.12em; clip-path:polygon(5% 0,95% 0,100% 100%,0 100%);
+}
+
+@media (max-width:640px) {
+  body:has(.tape-tracks:not([hidden])) #backTop { display:none; }
+  .tape-tools button { min-width:44px; min-height:44px; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .cassette { transition:transform .23s var(--motion-ease); }
+  .tape-play:is(:hover,:focus-visible) .cassette { transform:translateY(-4px) rotate(-.7deg); }
+  .tape-play:active .cassette { transform:scale(.984); }
+  .tape-play:is(:hover,:focus-visible) i, .tape-editor i { animation:tape-spin 1.8s linear 2; }
+  .tape-tracks:not([hidden]) { animation:tape-list .23s var(--motion-ease); }
+  .theme-shifting .theme-toggle svg { animation:turn-light .32s var(--motion-ease); }
+  .site-nav a.active.ink-arrival::after, button.ink-arrival::after { animation:ink-arrive .29s var(--motion-ease); }
+  button.ink-arrival { position:relative; }
+  button.ink-arrival::after {
+    content:''; position:absolute; inset:auto 0 0; height:2px; transform-origin:left;
+    background:var(--accent); pointer-events:none;
+  }
+  .pal .pal-tabs button[aria-pressed=true].ink-arrival { box-shadow:none; }
+  :is(.clip-years,.groove-nav) button.ink-arrival[aria-pressed=true] { border-bottom-color:transparent; }
+  :is(.clip-years,.groove-nav) button.ink-arrival::after { bottom:-2px; background:currentColor; }
+}
+@keyframes ink-arrive { from { transform:translateX(var(--ink-x)) scaleX(var(--ink-scale)); } to { transform:none; } }
+@keyframes turn-light { from { transform:rotate(-65deg) scale(.75); opacity:.4; } }
+@keyframes tape-spin { to { transform:rotate(360deg); } }
+@keyframes tape-list { from { opacity:0; transform:translateY(-6px); } }
+
 </style>
 </head>
 <body>
@@ -9115,6 +9232,7 @@ body:has(#playerPanel.open) .enqueue { display:block; }
     var container = document.getElementById('view');
     var fn = view.render;
 
+    var navOrigin = document.querySelector('#siteNav a.active')?.getBoundingClientRect();
     var navNow = null;
     document.querySelectorAll('#siteNav a').forEach(function (a) {
       var on = a.dataset.nav === name || (a.dataset.nav === 'songs' &&
@@ -9122,6 +9240,7 @@ body:has(#playerPanel.open) .enqueue { display:block; }
       a.classList.toggle('active', on);
       if (on) navNow = a;
     });
+    window.SUICore.gestures.underline(navOrigin, navNow);
     /* 窄屏导航是横向滚动的（九个标签放不下），不把当前项滚进视野的话，
        手机上根本看不到自己停在哪一页。
        不用 scrollIntoView：它只滚到「刚好露出」就停，右侧会被裁掉几个像素，
@@ -10565,6 +10684,23 @@ body:has(#playerPanel.open) .enqueue { display:block; }
     }
     return years;
   }
+  function mergeTapes(...sources) {
+    const tapes = new Map();
+    for (const list of sources) {
+      if (list == null) continue;
+      if (!Array.isArray(list)) throw Error('磁带格式无效');
+      for (const tape of list) {
+        if (typeof tape?.name !== 'string' || !tape.name.trim() ||
+            !Array.isArray(tape.tracks) || tape.tracks.length > 5000) throw Error('磁带格式无效');
+        const tracks = tape.tracks.map(resolveTrack).filter(Boolean);
+        if (!tracks.length) continue;
+        const name = tape.name.trim().slice(0,60);
+        const key = JSON.stringify([name, tracks.map(t => [t.name,t.bv])]);
+        tapes.set(key, {name, tracks});
+      }
+    }
+    return [...tapes.values()];
+  }
   function normalizeLog(log) {
     const history = new Map();
     for (const item of log.history) {
@@ -10576,13 +10712,36 @@ body:has(#playerPanel.open) .enqueue { display:block; }
     const tracks = log.tracks.map(resolveTrack);
     const current = tracks[log.index];
     const valid = tracks.filter(Boolean);
-    return { years:mergeYears(log.years), history: [...history.values()], tracks: valid, index: Math.max(0, valid.indexOf(current)) };
+    return { tapes:mergeTapes(log.tapes), years:mergeYears(log.years), history: [...history.values()], tracks: valid, index: Math.max(0, valid.indexOf(current)) };
   }
-  let log = { history: [], tracks: [], index: 0, years: {} };
+  let log = { tapes: [], history: [], tracks: [], index: 0, years: {} };
   try {
     const saved = localStorage.getItem(LOG_KEY);
     if (saved) log = normalizeLog(JSON.parse(saved));
   } catch (_) { /* 存储不可用时仍可在当前会话中使用。 */ }
+  // Playback is frequent and tab-local. Never overwrite another tab's tape edits.
+  const TAPE_KEY = 'sui-tapes-v1';
+  let tapeSnapshot = null;
+  function refreshTapes() {
+    const raw = localStorage.getItem(TAPE_KEY);
+    if (raw === tapeSnapshot) return false;
+    log.tapes = mergeTapes(JSON.parse(raw || '[]'));
+    tapeSnapshot = raw;
+    document.dispatchEvent(new Event('sui:tapes'));
+    return true;
+  }
+  try { refreshTapes(); } catch (_) {}
+  window.addEventListener('storage', e => {
+    if (!e.key || e.key === TAPE_KEY) refreshTapes();
+  });
+  function checkTapes(tapes) {
+    if (refreshTapes()) throw Error('磁带已在其他标签页更改，请重试');
+    const data = JSON.stringify(tapes);
+    if (data.length > (tapeSnapshot?.length || 0) && new Blob([data]).size > 1200000)
+      throw Error('磁带过多，请先导出备份并整理磁带');
+    return data;
+  }
+  const playbackJSON = data => JSON.stringify({...data, tapes:undefined});
   function changed() { document.dispatchEvent(new CustomEvent('sui:listening')); }
   Me.log = () => log;
   Me.listen = (song, clip) => {
@@ -10605,13 +10764,21 @@ body:has(#playerPanel.open) .enqueue { display:block; }
         fixed: s.bili.length === 1
       }));
     }
-    try { localStorage.setItem(LOG_KEY, JSON.stringify(log)); } catch (_) {}
+    try { localStorage.setItem(LOG_KEY, playbackJSON(log)); } catch (_) {}
     changed();
   }
   Me.clearListening = () => {
+    const next = { history: [], tracks: [], index: 0, years: {}, tapes:log.tapes };
     try { localStorage.removeItem(LOG_KEY); } catch (_) { C.toast('无法清除本地记录'); return; }
-    log = { history: [], tracks: [], index: 0, years: {} };
+    log = next;
     changed();
+  };
+  Me.saveTapes = tapes => {
+    const data = checkTapes(tapes);
+    localStorage.setItem(TAPE_KEY, data);
+    tapeSnapshot = data;
+    log.tapes = tapes;
+    document.dispatchEvent(new Event('sui:tapes'));
   };
   Me.resume = () => {
     const items = log.tracks.map(t => {
@@ -10621,7 +10788,7 @@ body:has(#playerPanel.open) .enqueue { display:block; }
     });
     if (items.length) window.SUIQueue.set(items, log.index, log.tracks[log.index].bv);
   };
-  Me.backup = () => JSON.stringify({ version: 1, wishlist: Object.keys(wish()), ...log }, null, 2);
+  Me.backup = () => JSON.stringify({ version: 1, wishlist: Object.keys(wish()), ...log });
   Me.restore = raw => {
     const data = Array.isArray(raw) ? { version: 1, wishlist: raw, history: [], tracks: [], index: 0 } : raw;
     if (data?.version !== 1 || !Array.isArray(data.wishlist) || data.wishlist.length > 5000 || !data.wishlist.every(n => typeof n === 'string') ||
@@ -10630,14 +10797,21 @@ body:has(#playerPanel.open) .enqueue { display:block; }
     }
     const incoming = normalizeLog(data);
     const names = data.wishlist.filter(n => D.findSong(n)?.name === n);
-    if (!names.length && !incoming.history.length && !incoming.tracks.length && !Object.keys(incoming.years).length) throw Error('没有匹配当前曲库的记录');
+    if (!incoming.tapes.length && !names.length && !incoming.history.length && !incoming.tracks.length && !Object.keys(incoming.years).length) throw Error('没有匹配当前曲库的记录');
     const merged = [...new Set([...Object.keys(wish()), ...names])];
     const next = normalizeLog({ ...(incoming.tracks.length ? incoming : log), history: incoming.history.concat(log.history) });
+    next.tapes = mergeTapes(log.tapes, incoming.tapes);
     next.years = mergeYears(log.years, incoming.years);
+    const encoded = checkTapes(next.tapes);
     const old = localStorage.getItem(LOG_KEY);
-    localStorage.setItem(LOG_KEY, JSON.stringify(next));
-    try { localStorage.setItem(WISH_KEY, JSON.stringify(merged)); }
-    catch (e) {
+    const oldWishes = localStorage.getItem(WISH_KEY);
+    localStorage.setItem(LOG_KEY, playbackJSON(next));
+    try {
+      localStorage.setItem(WISH_KEY, JSON.stringify(merged));
+      localStorage.setItem(TAPE_KEY, encoded);
+      tapeSnapshot = encoded;
+    } catch (e) {
+      if (oldWishes == null) localStorage.removeItem(WISH_KEY); else localStorage.setItem(WISH_KEY, oldWishes);
       if (old == null) localStorage.removeItem(LOG_KEY); else localStorage.setItem(LOG_KEY, old);
       throw e;
     }
@@ -10645,6 +10819,7 @@ body:has(#playerPanel.open) .enqueue { display:block; }
     wishSet = null;
     syncWishUi();
     changed();
+    document.dispatchEvent(new Event("sui:tapes"));
   };
 
   /* 文档级一次委托：全站 [data-wish] 按钮共用，不在每个视图里重复绑定 */
@@ -10653,7 +10828,7 @@ body:has(#playerPanel.open) .enqueue { display:block; }
     if (!b) return;
     e.preventDefault();
     e.stopPropagation();
-    Me.toggle(b.getAttribute('data-wish'));
+    C.gestures.wish(b, Me.toggle(b.getAttribute('data-wish')));
   });
 
   /* ═══════ 播放队列 ═══════
@@ -10680,7 +10855,12 @@ body:has(#playerPanel.open) .enqueue { display:block; }
 
   function paintQueue() {
     const list = document.getElementById('deckQueue');
-    list.replaceChildren(...queue.items.map((song,i) => {
+    const save = document.createElement('button');
+    save.type = 'button';
+    save.className = 'save-tape';
+    save.textContent = '＋ 保存为磁带';
+    save.onclick = () => window.SUITapes.capture();
+    list.replaceChildren(save, ...queue.items.map((song,i) => {
       const item = document.createElement('button');
       item.type = 'button';
       item.dataset.index = i;
@@ -10731,6 +10911,7 @@ body:has(#playerPanel.open) .enqueue { display:block; }
     if (action) {
       const i = Number(action.parentNode.querySelector('[data-index]').dataset.index);
       const mode = action.dataset.edit;
+      const settle = C.gestures.queue(drawer, queue.items);
       const moved = queue.items.splice(i,1)[0];
       if (i < queue.idx) queue.idx--;
       if (mode === 'next') queue.items.splice(queue.idx + 1, 0, moved);
@@ -10741,6 +10922,7 @@ body:has(#playerPanel.open) .enqueue { display:block; }
         drawer.querySelector('[data-index="' + focus + '"]');
       target.focus({preventScroll:true});
       if (!toggleQueue.hidden) target.scrollIntoView({block:'nearest'});
+      if (!toggleQueue.hidden) settle(queue.items);
       C.toast(mode === 'next' ? '已设为下一首' : '已移出队列');
       return;
     }
@@ -10794,6 +10976,7 @@ body:has(#playerPanel.open) .enqueue { display:block; }
       queue.items.push({ ...song, bili:[clip] });
       syncQueueUi();
       savePlayback(active.clip);
+      C.gestures.appended();
       C.toast('已加入队尾 · 第 ' + queue.items.length + ' 首');
     },
     next: function () { return playAt(queue.idx + 1); },
@@ -11294,6 +11477,258 @@ body:has(#playerPanel.open) .enqueue { display:block; }
   /* 页面里已经渲染好的想听按钮 / 队列计数，在脚本加载完这一刻对齐一次 */
   syncWishUi();
   syncQueueUi();
+})();
+
+/* Read the origin before a synchronous state change. Motion never owns that state. */
+(function () {
+  'use strict';
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const enabled = () => !reduce.matches && !!Element.prototype.animate;
+  const current = new WeakMap();
+  const ease = 'cubic-bezier(.2,.72,.18,1)';
+  function move(el, frames, duration) {
+    current.get(el)?.cancel();
+    if (!enabled()) return;
+    current.set(el, el.animate(frames, {duration, easing:ease}));
+  }
+
+  // Stable queue references survive paintQueue(), except for the playing item.
+  function queue(drawer, items) {
+    if (!enabled()) return () => {};
+    const list = drawer.querySelector('#deckQueue');
+    const top = list.getBoundingClientRect().top;
+    function visible(songs) {
+      const positions = new Map();
+      const first = Math.max(0, Math.floor(list.scrollTop / (list.children[1]?.offsetHeight || 42)) - 2);
+      const end = Math.min(list.children.length - 1, first + Math.ceil(list.clientHeight / 32) + 6);
+      for (let i = first; i < end; i++) {
+        const row = list.children[i + 1];
+        positions.set(songs[i], {row, y:row.getBoundingClientRect().top - top});
+      }
+      return positions;
+    }
+    const before = visible(items);
+    return songs => {
+      for (const [song, {row,y}] of visible(songs)) {
+        const dy = before.get(song)?.y - y;
+        if (dy && Math.abs(dy) < list.clientHeight) {
+          move(row, [{transform:'translateY(' + dy + 'px)'}, {transform:'none'}], 245);
+        }
+      }
+    };
+  }
+
+  // Resize the live player in place. Never move or clone the embedded video.
+  function resize(panel, change) {
+    if (!enabled() || !panel.classList.contains('open')) return change();
+    current.get(document.getElementById('playerVideo'))?.cancel();
+    const from = panel.getBoundingClientRect();
+    current.get(panel)?.cancel();
+    const transition = panel.style.transition;
+    panel.style.transition = 'none';
+    change();
+    const to = panel.getBoundingClientRect();
+    panel.style.transition = transition;
+    if (!to.width || !to.height) return;
+    const scale = Math.max(.3, Math.min(2.4, from.width / to.width, from.height / to.height));
+    const x = from.left + (from.width - to.width * scale) / 2 - to.left;
+    const y = from.top + (from.height - to.height * scale) / 2 - to.top;
+    move(panel, [
+      {transformOrigin:'0 0', transform:'translate(' + x + 'px,' + y + 'px) scale(' + scale + ')'},
+      {transformOrigin:'0 0', transform:'none'}
+    ], 320);
+  }
+
+  function fold(video, change) {
+    if (!enabled()) return change();
+    const height = video.offsetHeight;
+    current.get(video)?.cancel();
+    change();
+    move(video, [{height:height + 'px'}, {height:video.offsetHeight + 'px'}], 235);
+  }
+
+  function underline(from, target) {
+    if (!enabled() || !from?.width || !target?.isConnected) return;
+    const to = target.getBoundingClientRect();
+    if (!to.width || Math.abs(from.top - to.top) > 8 || from.left === to.left) return;
+    target.style.setProperty('--ink-x', (from.left - to.left) + 'px');
+    target.style.setProperty('--ink-scale', from.width / to.width);
+    target.classList.add('ink-arrival');
+    clearTimeout(target.inkTimer);
+    target.inkTimer = setTimeout(() => target.classList.remove('ink-arrival'), 300);
+  }
+  document.addEventListener('click', e => {
+    if (!enabled()) return;
+    const tab = e.target.closest('.clip-years button, [data-pal-scope], [data-era], .catalog-layout button');
+    if (!tab) return;
+    const old = tab.parentElement.querySelector('button[aria-pressed=true]:not([data-recorded]), button.active');
+    if (!old || old === tab) return;
+    const from = old.getBoundingClientRect();
+    requestAnimationFrame(() => {
+      if (tab.matches('[aria-pressed=true], .active')) underline(from, tab);
+    });
+  }, true);
+
+  window.SUICore.gestures = {
+    queue, resize, fold, underline,
+    appended() {
+      const counter = document.getElementById('playerQueuePos');
+      move(counter, [{translate:'0 5px',opacity:.5},{translate:'0 0',opacity:1}],210);
+    },
+    wish(button, saved) {
+      if (button.isConnected) move(button, saved ?
+        [{scale:'1'}, {scale:'.88', offset:.24}, {scale:'1.12', offset:.6}, {scale:'1'}] :
+        [{scale:'.92',opacity:.55}, {scale:'1',opacity:1}], saved ? 260 : 160);
+    }
+  };
+})();
+
+/* A tape is an ordered collection of recording references, independent of history. */
+(function () {
+  'use strict';
+  const C = window.SUICore, D = window.SUIDomain, Me = window.SUIMe;
+  const esc = C.esc;
+  const tapes = () => Me.log().tapes;
+  const number = i => String(i).padStart(2, '0');
+
+  function cassette(tape) {
+    const years = tape.tracks.map(t => {
+      const clip = D.findSong(t.name).bili.find(c => c.bv === t.bv);
+      return (clip.live || clip.dt || '').slice(0,4);
+    }).filter(Boolean).sort();
+    const year = years[0] === years.at(-1) ? years[0] : years[0] + '–' + years.at(-1);
+    return `<div class="cassette" data-band="${Number(years[0]) % 3}" aria-hidden="true">
+      <div class="tape-label"><span>SUI</span><b>${esc(tape.name)}</b></div>
+      <div class="tape-heads"><i></i><span></span><i></i></div>
+      <div class="tape-bottom">${esc(year || 'SUI')}　/　${number(tape.tracks.length)} ${tape.tracks.length === 1 ? 'TRACK' : 'TRACKS'}</div>
+    </div>`;
+  }
+
+  function commit(next, panel, message) {
+    try { Me.saveTapes(next); }
+    catch (e) {
+      panel.body.querySelector('[role=alert]').textContent =
+        e.name === 'Error' ? e.message : '无法写入浏览器，请检查存储空间';
+      return;
+    }
+    panel.close();
+    C.toast(message);
+  }
+
+  function editor(tape, original) {
+    const panel = C.openModal({
+      title:original ? '重命名磁带' : '保存为磁带', kicker:'MIXTAPE',
+      body:`<form class="tape-editor">${cassette(tape)}
+        <label>磁带名称<input class="input" required maxlength="60" value="${esc(tape.name)}"></label>
+        <p>保留这 ${tape.tracks.length} 段录播的版本和顺序，保存在本机「我的档案」。</p>
+        <p role="alert"></p><button type="submit" class="btn btn-primary">保存</button></form>`
+    });
+    const form = panel.body.querySelector('form');
+    const input = form.querySelector('input');
+    input.select();
+    input.oninput = () => {
+      form.querySelector('.tape-label b').textContent = input.value;
+      input.setCustomValidity('');
+    };
+    form.onsubmit = e => {
+      e.preventDefault();
+      const name = input.value.trim();
+      if (!name || tapes().some(t => t !== original && t.name === name)) {
+        input.setCustomValidity(name ? '已有同名磁带，请换个名字' : '请填写磁带名称');
+        input.reportValidity();
+        return;
+      }
+      if (original && !tapes().includes(original)) {
+        form.querySelector('[role=alert]').textContent = '磁带已在其他标签页更改，请重新打开';
+        return;
+      }
+      const saved = {name, tracks:tape.tracks};
+      commit(original ? tapes().map(t => t === original ? saved : t) : [saved, ...tapes()],
+        panel, original ? '磁带已改名' : '磁带已保存到我的档案');
+    };
+  }
+
+  function capture() {
+    const active = C.currentTake();
+    const queue = window.SUIQueue.items();
+    const tracks = active ? (queue.length ? queue.map(s => ({
+      name:s.name, bv:(s.selectedTake || s.bili[0]).bv, fixed:true
+    })) : [{name:active.song.name, bv:active.clip.bv, fixed:true}]) :
+      Me.log().tracks.map(t => ({...t, fixed:true}));
+    if (!tracks.length) return C.toast('先打开一段录播或一份歌单');
+    editor({ name:tracks[0].name.slice(0,48) + ' · ' + number(tapes().length + 1), tracks });
+  }
+
+  function play(tape, index) {
+    const songs = tape.tracks.map(t => {
+      const song = D.findSong(t.name);
+      return {...song, bili:song.bili.filter(c => c.bv === t.bv)};
+    });
+    window.SUIQueue.set(songs,index);
+  }
+
+  function updateCapture() {
+    const button = document.querySelector('#tapeShelf [data-capture]');
+    if (!button) return;
+    const active = C.currentTake();
+    button.hidden = !active && !Me.log().tracks.length;
+    button.textContent = !active ? '＋ 保存上次队列' :
+      window.SUIQueue.size() > 1 ? '＋ 保存当前队列' : '＋ 保存这段录播';
+  }
+  document.addEventListener('sui:deck-close',updateCapture);
+  document.addEventListener('sui:listening',updateCapture);
+
+  function paint() {
+    const box = document.getElementById('tapeShelf');
+    if (!box) return;
+    box.innerHTML = '<div class="tape-intro"><span>把不同场次、不同版本排成一卷，下次按原先的顺序听。</span>' +
+      '<button type="button" class="btn btn-sm" data-capture>＋ 保存当前队列</button></div>' +
+      (tapes().length ? '<div class="tape-grid">' + tapes().map((t,i) =>
+        `<article data-tape="${i}"><button class="tape-play" aria-label="播放 ${esc(t.name)}" data-action="play">
+        ${cassette(t)}<strong>▶　${esc(t.name)}</strong></button>
+        <div class="tape-tools"><button data-action="show" aria-expanded="false">${t.tracks.length} 段录播 ↓</button>
+        <button data-action="rename">改名</button><button data-action="delete">删除</button></div>
+        <div class="tape-tracks" hidden></div></article>`).join('') + '</div>' :
+        '<p class="sec-note">打开播放器的「队列」就能保存磁带。<a href="#/grooves?recorded=1">去唱片长廊选歌 ↗</a></p>');
+    updateCapture();
+    function showTracks(article, tape, open) {
+      const tracks = article.querySelector('.tape-tracks');
+      const button = article.querySelector('[data-action=show]');
+      tracks.hidden = !open;
+      button.setAttribute('aria-expanded', String(open));
+      button.textContent = open ? '收起 ↑' : tape.tracks.length + ' 段录播 ↓';
+      if (open && !tracks.childElementCount) tracks.innerHTML = tape.tracks.map((t,i) => {
+        const clip = D.findSong(t.name).bili.find(c => c.bv === t.bv);
+        return `<button data-action="play" data-at="${i}"><small>${number(i+1)}</small><span>${esc(t.name)}</span>
+          <time>${esc(clip.live || clip.dt || '')}</time><small>${clip.d ? D.fmtDur(clip.d) : ''}</small></button>`;
+      }).join('');
+    }
+    if (tapes().length === 1 && matchMedia('(min-width:900px)').matches) {
+      showTracks(box.querySelector('article'), tapes()[0], true);
+    }
+    box.onclick = e => {
+      if (e.target.closest('[data-capture]')) return capture();
+      const article = e.target.closest('[data-tape]');
+      const button = e.target.closest('button');
+      if (!article || !button) return;
+      const tape = tapes()[Number(article.dataset.tape)];
+      switch (button.dataset.action) {
+        case 'play': return play(tape, Number(button.dataset.at || 0));
+        case 'rename': return editor(tape, tape);
+        case 'delete': {
+          const panel = C.openModal({title:'删除这卷磁带？',
+            body:'<p>' + esc(tape.name) + ' · ' + tape.tracks.length + ' 段录播</p>' +
+              '<p role="alert"></p><button class="btn" data-cancel>取消</button> <button class="btn btn-primary" data-remove>确认删除</button>'});
+          panel.body.querySelector('[data-cancel]').onclick = () => panel.close();
+          panel.body.querySelector('[data-remove]').onclick = () => commit(tapes().filter(t => t !== tape),panel,'磁带已删除');
+          return;
+        }
+        case 'show': return showTracks(article, tape, button.getAttribute('aria-expanded') !== 'true');
+      }
+    };
+  }
+
+  window.SUITapes = {capture,paint};
 })();
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -12295,12 +12730,13 @@ body:has(#playerPanel.open) .enqueue { display:block; }
     C.onRoute(() => { if (player.maximized) setMaximized(false); });
     document.addEventListener('keydown', e => {
       if (player.maximized && e.key === 'Escape' && !e.defaultPrevented &&
-          !document.querySelector('.overlay, #palResults:not([hidden])')) setMaximized(false);
+          !document.querySelector('.overlay, #palResults:not([hidden])')) C.gestures.resize(els.panel, () => setMaximized(false));
     });
     document.getElementById('deckCopy').onclick = () =>
       C.copy(document.getElementById('deckSource').href, '已复制当前录播的 B 站链接');
     document.getElementById('foldVideo').onclick = () =>
-      setFolded(!els.panel.classList.contains('video-folded'));
+      C.gestures.fold(document.getElementById('playerVideo'), () =>
+        setFolded(!els.panel.classList.contains('video-folded')));
     document.getElementById('deckStandard').onclick = () => setFrame(false);
     document.getElementById('deckWide').onclick = () => setFrame(true);
     document.getElementById('playerClose').addEventListener('click', closePlayer);
@@ -12309,7 +12745,7 @@ body:has(#playerPanel.open) .enqueue { display:block; }
       showClip();
     });
     document.getElementById('playerMaximize').addEventListener('click', function () {
-      setMaximized(!player.maximized);
+      C.gestures.resize(els.panel, () => setMaximized(!player.maximized));
     });
 
     /* 拖拽（桌面 + 触屏） */
@@ -18750,7 +19186,7 @@ body:has(#playerPanel.open) .enqueue { display:block; }
         kicker: 'MY ARCHIVE',
         cn: '我的档案',
         en: 'MY ARCHIVE',
-        sub: '想听清单 · 最近听过',
+        sub: '私人磁带 · 最近听过 · 想听清单',
         stats: [
           { v: D.fmtInt(st.playable), k: '首有录播' },
           { v: D.fmtInt(st.artists), k: '位原唱' },
@@ -18810,7 +19246,7 @@ body:has(#playerPanel.open) .enqueue { display:block; }
         if (e.target.closest('#clearListening')) {
           const panel = C.openModal({
             title: '清除听歌记录？',
-            body: '<p>将移除年度听歌统计、最近听过的版本与续听位置，保留想听清单。</p>' +
+            body: '<p>将移除年度听歌统计、最近听过的版本与续听位置，保留私人磁带和想听清单。</p>' +
               '<button class="btn btn-primary" id="confirmClearListening">确认清除</button>'
           });
           panel.body.querySelector('#confirmClearListening').onclick = () => {
@@ -18851,12 +19287,13 @@ body:has(#playerPanel.open) .enqueue { display:block; }
 
     function bodyHtml(list) {
       return '<div class="pg-main">' +
-        '<div class="archive-tools"><span>导入会合并想听与听歌记录，并恢复备份中的队列。</span>' +
+        '<div class="archive-tools"><span>导入会合并磁带、想听与听歌记录，并恢复备份中的队列。</span>' +
         '<button class="btn btn-sm" id="meExport">导出备份</button><button class="btn btn-sm" id="meImport">导入档案</button>' +
         '<input id="meFile" type="file" hidden accept=".json,application/json"></div>' +
-        '<section class="pg-sec">' + P.sec('01', 'HISTORY', '最近听过') + '<div id="meListening"></div></section>' +
+        '<section class="pg-sec tape-section">' + P.sec('01', 'MIXTAPES', '私人磁带') + '<div id="tapeShelf"></div></section>' +
+        '<section class="pg-sec">' + P.sec('02', 'HISTORY', '最近听过') + '<div id="meListening"></div></section>' +
         '<section class="pg-sec" id="me-list">' +
-        P.sec('02', 'WISHLIST', '想听清单') +
+        P.sec('03', 'WISHLIST', '想听清单') +
         (list.length
           ? P.songTable({ id: 'meTable', rank: false, caption: 'WISHLIST · 点击表头排序' })
           : '<div class="me-empty"><p>清单还是空的</p>' +
@@ -18891,6 +19328,7 @@ body:has(#playerPanel.open) .enqueue { display:block; }
       var table = container.querySelector('#meTable');
       if (table) paintBody(list);
       bindBackup();
+      window.SUITapes.paint();
       paintLog();
       bindHead();
       bindTable();
@@ -18968,7 +19406,8 @@ body:has(#playerPanel.open) .enqueue { display:block; }
     }
     document.addEventListener('sui:wishlist', onWish);
     document.addEventListener('sui:listening', paintLog);
-    offWish = function () { document.removeEventListener('sui:listening', paintLog); document.removeEventListener('sui:wishlist', onWish); };
+    document.addEventListener('sui:tapes', window.SUITapes.paint);
+    offWish = function () { document.removeEventListener('sui:tapes', window.SUITapes.paint); document.removeEventListener('sui:listening', paintLog); document.removeEventListener('sui:wishlist', onWish); };
   }
 
   C.registerView('me', { title: '我的档案', page: 'me', stage: true, render: render });
