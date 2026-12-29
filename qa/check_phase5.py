@@ -29,6 +29,12 @@ def check(page, url, width):
     iframe = page.query_selector("#playerIframe")
     src = iframe.get_attribute("src")
     page.click("#playerMaximize")
+    if width > 900:
+        screen = iframe.bounding_box()
+        assert screen["width"] <= 576 and screen["height"] <= 324
+        page.click("#deckWide")
+        assert iframe.bounding_box()["width"] > screen["width"]
+        page.click("#deckStandard")
     page.click("#queueToggle")
     page.wait_for_selector(".maximized #deckQueue button")
     assert iframe.evaluate("e => e === document.querySelector('#playerIframe')")
@@ -50,6 +56,17 @@ def check(page, url, width):
     page.keyboard.press("Escape")
     page.keyboard.press("Escape")
     page.goto(url + "#/song/First%20Love")
+    if width > 900:
+        page.click("#heroPlay")
+        page.click("#playerMaximize")
+        old = page.get_attribute("#deckSource", "href")
+        page.locator("#takeList button").nth(1).click()
+        assert page.get_attribute("#deckSource", "href") != old
+        assert page.get_attribute("#deckSource", "href").split("/")[-1] in iframe.get_attribute("src")
+        page.click("#deckWish")
+        assert page.get_attribute("#deckWish", "aria-pressed") == "true"
+        page.click("#deckWish")
+        page.click("#playerClose")
     page.click("#heroCard")
     with page.expect_download() as poster:
         page.click("#cardDl")

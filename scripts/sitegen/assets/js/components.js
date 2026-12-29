@@ -114,6 +114,50 @@
     document.getElementById('backTop').classList.remove('visible');
   };
 
+  // Keep the embedded player mounted when only the surrounding layout changes.
+  function setFrame(wide) {
+    els.panel.classList.toggle('room-wide', wide);
+    document.getElementById('deckStandard').setAttribute('aria-pressed', String(!wide));
+    document.getElementById('deckWide').setAttribute('aria-pressed', String(wide));
+  }
+
+  function roomNotes(song, clip) {
+    const list = document.getElementById('takeList');
+    const label = document.getElementById('takeLabel');
+    const versions = song.bili.length > 1;
+    const rows = versions ? song.bili : (clip.live ? D.songsOnDay(clip.live) : [song.name]);
+    label.textContent = versions ? '录播版本 · ' + rows.length : (clip.live ? '同场曲目 · ' + rows.length : '歌曲档案');
+    list.replaceChildren(...rows.map((row, i) => {
+      const item = document.createElement(versions ? 'button' : 'a');
+      const current = versions ? i === player.clipIdx : row === song.name;
+      const no = document.createElement('span');
+      no.textContent = String(i + 1).padStart(2, '0');
+      const main = document.createElement('span');
+      main.textContent = versions ? row.live || row.dt || '录播 ' + (i + 1) : row;
+      const end = document.createElement('span');
+      end.textContent = versions ? (row.d ? D.fmtDur(row.d) : '') : '↗';
+      item.append(no, main, end);
+      if (current) item.setAttribute('aria-current','true');
+      if (versions) {
+        item.type = 'button';
+        item.addEventListener('click', () => {
+          if (current) return;
+          player.clipIdx = i;
+          showClip();
+          list.children[i].focus({preventScroll:true});
+        });
+      } else item.href = C.buildHash('song', {}, encodeURIComponent(row));
+      return item;
+    }));
+    revealTake();
+  }
+
+  function revealTake() {
+    const list = document.getElementById('takeList');
+    const active = list.querySelector('[aria-current]');
+    list.scrollTop = active ? active.offsetTop - active.offsetHeight : 0;
+  }
+
   function showClip() {
     var song = player.song;
     var clip = song.bili[player.clipIdx];
@@ -142,6 +186,14 @@
     }
     var link = document.getElementById('playerBiliLink');
     link.href = 'https://www.bilibili.com/video/' + clip.bv;
+    document.getElementById('deckSource').href = link.href;
+    const wish = document.getElementById('deckWish');
+    const saved = window.SUIMe.has(song.name);
+    wish.dataset.wish = song.name;
+    wish.setAttribute('aria-pressed', String(saved));
+    wish.setAttribute('aria-label', (saved ? '从想听清单移除 ' : '加入想听清单 ') + song.name);
+    wish.textContent = saved ? '♥' : '♡';
+    roomNotes(song, clip);
     var sel = document.getElementById('playerClipSelect');
     if (song.bili.length > 1) {
       sel.style.display = '';
@@ -175,15 +227,17 @@
     player.maximized = on;
     els.panel = els.panel || document.getElementById('playerPanel');
     els.panel.classList.toggle('maximized', on);
+    if (on) revealTake();
+    else setFrame(false);
     if (!on) {
       els.panel.style.left = ''; els.panel.style.top = '';
       els.panel.style.right = ''; els.panel.style.bottom = '';
     }
     var mb = document.getElementById('playerMaximize');
     const mobile = matchMedia('(max-width: 640px)').matches;
-    mb.textContent = on ? '收起' : (mobile ? '展开' : '沉浸');
+    mb.textContent = on ? (matchMedia('(min-width:901px)').matches ? '回到小窗' : '收起') : (mobile ? '展开' : '听歌室');
     mb.title = on ? '收起' : '展开沉浸';
-    mb.setAttribute('aria-label', on ? '收起播放器' : '展开沉浸播放');
+    mb.setAttribute('aria-label', on ? '收起播放器' : '展开听歌室');
     mb.setAttribute('aria-expanded', String(on));
     els.panel.scrollTop = 0;
     mb.setAttribute('aria-label', mb.title + '播放器');
@@ -192,12 +246,17 @@
   function bindPlayer() {
     els.panel = document.getElementById('playerPanel');
     setMaximized(false);
+    matchMedia('(min-width:901px)').addEventListener('change', () => setMaximized(player.maximized));
     matchMedia('(max-width: 640px)').addEventListener('change', () => setMaximized(false));
     C.onRoute(() => { if (player.maximized) setMaximized(false); });
     document.addEventListener('keydown', e => {
       if (player.maximized && e.key === 'Escape' && !e.defaultPrevented &&
           !document.querySelector('.overlay, #palResults:not([hidden])')) setMaximized(false);
     });
+    document.getElementById('deckCopy').onclick = () =>
+      C.copy(document.getElementById('deckSource').href, '已复制当前录播的 B 站链接');
+    document.getElementById('deckStandard').onclick = () => setFrame(false);
+    document.getElementById('deckWide').onclick = () => setFrame(true);
     document.getElementById('playerClose').addEventListener('click', closePlayer);
     document.getElementById('playerClipSelect').addEventListener('change', function () {
       player.clipIdx = parseInt(this.value, 10);

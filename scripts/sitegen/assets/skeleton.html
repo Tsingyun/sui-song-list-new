@@ -119,6 +119,8 @@
       <a class="player-song" id="playerSongName"></a>
       <span class="player-meta" id="playerSongMeta"></span>
       <a id="deckLive" hidden></a>
+      <button type="button" id="deckCopy">复制录播链接</button>
+      <button type="button" id="deckWish"></button>
     </div>
     <button type="button" id="queueToggle" aria-controls="deckQueue" aria-expanded="false" hidden>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 12h11M3 19h11M18 11l4 4-4 4"/></svg>队列
@@ -139,6 +141,13 @@
       <button type="button" class="player-btn" id="playerClose" aria-label="关闭播放器" title="关闭">✕</button>
     </div>
   </div>
+  <div class="room-tools">
+    <span>演唱录播</span>
+    <button id="deckStandard" aria-pressed="true">标准</button>
+    <button id="deckWide" aria-pressed="false">宽屏</button>
+    <a id="deckSource" target="_blank" rel="noopener">去 B 站观看 ↗</a>
+  </div>
+  <section class="room-notes"><h3 id="takeLabel"></h3><div id="takeList"></div></section>
   <div class="deck-drawer" inert><div id="deckQueue" role="group" aria-label="播放队列"></div></div>
   <div class="player-body">
     <!-- 全屏权限只写在 allow 里：同时留 allowfullscreen 会让 Chromium 每次加载

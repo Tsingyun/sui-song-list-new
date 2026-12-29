@@ -7981,6 +7981,83 @@ html:has(#playerPanel.open.maximized) { overflow:hidden; }
   .pg-head-in .pgh-actions:has(#heroCard) .btn { width:100%; min-width:0; }
 }
 
+/* Desktop listening room. Keep a fixed slot for the notes and the queue. */
+.room-tools, .room-notes, #deckCopy, #deckWish { display:none; }
+#playerPanel:not(.maximized) #playerMaximize { width:auto; min-width:44px; padding-inline:.3rem; }
+@media(min-width:901px) {
+  #playerPanel.open.maximized {
+    --screen:min(576px, 48vw, 65vh);
+    --notes:168px;
+    padding:40px 4vw;
+    grid-template-columns:min(35vw,432px) var(--screen);
+    grid-template-rows:48px auto var(--notes);
+    justify-content:center;
+    column-gap:clamp(36px,7vw,130px);
+    background:radial-gradient(ellipse at 22% 42%,rgba(var(--gold-rgb),.12),transparent 56%),var(--plate);
+  }
+  #playerPanel.open.maximized.room-wide {
+    --screen:min(57vw,calc((100dvh - var(--head-h) - 150px - var(--notes))*1.7778),1100px);
+    grid-template-columns:min(29vw,390px) max(min(576px,48vw,65vh),var(--screen));
+    column-gap:4vw;
+  }
+  #playerPanel.maximized .player-bar { grid-row:1/4; grid-column:1; min-width:0; gap:.8rem; }
+  #playerPanel.maximized .deck-sleeve { position:relative; width:min(75%,35vh); isolation:isolate; margin-bottom:1rem; }
+  #playerPanel.maximized .deck-sleeve::before {
+    content:''; position:absolute; inset:1% -30% 1% auto; aspect-ratio:1;
+    border:1px solid var(--plate-line); border-radius:50%; z-index:-1;
+    background:radial-gradient(circle,var(--gold) 0 1%,var(--accent) 1% 27%,transparent 27.5%),
+      repeating-radial-gradient(circle,transparent 0 3px,var(--plate-line) 3px 3.6px),
+      conic-gradient(from 32deg,var(--plate),var(--plate-ink-3) 10%,var(--plate) 20% 52%,var(--plate-ink-3) 60%,var(--plate) 70%);
+  }
+  #playerPanel.maximized .deck-sleeve:has([hidden])::before { right:0; }
+  #playerPanel.maximized .player-song { font-size:clamp(28px,2.7vw,46px); letter-spacing:-.025em; }
+  #playerPanel.maximized .player-meta { color:var(--plate-ink-2); }
+  #playerPanel.maximized .player-song:hover { color:var(--gold); }
+  #playerPanel.maximized .player-song { white-space:normal; max-height:3.75em; overflow:auto; }
+  #playerPanel.maximized .player-song:focus-visible { outline-offset:-2px; }
+  #playerPanel.maximized :is(#deckCopy,#deckWish) {
+    display:inline-flex; align-items:center; vertical-align:middle; min-height:40px; padding-inline:.7rem;
+    font-size:var(--fs-sm); color:var(--plate-ink-2); margin-top:.55rem;
+  }
+  #playerPanel.maximized #deckWish { font-size:1.3rem; }
+  #playerPanel.maximized #deckLive:not([hidden]) { margin-top:.55rem; vertical-align:middle; }
+  #playerPanel.maximized :is(#deckCopy,#deckWish):hover, #playerPanel.maximized #deckWish[aria-pressed=true] { color:var(--gold); }
+  #playerPanel.maximized #deckQueue button { height:42px; min-height:42px; padding-block:0; }
+  #playerPanel.maximized .player-bar:has(#queueToggle:not([hidden])) .deck-sleeve { width:min(75%,30vh); }
+  #playerPanel.maximized :is(#playerBiliLink,#playerClipSelect) { display:none; }
+  #playerPanel.maximized .player-tools { width:100%; border-top:1px solid var(--plate-line); padding-top:.5rem; }
+  #playerPanel.maximized .player-queue:has(#playerQueuePos:empty) { display:none; }
+  #playerPanel.maximized #playerMaximize { margin-left:0; width:auto; font-size:var(--fs-sm); }
+  #playerPanel.maximized .player-queue { margin-right:auto; }
+  #playerPanel.maximized .room-tools {
+    grid-area:1/2; display:flex; gap:.35rem; align-items:center; font-size:var(--fs-sm);
+    color:var(--plate-ink-2);
+  }
+  .room-tools > span { color:var(--plate-ink); font-weight:700; margin-right:auto; font-size:1rem; }
+  .room-tools :is(button,a) { padding:.5rem .65rem; }
+  .room-tools [aria-pressed=true] { color:var(--plate); background:var(--gold); }
+  .room-tools a { border-left:1px solid var(--plate-line); padding-right:0; margin-left:.5rem; }
+  .room-tools :is(a,button[aria-pressed=false]):hover, #takeList :is(button,a):hover { color:var(--gold); }
+  #playerPanel.maximized .player-body { grid-area:2/2; }
+  #playerPanel.maximized :is(.room-notes,.deck-drawer) { grid-area:3/2; }
+  #playerPanel.maximized .room-notes { display:flex; flex-direction:column; min-height:0; }
+  #playerPanel.maximized:has(.deck-drawer:not([inert])) .room-notes { display:none; }
+  #playerPanel.maximized .deck-drawer[inert] { visibility:hidden; }
+  #playerPanel.maximized .deck-drawer:not([inert]) { height:100%; }
+  #playerPanel.maximized #deckQueue { max-height:var(--notes); }
+  #takeLabel { display:flex; align-items:center; flex:0 0 42px; margin:0; font-size:var(--fs-sm); color:var(--plate-ink-2); }
+  #takeList { overflow:auto; position:relative; scrollbar-color:var(--plate-ink-3) var(--plate); scrollbar-width:thin; }
+  #takeList :is(a,button) {
+    width:100%; display:grid; grid-template-columns:3rem minmax(0,1fr) auto; align-items:center;
+    text-align:left; min-height:42px; border-top:1px solid var(--plate-line);
+    font:500 .9rem var(--mono); color:var(--plate-ink-2); padding-inline:.6rem 1rem;
+  }
+  #takeList span:first-child { color:var(--plate-ink-3); font-size:.78rem; }
+  #takeList [aria-current=true] { color:var(--gold); box-shadow:inset 3px 0 var(--accent); }
+  #takeList [aria-current=true] span:first-child { font-size:0; }
+  #takeList [aria-current=true] span:first-child::before { content:'▶'; color:var(--gold); font-size:.78rem; }
+}
+
 </style>
 </head>
 <body>
@@ -8035,6 +8112,8 @@ html:has(#playerPanel.open.maximized) { overflow:hidden; }
       <a class="player-song" id="playerSongName"></a>
       <span class="player-meta" id="playerSongMeta"></span>
       <a id="deckLive" hidden></a>
+      <button type="button" id="deckCopy">复制录播链接</button>
+      <button type="button" id="deckWish"></button>
     </div>
     <button type="button" id="queueToggle" aria-controls="deckQueue" aria-expanded="false" hidden>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 12h11M3 19h11M18 11l4 4-4 4"/></svg>队列
@@ -8055,6 +8134,13 @@ html:has(#playerPanel.open.maximized) { overflow:hidden; }
       <button type="button" class="player-btn" id="playerClose" aria-label="关闭播放器" title="关闭">✕</button>
     </div>
   </div>
+  <div class="room-tools">
+    <span>演唱录播</span>
+    <button id="deckStandard" aria-pressed="true">标准</button>
+    <button id="deckWide" aria-pressed="false">宽屏</button>
+    <a id="deckSource" target="_blank" rel="noopener">去 B 站观看 ↗</a>
+  </div>
+  <section class="room-notes"><h3 id="takeLabel"></h3><div id="takeList"></div></section>
   <div class="deck-drawer" inert><div id="deckQueue" role="group" aria-label="播放队列"></div></div>
   <div class="player-body">
     <!-- 全屏权限只写在 allow 里：同时留 allowfullscreen 会让 Chromium 每次加载
@@ -11724,6 +11810,50 @@ html:has(#playerPanel.open.maximized) { overflow:hidden; }
     document.getElementById('backTop').classList.remove('visible');
   };
 
+  // Keep the embedded player mounted when only the surrounding layout changes.
+  function setFrame(wide) {
+    els.panel.classList.toggle('room-wide', wide);
+    document.getElementById('deckStandard').setAttribute('aria-pressed', String(!wide));
+    document.getElementById('deckWide').setAttribute('aria-pressed', String(wide));
+  }
+
+  function roomNotes(song, clip) {
+    const list = document.getElementById('takeList');
+    const label = document.getElementById('takeLabel');
+    const versions = song.bili.length > 1;
+    const rows = versions ? song.bili : (clip.live ? D.songsOnDay(clip.live) : [song.name]);
+    label.textContent = versions ? '录播版本 · ' + rows.length : (clip.live ? '同场曲目 · ' + rows.length : '歌曲档案');
+    list.replaceChildren(...rows.map((row, i) => {
+      const item = document.createElement(versions ? 'button' : 'a');
+      const current = versions ? i === player.clipIdx : row === song.name;
+      const no = document.createElement('span');
+      no.textContent = String(i + 1).padStart(2, '0');
+      const main = document.createElement('span');
+      main.textContent = versions ? row.live || row.dt || '录播 ' + (i + 1) : row;
+      const end = document.createElement('span');
+      end.textContent = versions ? (row.d ? D.fmtDur(row.d) : '') : '↗';
+      item.append(no, main, end);
+      if (current) item.setAttribute('aria-current','true');
+      if (versions) {
+        item.type = 'button';
+        item.addEventListener('click', () => {
+          if (current) return;
+          player.clipIdx = i;
+          showClip();
+          list.children[i].focus({preventScroll:true});
+        });
+      } else item.href = C.buildHash('song', {}, encodeURIComponent(row));
+      return item;
+    }));
+    revealTake();
+  }
+
+  function revealTake() {
+    const list = document.getElementById('takeList');
+    const active = list.querySelector('[aria-current]');
+    list.scrollTop = active ? active.offsetTop - active.offsetHeight : 0;
+  }
+
   function showClip() {
     var song = player.song;
     var clip = song.bili[player.clipIdx];
@@ -11752,6 +11882,14 @@ html:has(#playerPanel.open.maximized) { overflow:hidden; }
     }
     var link = document.getElementById('playerBiliLink');
     link.href = 'https://www.bilibili.com/video/' + clip.bv;
+    document.getElementById('deckSource').href = link.href;
+    const wish = document.getElementById('deckWish');
+    const saved = window.SUIMe.has(song.name);
+    wish.dataset.wish = song.name;
+    wish.setAttribute('aria-pressed', String(saved));
+    wish.setAttribute('aria-label', (saved ? '从想听清单移除 ' : '加入想听清单 ') + song.name);
+    wish.textContent = saved ? '♥' : '♡';
+    roomNotes(song, clip);
     var sel = document.getElementById('playerClipSelect');
     if (song.bili.length > 1) {
       sel.style.display = '';
@@ -11785,15 +11923,17 @@ html:has(#playerPanel.open.maximized) { overflow:hidden; }
     player.maximized = on;
     els.panel = els.panel || document.getElementById('playerPanel');
     els.panel.classList.toggle('maximized', on);
+    if (on) revealTake();
+    else setFrame(false);
     if (!on) {
       els.panel.style.left = ''; els.panel.style.top = '';
       els.panel.style.right = ''; els.panel.style.bottom = '';
     }
     var mb = document.getElementById('playerMaximize');
     const mobile = matchMedia('(max-width: 640px)').matches;
-    mb.textContent = on ? '收起' : (mobile ? '展开' : '沉浸');
+    mb.textContent = on ? (matchMedia('(min-width:901px)').matches ? '回到小窗' : '收起') : (mobile ? '展开' : '听歌室');
     mb.title = on ? '收起' : '展开沉浸';
-    mb.setAttribute('aria-label', on ? '收起播放器' : '展开沉浸播放');
+    mb.setAttribute('aria-label', on ? '收起播放器' : '展开听歌室');
     mb.setAttribute('aria-expanded', String(on));
     els.panel.scrollTop = 0;
     mb.setAttribute('aria-label', mb.title + '播放器');
@@ -11802,12 +11942,17 @@ html:has(#playerPanel.open.maximized) { overflow:hidden; }
   function bindPlayer() {
     els.panel = document.getElementById('playerPanel');
     setMaximized(false);
+    matchMedia('(min-width:901px)').addEventListener('change', () => setMaximized(player.maximized));
     matchMedia('(max-width: 640px)').addEventListener('change', () => setMaximized(false));
     C.onRoute(() => { if (player.maximized) setMaximized(false); });
     document.addEventListener('keydown', e => {
       if (player.maximized && e.key === 'Escape' && !e.defaultPrevented &&
           !document.querySelector('.overlay, #palResults:not([hidden])')) setMaximized(false);
     });
+    document.getElementById('deckCopy').onclick = () =>
+      C.copy(document.getElementById('deckSource').href, '已复制当前录播的 B 站链接');
+    document.getElementById('deckStandard').onclick = () => setFrame(false);
+    document.getElementById('deckWide').onclick = () => setFrame(true);
     document.getElementById('playerClose').addEventListener('click', closePlayer);
     document.getElementById('playerClipSelect').addEventListener('change', function () {
       player.clipIdx = parseInt(this.value, 10);
