@@ -7,6 +7,11 @@
 
   D.today = new Date();
 
+  const radio = window.SUI.radio;
+  const groups = radio.groups.map(g => ({...g, ids:new Set(g.songs)}));
+  D.radioGroups = groups;
+  D.radioLabels = s => groups.filter(g => g.ids.has(s.i)).map(g => g.title);
+  D.radioPicks = s => (radio.neighbors[s.i] || []).map(i => D.songs()[i]).filter(Boolean);
   D.songs = function () { return window.SUI.songs.songs; };
   D.dates = function () { return window.SUI.songs.dates; };
   D.stats = function () { return window.SUI.songs.stats; };
@@ -195,6 +200,18 @@
   D.songIntent = function (text) {
     let rest = text.normalize('NFKC').trim().toLowerCase();
     if (!rest || rest.length > 120 || /^\d{4}年\d/.test(rest)) return null;
+    const like = rest.match(/^(?:想听|我想听)?(?:类似|像|和)\s*《?(.+?)》?\s*(?:这样|相似|类似)?(?:的歌曲?|的音乐)?$/);
+    if (like && !D.findSong(rest)) {
+      const title = fold(like[1]);
+      const seed = title && (D.findSong(like[1].trim()) ||
+        D.songs().find(s => fields(s).titles[0] === title) ||
+        D.songs().find(s => fields(s).titles.includes(title)));
+      if (seed) {
+        const ranked = D.radioPicks(seed);
+        return {labels:['类似 ' + seed.name], matches:s => ranked.includes(s),
+          score:s => ranked.includes(s) ? 85 - ranked.indexOf(s) : 0};
+      }
+    }
     const tests = [], labels = [];
     function take(pattern, label, test) {
       if (!pattern.test(rest)) return;
@@ -215,6 +232,20 @@
     if (lang) {
       const value = ({国语:'中文',日文:'日语',英语:'英文',韩文:'韩语'})[lang[0]] || lang[0];
       take(new RegExp(lang[0]), value, s => s.lang === value);
+    }
+    // Match whole catalog concepts only. Keep title and artist queries literal.
+    const phrase = rest.trim().replace(/^(?:帮我找|我想听|想听|找一?些|适合)+/,'')
+      .replace(/(?:的时候听|听的歌|的?歌曲?|的音乐|听)$/,'')
+      .replace(/的/g,' ').trim();
+    const concepts = phrase.split(/[ 、，,]+/).filter(Boolean).map(token => {
+      const group = groups.find(g => [g.title,...g.aliases].includes(token));
+      if (group) return {label:group.title, test:s => group.ids.has(s.i)};
+      const genre = window.SUI.songs.tags.find(t => t.tag.toLowerCase() === token)?.tag;
+      if (genre) return {label:genre,test:s => s.tags?.includes(genre)};
+    });
+    if (concepts.length && concepts.every(Boolean) && !D.findSong(text.trim())) {
+      concepts.forEach(c => { labels.push(c.label); tests.push(c.test); });
+      rest = '';
     }
     const framed = /唱过|的歌(?:曲)?$/.test(rest);
     if (!labels.length && !framed) return null;
@@ -251,6 +282,7 @@
       if (!key) return name.includes(raw) ? 78 : 0;
       if (titles[0] === key) return 119;
       if (titles.includes(key)) return 110;
+      if (intent?.score) return intent.score(s);
       if (intent) return intent.matches(s) ? 85 : 0;
       if (titles[0]?.startsWith(key)) return 95;
       if (titles.some(t => t.includes(key))) return 78;
