@@ -347,7 +347,8 @@
       }) +
       '<div class="pg-main">' +
       '<div class="crumbs">' +
-      '<a href="' + C.buildHash('songs', { section: 'list' }) + '">SONGS</a> / #' + (rank || '—') + '</div>' +
+      '<a href="' + C.buildHash('songs', { section: 'list' }) + '">SONGS</a> / #' + (rank || '—') +
+      (dates.length ? '　/　<a class="groove-entry" href="' + C.buildHash('grooves', { track:song.name }) + '">在唱片长廊探索 ↗</a>' : '') + '</div>' +
 
       /* 封面已经在页头（v5.3），页面上不再重复第二张；
          四项字段始终在右栏第一块 —— 有封面没有封面都同一个位置，

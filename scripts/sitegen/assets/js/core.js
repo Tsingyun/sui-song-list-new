@@ -316,7 +316,7 @@
     var navNow = null;
     document.querySelectorAll('#siteNav a').forEach(function (a) {
       var on = a.dataset.nav === name || (a.dataset.nav === 'songs' &&
-        ['song', 'frequent', 'languages', 'artists'].indexOf(name) >= 0);
+        ['song', 'frequent', 'languages', 'artists', 'grooves'].indexOf(name) >= 0);
       a.classList.toggle('active', on);
       if (on) navNow = a;
     });

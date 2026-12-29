@@ -10,7 +10,7 @@
   let lastNavigation = -Infinity;
   const fallback = new Set();
   const relatedPage = {
-    song: 'songs', languages: 'songs', artists: 'songs', frequent: 'songs',
+    grooves: 'songs', song: 'songs', languages: 'songs', artists: 'songs', frequent: 'songs',
     live: 'insights', review: 'insights'
   };
 
@@ -43,6 +43,9 @@
   }
 
   function parts(el) {
+    if (el.closest('#grooveInfo')) {
+      return [view.querySelector('#grooveRack [data-offset="0"]'), view.querySelector('#grooveInfo h2')];
+    }
     const box = el.closest('tr[data-song],.reunion-best,.listen-set li') || el;
     const text = box.querySelector('.nm,.hr-name b,.rr-name b,.rb-name,.pal-item strong,strong,li > a');
     return [box, text && text !== box ? text : null];
