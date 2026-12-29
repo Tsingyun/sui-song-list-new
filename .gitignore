@@ -43,3 +43,8 @@ _probe_*.png
 
 # 回归截图目录（_*_shots/ 通用规则）
 _*_shots/
+
+# Local embedding resumptions and private diagnostics
+.radio-cache/
+.env
+.env.*
