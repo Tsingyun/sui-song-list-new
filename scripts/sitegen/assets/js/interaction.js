@@ -78,7 +78,7 @@
   }
   document.addEventListener('click', e => {
     if (!enabled()) return;
-    const tab = e.target.closest('.clip-years button, [data-pal-scope], [data-era], .catalog-layout button');
+    const tab = e.target.closest('.clip-years button, .air-presets button, [data-pal-scope], [data-era], .catalog-layout button');
     if (!tab) return;
     const old = tab.parentElement.querySelector('button[aria-pressed=true]:not([data-recorded]), button.active');
     if (!old || old === tab) return;

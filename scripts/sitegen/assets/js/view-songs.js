@@ -139,7 +139,7 @@
       '<h1 class="pgh-title">歌曲<span class="t-stroke">SONGBOOK</span></h1>' +
       '<div class="pgh-bottom book-footer"><div class="book-stats">' + D.fmtInt(S.total) + ' 首收录　/　' + D.fmtInt(S.performances) + ' 次演唱</div>' +
       '<nav class="book-links" aria-label="歌曲索引">' +
-      '<a class="groove-link" href="#/grooves">唱片长廊 ↗</a><a href="#/languages">语言分类 ↗</a><a href="#/artists">原唱索引 ↗</a>' +
+      '<a class="groove-link" href="#/grooves">唱片长廊 ↗</a><a class="radio-link" href="#/radio">选曲电台 ↗</a><a href="#/languages">语言分类 ↗</a><a href="#/artists">原唱索引 ↗</a>' +
       '<a href="#/songs?section=list" data-jump="list">完整歌单 ↓</a></nav></div>' +
       '</div></header>' +
       '<div class="pg-main song-feature">' +

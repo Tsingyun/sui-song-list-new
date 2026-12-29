@@ -46,11 +46,14 @@
     const day = dates.slice().reverse().find(d => D.songsOnDay(d).length > 1);
     const peers = day ? D.songsOnDay(day).filter(n => n !== song.name).map(n => D.findSong(n)).filter(Boolean).slice(0,4) : [];
     peers.forEach(s => used.add(s.name));
-    const tags = new Set(song.tags || []);
-    const matches = tags.size ? D.songs().filter(s => !used.has(s.name) && s.lang === song.lang)
-      .map(s => ({ song:s, shared:(s.tags || []).filter(t => tags.has(t)) }))
-      .filter(m => m.shared.length)
-      .sort((a,b) => b.shared.length - a.shared.length || b.song.count - a.song.count).slice(0,4) : [];
+    const labels = D.radioLabels(song);
+    const matches = D.radioPicks(song).filter(s => !used.has(s.name)).slice(0,4).map(s => {
+      const shared = D.radioLabels(s).filter(t => labels.includes(t));
+      const tags = (s.tags || []).filter(t => song.tags?.includes(t));
+      if (s.album && song.album === s.album) shared.unshift('同专辑');
+      if (s.works?.some(w => song.works?.includes(w))) shared.unshift('同作品');
+      return {song:s, shared:[...shared,...tags]};
+    });
     function track(s, note) {
       return '<a data-discover="' + esc(s.name) + '" href="' + songUrl(s) + '">' +
         (s.art ? '<img class="track-art" width="52" height="52" loading="lazy" alt="" src="' + esc(s.wall || s.art) + '">' : '') +
@@ -64,7 +67,7 @@
     return '<div class="discover-tracks">' +
       (peers.length ? '<section><h2>同场演唱 <a href="' + C.buildHash('live', {}, day) + '">' + esc(day) + ' ↗</a></h2>' +
         peers.map(s => track(s)).join('') + listen(peers,day) + '</section>' : '') +
-      (matches.length ? '<section><h2>相似歌曲</h2>' +
+      (matches.length ? '<section><h2>相似歌曲 <a href="#/radio">选曲电台 ↗</a></h2>' +
         matches.map(m => track(m.song, [m.song.artist, ...m.shared.slice(0,2)].filter(Boolean).join(' · '))).join('') + listen(matches.map(m => m.song)) + '</section>' : '') +
       '</div>';
   }

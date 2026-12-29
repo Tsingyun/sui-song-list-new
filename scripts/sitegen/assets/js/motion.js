@@ -10,7 +10,7 @@
   let lastNavigation = -Infinity;
   const fallback = new Set();
   const relatedPage = {
-    grooves: 'songs', song: 'songs', languages: 'songs', artists: 'songs', frequent: 'songs',
+    radio: 'songs', grooves: 'songs', song: 'songs', languages: 'songs', artists: 'songs', frequent: 'songs',
     live: 'insights', review: 'insights'
   };
 
