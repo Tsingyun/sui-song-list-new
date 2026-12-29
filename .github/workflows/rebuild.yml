@@ -6,13 +6,38 @@ on:
     paths:
       - 'data/**'
       - 'scripts/**'
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
+  preview:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Test offline ranking, quota guard and resumable cache
+        run: python qa/test_radio.py
+      - name: Generate preview without a key
+        run: python scripts/build_site.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sui-static-preview
+          path: docs/
+          retention-days: 7
+
   rebuild:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -29,6 +54,6 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add docs/index.html
+          git add docs/index.html docs/robots.txt docs/sitemap.xml
           git diff --cached --quiet || git commit -m "Auto-rebuild docs/index.html"
           git push
