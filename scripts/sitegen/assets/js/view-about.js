@@ -267,13 +267,12 @@
       '</div></div></section>' +
 
       /* ── 03 版权页 ── */
-      '<section class="pg-sec" id="ab-colophon">' +
+      '<section class="pg-sec" id="ab-colophon" data-anchor="colophon">' +
       P.sec('03', 'COLOPHON', '版权页') +
       '<div class="about-cols"><div class="about-block">' +
       '<h3>这是什么</h3>' +
-      '<p>为虚拟主播<a class="il" href="https://space.bilibili.com/1954091502" target="_blank" rel="noopener">岁己SUI</a>建立的完整歌单档案：' +
-      '收录每一次演唱、每一首歌的演出历史与B站录播片段，并集成了 2024 年 6 月以来的点歌互动数据。' +
-      '本站为 v3.0 全新重制版 —— 数据与功能继承自历代版本，页面结构、视觉系统与交互完全重新设计。</p>' +
+      '<p>这里整理了<a class="il" href="https://space.bilibili.com/1954091502" target="_blank" rel="noopener">岁己SUI</a>的演唱日期、B 站录播片段和 2024 年 6 月以来的点歌记录。' +
+      '早期资料仍在补录，日历空白表示当天暂无演唱记录。</p>' +
 
       '<h3>数据来源</h3>' +
       '<ul>' +
@@ -285,7 +284,7 @@
       '</ul>' +
 
       '<h3>数据怎么更新</h3>' +
-      '<p>发现漏记或日期有误，可通过“提交歌曲补充”提供歌名、演唱日期和录播链接。' +
+      '<p>发现漏记或日期有误，可通过<a class="il" href="https://github.com/Tsingyun/sui-song-list-new/issues/new?labels=contribution,song-data" target="_blank" rel="noopener">提交歌曲补充</a>提供歌名、演唱日期和录播链接。' +
       '维护者核对后批量录入，网站会同步更新演唱日历和点歌统计。' +
       '<a class="il" href="https://github.com/Tsingyun/sui-song-list-new/blob/main/scripts/process_submission.py" target="_blank" rel="noopener">查看录入脚本 ↗</a></p>' +
 

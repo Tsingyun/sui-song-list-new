@@ -7,8 +7,7 @@ Match scraped B站歌切 clips into data/song_bilibili_map.json.
 一次运行依次做四件事：
   1. 新增   —— 新 BV 按标题解析歌名后落入对应歌的 clip 列表
   2. 补全   —— 已存在的 BV 只补齐「缺失」的 duration/date/占位标题，不覆盖已有有效值
-  3. 键归位 —— 与歌单歌名不一致的陈旧键改写为 song_data 规范名（站点按 norm_tilde 精确
-               查找，大小写/标点/空白不同的键在页面上完全取不到 clip），并合并重复记录
+  3. 键归位 —— 仅在写法可唯一确认时归位，跨名 BV、版本后缀与歧义项保留待核。
   4. 排序   —— 每首歌的 clip 列表按日期降序（无日期的「外部歌切」排最后）
 
 Usage:
@@ -137,7 +136,10 @@ async def run(save_clips=None, clips_file=None, max_pages=3):
 
     # 归一化：波浪号 + 大小写（见模块级 _norm；lower() 可避免
     # 歌切 "Tune The Rainbow" 与歌单 "tune the rainbow" 漏配）
-    norm_name_map = {_norm(n): n for n in names}
+    candidates = {}
+    for n in names:
+        candidates.setdefault(_norm(n), set()).add(n)
+    norm_name_map = {k: next(iter(v)) for k,v in candidates.items() if len(v) == 1}
 
     with open(os.path.join(BASE, 'data', 'song_bilibili_map.json'), encoding='utf-8') as f:
         m = json.load(f)
@@ -146,12 +148,20 @@ async def run(save_clips=None, clips_file=None, max_pages=3):
     # 已入库的 BV -> 歌名。标题可能被上传者改动或截断（如
     # 「I Really Want to Stay At Your H」），只要 BV 认得出来就沿用库内归属，
     # 不依赖标题解析重猜——否则会误判成「不在歌单」而漏掉这条更新。
-    bvid_index = {e['bvid']: s for s, lst in matches.items() for e in lst}
+    owners = {}
+    for song, clips in matches.items():
+        for clip in clips:
+            owners.setdefault(clip['bvid'], set()).add(song)
+    frozen = {bv for bv, titles in owners.items() if len(titles) > 1}
+    bvid_index = {bv: next(iter(titles)) for bv,titles in owners.items() if bv not in frozen}
 
     added = 0
     enriched = []
     skipped = []
     for v in vids:
+        if v['bvid'] in frozen:
+            skipped.append('待核跨名 BV ' + v['bvid'])
+            continue
         nm, datestr = name_from_title(v['title'], v['bvid'])
         known_song = bvid_index.get(v['bvid'])
         if known_song is not None and known_song in names:
@@ -160,6 +170,8 @@ async def run(save_clips=None, clips_file=None, max_pages=3):
         elif not nm:
             skipped.append(v['title'])
             continue
+        elif nm in names:
+            store_name = nm
         elif _norm(nm) in norm_name_map:
             store_name = norm_name_map[_norm(nm)]
         else:
@@ -177,6 +189,7 @@ async def run(save_clips=None, clips_file=None, max_pages=3):
         if existing is None:
             entry['added'] = datetime.now(timezone(timedelta(hours=8))).date().isoformat()
             lst.append(entry)
+            bvid_index[v['bvid']] = store_name
             added += 1
             continue
         # 已存在同一 BV：只补全「缺失」的元数据，绝不覆盖已有有效值（幂等）。
@@ -203,12 +216,11 @@ async def run(save_clips=None, clips_file=None, max_pages=3):
     for k in list(matches):
         if k in names:
             continue
+        if any(c['bvid'] in frozen for c in matches[k]):
+            continue
+        # 括号可能是版本名。没有明确证据时禁止删去括号后并到另一首。
         target = norm_name_map.get(_norm(k))
-        if target is None:
-            # 老键可能带译名后缀（如「メルト（Melt）」→「メルト」）
-            base = re.sub(r'[（(][^）)]*[）)]', '', k).strip()
-            target = norm_name_map.get(_norm(base)) if base and base != k else None
-        if target is None:
+        if target is None or _norm_tilde(k).strip().casefold() != _norm_tilde(target).strip().casefold():
             continue
         merged = matches.setdefault(target, [])
         seen = {e['bvid'] for e in merged}

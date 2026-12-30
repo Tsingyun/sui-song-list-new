@@ -221,6 +221,7 @@ def build():
 
     catalog = payload['songs']
     payload['radio'] = radio.Library(catalog['songs'], catalog['dates']).export()
+    print('Radio mode:', payload['radio']['mode'])
     with open(os.path.join(ASSETS_DIR, 'logo.png'), 'rb') as f:
         logo_uri = 'data:image/png;base64,' + base64.b64encode(f.read()).decode()
 

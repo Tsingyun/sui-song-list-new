@@ -258,6 +258,17 @@ with sync_playwright() as p:
             bad.extend(unknown_links(hash_links(page), registered))
         rep.ok(not bad, tag + 'D2 站内链接无未知路由', ', '.join(sorted(set(bad))[:6]))
 
+        dormant = page.evaluate("""() => SUIDomain.querySongs({quick:'dormant'})
+            .every(s=>s.last && SUIDomain.daysSince(s.last)>=180)""")
+        rep.ok(dormant, tag + '缺少末次日期的歌曲不进入很久没唱')
+        sitelib.goto(page, URL + '#/about?at=colophon')
+        page.wait_for_selector('#ab-colophon.in-view')
+        rep.ok('add_songs.py' not in page.inner_text('#ab-colophon') and
+               page.locator('#ab-colophon a[href$="process_submission.py"]').count()==1,
+               tag + '更新说明使用统一录入入口')
+        if page.viewport_size['width'] <= 960:
+            rep.ok(not page.is_visible('#backTop'), tag + '回顶按钮不遮挡更新说明')
+
         # ── D4 控制台 ─────────────────────────────────────────────────
         rep.ok(not errs, tag + 'D4 无 pageerror / console.error', '; '.join(errs[:3]))
 

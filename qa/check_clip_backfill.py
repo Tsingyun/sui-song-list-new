@@ -5,13 +5,16 @@
     py -3.10 -X utf8 qa/check_clip_backfill.py
 
 不改动任何业务数据 —— 前四组用替身拦住 subprocess.run / run，
-最后一组真跑一次补搜（match_clips 幂等，added 应为 0）。
+最后一组在临时副本中补搜并重放缓存，避免真实新增写入工作树。
 """
 import datetime
 import io
 import os
 import subprocess
 import sys
+import shutil
+import tempfile
+from pathlib import Path
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -53,7 +56,8 @@ def fake_run(cmd, **kw):
 
 
 ps.subprocess.run = fake_run
-ok = ps.backfill_recent_clips('2026-12-06')
+with tempfile.TemporaryDirectory() as tmp:
+    ok = ps.backfill_recent_clips('2026-12-06',root=tmp)
 ps.subprocess.run = real_run
 cmd = captured[0] if captured else []
 today = datetime.date.today().isoformat()
@@ -70,7 +74,8 @@ err = io.StringIO()
 old_err = sys.stderr
 sys.stderr = err
 try:
-    degraded = ps.backfill_recent_clips('2026-12-06')
+    with tempfile.TemporaryDirectory() as tmp:
+        degraded = ps.backfill_recent_clips('2026-12-06',root=tmp)
 finally:
     sys.stderr = old_err
     ps.subprocess.run = real_run
@@ -94,9 +99,30 @@ rep.ok(seen.get('do_rebuild') is False, '--no-rebuild 仍然生效')
 sys.argv = old_argv
 
 # E. 真跑一次：幂等，且三首歌的歌切仍在
-rep.ok(ps.backfill_recent_clips('2026-12-06') is True, '真实联网补搜成功')
 import json                                                 # noqa: E402
-m = json.load(open(os.path.join(ROOT, 'data', 'song_bilibili_map.json'), encoding='utf-8'))
+with tempfile.TemporaryDirectory() as tmp:
+    copy = Path(tmp)
+    (copy/'data').mkdir()
+    (copy/'scripts').mkdir()
+    for name in ('song_data.json','song_bilibili_map.json'):
+        shutil.copyfile(Path(ROOT)/'data'/name,copy/'data'/name)
+    for script in (Path(ROOT)/'scripts').glob('*.py'):
+        shutil.copyfile(script,copy/'scripts'/script.name)
+    target = copy/'data'/'song_bilibili_map.json'
+    before = json.loads(target.read_text('utf8'))['matches']
+    fetched = ps.backfill_recent_clips('2026-12-06',root=copy,today=today)
+    rep.ok(fetched, '临时副本真实联网补搜成功')
+    m = json.loads(target.read_text('utf8'))
+    if fetched:
+        for song, clips in m['matches'].items():
+            known = {item['bvid'] for item in before.get(song,[])}
+            for clip in clips:
+                if clip['bvid'] not in known:
+                    print('候选', song, clip['bvid'], clip.get('title',''))
+        cache = copy/'data'/'clips'/('clips_%s.json' % today)
+        subprocess.run([sys.executable,'-X','utf8','scripts/match_clips.py','--clips-file',str(cache)],
+                       cwd=copy,check=True)
+        rep.ok(json.loads(target.read_text('utf8')) == m, '同一缓存重放不再改变映射')
 rep.ok(m['stats']['matched_songs'] >= 926 and m['stats']['total_clips'] >= 2733,
        '匹配数不回退', str(m['stats']))
 for name in ['Poker Face', '希望有羽毛和翅膀', '在银河中孤独摇摆']:

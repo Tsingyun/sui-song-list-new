@@ -101,6 +101,11 @@ with sync_playwright() as p:
         rep.ok(pg.evaluate("() => !!document.querySelector('.player')"),
                '点录播条目弹出播放器')
 
+    pg.goto(URL + '#/live/2022-09-04', wait_until='domcontentloaded')
+    pg.wait_for_selector('#liveTable tbody tr')
+    rep.ok(pg.evaluate("""() => [...document.querySelectorAll('#liveTable .live-who')].every(
+        cell => cell.textContent === '未记录') && document.querySelector('#liveTable .live-who') !== null"""),
+        '点歌资料未覆盖时不推断为主播自选')
     # ══════════ G. 直接访问不存在的日期 ══════════
     pg.goto(URL + '#/live/1999-01-01', wait_until='domcontentloaded')
     pg.wait_for_timeout(800)

@@ -50,7 +50,7 @@
     const matches = D.radioPicks(song).filter(s => !used.has(s.name)).slice(0,4).map(s => {
       const shared = D.radioLabels(s).filter(t => labels.includes(t));
       const tags = (s.tags || []).filter(t => song.tags?.includes(t));
-      if (s.album && song.album === s.album) shared.unshift('同专辑');
+      if (song.albumKey && song.albumKey === s.albumKey) shared.unshift('同专辑');
       if (s.works?.some(w => song.works?.includes(w))) shared.unshift('同作品');
       return {song:s, shared:[...shared,...tags]};
     });
@@ -192,23 +192,24 @@
     }).sort(function (a, b) { return b.count - a.count; }).slice(0, 8);
 
     /* 关联歌曲（v5.7）：两条互不相干的路径 ——
-       专辑读构建期从 confirmed 封面带出的 song.album；
+       专辑只按已确认的来源与发行编号匹配，名称仅供展示；
        系列读 song_series.json 显式登记的 song.series。
        两组都在渲染时排除当前歌，绝不「推荐自己」；同组内按歌名去重。 */
     var byCount = function (a, b) {
       return (b.count || 0) - (a.count || 0) || a.name.localeCompare(b.name, 'zh');
     };
     var links = [];
-    if (song.album) {
+    if (song.albumKey) {
       var seenAlbum = {};
       var albumMates = D.songs().filter(function (s) {
-        if (s.name === song.name || s.album !== song.album || seenAlbum[s.name]) return false;
+        if (s.name === song.name || s.albumKey !== song.albumKey || seenAlbum[s.name]) return false;
         seenAlbum[s.name] = 1;
         return true;
       }).sort(byCount);
       if (albumMates.length) links.push({
         kind: 'album', label: '同专辑', name: song.album,
-        note: '《' + song.album + '》', songs: albumMates
+        note: ({itunes:'iTunes', qq:'QQ 音乐', coverartarchive:'MusicBrainz'})[song.artSrc] || '',
+        songs: albumMates
       });
     }
     (song.series || []).forEach(function (g) {

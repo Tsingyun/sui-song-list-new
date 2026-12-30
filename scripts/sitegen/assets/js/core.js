@@ -296,6 +296,13 @@
   var routeHooks = [];
   C.onRoute = function (fn) { routeHooks.push(fn); };
 
+  // Keep the floating shortcut clear of full-width controls on narrow screens.
+  const backTopAreas = typeof IntersectionObserver === 'undefined' ? null :
+    new IntersectionObserver(entries => {
+      for (const entry of entries) entry.target.classList.toggle('in-view', entry.isIntersecting);
+    });
+  C.onRoute(() => backTopAreas?.disconnect());
+
   var renderGen = 0;
   var firstRender = true;
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
@@ -369,6 +376,8 @@
     C.prevRoute = currentRoute;
     fn(parsed.params, container, parsed);
     decoratePage(container, view.page || name, view);
+    container.querySelectorAll('#rvTable, #ab-colophon, .sd-link-group, .detail-side')
+      .forEach(el => backTopAreas?.observe(el));
     C.hardenAutofill(container);   /* v3.7.13：浏览器自动填充/输入历史治理 */
     currentRoute = { name: name, params: parsed.params, sub: parsed.parts[1] || '' };
     firstRender = false;

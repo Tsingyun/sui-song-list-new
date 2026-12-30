@@ -11,6 +11,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT/'scripts'))
 import process_submission as ps
+from sitegen.datalayer import album_key
 from audit_catalog import check_delta, scan
 import submission_store as store
 from submission_plan import parse_tsv, plan, read, days
@@ -78,6 +79,7 @@ class SubmissionTests(unittest.TestCase):
 
     def test_bad_input(self):
         for bad in ('2026-02-29\t歌', '无日期\t歌', '2026/1/1\t歌\n2026/13/1\t歌',
+                    '2026/1/1\t歌\n2026.12.29\t歌名', '2026/1/1\t歌\n2026-12/1\t歌名',
                     '2026/1/1\t\t甲', '2026/1/1\t歌\t甲\t多余'):
             with self.assertRaises(ValueError):
                 parse_tsv(bad)
@@ -119,6 +121,30 @@ class SubmissionTests(unittest.TestCase):
         patch_data['song_data.json']['songs'][-1]['count'] += 1
         with self.assertRaisesRegex(ValueError,'新增差异'):
             check_delta(before,scan(self.data,patch_data))
+
+    def test_album_identity(self):
+        record = dict(status='confirmed',album='同名',source='itunes',collection_id=951)
+        self.assertEqual(album_key(record),'itunes:951')
+        self.assertNotEqual(album_key(record),album_key(dict(record,source='qq',album_mid='951')))
+        for changed in [dict(collection_id=None),dict(status='review'),dict(source='netease',pic_id=951)]:
+            self.assertFalse(album_key(dict(record,**changed)))
+
+    def test_frozen_clip_owners(self):
+        dest = self.root/'scripts/match_clips.py'
+        shutil.copyfile(ROOT/'scripts/match_clips.py',dest)
+        path = self.data/'song_bilibili_map.json'
+        before = read(path)['matches']
+        collisions = {r[1] for r in scan(self.data) if r[0]=='multi-title'}
+        self.assertTrue(collisions)
+        fixture = self.root/'batch.json'
+        fixture.write_text(json.dumps([dict(bvid=b,title='新标题',duration='3:33')
+                                       for b in collisions]),'utf8')
+        subprocess.run([sys.executable,'-X','utf8',str(dest),'--clips-file',str(fixture)],
+                       cwd=self.root,capture_output=True,check=True)
+        def frozen(mapping):
+            return {(n,v['bvid']):v for n,lst in mapping.items() for v in lst
+                    if v['bvid'] in collisions}
+        self.assertEqual(frozen(before),frozen(read(path)['matches']))
 
     def test_interrupted_publish(self):
         old = self.snapshot()

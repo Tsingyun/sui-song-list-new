@@ -113,6 +113,7 @@ python -X utf8 scripts/process_submission.py --date 2026-09-20 --songs "歌A,歌
 - 构建和匹配在临时副本中进行，发布文件前会检查并发改动。异常时回滚，进程被强制关闭后先执行 `python -X utf8 scripts/process_submission.py --recover` 或直接重试原批。恢复前保留 .submission/，如已有手改冲突须先核对备份。旧 add_songs 命令共用同一防重与恢复流程，日常使用统一入口。
 - 离线回归用 `python -X utf8 qa/test_submission.py`。
 - 用 `python -X utf8 scripts/audit_catalog.py --report review.tsv` 复算核查表。对照 `qa/catalog_baseline.tsv` 检查新增项，按歌曲比较次数差额，扣除已登记的重唱。未核实的历史差异保留原值，禁止自动覆盖基线。确认证据后单独审核对应行，已解决的标记从基线移除。核查表不含点歌人。
+- 同一 BV 挂多首歌时，匹配脚本保留现状并跳过自动补全。核对标题、分段和时间点前不合并。专辑只按确认封面记录中的来源与发行编号关联，跨来源需另行核对，详见 `practice/STATUS.md`。
 
 流水线四步（脚本内已固化，勿拆回手改）：
 1. 在隔离副本里用 `submission_plan.py` 统一更新 `song_data`（count+1/last）+ `sui_song_list_complete`（热力图逐日记录）
@@ -140,8 +141,8 @@ python -X utf8 scripts/match_clips.py --save-clips data/clips/clips_$(date +%F).
 只提交匹配结果 `song_bilibili_map.json`）。（命令行里的 `$(date +%F)` 是 Git Bash 语法，
 Windows 下直接写当天日期即可。）
 
-验收：`qa/check_clip_backfill.py`（15 项）—— 命令形状 / 失败只 WARN 不中断 /
-`--no-clip-fetch` 开关 / 真实联网回跑幂等（added 0）且三首歌的 12-06 歌切仍在。
+验收：`qa/check_clip_backfill.py`（16 项）—— 命令形状 / 失败只 WARN 不中断 /
+`--no-clip-fetch` 开关 / 临时副本联网补搜与同一缓存重放，三首歌的 12-06 歌切仍在。
 
 ---
 

@@ -12,7 +12,8 @@ def parse_date(value):
     text = (value or '').strip()
     match = re.fullmatch(r'(\d{4})年(\d{1,2})月(\d{1,2})日', text)
     if not match:
-        match = re.fullmatch(r'(\d{4})[-/](\d{1,2})[-/](\d{1,2})', text)
+        match = re.fullmatch(r'(\d{4})-(\d{1,2})-(\d{1,2})', text) or re.fullmatch(
+            r'(\d{4})/(\d{1,2})/(\d{1,2})', text)
     if not match:
         return None
     try:
@@ -33,7 +34,7 @@ def parse_tsv(text):
             day, parts = candidate, parts[1:]
         elif not parts[0]:
             parts = parts[1:]
-        elif re.match(r'^\d{4}[年/-]\d', parts[0]):
+        elif re.match(r'^\d{4}\s*[年/.-]\s*\d|^20\d{6}$', parts[0]):
             raise ValueError(f'第 {line} 行日期无效')
         if not day or not parts or not parts[0] or len(parts) > 2:
             raise ValueError(f'第 {line} 行日期、歌名或列数有误')

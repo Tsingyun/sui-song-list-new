@@ -65,32 +65,30 @@ with sync_playwright() as p:
     R.ok('CAROLE & TUESDAY' in data['loneSeries'], 'A4 数据层 Loneliest Girl 带系列', str(data['loneSeries']))
     R.ok(data['plainSeries'] == 0, 'A5 未登记歌曲不带 series', str(data['plainSeries']))
 
-    # ── B. 同专辑：晴天 ↔ 东风破 ──
-    open_song(pg, '晴天')
-    g = groups(pg)
-    R.ok(len(g) >= 1, 'B1 《晴天》有关联区块', str(len(g)))
-    alb = next((x for x in g if x['kind'] == 'album'), None)
-    R.ok(alb is not None, 'B2 存在同专辑分组')
-    if alb:
-        R.ok('葉惠美' in alb['head'], 'B3 分组展示专辑名', alb['head'])
-        names = [r['text'].split()[0] for r in alb['rows']]
-        R.ok('东风破' in names, 'B4 同专辑列出《东风破》', str(names))
-        R.ok('晴天' not in names, 'B5 排除当前歌曲《晴天》', str(names))
-        R.ok(len(names) == 4 and len(set(names)) == 4, 'B6 同专辑 4 首无遗漏无重复', str(names))
-        row = next((r for r in alb['rows'] if r['text'].startswith('东风破')), None)
-        R.ok(row is not None and row['href'] == href_of('东风破'),
-             'B7 《东风破》行指向其详情页', row['href'] if row else 'NO ROW')
-        R.ok(row is not None and '周杰伦' in row['text'],
-             'B8 关联行展示原唱信息', row['text'] if row else 'NO ROW')
+    # B. Only source-scoped release IDs support an album link.
+    def album_rows(name):
+        open_song(pg, name)
+        group = next((g for g in groups(pg) if g['kind']=='album'), None)
+        return group['rows'] if group else []
 
-    open_song(pg, '东风破')
-    g2 = groups(pg)
-    alb2 = next((x for x in g2 if x['kind'] == 'album'), None)
-    R.ok(alb2 is not None, 'B9 《东风破》也有同专辑分组')
-    if alb2:
-        names2 = [r['text'].split()[0] for r in alb2['rows']]
-        R.ok('晴天' in names2 and '东风破' not in names2,
-             'B10 反向推荐《晴天》且排除自身', str(names2))
+    rows = album_rows('晴天')
+    R.ok({r['href'] for r in rows} == {href_of('轨迹'),href_of('断了的弦')},
+         'B1 晴天只关联同一发行组，不跨来源猜测，排除自身', str(rows))
+    R.ok(all('周杰伦' in r['text'] for r in rows), 'B2 关联行展示原唱')
+    R.ok('葉惠美' in pg.locator('[data-kind="album"] .sd-link-head').inner_text(),
+         'B3 分组保留专辑名')
+    R.ok([r['href'] for r in album_rows('东风破')] == [href_of('你听得到')],
+         'B4 同名不同来源保持隔离')
+    jay = {'可爱女人','反方向的钟','龙卷风'}
+    for title in sorted(jay):
+        rows = album_rows(title)
+        R.ok(len(rows)==2 and {r['href'] for r in rows}=={href_of(n) for n in jay-{title}},
+             'B5 同名專輯只保留同号的另两首 · ' + title)
+    R.ok(not album_rows('海芋恋'), 'B6 萧敬腾的同名專輯不混入周杰伦')
+    R.ok(href_of('OverThink') in [r['href'] for r in album_rows('与你有关')],
+         'B7 同号原声合辑保留跨艺人关联')
+    R.ok(href_of('与你有关') in [r['href'] for r in album_rows('OverThink')],
+         'B8 合辑双向可达')
 
     # ── C. 同系列：Kiss Me ↔ The Loneliest Girl ──
     open_song(pg, 'Kiss Me')
@@ -121,10 +119,10 @@ with sync_playwright() as p:
 
     # ── D. 点击真的跳转 ──
     open_song(pg, '晴天')
-    pg.locator('.sd-link-group[data-kind="album"] .sd-link-row').first.click()
+    pg.locator('.sd-link-group[data-kind="album"] .sd-link-row').filter(has_text='轨迹').click()
     pg.wait_for_timeout(800)
-    R.ok(urllib.parse.quote('东风破') in pg.url, 'D1 点同专辑行跳到《东风破》', pg.url[-60:])
-    R.ok('东风破' in pg.title(), 'D2 跳转后详情页内容是《东风破》', pg.title())
+    R.ok(urllib.parse.quote('轨迹') in pg.url, 'D1 点同专辑行跳到《轨迹》', pg.url[-60:])
+    R.ok('轨迹' in pg.title(), 'D2 跳转后详情页内容是《轨迹》', pg.title())
 
     open_song(pg, 'Kiss Me')
     pg.locator('.sd-link-group[data-kind="series"] .sd-link-row').first.click()

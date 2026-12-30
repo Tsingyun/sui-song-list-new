@@ -11,7 +11,7 @@ DATA = Path(DATA_DIR)
 MODEL = 'Qwen3-Embedding-8B'
 DIM = 1024
 WIDTH = 12
-VERSION = 'radio-v1'
+VERSION = 'radio-v2-release'
 
 
 def digest(value):
@@ -37,8 +37,8 @@ class Library:
             self.artists.append(set(filter(None, artists)))
             tokens = set(s.get('tags', []) + labels)
             tokens.update('作品 ' + w for w in s.get('works', []))
-            if s.get('album'):
-                tokens.add('专辑 ' + s['album'])
+            if s.get('albumKey'):
+                tokens.add('专辑 ' + s['albumKey'])
             self.features.append(tokens)
             # Only descriptive catalog fields, never video titles, viewers or lyrics.
             parts = [('曲目', s['name']), ('译名', s.get('t')), ('原唱', s.get('artist')),
@@ -46,7 +46,8 @@ class Library:
                      ('专辑', s.get('album')), ('曲库标签', '、'.join(s.get('tags', []))),
                      ('编辑联想', '、'.join(labels))]
             self.texts.append('；'.join(k + '：' + v for k, v in parts if v))
-        self.key = digest([VERSION, MODEL, DIM, self.texts, dates, [bool(s.get('bili')) for s in songs]])
+        self.key = digest([VERSION, MODEL, DIM, self.texts, dates,
+                           [(bool(s.get('bili')),s.get('albumKey')) for s in songs]])
         freq = Counter(f for row in self.features for f in row)
         self.weight = {f: min(5, math.log((len(songs)+1)/(n+1))) for f, n in freq.items()}
         self.weight['流行'] = .13

@@ -15,8 +15,6 @@
   'use strict';
   var C = window.SUICore, D = window.SUIDomain, P = window.SUIStage, FX = window.SUIFx;
   var esc = C.esc;
-  let chartObserver;
-  C.onRoute(() => { chartObserver?.disconnect(); chartObserver = null; });
 
   var MONTHS = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'];
 
@@ -367,15 +365,6 @@
       '</div>';
 
     fillTop(rows, year);
-
-    // Keep the floating back-to-top control off the recording buttons.
-    const chart = container.querySelector('#rvTable');
-    if (chart && 'IntersectionObserver' in window) {
-      chartObserver = new IntersectionObserver(([entry]) => {
-        chart.classList.toggle('in-view', entry.isIntersecting);
-      });
-      chartObserver.observe(chart);
-    }
 
     /* Resolve the position in the filtered queue, not the unfiltered chart. */
     var tbody = document.getElementById('rvTable').tBodies[0];

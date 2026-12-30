@@ -103,6 +103,27 @@ def load_json(name):
         return json.load(f)
 
 
+def album_key(record):
+    """Compare only release identifiers within one provider's namespace."""
+    source = record.get('source')
+    field = {'itunes': 'collection_id', 'qq': 'album_mid',
+             'coverartarchive': 'release_group'}.get(source)
+    # A NetEase picture ID or song ID cannot establish an album relationship.
+    if not field or not record.get('album') or record.get('status') != 'confirmed':
+        return ''
+    value = str(record.get(field) or '').strip()
+    if not value or value == '0':
+        return ''
+    if source == 'itunes' and not value.isdecimal():
+        return ''
+    if source == 'qq' and not re.fullmatch(r'[a-zA-Z0-9]+',value):
+        return ''
+    if source == 'coverartarchive' and not re.fullmatch(
+            r'[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}',value):
+        return ''
+    return f'{source}:{value}'
+
+
 def load_artwork_map():
     """已确认的封面映射：{ (歌名, 原唱): {'file': ..., 'album': ...} }。
 
@@ -131,6 +152,7 @@ def load_artwork_map():
                 and rec.get('release_group') and item.get('release_group') == rec['release_group']
             ), ''),
             'album': (rec.get('album') or '').strip(),
+            'albumKey': album_key(rec),
             'src': (rec.get('source') or '').strip(),
         }
     return out
@@ -252,6 +274,8 @@ def build_song_payload():
                 song['released'] = art['released']
             if art.get('album'):
                 song['album'] = art['album']
+                if art['albumKey']:
+                    song['albumKey'] = art['albumKey']
             if art.get('src'):
                 song['artSrc'] = art['src']
         clips = bili_map.get(norm_tilde(name))
