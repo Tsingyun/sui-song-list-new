@@ -112,7 +112,7 @@
 
   /* ---------- 筛选 / 排序 ---------- */
   D.daysSince = function (dateStr) {
-    if (!dateStr) return 99999;
+    if (!dateStr) return NaN;
     var d = new Date(dateStr + 'T00:00:00');
     return Math.floor((D.today - d) / 86400000);
   };
@@ -332,7 +332,7 @@
     else if (state.quick === 'once') list = list.filter(function (s) { return s.count === 1; });
     else if (state.quick === 'dormant') {
       list = list
-        .filter(function (s) { return D.daysSince(s.last) >= 180; })
+        .filter(function (s) { return s.last && D.daysSince(s.last) >= 180; })
         .sort(function (a, b) { return D.daysSince(b.last) - D.daysSince(a.last); });
     }
     if (state.lang && state.lang !== 'all') list = list.filter(function (s) { return s.lang === state.lang; });

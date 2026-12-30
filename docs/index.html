@@ -8795,7 +8795,7 @@ body:has(#playerPanel.open) .enqueue { display:block; }
 
   /* ---------- 筛选 / 排序 ---------- */
   D.daysSince = function (dateStr) {
-    if (!dateStr) return 99999;
+    if (!dateStr) return NaN;
     var d = new Date(dateStr + 'T00:00:00');
     return Math.floor((D.today - d) / 86400000);
   };
@@ -9015,7 +9015,7 @@ body:has(#playerPanel.open) .enqueue { display:block; }
     else if (state.quick === 'once') list = list.filter(function (s) { return s.count === 1; });
     else if (state.quick === 'dormant') {
       list = list
-        .filter(function (s) { return D.daysSince(s.last) >= 180; })
+        .filter(function (s) { return s.last && D.daysSince(s.last) >= 180; })
         .sort(function (a, b) { return D.daysSince(b.last) - D.daysSince(a.last); });
     }
     if (state.lang && state.lang !== 'all') list = list.filter(function (s) { return s.lang === state.lang; });
@@ -15920,6 +15920,7 @@ body:has(#playerPanel.open) .enqueue { display:block; }
     /* 当天点歌记录：audience → 歌名。raw 里的歌名是用户提交时的写法，
        与曲库标准名可能有出入，所以这里按「原始写法」展示并标注能否对上曲库。 */
     var reqs = D.requestsOnDay(date);
+    const covered = D.requests().liveDates.includes(date);
     var reqBySong = {};
     reqs.forEach(function (r) {
       (reqBySong[r.s] = reqBySong[r.s] || []).push(r.a);
@@ -15998,7 +15999,7 @@ body:has(#playerPanel.open) .enqueue { display:block; }
           jump: 'setlist', title: '跳到当天歌单' },
         { k: '累计演唱', v: String(totalCount), count: totalCount, note: '这些歌的总次数' },
         { k: '点歌记录', v: String(reqs.length), count: reqs.length,
-          note: reqs.length ? '来自观众' : '这场没有点歌记录',
+          note: reqs.length ? '来自观众' : (covered ? '这场没有点歌记录' : '点歌资料未覆盖'),
           jump: reqs.length ? 'reqs' : '', title: '跳到点歌记录' },
         { k: '首唱', v: String(newSongs.length), count: newSongs.length, note: newSongs.length ? '这一天首次登台' : '无' }
       ]) +
@@ -16094,7 +16095,7 @@ body:has(#playerPanel.open) .enqueue { display:block; }
             who.map(function (w) {
               return '<a class="il" href="' + C.buildHash('requests', { aud: w }) + '">' + esc(w) + '</a>';
             }).join('、') + '</span>'
-          : '<span class="live-who is-self">自选</span>') + '</td>';
+          : '<span class="live-who is-self">' + (covered ? '自选' : '未记录') + '</span>') + '</td>';
       return tr;
     });
     Array.prototype.forEach.call(tbody.rows, function (tr, i) {
@@ -17108,7 +17109,7 @@ body:has(#playerPanel.open) .enqueue { display:block; }
         (n ? ' data-on="1"' : '') +
         ' data-date="' + ds + '" data-i="' + idx + '"' +
         ' role="button" tabindex="-1"' +
-        ' aria-label="' + ds + (n ? '，演唱 ' + n + ' 首' : '，无演出') + '"></div>';
+        ' aria-label="' + ds + (n ? '，演唱 ' + n + ' 首' : '，暂无演唱记录') + '"></div>';
     }
     return '<div class="im">' +
       '<span class="im-label">' + (m + 1) + '月</span>' +
@@ -17362,7 +17363,7 @@ body:has(#playerPanel.open) .enqueue { display:block; }
         tooltip.classList.toggle('cal-tooltip-wide', spacious);
         const limit = spacious ? 24 : innerHeight < 550 ? 6 : 12;
         tooltip.innerHTML = '<div class="cal-tooltip-head"><b>' + date + '</b><span>' +
-          (songs.length ? songs.length + ' 首' : '这天没有演出') + '</span></div>' +
+          (songs.length ? songs.length + ' 首' : '这天暂无演唱记录') + '</span></div>' +
           (songs.length ? '<ul>' + songs.slice(0, limit).map(name => '<li>' + esc(name) + '</li>').join('') + '</ul>' : '') +
           (songs.length > limit ? '<small>另有 ' + (songs.length - limit) + ' 首，点击日期查看完整歌单</small>' : '');
         cell.setAttribute('aria-describedby', tooltip.id);

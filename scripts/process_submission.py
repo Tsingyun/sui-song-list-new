@@ -14,6 +14,7 @@ import subprocess
 import sys
 
 from pathlib import Path
+from audit_catalog import scan, check_delta
 from submission_plan import parse_date, parse_tsv, plan
 from submission_store import publish, recover, staged, writer
 
@@ -111,7 +112,9 @@ def run(rows, do_rebuild=True, fetch_recent=True, *, dry_run=False, source=None,
     if dry_run:
         if (root/'.submission/pending.json').exists():
             raise RuntimeError('上次录入中断，请先 --recover')
-        plan(root, rows, source, repeats, metadata)
+        changes = plan(root, rows, source, repeats, metadata)
+        if changes:
+            check_delta(scan(root/'data'), scan(root/'data',changes))
         print('预演结束，未写入，未联网。')
         return
     with writer(root) as state:
@@ -126,9 +129,11 @@ def run(rows, do_rebuild=True, fetch_recent=True, *, dry_run=False, source=None,
             changes = plan(stage, rows, source, repeats, metadata)
             if not changes:
                 return
+            before = list(scan(stage/'data'))
             for name, value in changes.items():
                 (stage/'data'/name).write_text(json.dumps(value, ensure_ascii=False, indent=2), 'utf8')
             match(stage, max(parse_date(r[0]) for r in rows), fetch_recent, today)
+            check_delta(before,scan(stage/'data'))
             if do_rebuild:
                 subprocess.run([sys.executable, '-X', 'utf8', 'scripts/build_site.py'],
                                cwd=stage, check=True, timeout=180)

@@ -26,6 +26,10 @@ jobs:
           python-version: '3.11'
       - name: Test offline ranking, quota guard and resumable cache
         run: python qa/test_radio.py
+      - name: Check submission recovery and catalog discrepancies
+        run: |
+          python qa/test_submission.py
+          python scripts/audit_catalog.py
       - name: Generate preview without a key
         run: python scripts/build_site.py
       - uses: actions/upload-artifact@v4
@@ -46,6 +50,9 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+
+      - name: Check catalog discrepancies
+        run: python scripts/audit_catalog.py
 
       - name: Rebuild site
         run: python scripts/build_site.py

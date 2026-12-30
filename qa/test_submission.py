@@ -11,6 +11,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT/'scripts'))
 import process_submission as ps
+from audit_catalog import check_delta, scan
 import submission_store as store
 from submission_plan import parse_tsv, plan, read, days
 
@@ -110,6 +111,14 @@ class SubmissionTests(unittest.TestCase):
             ps.run(self.rows,do_rebuild=False)
         self.assertEqual(old['data/song_bilibili_map.json'],self.snapshot()['data/song_bilibili_map.json'])
         self.assertFalse((self.data/'clips').exists())
+
+    def test_discrepancy_gate(self):
+        before = list(scan(self.data))
+        patch_data = plan(self.root,self.rows,self.source)
+        check_delta(before,scan(self.data,patch_data))
+        patch_data['song_data.json']['songs'][-1]['count'] += 1
+        with self.assertRaisesRegex(ValueError,'新增差异'):
+            check_delta(before,scan(self.data,patch_data))
 
     def test_interrupted_publish(self):
         old = self.snapshot()

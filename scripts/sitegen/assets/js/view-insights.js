@@ -248,7 +248,7 @@
         (n ? ' data-on="1"' : '') +
         ' data-date="' + ds + '" data-i="' + idx + '"' +
         ' role="button" tabindex="-1"' +
-        ' aria-label="' + ds + (n ? '，演唱 ' + n + ' 首' : '，无演出') + '"></div>';
+        ' aria-label="' + ds + (n ? '，演唱 ' + n + ' 首' : '，暂无演唱记录') + '"></div>';
     }
     return '<div class="im">' +
       '<span class="im-label">' + (m + 1) + '月</span>' +
@@ -502,7 +502,7 @@
         tooltip.classList.toggle('cal-tooltip-wide', spacious);
         const limit = spacious ? 24 : innerHeight < 550 ? 6 : 12;
         tooltip.innerHTML = '<div class="cal-tooltip-head"><b>' + date + '</b><span>' +
-          (songs.length ? songs.length + ' 首' : '这天没有演出') + '</span></div>' +
+          (songs.length ? songs.length + ' 首' : '这天暂无演唱记录') + '</span></div>' +
           (songs.length ? '<ul>' + songs.slice(0, limit).map(name => '<li>' + esc(name) + '</li>').join('') + '</ul>' : '') +
           (songs.length > limit ? '<small>另有 ' + (songs.length - limit) + ' 首，点击日期查看完整歌单</small>' : '');
         cell.setAttribute('aria-describedby', tooltip.id);

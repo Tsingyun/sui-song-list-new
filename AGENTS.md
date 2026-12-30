@@ -112,6 +112,7 @@ python -X utf8 scripts/process_submission.py --date 2026-09-20 --songs "歌A,歌
 - `data/submission_log.json` 由首次有效提交创建，随源数据一起保存。只填公开来源标识，勿写本地路径、私密账号或凭据。站点不嵌入批次日志。
 - 构建和匹配在临时副本中进行，发布文件前会检查并发改动。异常时回滚，进程被强制关闭后先执行 `python -X utf8 scripts/process_submission.py --recover` 或直接重试原批。恢复前保留 .submission/，如已有手改冲突须先核对备份。旧 add_songs 命令共用同一防重与恢复流程，日常使用统一入口。
 - 离线回归用 `python -X utf8 qa/test_submission.py`。
+- 用 `python -X utf8 scripts/audit_catalog.py --report review.tsv` 复算核查表。对照 `qa/catalog_baseline.tsv` 检查新增项，按歌曲比较次数差额，扣除已登记的重唱。未核实的历史差异保留原值，禁止自动覆盖基线。确认证据后单独审核对应行，已解决的标记从基线移除。核查表不含点歌人。
 
 流水线四步（脚本内已固化，勿拆回手改）：
 1. 在隔离副本里用 `submission_plan.py` 统一更新 `song_data`（count+1/last）+ `sui_song_list_complete`（热力图逐日记录）

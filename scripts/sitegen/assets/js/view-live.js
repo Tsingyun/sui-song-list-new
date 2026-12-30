@@ -58,6 +58,7 @@
     /* 当天点歌记录：audience → 歌名。raw 里的歌名是用户提交时的写法，
        与曲库标准名可能有出入，所以这里按「原始写法」展示并标注能否对上曲库。 */
     var reqs = D.requestsOnDay(date);
+    const covered = D.requests().liveDates.includes(date);
     var reqBySong = {};
     reqs.forEach(function (r) {
       (reqBySong[r.s] = reqBySong[r.s] || []).push(r.a);
@@ -136,7 +137,7 @@
           jump: 'setlist', title: '跳到当天歌单' },
         { k: '累计演唱', v: String(totalCount), count: totalCount, note: '这些歌的总次数' },
         { k: '点歌记录', v: String(reqs.length), count: reqs.length,
-          note: reqs.length ? '来自观众' : '这场没有点歌记录',
+          note: reqs.length ? '来自观众' : (covered ? '这场没有点歌记录' : '点歌资料未覆盖'),
           jump: reqs.length ? 'reqs' : '', title: '跳到点歌记录' },
         { k: '首唱', v: String(newSongs.length), count: newSongs.length, note: newSongs.length ? '这一天首次登台' : '无' }
       ]) +
@@ -232,7 +233,7 @@
             who.map(function (w) {
               return '<a class="il" href="' + C.buildHash('requests', { aud: w }) + '">' + esc(w) + '</a>';
             }).join('、') + '</span>'
-          : '<span class="live-who is-self">自选</span>') + '</td>';
+          : '<span class="live-who is-self">' + (covered ? '自选' : '未记录') + '</span>') + '</td>';
       return tr;
     });
     Array.prototype.forEach.call(tbody.rows, function (tr, i) {
