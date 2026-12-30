@@ -102,8 +102,19 @@ python -X utf8 scripts/process_submission.py --tsv-text "2026年9月20日	太陽
 python -X utf8 scripts/process_submission.py --date 2026-09-20 --songs "歌A,歌B" --audiences "观众1,,"
 ```
 
+先预演，核对后去掉 `--dry-run` 录入。建议固定 `--source`，按非空、非注释的数据行从 1 编号。
+
+    python -X utf8 scripts/process_submission.py --tsv input.tsv --source 直播-20261229 --dry-run
+
+- 同一批次重放零新增。漏行、改行或重新排序均要先核对原批，不能通过换批号来更正已有记录。未指定来源时，单曲用日期与规范名，多行用首日作为默认批号，同天分批请显式区分来源。
+- 日期按实际公历日期校验，完整歌名中含逗号用 TSV。相同日、相同歌只记一个演唱日。确有第二次演唱时，按行提供可核凭据，例如 `--repeat "4=录播BV号 01:23:45"`，同时指定来源。总次数增加，逐日表仍按天去重，请求三元组仍防重。
+- 无点歌人时留空。新歌的原唱和语言需核对；未提供时沿用原空原唱、默认中文。旧日期、点歌人或来源冲突先复核，不自动合并或用另一张表覆盖。
+- `data/submission_log.json` 由首次有效提交创建，随源数据一起保存。只填公开来源标识，勿写本地路径、私密账号或凭据。站点不嵌入批次日志。
+- 构建和匹配在临时副本中进行，发布文件前会检查并发改动。异常时回滚，进程被强制关闭后先执行 `python -X utf8 scripts/process_submission.py --recover` 或直接重试原批。恢复前保留 .submission/，如已有手改冲突须先核对备份。旧 add_songs 命令共用同一防重与恢复流程，日常使用统一入口。
+- 离线回归用 `python -X utf8 qa/test_submission.py`。
+
 流水线四步（脚本内已固化，勿拆回手改）：
-1. `add_songs --no-rebuild` 更新 `song_data`（count+1/last）+ `sui_song_list_complete`（热力图逐日记录）
+1. 在隔离副本里用 `submission_plan.py` 统一更新 `song_data`（count+1/last）+ `sui_song_list_complete`（热力图逐日记录）
 2. `request_stats`：有点歌人 → `raw_data` 追加 `{date,song,audience}`（幂等）；**自决演唱（无点歌人）不入 raw_data**，
    但演出日仍进 `live_dates`
 3. **歌切匹配分两步（2026-12-07 起，用户明确要求「提交时顺便搜前几日歌切」）**：

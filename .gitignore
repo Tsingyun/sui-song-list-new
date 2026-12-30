@@ -46,5 +46,6 @@ _*_shots/
 
 # Local embedding resumptions and private diagnostics
 .radio-cache/
+.submission/
 .env
 .env.*
