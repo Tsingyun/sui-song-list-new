@@ -663,13 +663,46 @@
     if (pool.length) window.SUIQueue.set(pool.slice(0,12), 0);
   }
 
-  function listeningSection(sets) {
+  function pairedTakes(song) {
+    const dated = song.bili.filter(c => c.live).sort((a,b) => a.live.localeCompare(b.live));
+    return [dated[0], dated.at(-1)];
+  }
+
+  // Only attach an editorial note to the exact pair the player will use.
+  const guides = new Map([
+    ['First Love', [
+      ['2022-12-27','BV1cA411Q7oT','星間飛行'], ['2026-09-19','BV1zbea6GEPA','香格里拉'],
+      '从《星間飛行》到《香格里拉》，两晚的歌单里都有这首《First Love》。']],
+    ['入秋的第一场雨真让人矫情', [
+      ['2023-07-05','BV1GP411v7Nb',null], ['2026-09-18','BV1SWeQ67EbY','芭蕉夜雨'],
+      '歌名写着入秋，早一段却录在七月。再到九月，同日还唱了《芭蕉夜雨》。']],
+    ['変わらないもの', [
+      ['2023-02-09','BV19G4y1T7ZL','匆匆那年'], ['2026-03-06','BV1J8PxzYEhe',null],
+      '早一晚还唱了《匆匆那年》。三年后再听，试着留意第一句的收尾。']]
+  ]);
+  function guideNote(song) {
+    const guide = guides.get(song.name);
+    if (!guide) return '';
+    const takes = pairedTakes(song);
+    if (!takes.every((clip,i) => {
+      const [date,bv,peer] = guide[i];
+      const day = D.songsOnDay(date);
+      return clip?.live === date && clip.bv === bv && clip.check?.state !== 'gone' &&
+        day.includes(song.name) && (!peer || day.includes(peer));
+    })) return '';
+    const days = takes.map(c => '<a class="il" href="' + C.buildHash('live', {}, c.live) +
+      '">' + esc(c.live) + '</a>');
+    return '<div class="guide-note">' + esc(guide[2]) + '<div>' + days.join(' → ') + '</div></div>';
+  }
+
+  function listeningSection(sets, guide) {
     const { program, archive } = dailyProgram();
     const albums = sets.map((set, i) => {
       const tracks = set.songs.map((song, n) =>
         '<li><a href="' + esc(trackUrl(song)) + '">' + esc(song.name) + '</a>' +
         '<button type="button" data-set="' + i + '" data-start="' + n +
-        '" aria-label="从' + esc(song.name) + '开始播放">▶</button></li>').join('');
+        '" aria-label="从' + esc(song.name) + '开始播放">▶</button>' +
+        (guide && set.pairs ? guideNote(song) : '') + '</li>').join('');
       const cover = set.songs.find(s => s.art);
       return '<article class="listen-set"><div class="set-head">' +
         (cover ? '<img loading="lazy" alt="" src="' + esc(cover.art) + '">' : '') +
@@ -690,12 +723,16 @@
     const sets = listeningSets();
     container.innerHTML =
       stageSection(S, span, params.intro === '1') +
-      listeningSection(sets) +
+      listeningSection(sets, params.guide === '1') +
       bandSection(S) +
       figuresSection(S) +
       outroSection(S) +
       railSection();
 
+    if (params.guide === '1') requestAnimationFrame(() => {
+      const section = container.querySelector('.guide-note')?.closest('article');
+      if (section?.isConnected) section.scrollIntoView({ block:'start', behavior:'instant' });
+    });
     container.querySelector('.daily-pick button')?.addEventListener('click', e =>
       window.SUIQueue.set([D.findSong(e.currentTarget.dataset.play)], 0));
     const dial = container.querySelector('.time-radio select');
@@ -717,8 +754,7 @@
         }
         // 每首按演出日配对，独立队列条目避免对原曲的录播列表重新排序。
         const pairs = set.songs.flatMap(song => {
-          const dated = song.bili.filter(c => c.live).sort((a, b) => a.live.localeCompare(b.live));
-          return [dated[0], dated.at(-1)].map(clip => ({ ...song, bili: [clip] }));
+          return pairedTakes(song).map(clip => ({ ...song, bili: [clip] }));
         });
         window.SUIQueue.set(pairs, start * 2);
       });

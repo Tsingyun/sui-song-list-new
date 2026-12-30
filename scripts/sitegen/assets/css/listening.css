@@ -202,3 +202,26 @@ html:has(#playerPanel.open.maximized) { overflow:hidden; }
   #takeList [aria-current=true] span:first-child { font-size:0; }
   #takeList [aria-current=true] span:first-child::before { content:'▶'; color:var(--gold); font-size:.78rem; }
 }
+
+.listen-set:has(.guide-note) { scroll-margin-top:6rem; }
+.listen-set li:has(.guide-note) { flex-wrap:wrap; }
+.listen-set .guide-note {
+  flex-basis:100%; padding:0 1rem .4rem 1.75rem;
+  color:var(--ink-2); font-size:.875rem; line-height:1.65;
+}
+.listen-set li .guide-note a {
+  padding:0; display:inline-flex; align-items:center; min-height:40px;
+  font:500 .8125rem var(--mono); color:var(--accent-deep);
+}
+
+/* Keep the chapter rail inside the margin beside the third playlist. */
+@media (min-width:1025px) {
+  html.is-home:has(#homeSets.in-view) .ch-rail { right:.5rem; }
+  html.is-home:has(#homeSets.in-view) .rail-item { position:relative; min-height:32px; }
+  html.is-home:has(#homeSets.in-view) .rail-line { width:12px; }
+  html.is-home:has(#homeSets.in-view) .rail-item b {
+    position:absolute; right:100%; opacity:0; pointer-events:none;
+    white-space:nowrap; background:var(--paper); color:var(--ink); padding:.3rem .5rem;
+  }
+  html.is-home:has(#homeSets.in-view) .rail-item:is(:hover,:focus-visible) b { opacity:1; }
+}
