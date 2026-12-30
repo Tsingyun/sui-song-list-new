@@ -7601,13 +7601,36 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
 .hr-name:has(.track-art) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; }
 .hr-name .track-art { grid-row: span 2; margin-right: .85rem; }
 .hr-name b, .rr-name b { width: fit-content; max-width: 100%; }
-#songTable .c-name > a:has(.track-art) { display: flex; gap: .65rem; align-items: center; width: fit-content; max-width: 100%; }
+/* The cover belongs to the whole row, including translations, tags and dates. */
+#songTable:not(.records) tbody td { vertical-align: middle; }
+@media (min-width:360px) {
+  #songTable:not(.records) .c-name:has(.track-art) {
+    --art-size: 56px;
+    --art-inset: .8rem;
+    --art-gap: .9rem;
+    position: relative;
+    height: calc(var(--art-size) + 1.5rem);
+    padding-left: calc(var(--art-inset) + var(--art-size) + var(--art-gap));
+  }
+  #songTable:not(.records) .c-name > a:has(.track-art) { position:static; }
+  #songTable:not(.records) .track-art {
+    position:absolute; left:var(--art-inset); top:50%; translate:0 -50%;
+    width:var(--art-size); height:var(--art-size);
+  }
+}
+@media (min-width:360px) and (max-width:720px) {
+  #songTable:not(.records) .c-name:has(.track-art) {
+    --art-size: 42px; --art-inset: .25rem; --art-gap: .55rem;
+    padding-right:.25rem;
+  }
+  #songTable:not(.records) .col-idx { width:2rem; padding-inline:.25rem; }
+}
 #songTable .c-name .nm { display: inline-block; min-width: 0; overflow-wrap: anywhere; }
-#songTable .c-name:has(.track-art) .sub { margin-left: calc(40px + .65rem); }
+
 @media (max-width: 640px) {
   .track-art { width: 32px; height: 32px; }
   .hr-name .track-art { margin-right: .5rem; }
-  #songTable .c-name:has(.track-art) .sub { margin-left: 0; }
+
 }
 @media (prefers-reduced-motion: no-preference) {
   html[data-motion] { --shift: 100vw; scroll-behavior: auto; overflow-anchor: none; }
