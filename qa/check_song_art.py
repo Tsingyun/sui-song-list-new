@@ -284,7 +284,7 @@ with sync_playwright() as p:
              '立绘在点歌记录之后（不重叠）')
         R.ok(abs(lv['figBottom'] - lv['asideBottom']) <= 2,
              '立绘贴住右栏底边（%d / %d）' % (lv['figBottom'], lv['asideBottom']))
-        R.ok('本场' in lv['cap'], '立绘有展签说明', lv['cap'].replace('\n', ' ')[:24])
+        R.ok('当日 · 舞台形象' in lv['cap'], '立绘有展签说明', lv['cap'].replace('\n', ' ')[:24])
         R.ok(lv['scrollW'] == lv['clientW'],
              '桌面演出日无横向溢出（%d / %d）' % (lv['scrollW'], lv['clientW']))
 

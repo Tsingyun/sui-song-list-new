@@ -41,6 +41,26 @@
     return { src: src, no: no ? 'ART.' + no : 'STAGE' };
   }
 
+  function trackAnchor(name) {
+    return 'track-' + Array.from(name, ch => ch.codePointAt(0).toString(36)).join('-');
+  }
+
+  function sessionList(date) {
+    const sessions = window.SUI.sessions?.[date];
+    if (!sessions?.length) return '';
+    return '<section class="day-sessions" aria-label="直播场次"><div><strong>直播场次</strong>' +
+      '<a class="il" target="_blank" rel="noopener" href="https://www.suiji.site/?tab=records">应援站直播回顾 ↗</a></div>' +
+      sessions.map(s => '<div><b class="num">' + esc(s.start) + '–' + esc(s.end) +
+        (s.end < s.start ? ' 次日' : '') + '</b><div>' +
+        (s.tracks.length ? s.tracks.map(t => {
+          const anchor = trackAnchor(t.name);
+          return '<a href="' + C.buildHash('live', {at:anchor}, date) + '" data-jump="' + anchor +
+            '"><span>' + esc(t.name) + '</span><small class="num">' +
+            t.segments.map(pair => pair.map(esc).join('–')).join(' / ') + '</small></a>';
+        }).join('') : '回顾未列出曲目') + '</div></div>').join('') +
+      '<p>时间点从开播算起。下方歌单按天去重。</p></section>';
+  }
+
   function render(params, container, parsed) {
     var date = decodeURIComponent(parsed.parts[1] || '');
     var names = D.songsOnDay(date);
@@ -91,7 +111,7 @@
         at ? '已复制这首歌在演出单中的位置' : '已复制演出单链接');
     }
     function clipLabel(c) {
-      if (c.clip.live === date) return '本场';
+      if (c.clip.live === date) return '当日';
       if (c.diff === 0) return '同日投稿';
       if (Math.abs(c.diff) > 1) return '投稿日';
       return c.diff > 0 ? '前一日投稿' : '次日投稿';
@@ -105,7 +125,7 @@
     container.innerHTML =
       P.head({
         no: 'STAGE LOG',
-        kicker: '第 ' + (nav.index + 1) + ' 场 / 共 ' + nav.total + ' 场',
+        kicker: '第 ' + (nav.index + 1) + ' 个演出日 / 共 ' + nav.total + ' 天',
         cn: parts[1] + '.' + parts[2],
         en: 'STAGE ' + parts[0],
         sub: esc(weekday(date)) + ' · DAY ' + dayOfYear(date),
@@ -114,20 +134,20 @@
           { v: String(reqs.length), k: '次点歌' }
         ],
         anchor: { v: String(songs.length), count: songs.length, unit: '首登台', sub: newSongs.length ? '首唱 ' + newSongs.length + ' 首' : '累计演唱 ' + totalCount + ' 次' },
-        lede: '这一场共 <b class="mono">' + songs.length + '</b> 首，累计演唱 <b class="mono">' + totalCount + '</b> 次。' +
+        lede: '当天收录 <b class="mono">' + songs.length + '</b> 首，累计演唱 <b class="mono">' + totalCount + '</b> 次。' +
           (newSongs.length ? '<br>其中 <b class="mono">' + newSongs.length + '</b> 首是这一天首次登台。' : ''),
         actions: [
-          { label: '↻ 换一场', id: 'liveRandom', primary: true },
+          { label: '↻ 换一天', id: 'liveRandom', primary: true },
           { label: '分享演出单', id: 'liveShare' },
           { label: '纪念票根', id: 'liveTicket' },
-          set.length ? { label: '▶ 播放本场', id: 'livePlayAll' } : null,
+          set.length ? { label: '▶ 播放当天录播', id: 'livePlayAll' } : null,
           { label: '← 返回', id: 'liveBack' }
         ].filter(Boolean)
       }) +
 
       '<div class="pg-main">' +
       '<div class="crumbs"><button type="button" class="back-btn" id="liveBack2" aria-label="返回上一页">← 返回</button>' +
-      '<a href="' + C.buildHash('home') + '">COVER</a> / 第 ' + (nav.index + 1) + ' 场 / 共 ' + nav.total + ' 场</div>' +
+      '<a href="' + C.buildHash('home') + '">COVER</a> / 第 ' + (nav.index + 1) + ' 个演出日 / 共 ' + nav.total + ' 天</div>' +
 
       /* 指标格的落点（v5.1）：歌单 → 下面的歌单表；点歌记录 → 侧栏的点歌清单。
          「累计演唱」「首唱」在当前页没有对应区块，保持不可点 ——
@@ -137,7 +157,7 @@
           jump: 'setlist', title: '跳到当天歌单' },
         { k: '累计演唱', v: String(totalCount), count: totalCount, note: '这些歌的总次数' },
         { k: '点歌记录', v: String(reqs.length), count: reqs.length,
-          note: reqs.length ? '来自观众' : (covered ? '这场没有点歌记录' : '点歌资料未覆盖'),
+          note: reqs.length ? '来自观众' : (covered ? '当天没有点歌记录' : '点歌资料未覆盖'),
           jump: reqs.length ? 'reqs' : '', title: '跳到点歌记录' },
         { k: '首唱', v: String(newSongs.length), count: newSongs.length, note: newSongs.length ? '这一天首次登台' : '无' }
       ]) +
@@ -145,6 +165,7 @@
       '<div class="live-grid">' +
       '<section id="liveSetlist" data-anchor="setlist">' +
       P.sec('01', 'SETLIST', '当天歌单', '<span class="flag-link">' + songs.length + ' TRACKS</span>') +
+      sessionList(date) +
       '<div class="tbl-wrap"><table class="tbl" id="liveTable">' +
       '<thead><tr>' +
       '<th class="col-idx" aria-label="序号">#</th>' +
@@ -153,7 +174,7 @@
       '<th class="col-count" aria-label="累计演唱次数">累计</th>' +
       '<th class="col-tag">点歌</th>' +
       '</tr></thead><tbody></tbody></table></div>' +
-      P.note('这一场共 <b class="num">' + songs.length + '</b> 首，累计演唱 <b class="num">' + totalCount + '</b> 次。' +
+      P.note('当天收录 <b class="num">' + songs.length + '</b> 首，累计演唱 <b class="num">' + totalCount + '</b> 次。' +
         (newSongs.length ? '其中 <b class="num">' + newSongs.length + '</b> 首是这一天首次登台。' : '')) +
       '</section>' +
 
@@ -172,7 +193,7 @@
               '<button type="button" data-live-clip="' + i + '" class="go">▶ 播放</button></div>';
           }).join('') + '</div></div>'
         : '<div><h3 class="side-h">当天录播</h3>' +
-          '<p class="side-empty">这一场附近（±1 天）没有对上的歌切片段。' +
+          '<p class="side-empty">当天附近（±1 天）没有对上的歌切片段。' +
           '可以从歌名进详情页看该曲的全部录播。</p></div>') +
 
       (reqs.length
@@ -197,7 +218,7 @@
       /* 同一天分享与刷新时复用同一张全身图。 */
       (liveArt ? '<figure class="lv-art">' +
         '<img src="' + esc(liveArt.src) + '" alt="" aria-hidden="true" loading="lazy" decoding="async">' +
-        '<figcaption><span>本场 · 舞台形象</span><i class="mono">' + esc(liveArt.no) + '</i></figcaption>' +
+        '<figcaption><span>当日 · 舞台形象</span><i class="mono">' + esc(liveArt.no) + '</i></figcaption>' +
         '</figure>' : '') +
       '</aside></div></div>';
 
@@ -209,7 +230,7 @@
       tr.dataset.song = s.name;
       if (!table.classList.contains('fx-in')) tr.classList.add('fx-rv');
       var who = reqBySong[s.name] || [];
-      tr.dataset.anchor = 'track-' + Array.from(s.name, ch => ch.codePointAt(0).toString(36)).join('-');
+      tr.dataset.anchor = trackAnchor(s.name);
       if (params.at === tr.dataset.anchor) tr.classList.add('selected-take');
       const issue = 'https://github.com/Tsingyun/sui-song-list-new/issues/new?title=' +
         encodeURIComponent('补充录播 · ' + date + ' · ' + s.name) + '&body=' +
@@ -248,6 +269,14 @@
         const take = takes.get(D.findSong(tr.dataset.song));
         if (take) C.openPlayer(take.song, take.idx);
       }
+    });
+    container.querySelectorAll('.day-sessions [data-jump]').forEach(link => {
+      link.addEventListener('click', () => {
+        const row = Array.from(tbody.rows).find(tr => tr.dataset.anchor === link.dataset.jump);
+        if (!row) return;
+        for (const tr of tbody.rows) tr.classList.toggle('selected-take', tr === row);
+        row.querySelector('.c-name a')?.focus({preventScroll:true});
+      });
     });
     container.querySelector('#liveShare').onclick = () => share();
 
@@ -291,8 +320,8 @@
     desc: function (p, parsed) {
       var d = decodeURIComponent(parsed.parts[1] || '');
       var n = (D.songsOnDay(d) || []).length;
-      return d.replace(/-/g, '.') + ' 这场直播' + (n ? '唱了 ' + n + ' 首歌' : '的演出')
-        + '：完整歌单、录播片段与点歌记录。';
+      return d.replace(/-/g, '.') + ' 直播演唱档案' + (n ? '，当天收录 ' + n + ' 首歌' : '') +
+        '。查看当天歌单、录播线索与点歌记录。';
     },
   });
 })();

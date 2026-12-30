@@ -1497,3 +1497,18 @@ a.ins-bar:hover .ib-fill { background: var(--accent); }
 .cal-tooltip-wide ul { columns: 2; column-gap: 1.1rem; }
 .cal-tooltip li { break-inside: avoid; padding: .14rem 0; overflow-wrap: anywhere; }
 .cal-tooltip small { display: block; margin-top: .5rem; }
+
+.day-sessions { font-size:.875rem; color:var(--ink-2); margin:.65rem 0 1.25rem; }
+.day-sessions > div { display:grid; grid-template-columns:7.5rem 1fr; align-items:baseline; padding:.5rem 0; }
+.day-sessions > div + div { border-top:1px solid var(--line); }
+.day-sessions strong, .day-sessions b { color:var(--ink); }
+.day-sessions .il { justify-self:end; font-size:.8rem; display:inline-flex; min-height:36px; align-items:center; }
+.day-sessions [data-jump] { display:flex; gap:0 .5rem; flex-wrap:wrap; justify-content:space-between; align-items:center; min-height:40px; }
+.day-sessions span { color:var(--accent-deep); font-weight:600; }
+.day-sessions a:hover span { text-decoration:underline; }
+.day-sessions small, .day-sessions p { font-size:.8rem; line-height:1.6; }
+.day-sessions p { margin:.4rem 0; }
+@media(max-width:480px) {
+  .day-sessions > div { grid-template-columns:6.6rem minmax(0,1fr); }
+  .day-sessions [data-jump] { display:grid; padding:.25rem 0; }
+}

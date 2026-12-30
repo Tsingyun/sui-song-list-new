@@ -11,7 +11,7 @@ import shutil
 import subprocess
 import tempfile
 
-from . import datalayer, reqstats, radio
+from . import datalayer, reqstats, radio, sessions
 
 SITEGEN_DIR = os.path.dirname(os.path.abspath(__file__))
 ASSETS_DIR = os.path.join(SITEGEN_DIR, 'assets')
@@ -220,6 +220,7 @@ def build():
                'liveArt': ['assets/' + fn for fn in LIVE_ART]}
 
     catalog = payload['songs']
+    payload['sessions'] = sessions.annotations(catalog)
     payload['radio'] = radio.Library(catalog['songs'], catalog['dates']).export()
     print('Radio mode:', payload['radio']['mode'])
     with open(os.path.join(ASSETS_DIR, 'logo.png'), 'rb') as f:
