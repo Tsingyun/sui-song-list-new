@@ -376,7 +376,7 @@
     C.prevRoute = currentRoute;
     fn(parsed.params, container, parsed);
     decoratePage(container, view.page || name, view);
-    container.querySelectorAll('#rvTable, #ab-colophon, .sd-link-group, .detail-side')
+    container.querySelectorAll('#rvTable, #homeSets, #songTable, #ab-colophon, .sd-link-group, .detail-side')
       .forEach(el => backTopAreas?.observe(el));
     C.hardenAutofill(container);   /* v3.7.13：浏览器自动填充/输入历史治理 */
     currentRoute = { name: name, params: parsed.params, sub: parsed.parts[1] || '' };

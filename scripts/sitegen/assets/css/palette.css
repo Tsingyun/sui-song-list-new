@@ -522,7 +522,7 @@ html { --pal-control: 40px; --pal-stage-control: 44px; --pal-radius: 2px; }
   body:has(#rvTable.in-view) #backTop { display: none; }
 }
 @media (max-width: 960px) {
-  body:has(:is(#ab-colophon, .sd-link-group, .detail-side).in-view) #backTop { display: none; }
+  body:has(:is(#homeSets, #songTable, #ab-colophon, .sd-link-group, .detail-side).in-view) #backTop { display: none; }
 }
 #rvTable caption {
   font: var(--fs-sm)/1.6 var(--sans);

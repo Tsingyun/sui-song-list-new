@@ -96,7 +96,7 @@
 
 
   /* ── 00 舞台 ──────────────────────────────────────────────────── */
-  function stageSection(S, span) {
+  function stageSection(S, span, intro) {
     var art = 'assets/home/vocal.webp';
     const hour = new Date().getHours();
     const light = hour < 6 || hour >= 21 ? 'night' : hour >= 17 ? 'sunset' : 'day';
@@ -139,7 +139,8 @@
       '<div class="stage-actions">' +
       '<a class="btn btn-primary btn-lg" href="' + C.buildHash('songs', { section: 'list' }) + '">浏览曲库</a>' +
       '<button type="button" class="btn btn-plate btn-lg" id="homeRandomLive">随机演出</button>' +
-      '<button type="button" class="btn btn-plate btn-lg" id="stageBlindbox">盲盒抽歌</button>' +
+      (intro ? '<button type="button" class="btn btn-plate btn-lg" id="introLink">第一次听</button>' :
+        '<button type="button" class="btn btn-plate btn-lg" id="stageBlindbox">盲盒抽歌</button>') +
       '</div>' +
       '</div>' +
       '</div>' +
@@ -688,7 +689,7 @@
 
     const sets = listeningSets();
     container.innerHTML =
-      stageSection(S, span) +
+      stageSection(S, span, params.intro === '1') +
       listeningSection(sets) +
       bandSection(S) +
       figuresSection(S) +
@@ -769,7 +770,13 @@
       });
     });
 
-    container.querySelector('#stageBlindbox').addEventListener('click', C.openBlindbox);
+    container.querySelector('#stageBlindbox')?.addEventListener('click', C.openBlindbox);
+    container.querySelector('#introLink')?.addEventListener('click', () => {
+      const title = container.querySelector('#homeSets h3');
+      title.tabIndex = -1;
+      title.focus({ preventScroll:true });
+      container.querySelector('.rail-item[data-target="homeSets"]').click();
+    });
     var draw = container.querySelector('#homeBlindbox');
     if (draw) draw.addEventListener('click', function () {
       if (C.openBlindbox) C.openBlindbox();

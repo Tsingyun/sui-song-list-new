@@ -210,8 +210,13 @@
     return searchIndex.get(s);
   }
 
+  function oneDayInYear(song, year) {
+    const dates = D.dates()[song.name] || [];
+    return new Set(dates.filter(d => d.startsWith(year + '-'))).size === 1;
+  }
+
   // Only consume phrases with a recognizable constraint. Plain titles stay literal.
-  D.songIntent = function (text) {
+  D.songIntent = function (text, scope = {}) {
     let rest = text.normalize('NFKC').trim().toLowerCase();
     if (!rest || rest.length > 120 || /^\d{4}年\d/.test(rest)) return null;
     const like = rest.match(/^(?:想听|我想听)?(?:类似|像|和)\s*《?(.+?)》?\s*(?:这样|相似|类似)?(?:的歌曲?|的音乐)?$/);
@@ -226,20 +231,29 @@
           score:s => ranked.includes(s) ? 85 - ranked.indexOf(s) : 0};
       }
     }
-    const tests = [], labels = [];
+    const tests = [], labels = [], terms = [];
     function take(pattern, label, test) {
-      if (!pattern.test(rest)) return;
+      const token = rest.match(pattern)?.[0];
+      if (!token) return;
+      terms.push(token);
       rest = rest.replace(pattern, ' ');
       labels.push(label);
       tests.push(test);
     }
     const year = rest.match(/(20\d\d)年/);
+    const y = year?.[1];
+    const once = /只唱过?(?:一|1)次|仅唱过?一次/.test(rest);
+    const recorded = /有录播|有歌切/.test(rest) && !/(?:没有|无)录播/.test(rest);
+    const dayOnly = y && scope.dayYear;
+    const clipOnly = y && scope.clipYear;
     if (year) take(/20\d\d年/, year[0], s => D.dates()[s.name]?.some(d => d.startsWith(year[1] + '-')));
-    take(/只唱过?(?:一|1)次|仅唱过?一次/, '只唱过一次', s => s.count === 1);
+    take(/只唱过?(?:一|1)次|仅唱过?一次/, dayOnly ? '年内仅一个演唱日' : '全期只唱过一次',
+      s => dayOnly ? oneDayInYear(s, y) : s.count === 1);
     take(/(?:很久|好久|半年)没(?:有)?唱过?/, '至少半年未唱', s => s.last && D.daysSince(s.last) >= 180);
     take(/(?:常唱|经常唱)的?/, '演唱至少 5 次', s => s.count >= 5);
     take(/(?:没有|无)录播/, '无录播', s => !s.bili?.length);
-    take(/有录播|有歌切/, '有录播', s => s.bili?.length);
+    take(/有录播|有歌切/, clipOnly ? '当年有录播' : '任意年份有录播',
+      s => clipOnly ? D.clipsInYear(s, y).length : s.bili?.length);
     take(/适合(?:在)?(?:晚上|夜晚|深夜|睡前)听/, '夜听 · 抒情 / 民谣 / 爵士',
       s => s.tags?.some(tag => ['抒情','民谣','爵士'].includes(tag)));
     const lang = rest.match(/中文|国语|日语|日文|英语|英文|韩语|韩文/);
@@ -274,7 +288,7 @@
     const artist = exact || (key && D.songs().some(s => fields(s).artists.includes(key)));
     if (!labels.length && !artist) return null;
     if (rest) labels.push(rest);
-    return { labels, matches(s) {
+    return { labels, terms, year:y, once, recorded, matches(s) {
       if (!tests.every(test => test(s))) return false;
       if (!key) return true;
       const f = fields(s);
@@ -284,9 +298,8 @@
     }};
   };
 
-  D.songMatcher = function (text, includeTags) {
+  D.songMatcher = function (text, includeTags, intent = D.songIntent(text)) {
     const raw = text.normalize('NFKC').trim().toLowerCase();
-    const intent = D.songIntent(raw);
     const key = fold(raw);
     const words = raw.split(/\s+/).map(fold).filter(Boolean);
     const fuzzy = /^[a-z]{6,}$/.test(key);
@@ -334,10 +347,16 @@
   D.querySongs = function (state) {
     var list = D.songs().slice();
     var q = (state.q || '').trim().toLowerCase();
+    const intent = q && D.songIntent(q, state);
+    const year = intent?.year;
+    const match = q && D.songMatcher(q, false, intent);
+    if (year && state.clipYear && !intent.recorded && state.recorded)
+      list = list.filter(s => D.clipsInYear(s, year).length);
     if (state.recorded) list = list.filter(s => s.bili?.length);
     if (state.quick === 'frequent') list = list.filter(function (s) { return s.count >= 5; });
     else if (state.quick === 'occasional') list = list.filter(function (s) { return s.count >= 2 && s.count <= 4; });
-    else if (state.quick === 'once') list = list.filter(function (s) { return s.count === 1; });
+    else if (state.quick === 'once') list = list.filter(s => year && state.dayYear
+      ? oneDayInYear(s, year) : s.count === 1);
     else if (state.quick === 'dormant') {
       list = list
         .filter(function (s) { return s.last && D.daysSince(s.last) >= 180; })
@@ -360,7 +379,8 @@
       list = list.filter(function (s) { return s.tags && s.tags.indexOf(state.tag) !== -1; });
     }
     if (q) {
-      list = list.filter(D.songMatcher(q));
+      list = list.filter(match);
+      if (!state.sort && intent?.score) return list.sort((a,b) => match(b) - match(a) || b.count - a.count);
     }
     if (state.quick !== 'dormant') {
       var cmpName = function (a, b) { return a.name.localeCompare(b.name, 'zh'); };

@@ -199,7 +199,8 @@
     var query = o.query || '';
     var max = o.maxCount || (songs.length ? Math.max.apply(null, songs.map(function (s) { return s.count; })) : 1);
 
-    if (tbody.__fxQuery !== query) {
+    if (tbody.__fxQuery !== query || tbody.__fxYear !== o.year) {
+      tbody.__fxYear = o.year;
       tbody.__fxCache = null;
       tbody.__fxQuery = query;
     }
@@ -226,11 +227,12 @@
         : '';
       var sub = [s.t ? '<span class="tr">' + D.highlight(s.t, query) + '</span>' : '', tags]
         .filter(Boolean).join('');
+      if (o.year && bili) sub += '<span class="take-date">录播 ' + esc(s.bili[0].live) + '</span>';
       var w = max > 0 ? (s.count / max).toFixed(3) : 0;
 
       var html = '';
       if (ranks) html += '<td class="c-idx col-idx">' + (rank <= 10 ? '<b>★</b>' : '') + rank + '</td>';
-      html += '<td class="c-name col-name" data-last="' + esc(s.last || '—') + '">' +
+      html += '<td class="c-name col-name" data-last="' + esc(o.year ? '' : s.last || '—') + '">' +
         '<a href="' + C.buildHash('song', {}, encodeURIComponent(s.name)) + '">' +
         (table.id === 'songTable' && s.art ? '<img class="track-art" loading="lazy" alt="" width="40" height="40" src="' + esc(s.wall || s.art) + '">' : '') +
         '<span class="nm">' + D.highlight(s.name, query) + '</span></a>' +
@@ -265,9 +267,11 @@
       return tr;
     }
 
-    FX.fill(tbody, songs, function (s) { return s.name; }, build);
     /* 记住这一批歌：点播放时把整批塞进队列，「下一首」才有东西可播 */
-    tbody.__suiSongs = songs;
+    tbody.__suiSongs = o.year ? songs.map(song => ({
+      ...song, reviewYear:o.year, bili:D.clipsInYear(song, o.year)
+    })) : songs;
+    FX.fill(tbody, tbody.__suiSongs, function (s) { return s.name; }, build);
 
     /* 错峰序号：按当前页内顺序给，缓存复用的行也要刷新（翻页后位置变了） */
     var rows = tbody.rows;
@@ -301,7 +305,8 @@
         if (song.bili && song.bili.length) {
           /* 一批歌里有第二首能播的，才值得开队列（单首时「下一首」是灰的） */
           var batch = tbody.__suiSongs || [];
-          var at = batch.indexOf(song);
+          var at = batch.findIndex(item => item.name === song.name);
+          if (at >= 0) song = batch[at];
           if (Queue && batch.length > 1 && Queue.set(batch, at < 0 ? 0 : at)) return;
           C.openPlayer(song, 0);
         } else {

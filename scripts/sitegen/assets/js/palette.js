@@ -713,6 +713,7 @@
     let timer = 0;
     let pageSize = 12;
     let focusedFromOpen = false;
+    let dateTrigger, previousSearch;
     function markTabs() {
       root.querySelector('[data-recorded]').setAttribute('aria-pressed', String(recorded));
       root
@@ -721,7 +722,7 @@
     }
     function draw(expand = false) {
       if (!expand) {
-        pageSize = 12;
+        pageSize = scope === 'days' ? 31 : 12;
         panel.scrollTop = 0;
       }
       clearTimeout(timer);
@@ -734,12 +735,20 @@
         return;
       }
       const found = find(query);
+      if (scope === 'days') found.days.sort((a,b) => a.row.date.localeCompare(b.row.date));
       const keys = (scope === 'all' ? groups.map((g) => g[0]) : [scope]).filter((key) => found[key].length);
       if (scope === 'all') keys.sort((a, b) => found[b][0].score - found[a][0].score);
       const count = keys.reduce((n, key) => n + found[key].length, 0);
       status.hidden = false;
       const intent = (scope === 'songs' || scope === 'all') && D.songIntent(query);
       status.textContent = `${D.fmtInt(count)} 项结果` + (intent ? '　' + intent.labels.join(' · ') : '');
+      if (intent && (intent.year || intent.score)) {
+        const link = document.createElement('a');
+        link.className = 'il';
+        link.href = C.buildHash('songs', {q:query, recorded:recorded ? '1' : ''});
+        link.textContent = intent.year ? ' 在曲库调整范围 →' : ' 在曲库排序 →';
+        status.append(link);
+      }
       content.innerHTML = count
         ? keys
             .map((key) => {
@@ -774,6 +783,13 @@
       }
     }
     function close() {
+      if (previousSearch) {
+        ({ query, scope, recorded, pageSize } = previousSearch);
+        input.value = query;
+        clear.hidden = !query;
+        previousSearch = null;
+      }
+      dateTrigger = null;
       clearTimeout(timer);
       panel.hidden = true;
       delete panel.dataset.restored;
@@ -826,8 +842,10 @@
       if (event.key === 'Escape' && !panel.hidden) {
         event.preventDefault();
         event.stopPropagation();
+        const trigger = dateTrigger;
         close();
         input.blur();
+        trigger?.focus({ preventScroll:true });
       }
       if (!['ArrowDown', 'ArrowUp'].includes(event.key)) return;
       if (timer) {
@@ -898,7 +916,16 @@
       panel.scrollTop = state.scrollTop;
     }
 
-    return { root, input, panel, open, close, snapshot, restore };
+    function openDays(month, trigger) {
+      previousSearch = snapshot();
+      dateTrigger = trigger;
+      scope = 'days';
+      recorded = false;
+      query = month;
+      open({focus:true});
+      input.select();
+    }
+    return { root, input, panel, open, openDays, close, snapshot, restore };
   }
 
   const drawFrom = (items, previous) => {
@@ -1002,7 +1029,7 @@
 
   window.SUIPalette = {
     index, search, open: () => panelView.open({ focus: true }), close: panelView.close,
-    snapshot: panelView.snapshot, restore: panelView.restore
+    openDays: panelView.openDays, snapshot: panelView.snapshot, restore: panelView.restore
   };
 
   var pPrev = document.getElementById('playerPrev');

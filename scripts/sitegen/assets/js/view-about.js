@@ -283,7 +283,10 @@
       '<li>角色设定（仅「角色档案」板块）：岁己SUI 应援站与公开资料</li>' +
       '</ul>' +
 
-      '<h3>数据怎么更新</h3>' +
+      '<h3>公开的点歌信息</h3>' +
+      '<p>点歌统计展示观众昵称、点歌曲目、日期和次数。已关联的 B 站 UID 用于链接个人主页，未关联时提供昵称搜索。</p>' +
+      '<h3>补充与纠错</h3>' +
+      '<p>昵称或主页关联有误，也可在下方提交更正。GitHub 议题公开可见，请只写相关公开记录，不要上传个人档案备份或联系方式。</p>' +
       '<p>发现漏记或日期有误，可通过<a class="il" href="https://github.com/Tsingyun/sui-song-list-new/issues/new?labels=contribution,song-data" target="_blank" rel="noopener">提交歌曲补充</a>提供歌名、演唱日期和录播链接。' +
       '维护者核对后批量录入，网站会同步更新演唱日历和点歌统计。' +
       '<a class="il" href="https://github.com/Tsingyun/sui-song-list-new/blob/main/scripts/process_submission.py" target="_blank" rel="noopener">查看录入脚本 ↗</a></p>' +
@@ -305,8 +308,8 @@
       '<a href="https://github.com/Tsingyun/sui-song-list-new" target="_blank" rel="noopener">项目源码<span class="mono">GITHUB</span></a>' +
       '<a href="https://github.com/Tsingyun/sui-song-list-new/issues/new?labels=contribution,song-data" target="_blank" rel="noopener">提交歌曲补充<span class="mono">ISSUE</span></a>' +
       '</div>' +
-      '<h3>协议</h3>' +
-      '<p>MIT License。本项目（含全部源码、数据及资源）完全开源，可自由使用。</p>' +
+      '<h3>项目许可</h3>' +
+      '<p>仓库附有 <a class="il" href="https://github.com/Tsingyun/sui-song-list-new/blob/main/LICENSE" target="_blank" rel="noopener">MIT License ↗</a>。封面用于识别歌曲，录播链接指向 B 站投稿。使用第三方图片、音视频或资料前，请查阅原始来源的授权说明。</p>' +
       '<h3>致谢</h3>' +
       '<p>岁己SUI 以及所有记录、整理、补充数据的粉丝们 —— 小岁小岁我们喜欢你。</p>' +
       '</div></div>' +

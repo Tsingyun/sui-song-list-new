@@ -1636,3 +1636,21 @@ a.pgh-anchor:active .pgh-num { opacity: .82; }
   .song-feature .sr-idx { display: none; }
   .song-feature .sr-date i { font-size: 1.65rem; }
 }
+
+/* 检索说明与按月查找 */
+.query-note:not([hidden]), .day-finder {
+  display:flex; align-items:center; flex-wrap:wrap; gap:0 1rem;
+  margin:0 0 .65rem; font-size:var(--fs-sm); color:var(--ink-2);
+}
+.query-note label:not([hidden]), .query-note a, .day-finder > * {
+  display:inline-flex; align-items:center; min-height:44px; gap:.45rem;
+  color:var(--ink); cursor:pointer; scroll-margin-block:6rem;
+}
+.query-note input { width:1rem; height:1rem; accent-color:var(--accent); }
+.query-note span { overflow-wrap:anywhere; }
+.day-finder { gap:.5rem; }
+.day-finder .select { width:auto; }
+.take-date { display:block; flex-basis:100%; font-variant-numeric:tabular-nums; color:var(--ink-2); }
+@media (max-width: 359px) {
+  #songTable:not(.records) :is(.track-art,.col-idx) { display:none; }
+}

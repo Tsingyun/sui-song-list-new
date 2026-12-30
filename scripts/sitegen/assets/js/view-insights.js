@@ -296,9 +296,9 @@
     return '<section class="ins-sec" id="ins-calendar">' +
       P.sec('01', 'CALENDAR', '演唱日历',
         '<span class="flag-link">' + ys.length + ' 年 · ' + keys.length + ' 场</span>') +
-      '<p class="ins-sub">一年一条横带，一个月一小块：每块 7 行是周一到周日，' +
-      '每个方块是一天，颜色越深说明那天唱得越多。' +
-      '悬停可快速查看，点有颜色的日期打开完整歌单。</p>' +
+      '<p class="ins-sub">颜色越深，当天收录的歌越多。点有颜色的方格查看歌单，或按月查找演出日。</p>' +
+      '<div class="day-finder"><select id="showMonth" class="select" aria-label="演出月份"></select>' +
+      '<button class="btn btn-ghost" type="button" id="findDay" aria-controls="palResults">查找演出日</button></div>' +
       '<div class="ins-cal">' + body + '</div>' +
       '<div class="heat-legend"><span>少</span>' +
       [0, 1, 2, 3, 4, 6, 9, 12].map(function (c) {
@@ -483,6 +483,12 @@
     if (!box) return;
     const tooltip = box.querySelector('.cal-tooltip');
     const calendar = box.querySelector('.ins-cal');
+    const month = box.querySelector('#showMonth');
+    const months = new Set(D.dayList().map(d => d.slice(0,7)).reverse());
+    for (const key of months) month.add(new Option(key.replace('-', ' 年 ') + ' 月', key));
+    box.querySelector('#findDay').addEventListener('click', event => {
+      window.SUIPalette.openDays(month.value, event.currentTarget);
+    });
     const day = dayMap();
     let activeCell;
 

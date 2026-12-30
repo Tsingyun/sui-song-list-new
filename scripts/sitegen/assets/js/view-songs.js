@@ -164,7 +164,9 @@
       tag: params.tag || 'all',
       artist: params.artist || '',        /* 精确按原唱筛（v5.1）：从表格 / 详情页点原唱进来 */
       quick: params.quick || 'all',
-      sort: params.sort || 'count-desc',
+      sort: params.sort || '',
+      clipYear: params.clipYear === '1',
+      dayYear: params.dayYear === '1',
       page: Math.max(1, parseInt(params.page, 10) || 1)
     };
 
@@ -177,6 +179,7 @@
       '<div class="tbl-tools">' +
       '<div class="search"><input id="songSearch" type="search" placeholder="搜索歌名、作品、译名、原唱…" value="' + esc(state.q) + '" aria-label="搜索歌曲"></div>' +
       '<select class="select" id="songSort" aria-label="排序">' +
+      '<option value="" hidden>相似度 ↓</option>' +
       EXTRA_SORTS.map(function (s) {
         return '<option value="' + s[0] + '"' + (s[0] === state.sort ? ' selected' : '') + '>' + s[1] + '</option>';
       }).join('') +
@@ -186,6 +189,10 @@
       '</div>' +
       /* 「你现在只看谁」：从原唱 / 表格里跳进来时，列表变短了必须说清原因。
          没有这行的话，用户会以为「曲库只有这几首」或者「筛选坏了」。 */
+      '<div class="query-note" hidden><span id="intentText"></span>' +
+      '<label hidden><input type="checkbox" id="clipYear"> 只看当年录播</label>' +
+      '<label hidden><input type="checkbox" id="dayYear"> 按年内仅一日筛选</label></div>' +
+      '<div class="query-note" id="relaxFilters" hidden></div>' +
       '<div class="scope-bar" id="songScope" hidden>' +
       '<span>只看原唱 <b class="nm" id="songScopeName"></b> 的歌</span>' +
       '<button type="button" class="scope-x" id="songScopeClear">✕ 清除原唱筛选</button>' +
@@ -254,17 +261,80 @@
       try { sessionStorage.setItem('sui.layout', btn.dataset.layout); } catch {}
     }));
 
+    const clipYear = container.querySelector('#clipYear');
+    const dayYear = container.querySelector('#dayYear');
+    const sortBox = container.querySelector('#songSort');
+    const note = container.querySelector('#intentText');
+    const relax = container.querySelector('#relaxFilters');
+    for (const input of [clipYear, dayYear]) {
+      input.onchange = () => {
+        state[input.id] = input.checked;
+        state.page = 1;
+        drawList();
+        syncUrl();
+      };
+    }
+    function showIntent() {
+      const intent = D.songIntent(state.q, state);
+      const year = intent?.year;
+      clipYear.parentElement.hidden = !(year && (intent.recorded || state.recorded));
+      dayYear.parentElement.hidden = !(year && (intent.once || state.quick === 'once'));
+      for (const input of [clipYear, dayYear]) {
+        if (input.parentElement.hidden) state[input.id] = false;
+        input.checked = state[input.id];
+      }
+      const once = container.querySelector('[data-quick="once"]');
+      once.textContent = state.dayYear && state.quick === 'once' ? '年内仅一日' : '仅唱一次';
+      const labels = intent?.labels.slice() || [];
+      if (year && state.recorded && !intent.recorded)
+        labels.push(state.clipYear ? '当年有录播' : '任意年份有录播');
+      if (year && state.quick === 'once' && !intent.once)
+        labels.push(state.dayYear ? '年内仅一个演唱日' : '全期仅一次');
+      note.textContent = labels.join(' · ') + (year ? '（次数为全期合计）' : '');
+      note.parentElement.hidden = !labels.length;
+      sortBox.options[0].hidden = !intent?.score;
+      sortBox.value = state.sort || (intent?.score ? '' : 'count-desc');
+      paintSort();
+      return state.clipYear ? year : '';
+    }
+    function showRelaxations() {
+      const options = [
+        ['clipYear','录播不限年份'], ['dayYear','恢复全期一次'],
+        ['lang','不限语言'], ['tag','不限标签'], ['artist','不限原唱'],
+        ['quick','不限频率'], ['recorded','取消有录播'], ['q','清除搜索词']
+      ];
+      relax.textContent = '没有匹配的歌曲，试试';
+      function offer(label, overrides) {
+        const link = document.createElement('a');
+        link.href = C.buildHash('songs', { ...urlParams(), ...overrides, page:1 });
+        link.className = 'il';
+        link.textContent = label;
+        relax.append(link);
+      }
+      const terms = D.songIntent(state.q)?.terms || [];
+      for (const term of terms) {
+        const q = state.q.normalize('NFKC').replace(term, '').trim();
+        if (q && D.songIntent(q)) offer('去掉“' + term + '”', {q});
+      }
+      for (const [key,label] of options) {
+        if (state[key] && state[key] !== 'all') offer(label, { [key]:'' });
+      }
+    }
+
     /* 结果区绘制：只重画表体 / 分页 / 统计。输入框节点保持不动。 */
     function drawList() {
+      const year = showIntent();
       var list = D.querySongs(state);
+      relax.hidden = !!list.length;
+      if (!list.length) showRelaxations();
       var quick = QUICKS.find(function (q) { return q[0] === state.quick; });
-      var filters = [state.recorded && '有录播', quick && state.quick !== 'all' && quick[1],
+      var filters = [state.recorded && '有录播', quick && state.quick !== 'all' && (state.quick === 'once' && state.dayYear ? '年内仅一日' : quick[1]),
         state.lang !== 'all' && state.lang, state.tag !== 'all' && state.tag];
       container.querySelector('#filterSummary').textContent = filters.filter(Boolean).join(' · ') || '演唱频率 / 语言 / 原唱 / 标签';
       var totalPages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
       if (state.page > totalPages) state.page = totalPages;
       var pageSongs = list.slice((state.page - 1) * PAGE_SIZE, state.page * PAGE_SIZE);
-      P.fillSongs(table, pageSongs, { query: state.q });
+      P.fillSongs(table, pageSongs, { query: state.q, year });
       const near = container.querySelector('#nearTitles');
       const names = !list.length && state.q ? D.nearTitles(state.q, state.recorded) : [];
       near.hidden = !names.length;
@@ -278,12 +348,16 @@
         '共 ' + list.length + ' 首 · 第 ' + state.page + ' / ' + totalPages + ' 页';
     }
 
-    function syncUrl() {
-      C.replaceQuiet('songs', {
+    function urlParams() {
+      return {
+        clipYear: state.clipYear ? '1' : '', dayYear: state.dayYear ? '1' : '',
         q: state.q, recorded: state.recorded ? '1' : '', lang: state.lang, tag: state.tag, artist: state.artist,
-        quick: state.quick, sort: state.sort === 'count-desc' ? '' : state.sort,
+        quick: state.quick, sort: state.sort,
         page: state.page, at: 'list'
-      });
+      };
+    }
+    function syncUrl() {
+      C.replaceQuiet('songs', urlParams());
     }
 
     /* 范围条：只反映 state.artist，不参与搜索/排序的重画（那些只动表体） */
@@ -337,6 +411,8 @@
       if (!searchInput.isConnected) return;
       var v = searchInput.value.trim();
       if (v === state.q) return;
+      if (D.songIntent(v)?.year !== D.songIntent(state.q)?.year)
+        state.clipYear = state.dayYear = false;
       state.q = v;
       state.page = 1;
       drawList();
@@ -362,8 +438,8 @@
     function paintSort() {
       container.querySelectorAll('#songTable th[data-sort]').forEach(function (th) {
         var base = th.dataset.sort + '-';
-        if (state.sort === base + 'asc') th.setAttribute('aria-sort', 'ascending');
-        else if (state.sort === base + 'desc') th.setAttribute('aria-sort', 'descending');
+        if (sortBox.value === base + 'asc') th.setAttribute('aria-sort', 'ascending');
+        else if (sortBox.value === base + 'desc') th.setAttribute('aria-sort', 'descending');
         else th.removeAttribute('aria-sort');
       });
     }
