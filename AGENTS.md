@@ -313,6 +313,8 @@ build_site.py ──► sitegen.builder.build()
 
 ## 7. Git 与部署
 
+每次发布前检查网站改动是否影响 README。涉及功能、入口、版本、数据统计、截图、目录结构或维护命令时，在同一批提交中同步更新根目录 README.md，界面明显变化时替换对应实机截图。推送后核对 GitHub 默认分支的 README 与本地发布版本一致。
+
 - 代码在 `main` 分支；Pages 从 `main` 的 `docs/` 部署；`docs/CNAME` = suijisui.uk
 - Actions（rebuild.yml）：push 影响 `data/**` 或 `scripts/**` → 运行 build_site.py →
   自动提交 docs/index.html
