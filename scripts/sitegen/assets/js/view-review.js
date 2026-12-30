@@ -200,13 +200,15 @@
         ' 暂无录播，去 B 站搜索" href="https://search.bilibili.com/all?keyword=' +
         encodeURIComponent('岁己SUI ' + song.name + ' 歌切') + '">站外找 ↗</a>';
     }
-    const label = song.bili.some(c => c.live) ? '其他年份' : '日期待核';
+    const label = song.bili.some(c => c.live?.startsWith(year+'-')) ? '已下架' : song.bili.some(c => c.live) ? '其他年份' : '日期待核';
     return '<button type="button" class="rv-other" data-other-year="' + name +
       '" aria-haspopup="dialog" aria-label="' + name + ' 暂无 ' + year +
       ' 年演唱录播，查看' + label + '">' + label + '</button>';
   }
 
   function chooseRecording(song, year) {
+    const gone = song.bili.find(c=>c.live?.startsWith(year+'-') && c.check?.state==='gone');
+    if (gone) return C.unavailable(song,gone);
     const dated = song.bili.filter(c => c.live).sort((a,b) => b.live.localeCompare(a.live));
     const intro = dated.length
       ? '暂未关联 ' + year + ' 年的录播。' + (window.SUIQueue.size() > 1

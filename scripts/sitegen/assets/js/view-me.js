@@ -144,10 +144,22 @@
       };
     }
 
+    function pendingList(items) {
+      if (!items?.length) return '';
+      return '<details class="archive-pending"><summary>待核对 · ' + items.length + ' 条</summary><ul>' +
+        items.map(r=>'<li><strong>' + C.esc(r.name) + '</strong>　' + C.esc(r.reason) +
+          '<small>' + C.esc([r.source,r.tape,r.year,r.position ? '第 ' + r.position + ' 项' : '',r.bv]
+            .filter(Boolean).join(' · ')) + '</small></li>').join('') +
+        '</ul><p>导出备份会保留这些原始引用。</p></details>';
+    }
+
     function bindBackup() {
       container.querySelector('#meExport').onclick = () => {
+        let backup;
+        try { backup = Me.backup(); }
+        catch (_) { C.toast('无法读取本机档案，请检查浏览器存储'); return; }
         const link = document.createElement('a');
-        link.href = URL.createObjectURL(new Blob([Me.backup()], { type: 'application/json' }));
+        link.href = URL.createObjectURL(new Blob([backup], { type: 'application/json' }));
         link.download = 'sui-archive-' + new Date().toISOString().slice(0, 10) + '.json';
         link.click();
         setTimeout(() => URL.revokeObjectURL(link.href), 3000);
@@ -160,17 +172,48 @@
         if (!source) return;
         if (source.size > 2000000) return C.toast('备份文件过大');
         try {
-          Me.restore(JSON.parse(await source.text()));
-          C.toast('已合并档案');
+          const raw = JSON.parse(await source.text());
+          if (!container.contains(file)) return;
+          const preview = Me.preview(raw);
+          const {matched,pending,incoming,previous,replaces} = preview;
+          const reasons = new Map();
+          for (const r of pending) reasons.set(r.reason,(reasons.get(r.reason)||0)+1);
+          const dialog = C.openModal({title:'导入前核对',cls:'restore-dialog',body:
+            '<p class="archive-file">' + C.esc(source.name) + '</p>' +
+            '<p>匹配 ' + matched + ' 条引用，待核对 ' + pending.length + ' 条。</p>' +
+            (pending.length ? '<p>' + [...reasons].map(([r,n])=>C.esc(r)+' '+n).join(' · ') + '</p>' : '') +
+            '<p>想听 ' + preview.names.length + ' 首 · 磁带 ' + incoming.tapes.length +
+            ' 卷 · 最近听过 ' + incoming.history.length + ' 段</p>' +
+            '<p>' + (replaces ? (previous ? '替换当前队列的 ' + previous + ' 段。' : '') + '恢复备份队列中的 ' +
+              incoming.tracks.length + ' 段。' : '保留本机的继续听队列。') +
+            '同年同曲次数取较大值，最近听过保留 30 段。</p>' +
+            pendingList(pending) +
+            '<p role="alert"></p><div class="restore-actions"><button class="btn" id="restoreCancel">取消</button>' +
+            '<button class="btn btn-primary" id="restoreApply">确认导入</button></div>'});
+          dialog.body.querySelector('#restoreCancel').onclick = ()=>dialog.close();
+          dialog.body.querySelector('#restoreApply').onclick = e=>{
+            try {
+              Me.restore(raw,preview.stamp);
+              e.currentTarget.disabled = true;
+              dialog.close();
+              C.toast('已合并 · 匹配 ' + matched + ' 条，待核对 ' + pending.length + ' 条');
+              const box = container.querySelector('#archivePending');
+              if (box) box.innerHTML = pendingList(Me.log().pending);
+            } catch (err) {
+              dialog.body.querySelector('[role=alert]').textContent =
+                err.name === 'Error' ? err.message : '写入失败，请检查浏览器存储空间。';
+            }
+          };
         } catch (e) { C.toast(e.name === 'Error' ? e.message : '导入失败，请检查文件和浏览器存储空间'); }
       };
     }
 
     function bodyHtml(list) {
       return '<div class="pg-main">' +
-        '<div class="archive-tools"><span>导入会合并磁带、想听与听歌记录，并恢复备份中的队列。</span>' +
+        '<div class="archive-tools"><span>导入前可核对歌曲、录播和队列变化。</span>' +
         '<button class="btn btn-sm" id="meExport">导出备份</button><button class="btn btn-sm" id="meImport">导入档案</button>' +
         '<input id="meFile" type="file" hidden accept=".json,application/json"></div>' +
+        '<div id="archivePending">' + pendingList(Me.log().pending) + '</div>' +
         '<section class="pg-sec tape-section">' + P.sec('01', 'MIXTAPES', '私人磁带') + '<div id="tapeShelf"></div></section>' +
         '<section class="pg-sec">' + P.sec('02', 'HISTORY', '最近听过') + '<div id="meListening"></div></section>' +
         '<section class="pg-sec" id="me-list">' +

@@ -57,6 +57,7 @@ def check(browser, url, width, height, reduced):
     page.click("[data-remove]")
     page.wait_for_selector(".tape-play", state="detached")
     page.set_input_files("#meFile", backup)
+    page.click('#restoreApply')
     page.wait_for_selector(".tape-play")
     page.evaluate("s => SUIMe.restore(s)", data)
     assert page.locator(".tape-play").count() == 1

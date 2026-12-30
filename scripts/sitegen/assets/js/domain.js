@@ -20,21 +20,29 @@
   // Only a matched performance date can place a recording in a year.
   // Sort a copy: the full archive still uses its original recording order.
   D.clipsInYear = (song, year) => (song.bili || [])
-    .filter(c => c.live?.startsWith(year + '-'))
+    .filter(c => c.live?.startsWith(year + '-') && c.check?.state !== 'gone')
     .sort((a, b) => b.live.localeCompare(a.live));
 
   /* ---------- 查找 ---------- */
-  D.findSong = function (name) {
-    var songs = D.songs();
-    name = String(name);
-    for (var i = 0; i < songs.length; i++) if (songs[i].name === name) return songs[i];
-    // 退化：大小写 / 波浪号归一化
-    var norm = name.toLowerCase().replace(/\u301c|\uff5e/g, '~');
-    for (i = 0; i < songs.length; i++) {
-      if (songs[i].name.toLowerCase().replace(/\u301c|\uff5e/g, '~') === norm) return songs[i];
+  const exact = new Map(), folded = new Map(), identities = new Map();
+  const foldName = n => n.toLowerCase().replace(/\u301c|\uff5e/g, '~');
+  function register(map, key, song) {
+    map.set(key, map.has(key) && map.get(key) !== song ? null : song);
+  }
+  for (const song of D.songs()) {
+    identities.set(song.sid, song);
+    for (const n of [song.name, ...(song.oldNames || [])]) {
+      register(exact,n,song);
+      register(folded,foldName(n),song);
     }
-    return null;
+  }
+  D.reference = (name, sid) => {
+    const n = String(name);
+    const hit = sid ? identities.get(sid) : exact.has(n) ? exact.get(n) : folded.get(foldName(n));
+    return {song:hit || null, reason:hit === null ? '名称有歧义' : '未找到歌曲'};
   };
+  D.findSong = n => D.reference(n).song;
+  D.clipStatus = c => ({gone:'已下架',timeout:'核查超时',restored:'已恢复',ok:'可访问'})[c.check?.state] || '未核验';
 
   /* 演唱次数全局排名（次数 desc，歌名 asc —— 与旧系统一致） */
   var __rankMap = null;

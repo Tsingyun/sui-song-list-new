@@ -31,7 +31,7 @@
       var raw = localStorage.getItem(WISH_KEY);
       var arr = raw ? JSON.parse(raw) : null;
       if (Object.prototype.toString.call(arr) === '[object Array]') {
-        arr.forEach(function (n) { if (typeof n === 'string' && n) wishSet[n] = 1; });
+        arr.forEach(function (n) { if (typeof n === 'string' && n) wishSet[D.findSong(n)?.name || n] = 1; });
       }
     } catch (e) { /* 隐私模式 / JSON 损坏 → 退回空清单，绝不能因此白屏 */ }
     return wishSet;
@@ -86,10 +86,10 @@
   const LOG_KEY = 'sui-listening-v1';
   function resolveTrack(item) {
     if (typeof item?.name !== 'string' || typeof item.bv !== 'string') return null;
-    const song = D.findSong(item.name);
+    const song = D.reference(item.name,item.sid).song;
     const clip = song?.bili?.find(c => c.bv === item.bv);
-    if (!clip) return null;
-    const track = { name: song.name, bv: clip.bv, fixed: item.fixed === true };
+    if (!clip || clip.check?.state === 'gone') return null;
+    const track = { name: song.name, sid:song.sid, bv: clip.bv, fixed: item.fixed === true };
     if (item.reviewYear && item.reviewYear === clip.live?.slice(0, 4)) {
       track.reviewYear = item.reviewYear;
     }
@@ -131,27 +131,37 @@
     const history = new Map();
     for (const item of log.history) {
       const track = resolveTrack(item);
-      if (track && !history.has(track.bv)) history.set(track.bv, track);
+      if (track && !history.has(track.sid + '/' + track.bv)) history.set(track.sid + '/' + track.bv, track);
       if (history.size >= 30) break;
     }
     if (!Array.isArray(log.tracks) || log.tracks.length > 5000) throw Error('无效的播放队列');
     const tracks = log.tracks.map(resolveTrack);
     const current = tracks[log.index];
     const valid = tracks.filter(Boolean);
-    return { tapes:mergeTapes(log.tapes), years:mergeYears(log.years), history: [...history.values()], tracks: valid, index: Math.max(0, valid.indexOf(current)) };
+    return { pending:log.pending || [], tapes:mergeTapes(log.tapes), years:mergeYears(log.years), history: [...history.values()], tracks: valid, index: Math.max(0, valid.indexOf(current)) };
   }
   let log = { tapes: [], history: [], tracks: [], index: 0, years: {} };
-  try {
+  let logSnapshot;
+  function refreshLog() {
     const saved = localStorage.getItem(LOG_KEY);
-    if (saved) log = normalizeLog(JSON.parse(saved));
-  } catch (_) { /* 存储不可用时仍可在当前会话中使用。 */ }
+    if (saved === logSnapshot) return;
+    const previous = saved ? JSON.parse(saved) : {tracks:[],history:[],index:0};
+    const next = normalizeLog(inspect({wishlist:[],...previous}).clean);
+    next.tapes = log.tapes;
+    next.pending = uniquePending(log.pending,next.pending);
+    log = next;
+    logSnapshot = saved;
+  }
+  try { refreshLog(); } catch (_) { /* 存储不可用时仍可在当前会话中使用。 */ }
   // Playback is frequent and tab-local. Never overwrite another tab's tape edits.
   const TAPE_KEY = 'sui-tapes-v1';
   let tapeSnapshot = null;
   function refreshTapes() {
     const raw = localStorage.getItem(TAPE_KEY);
     if (raw === tapeSnapshot) return false;
-    log.tapes = mergeTapes(JSON.parse(raw || '[]'));
+    const {clean} = inspect({wishlist:[],tracks:[],history:[],tapes:JSON.parse(raw || '[]')});
+    log.tapes = mergeTapes(clean.tapes);
+    log.pending = uniquePending(log.pending,clean.pending);
     tapeSnapshot = raw;
     document.dispatchEvent(new Event('sui:tapes'));
     return true;
@@ -159,6 +169,7 @@
   try { refreshTapes(); } catch (_) {}
   window.addEventListener('storage', e => {
     if (!e.key || e.key === TAPE_KEY) refreshTapes();
+    if (!e.key || e.key === WISH_KEY) { wishSet = null; syncWishUi(); }
   });
   function checkTapes(tapes) {
     if (refreshTapes()) throw Error('磁带已在其他标签页更改，请重试');
@@ -171,11 +182,12 @@
   function changed() { document.dispatchEvent(new CustomEvent('sui:listening')); }
   Me.log = () => log;
   Me.listen = (song, clip) => {
-    const track = { name: song.name, bv: clip.bv };
+    try { refreshLog(); } catch (_) {}
+    const track = { name: song.name, sid:song.sid, bv: clip.bv };
     const year = new Date().getFullYear();
     const counts = log.years[year] ||= Object.create(null);
     counts[song.name] = (counts[song.name] || 0) + 1;
-    log.history = [track, ...log.history.filter(r => r.bv !== clip.bv)].slice(0, 30);
+    log.history = [track, ...log.history.filter(r => r.name !== song.name || r.bv !== clip.bv)].slice(0, 30);
     savePlayback(clip);
     if (queue.items.length && !drawer.inert) paintQueue();
   };
@@ -186,18 +198,29 @@
       queue.items[queue.idx] = { ...queue.items[queue.idx], selectedTake:clip };
       log.index = queue.idx;
       log.tracks = queue.items.map(s => ({
-        name: s.name, bv: (s.selectedTake || s.bili[0]).bv,
+        name: s.name, sid:s.sid, bv: (s.selectedTake || s.bili[0]).bv,
         // Older readers restore just the chosen BV instead of all years.
         fixed: s.bili.length === 1 || !!s.reviewYear,
         reviewYear: s.reviewYear
       }));
     }
-    try { localStorage.setItem(LOG_KEY, playbackJSON(log)); } catch (_) {}
+    try {
+      if (localStorage.getItem(LOG_KEY) !== logSnapshot) throw Error('档案已变动');
+      const encoded = playbackJSON(log);
+      localStorage.setItem(LOG_KEY,encoded);
+      logSnapshot = encoded;
+    } catch (_) { C.toast('续听记录未写入，请检查空间或刷新档案'); }
     changed();
   }
   Me.clearListening = () => {
-    const next = { history: [], tracks: [], index: 0, years: {}, tapes:log.tapes };
-    try { localStorage.removeItem(LOG_KEY); } catch (_) { C.toast('无法清除本地记录'); return; }
+    try { refreshLog(); } catch (_) { C.toast('无法读取本地记录'); return; }
+    const next = { pending:log.pending, history: [], tracks: [], index: 0, years: {}, tapes:log.tapes };
+    try {
+      const encoded = next.pending?.length ? playbackJSON(next) : null;
+      if (encoded) localStorage.setItem(LOG_KEY,encoded);
+      else localStorage.removeItem(LOG_KEY);
+      logSnapshot = encoded;
+    } catch (_) { C.toast('无法清除本地记录'); return; }
     log = next;
     changed();
   };
@@ -219,20 +242,98 @@
     });
     if (items.length) window.SUIQueue.set(items, log.index, log.tracks[log.index].bv);
   };
-  Me.backup = () => JSON.stringify({ version: 1, wishlist: Object.keys(wish()), ...log });
-  Me.restore = raw => {
-    const data = Array.isArray(raw) ? { version: 1, wishlist: raw, history: [], tracks: [], index: 0 } : raw;
-    if (data?.version !== 1 || !Array.isArray(data.wishlist) || data.wishlist.length > 5000 || !data.wishlist.every(n => typeof n === 'string') ||
-        !Array.isArray(data.history) || !Array.isArray(data.tracks) || !Number.isInteger(data.index)) {
-      throw Error('无法识别这份档案');
+  function uniquePending(...lists) {
+    return [...new Map(lists.flatMap(list => (list || []).map(r=>[JSON.stringify(r),r]))).values()];
+  }
+
+  // Preserve the location of a broken reference, including its original tape position.
+  function inspect(data) {
+    const pending = [], years = Object.create(null);
+    let matched = 0;
+    function resolve(item, source, position, extra={}) {
+      const {name,bv,sid} = item || {};
+      if (typeof name !== 'string' || !name || (sid != null && typeof sid !== 'string'))
+        throw Error('档案中的曲目格式无效');
+      const ref = D.reference(name,sid);
+      const clip = ref.song?.bili?.find(c=>c.bv===bv);
+      const reason = !ref.song ? ref.reason : source==='想听' || source==='年度' ? '' :
+        !clip ? '录播失联' : clip.check?.state==='gone' ? '已下架' : '';
+      if (reason) {
+        pending.push({source,position,name,sid,bv,reason,
+          fixed:item.fixed,reviewYear:item.reviewYear,...extra});
+        return null;
+      }
+      matched++;
+      return ref.song;
     }
-    const incoming = normalizeLog(data);
-    const names = data.wishlist.filter(n => D.findSong(n)?.name === n);
-    if (!incoming.tapes.length && !names.length && !incoming.history.length && !incoming.tracks.length && !Object.keys(incoming.years).length) throw Error('没有匹配当前曲库的记录');
+    function tracks(list,source,extra) {
+      if (!Array.isArray(list) || list.length>5000) throw Error('曲目清单格式无效或过长');
+      return list.map((t,i)=>{
+        if (typeof t?.bv !== 'string') throw Error('缺少录播编号');
+        const song = resolve(t,source,i+1,extra);
+        return song ? {...t,name:song.name,sid:song.sid} : null;
+      });
+    }
+    const named = name => ({name,sid:Object.hasOwn(data.songIds || {},name) ? data.songIds[name] : undefined});
+    const wishlist = data.wishlist.map((n,i)=>resolve(named(n),'想听',i+1)?.name).filter(Boolean);
+    const history = tracks(data.history,'最近听过').filter(Boolean);
+    const queue = tracks(data.tracks,'队列');
+    const valid = queue.filter(Boolean);
+    const index = Math.max(0,valid.indexOf(queue[data.index]));
+    const tapes = (data.tapes || []).map((t,i)=>{
+      if (typeof t?.name !== 'string' || !t.name.trim()) throw Error('磁带格式无效');
+      return {name:t.name,tracks:tracks(t.tracks,'磁带',{tape:t.name,number:i+1}).filter(Boolean)};
+    });
+    for (const [year,counts] of Object.entries(data.years || {})) {
+      if (!/^20[0-9]{2}$/.test(year)) throw Error('年度记录格式无效');
+      for (const [n,count] of Object.entries(counts)) {
+        if (!Number.isSafeInteger(count) || count <= 0) throw Error('年度次数无效');
+        const song = resolve(named(n),'年度',0,{year,count});
+        if (song) {
+          const bucket = years[year] ||= Object.create(null);
+          bucket[song.name] = Math.max(bucket[song.name] || 0,count);
+        }
+      }
+    }
+    const prior = data.pending || [];
+    if (!Array.isArray(prior) || prior.some(r=>typeof r?.name!=='string' || typeof r.reason!=='string'))
+      throw Error('待核记录格式无效');
+    return {matched,pending,clean:{wishlist,history,tapes,tracks:valid,index,years,
+      pending:uniquePending(prior,pending)}};
+  }
+
+  Me.backup = () => {
+    refreshLog();
+    refreshTapes();
+    const wishlist = Object.keys(wish());
+    const names = new Set([...wishlist,...Object.values(log.years).flatMap(Object.keys)]);
+    const songIds = Object.fromEntries([...names].map(n=>[n,D.findSong(n)?.sid]));
+    return JSON.stringify({version:1,wishlist,songIds,...log});
+  };
+  const snapshot = () => JSON.stringify([LOG_KEY,WISH_KEY,TAPE_KEY].map(k=>localStorage.getItem(k)));
+  Me.preview = raw => {
+    refreshLog();
+    refreshTapes();
+    wishSet = null;
+    const data = Array.isArray(raw) ? {version:1,wishlist:raw,history:[],tracks:[],index:0} : raw;
+    if (data?.version!==1 || !Array.isArray(data.wishlist) || data.wishlist.length>5000 ||
+        !Number.isInteger(data.index)) throw Error('无法识别这份档案');
+    const result = inspect(data);
+    const incoming = normalizeLog(result.clean);
+    if (!result.matched && !incoming.pending.length) throw Error('档案中没有记录');
+    return {matched:result.matched,pending:incoming.pending,incoming,names:result.clean.wishlist,
+      stamp:snapshot(), replaces:incoming.tracks.length>0, previous:log.tracks.length};
+  };
+  Me.restore = (raw, stamp) => {
+    if (stamp && snapshot()!==stamp) throw Error('档案已变动，请重新预览');
+    const {incoming,names} = Me.preview(raw);
     const merged = [...new Set([...Object.keys(wish()), ...names])];
     const next = normalizeLog({ ...(incoming.tracks.length ? incoming : log), history: incoming.history.concat(log.history) });
+    next.pending = uniquePending(log.pending,incoming.pending);
     next.tapes = mergeTapes(log.tapes, incoming.tapes);
     next.years = mergeYears(log.years, incoming.years);
+    if (merged.length > 5000 || new Blob([JSON.stringify({...next,wishlist:merged})]).size > 1900000)
+      throw Error('合并后档案过大，请先导出并整理本机记录');
     const encoded = checkTapes(next.tapes);
     const old = localStorage.getItem(LOG_KEY);
     const oldWishes = localStorage.getItem(WISH_KEY);
@@ -247,6 +348,7 @@
       throw e;
     }
     log = next;
+    logSnapshot = playbackJSON(next);
     wishSet = null;
     syncWishUi();
     changed();
@@ -374,9 +476,11 @@
   function playAt(i, bv) {
     var s = queue.items[i];
     if (!s) return false;
-    queue.idx = i;
     bv = bv || s.selectedTake?.bv;
-    C.openPlayer(s, bv ? Math.max(0, s.bili.findIndex(c => c.bv === bv)) : 0);
+    const index = bv ? s.bili.findIndex(c => c.bv === bv) : 0;
+    if (index < 0 || C.unavailable(s,s.bili[index])) return false;
+    queue.idx = i;
+    C.openPlayer(s,index);
     syncQueueUi();
     return true;
   }
@@ -385,6 +489,7 @@
     /* songs 里可能有没歌切的歌 —— 队列只收能播的，原下标要重新对齐 */
     set: function (songs, idx, bv) {
       var want = (songs || [])[idx || 0];
+      if (want && C.unavailable(want,bv ? want.bili?.find(c=>c.bv===bv) : want.selectedTake || want.bili?.[0])) return false;
       queue.items = (songs || []).filter(function (s) { return s && s.bili && s.bili.length; });
       queue.idx = -1;
       if (!queue.items.length) { syncQueueUi(); return false; }
@@ -394,7 +499,7 @@
     append(song, index) {
       const active = C.currentTake();
       const clip = song.bili[index];
-      if (!active || !clip) return;
+      if (!active || !clip || C.unavailable(song,clip)) return;
       if (!queue.items.length) {
         queue.items = [active.song];
         queue.idx = 0;

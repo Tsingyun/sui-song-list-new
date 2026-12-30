@@ -52,6 +52,19 @@ sui-song-list-new/
 
 ### 3.1 `data/song_data.json`
 
+持久引用由 `data/song_ids.json` 分配。新歌通过统一入口在末尾追加，编号不得重排、复用或按榜单重算。
+改名保留编号，将原名追加到该条目的 old 数组，同时核对日期、点歌、录播、系列和封面映射。停用用 name=null 保留位置。
+历史同名或拆分需人工审核，不能将检索别名直接写作旧名。已冻结的旧名清单在 qa/legacy_song_names.json。
+带 sid 的链接及备份按编号解析，无编号才走旧名。运行 `python -X utf8 qa/check_archive.py` 检查兼容性。
+
+录播核查写入 data/clip_checks.json，以 BV 为键，值包含 date（YYYY-MM-DD）和 state。
+ok 表示抽查可访问，timeout 表示无法确认，gone 只在明确下架后使用，restored 表示复核恢复。缺省为未核验。
+请保留原始标题、链接和演唱日，不将登录要求、风控或超时判作下架。
+
+每季度用 `python -X utf8 scripts/archive_snapshot.py 新文件.zip` 在本地导出并演练恢复。
+仅对可信本机快照执行 `python -X utf8 scripts/archive_snapshot.py 文件.zip --verify --media-root 本地素材仓库根目录`。
+快照不含浏览器私人档案、原始音视频和独立图片字体。保留对应本地资产副本，另在我的档案中导出个人备份。
+
 每首歌：`name / translated / artist / lang / count / tier / first / last / tags`。
 - `stats`、`tier`、`lang_counts` 是冗余字段——构建时从 songs 数组重算，手改无效
 - `artist` 标注**原唱**（Vocaloid 曲写成 "P主/歌姬"，P主在前）

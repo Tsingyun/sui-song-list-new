@@ -97,6 +97,7 @@ def check(page, url, width):
     page.evaluate('localStorage.clear()')
     page.reload(wait_until='domcontentloaded')
     page.set_input_files('#meFile', backup)
+    page.click('#restoreApply')
     page.wait_for_selector('#resumeQueue')
     assert page.evaluate('SUIMe.has("First Love")')
     assert page.evaluate('SUIMe.log().years') == data['years']

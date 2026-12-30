@@ -8,7 +8,7 @@ import os
 import re
 import shutil
 
-FILES = ('data/song_data.json', 'data/sui_song_list_complete.json',
+FILES = ('data/song_data.json', 'data/song_ids.json', 'data/sui_song_list_complete.json',
          'data/request_stats.json', 'data/submission_log.json',
          'data/song_bilibili_map.json', 'docs/robots.txt', 'docs/sitemap.xml', 'docs/index.html')
 

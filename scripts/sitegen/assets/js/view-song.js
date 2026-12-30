@@ -77,14 +77,16 @@
 
   function render(params, container, parsed) {
     var name = decodeURIComponent(parsed.parts[1] || '');
-    var song = D.findSong(name);
+    const ref = D.reference(name, params.sid);
+    var song = ref.song;
     if (!song) {
-      container.innerHTML = '<div class="empty"><p>没有找到《' + esc(name) + '》</p>' +
+      container.innerHTML = '<div class="empty"><p>《' + esc(name) + '》' + ref.reason + '</p>' +
         '<p class="mono"><a href="' + C.buildHash('songs', { section: 'list' }) + '">← 返回全部歌曲</a></p></div>';
       return;
     }
 
     var dates = D.dates()[song.name] || [];
+    name = song.name;
     const versions = song.bili || [];
     const versionsByDate = new Map();
     versions.forEach((clip, index) => {
@@ -161,15 +163,15 @@
       const date = clip.live || clip.dt;
       const when = clip.live
         ? '<a href="' + C.buildHash('live', {}, date) + '">' + esc(date) + ' 场次 ↗</a>'
-        : '<span>' + esc(date || '日期未知') + (date ? ' 录播' : '') + '</span>';
-      const label = versions.length === 1 ? '录播' : i === 0 ? '最新录播' :
+        : '<span>' + esc(date || '日期未知') + (date ? ' 投稿' : '') + '</span>';
+      const label = clip.check ? D.clipStatus(clip) : versions.length === 1 ? '录播' : i === 0 ? '最新录播' :
         i === versions.length - 1 ? '最早录播' : '录播 ' + (i + 1);
       return '<div class="version-row">' + when +
         '<button class="clip-item" type="button" data-clip="' + i + '" title="' + esc(clip.t) + '">' +
         '<b>' + label + '</b><span class="version-title">' + esc(clip.t) + '</span>' +
         '<span class="duration-mark" aria-hidden="true" style="--length:' + (clip.d && maxDuration ? 100 * clip.d / maxDuration : 0) + '%"></span>' +
         '<span class="dur">' + (clip.d ? D.fmtDur(clip.d) : '—') + '</span>' +
-        '<span class="go">▶ 播放</span></button>' +
+        '<span class="go">' + (clip.check?.state==='gone' ? '查看原因' : '▶ 播放') + '</span></button>' +
         '<button class="enqueue" data-add-clip="' + i + '" aria-label="加入播放队列 ' + esc(date || label) + '" title="加入播放队列">＋</button></div>';
     });
     const clipYears = versions.map(c => (c.live || c.dt || '').slice(0,4) || '未知');
@@ -657,11 +659,11 @@
   C.registerView('song', {
     stage: true,
     render: render,
-    title: function (p, parsed) { return decodeURIComponent(parsed.parts[1] || ''); },
+    title: function (p, parsed) { const n=decodeURIComponent(parsed.parts[1] || ''); return D.reference(n,p.sid).song?.name || n; },
     /* 分享描述用真实数据拼，不写套话：歌名 / 原唱 / 唱过几次 / 首唱与最近。 */
     desc: function (p, parsed) {
       var nm = decodeURIComponent(parsed.parts[1] || '');
-      var s = D.findSong(nm);
+      var s = D.reference(nm,p.sid).song;
       if (!s) return '岁己SUI 演唱过的歌曲档案。';
       var parts = [];
       if (s.artist) parts.push('原唱 ' + s.artist);

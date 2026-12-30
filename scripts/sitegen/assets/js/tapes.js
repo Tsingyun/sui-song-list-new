@@ -67,8 +67,8 @@
     const active = C.currentTake();
     const queue = window.SUIQueue.items();
     const tracks = active ? (queue.length ? queue.map(s => ({
-      name:s.name, bv:(s.selectedTake || s.bili[0]).bv, fixed:true
-    })) : [{name:active.song.name, bv:active.clip.bv, fixed:true}]) :
+      name:s.name, sid:s.sid, bv:(s.selectedTake || s.bili[0]).bv, fixed:true
+    })) : [{name:active.song.name, sid:active.song.sid, bv:active.clip.bv, fixed:true}]) :
       Me.log().tracks.map(t => ({...t, fixed:true}));
     if (!tracks.length) return C.toast('先打开一段录播或一份歌单');
     editor({ name:tracks[0].name.slice(0,48) + ' · ' + number(tapes().length + 1), tracks });

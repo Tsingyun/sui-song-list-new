@@ -97,7 +97,19 @@
     return 'https://player.bilibili.com/player.html?bvid=' + bv + '&autoplay=1&high_quality=1&danmaku=0';
   }
 
+  C.unavailable = (song,clip) => {
+    if (clip?.check?.state !== 'gone') return false;
+    const panel = C.openModal({title:'这段录播已下架',body:
+      '<p>' + esc(clip.t || song.name) + '</p><p>核查日期 ' + esc(clip.check.date) +
+      ' · <a class="il" target="_blank" rel="noopener" href="https://www.bilibili.com/video/' +
+      esc(clip.bv) + '">原始链接 ↗</a></p><p>演唱记录已保留。可前往歌曲档案另选版本。</p>' +
+      '<a class="btn" href="' + C.buildHash('song',{at:'versions'},encodeURIComponent(song.name)) +
+      '">查看录播版本</a>'});
+    panel.body.querySelector('.btn').onclick=()=>panel.close();
+    return true;
+  };
   C.openPlayer = function (song, clipIdx) {
+    if (C.unavailable(song,song?.bili?.[clipIdx || 0])) return;
     if (!song || !song.bili || !song.bili.length) return;
     if (window.SUIQueue) {
       const queued = SUIQueue.items();
@@ -152,7 +164,7 @@
       if (versions) {
         item.type = 'button';
         item.addEventListener('click', () => {
-          if (current) return;
+          if (current || C.unavailable(song,row)) return;
           player.clipIdx = i;
           showClip();
           list.children[i].focus({preventScroll:true});
@@ -183,11 +195,11 @@
         [{ opacity:.4, transform:'translateY(5px)' },{ opacity:1, transform:'none' }],
         { duration:200, easing:'ease-out' });
     }
-    document.getElementById('playerSongName').href = C.buildHash('song', {}, encodeURIComponent(song.name));
+    document.getElementById('playerSongName').href = C.buildHash('song', {sid:song.sid}, encodeURIComponent(song.name));
     document.getElementById('playerSongName').textContent = song.name;
     const date = document.createElement('span');
     date.style.whiteSpace = 'nowrap';
-    date.textContent = (clip.live || clip.dt || '') + (clip.d ? ' · ' + D.fmtDur(clip.d) : '');
+    date.textContent = (clip.live || (clip.dt ? '投稿 '+clip.dt : '日期待核')) + (clip.check ? ' · '+D.clipStatus(clip) : '') + (clip.d ? ' · ' + D.fmtDur(clip.d) : '');
     document.getElementById('playerSongMeta').replaceChildren((song.artist || '—') + ' ', date);
     const live = document.getElementById('deckLive');
     live.hidden = !clip.live;
@@ -210,7 +222,8 @@
       sel.style.display = '';
       sel.innerHTML = song.bili.map(function (c, i) {
         return '<option value="' + i + '"' + (i === player.clipIdx ? ' selected' : '') + '>' +
-          esc((c.live || c.dt || '?') + (c.d ? ' ' + D.fmtDur(c.d) : '')) + '</option>';
+            esc((c.live || (c.dt ? '投稿 ' + c.dt : '日期待核')) + (c.d ? ' ' + D.fmtDur(c.d) : '') +
+              (c.check ? ' · ' + D.clipStatus(c) : '')) + '</option>';
       }).join('');
     } else {
       sel.style.display = 'none';
@@ -284,6 +297,10 @@
     document.getElementById('deckWide').onclick = () => setFrame(true);
     document.getElementById('playerClose').addEventListener('click', closePlayer);
     document.getElementById('playerClipSelect').addEventListener('change', function () {
+      if (C.unavailable(player.song,player.song.bili[Number(this.value)])) {
+        this.value = String(player.clipIdx);
+        return;
+      }
       player.clipIdx = parseInt(this.value, 10);
       showClip();
     });

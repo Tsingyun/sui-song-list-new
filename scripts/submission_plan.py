@@ -148,5 +148,12 @@ def plan(root, rows, source=None, repeats=None, metadata=None):
         return {}
     requests['live_dates'] = sorted(live)
     log[key] = normalized
-    return {'song_data.json':catalog,'sui_song_list_complete.json':complete,
+    ids = read(data/'song_ids.json')
+    registered = {r['name'] for r in ids.values()}
+    for song in names:
+        if song['name'] not in registered:
+            if any(song['name'] in r.get('old',[]) for r in ids.values()):
+                raise ValueError('旧名已保留，请核查曲目身份')
+            ids[f'S{len(ids)+1:06d}'] = {'name':song['name']}
+    return {'song_data.json':catalog,'song_ids.json':ids,'sui_song_list_complete.json':complete,
             'request_stats.json':requests,'submission_log.json':log}

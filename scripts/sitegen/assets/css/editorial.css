@@ -476,3 +476,13 @@ html.is-stage .pg-head--record .pg-head-in {
 /* Room for the row highlight and the keyboard outline at both edges. */
 .song-feature .hit-row { padding-inline: .75rem; }
 .song-feature .hit-row:focus-visible { outline-offset: -3px; }
+
+.restore-dialog .modal-body, .archive-pending { font-size:var(--fs-sm); line-height:1.75; overflow-wrap:anywhere; }
+.restore-dialog p { margin:0 0 .65rem; }
+.restore-dialog .archive-file, .archive-pending small { display:block; color:var(--ink-3); }
+.archive-pending { border-block:1px solid var(--line); margin:1rem 0; padding:.65rem 0; }
+.archive-pending summary { font-weight:700; cursor:pointer; }
+.archive-pending li { list-style:none; padding:.5rem 0; border-top:1px solid var(--line); }
+.restore-actions { display:flex; justify-content:flex-end; gap:.65rem; margin-top:1rem; }
+.restore-actions .btn { min-height:44px; }
+.restore-dialog [role=alert] { color:var(--accent-deep); }

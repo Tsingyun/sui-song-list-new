@@ -104,6 +104,7 @@ def verify_queue(browser, base, year, errors):
     assert [t['bv'] for t in data['tapes'][0]['tracks']] == expected
     other = open_page(browser, base + '#/me', errors)
     other.set_input_files('#meFile', backup)
+    other.click('#restoreApply')
     other.click('#resumeQueue')
     assert selected(other) == expected[0]
     assert other.evaluate('SUIMe.log().tracks.map(t=>t.bv)') == expected

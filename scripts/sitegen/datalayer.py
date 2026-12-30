@@ -158,10 +158,32 @@ def load_artwork_map():
     return out
 
 
+def identities(songs, registry):
+    by_name = {}
+    for i, (sid, entry) in enumerate(registry.items(),1):
+        if sid != f'S{i:06d}':
+            raise ValueError('曲目编号必须按顺序追加，停用项保留原位')
+        name = entry.get('name')
+        if name is None:
+            continue
+        if not name or name in by_name:
+            raise ValueError('曲目名冲突，请先区分版本')
+        by_name[name] = (sid,entry.get('old',[]))
+    if len(songs)!=len(by_name) or set(by_name)!={s['name'] for s in songs}:
+        raise ValueError('曲库与 song_ids.json 不一致，请核查改名或停用记录')
+    return by_name
+
+
 def build_song_payload():
     """Return the complete song-side payload dict for the frontend."""
     data = load_json('song_data.json')
     songs = data['songs']
+    ids = identities(songs,load_json('song_ids.json'))
+    checks = load_json('clip_checks.json')
+    for bv, check in checks.items():
+        if check.get('state') not in ('gone','timeout','restored','ok'):
+            raise ValueError(f'录播核查状态无效 {bv}')
+        date.fromisoformat(check['date'])
     artwork = load_artwork_map()
     search = load_json('search_aliases.json')
     works = {}
@@ -228,6 +250,8 @@ def build_song_payload():
         name = s['name']
         song = {
             'i': i,
+            'sid': ids[name][0],
+            **({'oldNames':ids[name][1]} if ids[name][1] else {}),
             'name': name,
             't': s.get('translated', '') or '',
             'artist': s.get('artist', '') or '',
@@ -282,6 +306,7 @@ def build_song_payload():
         if clips:
             song['bili'] = [
                 {'bv': c['bvid'],
+                 **({'check':checks[c['bvid']]} if c['bvid'] in checks else {}),
                  **({'added': c['added']} if c.get('added') else {}),
                  't': c.get('title', ''),
                  'd': c.get('duration', 0),
