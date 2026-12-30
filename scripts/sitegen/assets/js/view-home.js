@@ -41,6 +41,80 @@
 
   /* ── 滚动驱动：只写一个自定义属性 + 喂一次进度 ───────────────────
      每帧最多一次样式写入；滚出首页后立即解绑，不给别的页面留负担。 */
+  let releaseIntro;
+  function bindIntro() {
+    const hero = document.getElementById('homeStage');
+    const news = document.getElementById('homeNews');
+    const pin = hero.querySelector('.stage-pin');
+    const head = document.querySelector('.site-head');
+    const events = new AbortController();
+    const { signal } = events;
+    let frame = 0, until = 0, touch, captured = false;
+    function cancel() {
+      cancelAnimationFrame(frame);
+      frame = until = 0;
+      touch = null;
+      captured = false;
+    }
+    function blocked(e) {
+      return e.defaultPrevented || e.ctrlKey || e.metaKey ||
+        document.body.style.overflow === 'hidden' || document.documentElement.classList.contains('is-pal') ||
+        e.target.closest?.('.overlay, #playerPanel, .pal, .ch-rail, .site-head, .queue-drawer');
+    }
+    function advance(e) {
+      if (!e.cancelable || blocked(e)) return false;
+      const now = performance.now();
+      if (frame || now < until) {
+        e.preventDefault();
+        until = now + 110;
+        return true;
+      }
+      const from = window.scrollY;
+      if (from > 4 && from >= hero.offsetHeight - pin.offsetHeight) return false;
+      const span = Math.max(1, hero.offsetHeight - pin.offsetHeight);
+      const target = news.getBoundingClientRect().top + from - head.offsetHeight -
+        Math.min(48, window.innerHeight * .05, news.getBoundingClientRect().top - hero.getBoundingClientRect().bottom);
+      if (target <= from) return false;
+      e.preventDefault();
+      const duration = reduced() ? 0 : 1050;
+      function tick(time) {
+        const t = duration ? Math.min(1, Math.max(0, (time - now) / duration)) : 1;
+        // Finish the pinned artwork before moving the next section into place.
+        const x = t < .55 ? t / .55 : (t - .55) / .45;
+        const ease = x * x * (3 - 2 * x);
+        // Match velocity across the sticky boundary so the transition never pauses.
+        const speed = Math.min(span - from, target - span);
+        const y = t === 1 ? target : t < .55 ?
+          from + (span - from) * ease - .55 * speed * x * x * (1 - x) :
+          span + (target - span) * ease + .45 * speed * x * (1 - x) ** 2;
+        window.scrollTo({top:y, behavior:'instant'});
+        frame = t < 1 ? requestAnimationFrame(tick) : 0;
+        if (!frame) until = Math.max(until, now + 110);
+      }
+      tick(now);
+      return true;
+    }
+    window.addEventListener('wheel', e => {
+      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX) || blocked(e)) return;
+      if (e.deltaY < 0) cancel();
+      else advance(e);
+    }, {passive:false, signal});
+    hero.addEventListener('touchstart', e => {
+      captured = false;
+      touch = e.touches.length === 1 ? e.touches[0] : null;
+    }, {passive:true, signal});
+    hero.addEventListener('touchmove', e => {
+      if (!touch || e.touches.length !== 1) return;
+      if (captured) { if (e.cancelable) e.preventDefault(); return; }
+      const dy = touch.clientY - e.touches[0].clientY;
+      if (dy > 5 && dy > Math.abs(touch.clientX - e.touches[0].clientX)) captured = advance(e);
+    }, {passive:false, signal});
+    for (const type of ['keydown','pointerdown','resize','click']) {
+      window.addEventListener(type, cancel, {signal, capture:true});
+    }
+    releaseIntro = () => { cancel(); events.abort(); };
+  }
+
   function onScroll() {
     if (rafId) return;
     rafId = requestAnimationFrame(function () {
@@ -73,6 +147,7 @@
   function teardown() {
     releaseRail?.(); releaseRail = null;
     unbindFigures();
+    releaseIntro?.(); releaseIntro = null;
     unbindScroll();
     if (stage) { try { stage.destroy(); } catch (e) { /* 忽略 */ } stage = null; }
     window.__homeStage = null;          /* 调试探针不留悬空引用 */
@@ -425,6 +500,7 @@
   }
 
   function figOnWheel(e) {
+    if (e.defaultPrevented) return;
     if (!figs.el) return;
     if (e.ctrlKey || e.metaKey) return;                    /* 捏合缩放交给浏览器 */
     /* 页面被锁滚动 = 有弹层打开，这一格滚轮属于弹层内部，一律不接管。
@@ -773,6 +849,7 @@
       pin.style.removeProperty('--drift-y');
     });
     bindScroll();
+    bindIntro();
     bindRail(container);
     var paged = bindFigures(container);     /* 滚轮分页接管（触屏/减弱动效返回 false） */
     mountStage(container);
