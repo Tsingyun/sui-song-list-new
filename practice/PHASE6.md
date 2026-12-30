@@ -25,7 +25,7 @@ python -X utf8 scripts/share_sample.py $preview
 python -m http.server 18786 --bind 127.0.0.1 --directory $preview
 ```
 
-从 http://127.0.0.1:18786/S000066/ 试读。样本含 noindex 和本机预览地址，不可直接上传。主构建不生成样本，不改 canonical 或 sitemap。正式扩展前先确认外部分享平台的实际表现。
+从 http://127.0.0.1:18786/S000066/ 试读。v5.5 主构建同时生成 docs/share 下的十份静态页，og:url 指向正式域名，保留 noindex。歌曲详情页复制按钮附上对应链接，其余歌曲使用带编号的旧路由。不改主页 canonical 或 sitemap。扩大范围前先确认外部分享平台的实际表现。
 
 ## C4 与 D2
 

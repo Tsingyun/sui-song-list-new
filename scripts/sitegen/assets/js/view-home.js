@@ -615,7 +615,7 @@
         songs: pick(['流沙', '君の知らない物語', '双人船', 'たばこ', '反方向的钟', 'Pretender'], s => s.count >= 5) },
       { title: '只唱过一次', note: '仅有一次演唱记录，也恰好留下了录播。',
         songs: pick(['神的随波逐流', 'Lydia', 'エウテルペ', 'Creep', 'Ring Ring Ring', 'Someone You Loved'], s => s.count === 1) },
-      { title: '同一首歌，不同年份', pairs: true, note: '每首选两个年份，按「下一首」听后来的版本。',
+      { title: '同一首歌，不同年份', pairs: true, note: '按「下一首」听另一年的版本。',
         songs: pick(['First Love', '入秋的第一场雨真让人矫情', '変わらないもの', '366日', '倒带', '在树上唱歌'], acrossYears) }
     ];
   }
@@ -707,7 +707,9 @@
       return '<article class="listen-set"><div class="set-head">' +
         (cover ? '<img loading="lazy" alt="" src="' + esc(cover.art) + '">' : '') +
         '<div><h3>' + set.title + '</h3><button type="button" data-set="' + i + '">▶ 播放歌单 · ' +
-        set.songs.length + (set.pairs ? ' 首 / ' + (2 * set.songs.length) + ' 段' : ' 首') + '</button></div></div><p>' + set.note + '</p><ol>' + tracks + '</ol></article>';
+        set.songs.length + (set.pairs ? ' 首 / ' + (2 * set.songs.length) + ' 段' : ' 首') + '</button></div></div><p>' + set.note +
+        (set.pairs && !guide && set.songs.some(guideNote) ? ' <a class="il guide-entry" href="#/?guide=1">读跨年导听 →</a>' : '') +
+        '</p><ol>' + tracks + '</ol></article>';
     }).join('');
     return '<div class="listening"><section id="homeNews" class="song-feature"><h2>最近演唱<a href="#/insights">全部场次 →</a></h2>' + window.SUIStages() +
       '</section>' + program + '<section id="homeSets"><h2>主题歌单</h2><div class="set-grid">' + albums +

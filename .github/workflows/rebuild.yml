@@ -61,6 +61,6 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add docs/index.html docs/robots.txt docs/sitemap.xml
+          git add docs/index.html docs/robots.txt docs/sitemap.xml docs/share
           git diff --cached --quiet || git commit -m "Auto-rebuild docs/index.html"
           git push

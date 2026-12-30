@@ -225,3 +225,8 @@ html:has(#playerPanel.open.maximized) { overflow:hidden; }
   }
   html.is-home:has(#homeSets.in-view) .rail-item:is(:hover,:focus-visible) b { opacity:1; }
 }
+
+.listen-set p .guide-entry {
+  display:inline-flex; min-height:40px; align-items:center; white-space:nowrap;
+  color:var(--accent-deep); font-weight:600;
+}

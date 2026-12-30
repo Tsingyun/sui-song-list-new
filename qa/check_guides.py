@@ -33,6 +33,10 @@ def check(browser, base, width):
         assert page.evaluate("SUICore.currentTake().clip.live")==dates[1]
     page.goto(base+'#/',wait_until='domcontentloaded')
     page.wait_for_selector('.guide-note',state='detached')
+    page.locator('.guide-entry').click()
+    page.wait_for_selector('.guide-note')
+    page.wait_for_timeout(450)
+    assert 45 < article.bounding_box()['y'] < 185, (width, article.bounding_box())
     assert not errors,errors
     page.close()
     print(width,'OK',flush=True)

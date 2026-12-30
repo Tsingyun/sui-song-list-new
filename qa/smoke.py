@@ -15,6 +15,8 @@
 """
 import os
 import sys
+import re
+from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sitelib                                              # noqa: E402
@@ -36,6 +38,10 @@ os.makedirs(SHOT_DIR, exist_ok=True)
 URL, SRV = sitelib.setup()
 rep = sitelib.Report('全路由冒烟（tag=%s）' % TAG)
 
+scripts = Path(sitelib.ROOT)/'scripts/sitegen/assets/js'
+registered = {name for file in scripts.glob('*.js')
+              for name in re.findall(r'''\bC\.registerView\(\s*['"]([a-z-]+)['"]''', file.read_text('utf8'))}
+rep.ok(registered == {name for name,_ in sitelib.ROUTES}, '路由与冒烟用例一致', str(sorted(registered)))
 names = [only] if only else list(sitelib.VIEWPORTS)
 with sync_playwright() as p:
     browser = p.chromium.launch(args=sitelib.GL_ARGS)

@@ -21,14 +21,20 @@ DOCS = os.path.join(ROOT, 'docs')
 GL_ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']
 
 VIEWPORTS = {
+    'narrow': {'width': 320, 'height': 700},
     'desktop': {'width': 1440, 'height': 900},
     'tablet': {'width': 820, 'height': 1180},
     'mobile': {'width': 390, 'height': 844},
 }
 
-# 全站路由（10 个：9 个导航页 + 歌曲详情）
+# 全站路由及需要参数的代表性落点
 ROUTES = [
     ('home', '#/'),
+    ('live', '#/live/2026-12-27?at=setlist'),
+    ('review', '#/review?y=2024'),
+    ('radio', '#/radio'),
+    ('grooves', '#/grooves'),
+    ('me', '#/me'),
     ('songs', '#/songs'),
     ('frequent', '#/frequent'),
     ('languages', '#/languages'),

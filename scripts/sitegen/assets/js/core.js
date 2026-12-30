@@ -516,7 +516,21 @@
     if (!el) return false;
     var gap = opts.gap == null ? 16 : opts.gap;
     var top = el.getBoundingClientRect().top + window.scrollY - headHeight() - gap;
-    scrollY(top, !opts.instant && !prefersReduced());
+    const smooth = !opts.instant && !prefersReduced();
+    scrollY(top, smooth);
+    // Late font/layout changes can move a section under the header during smooth scrolling.
+    // Never fight an interrupted scroll or a route change.
+    if (smooth) {
+      const adjust = () => {
+        if (!el.isConnected || Math.abs(window.scrollY - top) > 2) return;
+        const drift = el.getBoundingClientRect().top - headHeight() - gap;
+        if (Math.abs(drift) > 2 && Math.abs(drift) < 80) scrollY(window.scrollY + drift, false);
+      };
+      if ('onscrollend' in document) {
+        document.addEventListener('scrollend', adjust, {once:true});
+        setTimeout(() => document.removeEventListener('scrollend', adjust), 1500);
+      } else setTimeout(adjust, 750);
+    }
     if (opts.flash !== false) C.flash(el);
     return true;
   };
@@ -657,12 +671,14 @@
     } catch (err) { fallback(); }
   };
 
-  /* 歌曲复制文案（与旧系统一致） */
+  /* 分享链接保留稳定编号，次数与日期分开统计。 */
   C.songCopyText = function (song) {
     var ds = window.SUIDomain.dates()[song.name] || [];
     var last = ds.length ? ds[ds.length - 1] : (song.last || '—');
-    var total = ds.length ? '｜共演唱' + ds.length + '次' : '';
-    return '🎵 ' + song.name + '｜最近演唱：' + last + total;
+    const path = window.SUI.shareIds.includes(song.sid) ? '/share/' + song.sid + '/' :
+      '/' + C.buildHash('song', {sid:song.sid}, encodeURIComponent(song.name));
+    return '🎵 ' + song.name + '｜最近演唱：' + last + '｜共演唱' + song.count + '次\n' +
+      window.SUI.site + path;
   };
 
   window.SUICore = C;

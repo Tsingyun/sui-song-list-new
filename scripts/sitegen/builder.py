@@ -11,7 +11,8 @@ import shutil
 import subprocess
 import tempfile
 
-from . import datalayer, reqstats, radio, sessions
+from . import datalayer, reqstats, radio, sessions, sharing
+from pathlib import Path
 
 SITEGEN_DIR = os.path.dirname(os.path.abspath(__file__))
 ASSETS_DIR = os.path.join(SITEGEN_DIR, 'assets')
@@ -60,7 +61,7 @@ HOME_ASSETS = 'home'
 THREE_VENDOR = os.path.join('vendor', 'three')
 
 # 界面版本号：唯一来源。页脚与关于页都读它（构建时把 __SITE_VERSION__ 替换掉）。
-SITE_VERSION = 'v5.4.0'
+SITE_VERSION = 'v5.5.0'
 
 # 站点规范域名（与 docs/CNAME 一致）。canonical / og:url / sitemap 都用它，
 # 别在这里写死成带 www 或带尾斜杠的变体 —— 三者必须完全同一个写法。
@@ -220,6 +221,8 @@ def build():
                'liveArt': ['assets/' + fn for fn in LIVE_ART]}
 
     catalog = payload['songs']
+    payload['shareIds'] = sharing.SAMPLE
+    payload['site'] = SITE_URL
     payload['sessions'] = sessions.annotations(catalog)
     payload['radio'] = radio.Library(catalog['songs'], catalog['dates']).export()
     print('Radio mode:', payload['radio']['mode'])
@@ -240,6 +243,7 @@ def build():
         f.write(html)
     copy_static_assets()
     copy_home_assets()
+    sharing.build(Path(DOCS_DIR)/'share', catalog, SITE_URL)
     write_seo_files(payload['songs']['stats'])
     print('Written: %s (%.1f KB)' % (out, os.path.getsize(out) / 1024))
     return out

@@ -10,7 +10,8 @@ from playwright.sync_api import sync_playwright
 import sitelib
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
-from share_sample import build, SAMPLE, SITE_URL
+from sitegen.sharing import build, SAMPLE
+from sitegen.builder import SITE_URL
 from sitegen.datalayer import build_song_payload
 from sitegen.sessions import annotations
 
@@ -77,6 +78,8 @@ def check(browser, base, folder, catalog, notes, width):
         assert static.locator('h1').inner_text()==name and new_title.startswith(name+' ·')
         assert static.locator('meta[name=robots]').get_attribute('content')=='noindex'
         assert static.locator('meta[property="og:url"]').get_attribute('content').endswith('/'+sid+'/')
+        assert static.locator('meta[property="og:url"]').get_attribute('content')==SITE_URL+'/share/'+sid+'/'
+        assert (folder/sid/'index.html').read_bytes()==(Path(sitelib.DOCS)/'share'/sid/'index.html').read_bytes()
         assert static.evaluate('document.documentElement.scrollWidth<=innerWidth')
         detail=static.locator('main>a').get_attribute('href')
         assert detail==SITE_URL+'/'+old+'?sid='+sid
@@ -84,6 +87,8 @@ def check(browser, base, folder, catalog, notes, width):
             p.goto(base+route,wait_until='domcontentloaded')
             p.wait_for_function('name=>document.title.startsWith(name+" ·")',arg=name)
             assert p.locator('.discover-tracks').count()==1
+        copied=p.evaluate("n=>SUICore.songCopyText(SUIDomain.findSong(n))",name)
+        assert copied.endswith(SITE_URL+'/share/'+sid+'/')
         results.append((sid,name,old_title,new_title,detail))
     assert len({r[3] for r in results})==10 and not errors,errors
     p.close()
@@ -99,7 +104,7 @@ if __name__=='__main__':
     try:
         with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
             folder=Path(temp)
-            build(folder,18786)
+            build(folder,data,SITE_URL)
             browser=pw.chromium.launch()
             for width in (320,390,1280):
                 rows=check(browser,base,folder,data,notes,width)

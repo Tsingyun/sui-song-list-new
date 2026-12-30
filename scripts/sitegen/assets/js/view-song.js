@@ -65,7 +65,7 @@
       return playable.length ? '<button class="listen-group" data-group-day="' + (date || '') + '">▶ 听这组 · ' + playable.length + '</button>' : '';
     }
     return '<div class="discover-tracks">' +
-      (peers.length ? '<section><h2>同场演唱 <a href="' + C.buildHash('live', {}, day) + '">' + esc(day) + ' ↗</a></h2>' +
+      (peers.length ? '<section><h2>同日演唱 <a href="' + C.buildHash('live', {}, day) + '">' + esc(day) + ' ↗</a></h2>' +
         peers.map(s => track(s)).join('') + listen(peers,day) + '</section>' : '') +
       (matches.length ? '<section><h2>相似歌曲 <a href="#/radio">选曲电台 ↗</a></h2>' +
         matches.map(m => track(m.song, [m.song.artist, ...m.shared.slice(0,2)].filter(Boolean).join(' · '))).join('') + listen(matches.map(m => m.song)) + '</section>' : '') +
@@ -85,7 +85,7 @@
       return;
     }
 
-    var dates = D.dates()[song.name] || [];
+    var dates = [...new Set(D.dates()[song.name] || [])].sort();
     name = song.name;
     const versions = song.bili || [];
     const versionsByDate = new Map();
@@ -110,13 +110,13 @@
     var timeline = years.map(function (y) {
       var months = byMonth[y].map(function (c, m) {
         var h = c === 0 ? 3 : Math.max(6, Math.round(c / maxMonth * 40));
-        return '<div class="month" title="' + y + '-' + String(m + 1).padStart(2, '0') + (c ? ' · ' + c + ' 次' : '') + '">' +
+        return '<div class="month" title="' + y + '-' + String(m + 1).padStart(2, '0') + (c ? ' · ' + c + ' 天' : '') + '">' +
           '<div class="dot' + (c ? '' : ' zero') + '" style="height:' + h + 'px;"></div>' +
           '<div class="m-label">' + (m + 1) + '</div></div>';
       }).join('');
       var total = byMonth[y].reduce(function (a, b) { return a + b; }, 0);
       return '<div class="timeline-year"><span class="yr">' + y +
-        '<span style="display:block;font-size:.65rem;color:var(--ink-3);font-weight:400;">' + total + '次</span></span>' +
+        '<span style="display:block;font-size:.65rem;color:var(--ink-3);font-weight:400;">' + total + '天</span></span>' +
         '<div class="timeline-strip">' + months + '</div></div>';
     }).join('');
 
@@ -139,7 +139,7 @@
           return '<section class="dy">' +
             '<div class="dy-head">' +
             '<span class="dy-year">' + y + '</span>' +
-            '<span class="dy-count">' + days.length + ' 场</span>' +
+            '<span class="dy-count">' + days.length + ' 天</span>' +
             '<i class="dy-rule" aria-hidden="true"></i>' +
             '</div><div class="dy-days">' +
             days.map(function (d) {
@@ -162,7 +162,7 @@
     const clips = versions.map((clip, i) => {
       const date = clip.live || clip.dt;
       const when = clip.live
-        ? '<a href="' + C.buildHash('live', {}, date) + '">' + esc(date) + ' 场次 ↗</a>'
+        ? '<a href="' + C.buildHash('live', {}, date) + '">' + esc(date) + ' 演出日 ↗</a>'
         : '<span>' + esc(date || '日期未知') + (date ? ' 投稿' : '') + '</span>';
       const label = clip.check ? D.clipStatus(clip) : versions.length === 1 ? '录播' : i === 0 ? '最新录播' :
         i === versions.length - 1 ? '最早录播' : '录播 ' + (i + 1);
@@ -274,14 +274,14 @@
     var album = (song.album || '').trim();
     /* 四项都不是终点了（v5.1）：
        演唱次数 → 下方的演出时间轴（用户最先想看的「都什么时候唱的」）；
-       有记录场次 → 历史演出（逐日清单）；跨越年数 → 时间轴；
+       演唱日数 → 历史演出（逐日清单）；跨越年数 → 时间轴；
        热度排名 → 全部歌曲里按次数排序的第 N 名那一页（跨页，所以用 href）。
        同页三个用 data-jump（不重渲页面，见 core.js 的捕获阶段委托）。 */
     var rankPage = rank ? Math.max(1, Math.ceil(rank / 50)) : 1;
     var kpis = [
       { k: '演唱次数', v: String(song.count), count: song.count, note: D.tierName(song.count),
         jump: 'timeline', title: '跳到下方的演出时间轴' },
-      { k: '有记录场次', v: String(dates.length || song.count), count: dates.length || song.count,
+      { k: '演唱日数', v: String(dates.length), count: dates.length,
         note: dates.length ? '逐日可查' : '仅次数', jump: 'history', title: '跳到历史演出的逐日清单' },
       { k: '跨越年数', v: String(years.length), count: years.length,
         note: years.length ? years[0] + '—' + years[years.length - 1] : '',
@@ -334,7 +334,7 @@
         sub: song.artist || '未知原唱',
         artistLink: song.artist ? C.buildHash('songs', { artist:song.artist }) : '',
         stats: [
-          { v: String(dates.length || song.count), k: '场有记录', jump: 'history', jumpLabel: '历史演出' },
+          { v: String(dates.length), k: '个演唱日', jump: 'history', jumpLabel: '历史演出' },
           { v: String(years.length), k: '个年份', jump: 'timeline', jumpLabel: '演出时间轴' }
         ],
         anchor: { v: String(song.count), count: song.count, unit: '次演唱',
@@ -367,14 +367,14 @@
          位置规则见 views.css 的 .song-detail-grid。 */
       statsBlock +
       /* 左列拆成三个可锚定的区块（v5.1）：
-         上面的「演唱次数 / 有记录场次」要能精确落到其中一块并高亮，
+         上面的「演唱次数 / 演唱日数」要能精确落到其中一块并高亮，
          所以每块有自己的 data-anchor；它们原本是同一个 <section>，
          整体锚定会把「时间轴」和「历史演出」滚成一件事。 */
       '<div class="sd-col">' +
 
       '<section class="sd-sec" data-anchor="timeline">' +
       P.sec('01', 'TIMELINE', '演出时间轴',
-        '<span class="flag-link">' + years.length + ' 个年份 · ' + (dates.length || song.count) + ' 次</span>') +
+        '<span class="flag-link">' + years.length + ' 个年份 · ' + dates.length + ' 个演唱日</span>') +
       '<div class="timeline">' + (timeline || '<p style="color:var(--ink-3);font-size:var(--fs-md);">暂无数据</p>') + '</div>' +
       /* 岁己注脚：把时间轴读成「一个跨度」，而不是一堆日期。
          两个日期本身就是入口 —— 点进去看那一场还唱了什么。 */
@@ -388,7 +388,7 @@
       '</section>' +
 
       '<section class="sd-sec" data-anchor="history">' +
-      P.sec('02', 'HISTORY', '历史演出', '<span class="flag-link">' + dates.length + ' 场</span>') +
+      P.sec('02', 'HISTORY', '历史演出', '<span class="flag-link">' + dates.length + ' 天</span>') +
       dateList +
       '</section>' +
 
@@ -618,7 +618,7 @@
         encodeURIComponent('岁己SUI ' + song.name + ' 歌切'));
     });
     container.querySelector('#heroCopy').addEventListener('click', function () {
-      C.copy(C.songCopyText(song), '已复制歌曲信息');
+      C.copy(C.songCopyText(song), '已复制歌曲信息和链接');
     });
     var heroCard = container.querySelector('#heroCard');
     if (heroCard) {
