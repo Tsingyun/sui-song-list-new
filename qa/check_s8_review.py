@@ -85,7 +85,12 @@ with sync_playwright() as p:
     nrows = js(pg, "document.querySelectorAll('#rvTable tbody tr').length")
     R.ok(nrows == min(30, len(yd['topSongs'])), '年度歌单行数（%d）' % nrows)
     R.ok(js(pg, "document.querySelectorAll('#rvTable [data-wish]').length") == nrows, '每行都有想听按钮')
-    R.ok(js(pg, "document.querySelectorAll('#rvTable [data-play]').length") == nrows, '每行都有播放按钮')
+    playable = [r['s']['name'] for r in yd['topSongs'][:30]
+                if any(c.get('live', '').startswith(cur + '-') for c in r['s'].get('bili', []))]
+    R.ok(js(pg, "Array.from(document.querySelectorAll('#rvTable [data-play]'), b=>b.dataset.play)") == playable,
+         '仅有当年录播的曲目提供直接播放，顺序与榜单一致')
+    R.ok(js(pg, "document.querySelectorAll('#rvTable .rv-other').length") == nrows-len(playable),
+         '缺少当年录播的行均有其他入口')
     top = js(pg, "Array.from(document.querySelectorAll('#rvTable tbody tr .col-count')).map(td => parseInt(td.dataset.v, 10))")
     R.ok(top == sorted(top, reverse=True), '按该年次数降序')
     R.ok(js(pg, "document.querySelector('#rvTable tbody tr .col-name a').getAttribute('href').indexOf('#/song/') === 0"),

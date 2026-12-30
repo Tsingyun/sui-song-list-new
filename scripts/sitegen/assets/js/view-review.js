@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   年度回顾（#/review/<年份>）
+   年度回顾（#/review?y=<年份>）
    ───────────────────────────────────────────────────────────────────────────
    全部数据从现有 payload 现算（逐日演唱记录 dates + 曲库 songs + 点歌 raw），
    不新增任何需要人工维护的数据文件。
@@ -15,6 +15,8 @@
   'use strict';
   var C = window.SUICore, D = window.SUIDomain, P = window.SUIStage, FX = window.SUIFx;
   var esc = C.esc;
+  let chartObserver;
+  C.onRoute(() => { chartObserver?.disconnect(); chartObserver = null; });
 
   var MONTHS = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'];
 
@@ -173,10 +175,10 @@
       cells.join('') + '</div>';
   }
 
-  function topTableHtml(yd) {
-    var rows = yd.topSongs.slice(0, 30);
+  function topTableHtml(year, count, playable) {
     return '<div class="tbl-wrap"><table class="tbl" id="rvTable">' +
-      '<caption>TOP 30 · 按该年演唱次数</caption>' +
+      '<caption><b>' + year + ' 年</b> · 按演唱次数排名<span>' +
+      playable + ' / ' + count + ' 首有当年录播</span></caption>' +
       '<thead><tr>' +
       '<th class="col-idx" aria-label="名次">#</th>' +
       '<th class="col-name">歌名</th>' +
@@ -184,15 +186,69 @@
       '<th class="col-lang">语言</th>' +
       '<th class="col-count">该年</th>' +
       '<th class="col-date">累计</th>' +
-      '<th class="col-act" aria-label="想听与播放"></th>' +
+      '<th class="col-act">演唱录播</th>' +
       '</tr></thead><tbody></tbody></table></div>';
   }
 
-  function fillTop(yd) {
+  function recordingAction(song, clip, year) {
+    const name = esc(song.name);
+    if (clip) {
+      return '<button type="button" class="rv-play" data-play="' + name +
+        '" aria-label="播放 ' + name + ' · ' + clip.live + ' 演唱，从这里开始听年度歌单">' +
+        '<span aria-hidden="true">▶</span>' + clip.live.slice(5).replace('-', '.') + '</button>';
+    }
+    if (!song.bili?.length) {
+      return '<a class="rv-other" target="_blank" rel="noopener" aria-label="' + name +
+        ' 暂无录播，去 B 站搜索" href="https://search.bilibili.com/all?keyword=' +
+        encodeURIComponent('岁己SUI ' + song.name + ' 歌切') + '">站外找 ↗</a>';
+    }
+    const label = song.bili.some(c => c.live) ? '其他年份' : '日期待核';
+    return '<button type="button" class="rv-other" data-other-year="' + name +
+      '" aria-haspopup="dialog" aria-label="' + name + ' 暂无 ' + year +
+      ' 年演唱录播，查看' + label + '">' + label + '</button>';
+  }
+
+  function chooseRecording(song, year) {
+    const dated = song.bili.filter(c => c.live).sort((a,b) => b.live.localeCompare(a.live));
+    const intro = dated.length
+      ? '暂未关联 ' + year + ' 年的录播。' + (window.SUIQueue.size() > 1
+        ? '选择下方录播将替换当前队列，单独播放。'
+        : '选择其他年份的演唱，单独播放。')
+      : '现有录播的演唱日期尚未确认，无法判断是否属于 ' + year + ' 年。';
+    const panel = C.openModal({
+      title:song.name, cls:'rv-choices',
+      body:'<p>' + intro + '</p>' + dated.map(c =>
+        '<button type="button" data-version="' + esc(c.bv) + '">' +
+        '<span aria-hidden="true">▶</span><time>' + esc(c.live) + '</time>' +
+        '<small>' + (c.d ? D.fmtDur(c.d) : '') + '</small></button>'
+      ).join('') + '<a class="il" href="' + C.buildHash('song', {}, encodeURIComponent(song.name)) +
+        '">查看全部录播 · ' + song.bili.length + ' 段 ↗</a>'
+    });
+    panel.overlay.setAttribute('aria-label', song.name + ' · 选择录播');
+    const close = panel.overlay.querySelector('.modal-x');
+    const details = panel.body.querySelector('a');
+    if (!dated.length) details.focus({preventScroll:true});
+    panel.overlay.addEventListener('keydown', e => {
+      if (e.key !== 'Tab') return;
+      if (e.shiftKey ? e.target === close : e.target === details) {
+        e.preventDefault();
+        (e.shiftKey ? details : close).focus();
+      }
+    });
+    panel.body.addEventListener('click', e => {
+      const btn = e.target.closest('[data-version]');
+      if (!btn) return;
+      const clip = dated.find(c => c.bv === btn.dataset.version);
+      if (!clip) return;
+      panel.close();
+      window.SUIQueue.set([{...song, bili:[clip]}], 0);
+    });
+  }
+
+  function fillTop(rows, year) {
     var table = document.getElementById('rvTable');
     if (!table) return;
     var tbody = table.tBodies[0];
-    var rows = yd.topSongs.slice(0, 30);
     var max = rows.length ? rows[0].n : 1;
     var Me = window.SUIMe;
 
@@ -202,7 +258,6 @@
       tr.dataset.song = s.name;
       if (!table.classList.contains('fx-in')) tr.classList.add('fx-rv');
       var on = Me && Me.has(s.name);
-      var bili = s.bili && s.bili.length;
       var w = max > 0 ? (r.n / max).toFixed(3) : 0;
       tr.innerHTML =
         /* 名次格先留空：FX.fill 的 build 回调只给数据、不给位置（行节点会被缓存
@@ -220,8 +275,7 @@
         '<button type="button" class="row-wish' + (on ? ' is-on' : '') + '" data-wish="' + esc(s.name) + '" ' +
         'aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="' +
         (on ? '从想听清单移除 ' : '加入想听清单 ') + esc(s.name) + '">' + (on ? '♥' : '♡') + '</button>' +
-        '<button type="button" class="row-play' + (bili ? '' : ' is-search') + '" data-play="' + esc(s.name) + '" ' +
-        'aria-label="' + (bili ? '播放 ' : 'B站搜索 ') + esc(s.name) + '">' + (bili ? '▶' : '↗') + '</button></td>';
+        recordingAction(s, r.clips[0], year) + '</td>';
       return tr;
     });
 
@@ -271,6 +325,9 @@
     }
     var year = all.indexOf(params.y) >= 0 ? params.y : all[all.length - 1];
     var yd = yearData(year);
+    const rows = yd.topSongs.slice(0, 30).map(r => ({...r, clips:D.clipsInYear(r.s, year)}));
+    const batch = rows.filter(r => r.clips.length)
+      .map(r => ({...r.s, bili:r.clips, reviewYear:year}));
     var i = all.indexOf(year);
     var prev = i > 0 ? all[i - 1] : '';
     var next = i < all.length - 1 ? all[i + 1] : '';
@@ -303,30 +360,35 @@
       '<section class="pg-sec" id="rv-num">' + P.sec('01', 'NUMBERS', '年度数字') + kpiHtml(yd) + '</section>' +
       '<section class="pg-sec" id="rv-hl">' + P.sec('02', 'HIGHLIGHTS', '年度之最') + highlightsHtml(yd) + '</section>' +
       '<section class="pg-sec" id="rv-rhythm">' + P.sec('03', 'RHYTHM', '月度节奏') + rhythmHtml(yd) + '</section>' +
-      '<section class="pg-sec" id="rv-top">' + P.sec('04', 'TOP SONGS', '年度歌单') + topTableHtml(yd) + '</section>' +
+      '<section class="pg-sec" id="rv-top" data-anchor="top">' + P.sec('04', 'TOP SONGS', '年度歌单') +
+      topTableHtml(year, rows.length, batch.length) + '</section>' +
       '<section class="pg-sec" id="rv-debut">' + P.sec('05', 'DEBUTS', '年度首唱') + debutsHtml(yd) + '</section>' +
       '<section class="pg-sec" id="rv-req">' + P.sec('06', 'REQUESTS', '年度点歌') + requestsHtml(yd) + '</section>' +
       '</div>';
 
-    fillTop(yd);
+    fillTop(rows, year);
 
-    /* 表格里的播放按钮：把这份年度歌单塞进队列 */
+    // Keep the floating back-to-top control off the recording buttons.
+    const chart = container.querySelector('#rvTable');
+    if (chart && 'IntersectionObserver' in window) {
+      chartObserver = new IntersectionObserver(([entry]) => {
+        chart.classList.toggle('in-view', entry.isIntersecting);
+      });
+      chartObserver.observe(chart);
+    }
+
+    /* Resolve the position in the filtered queue, not the unfiltered chart. */
     var tbody = document.getElementById('rvTable').tBodies[0];
     tbody.addEventListener('click', function (e) {
-      var play = e.target.closest('[data-play]');
-      if (!play) return;
-      e.preventDefault();
-      var song = D.findSong(play.dataset.play);
-      if (!song) return;
-      if (song.bili && song.bili.length) {
-        var batch = yd.topSongs.slice(0, 30).map(function (x) { return x.s; });
-        var at = batch.indexOf(song);
-        if (window.SUIQueue && batch.length > 1 && window.SUIQueue.set(batch, at < 0 ? 0 : at)) return;
-        C.openPlayer(song, 0);
-      } else {
-        C.openExternal('https://search.bilibili.com/all?keyword=' +
-          encodeURIComponent('岁己SUI ' + song.name + ' 歌切'));
+      const other = e.target.closest('[data-other-year]');
+      if (other) {
+        chooseRecording(D.findSong(other.dataset.otherYear), year);
+        return;
       }
+      const play = e.target.closest('[data-play]');
+      if (!play) return;
+      const at = batch.findIndex(s => s.name === play.dataset.play);
+      if (at >= 0) window.SUIQueue.set(batch, at);
     });
 
     var card = container.querySelector('#rvCard');

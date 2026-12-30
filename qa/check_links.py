@@ -51,9 +51,15 @@ SONG_URL = URL + '#/song/' + SONG
 HEAD_GAP = 16          # C.jumpTo 默认 gap
 TOL = 12               # 顶栏高度取整 + 页头动画带来的误差
 
-# 与 C.registerView 注册的 13 个路由对齐（漏一个就会把正常链接误判成死链）
-ROUTES_OK = {'', 'home', 'songs', 'frequent', 'languages', 'artists', 'insights',
-             'requests', 'about', 'song', 'live', 'me', 'review'}
+# Only literal registrations in the built bundle count. An unknown route can
+# render the homepage successfully, so a non-empty view alone is insufficient.
+def unknown_links(hrefs, registered):
+    bad = []
+    for href in hrefs:
+        route = unquote(href[2:].split('?', 1)[0].split('/', 1)[0]) or 'home'
+        if route not in registered:
+            bad.append(href)
+    return bad
 
 
 def anchors(page):
@@ -239,16 +245,17 @@ with sync_playwright() as p:
             rep.ok(False, tag + 'C2 未找到「当天歌单」入口')
 
         # ── D2 站内链接白名单 ────────────────────────────────────────
+        scripts = page.evaluate("Array.from(document.scripts, s => s.textContent).join('\\n')")
+        registered = set(re.findall(r"""\bC\.registerView\(\s*['"]([a-z-]+)['"]""", scripts))
+        sample = ['#/', '#/review?y=2024', '#/grooves?track=双人船', '#/radio', '#/radlo?x=1']
+        rep.ok(unknown_links(sample, registered) == sample[-1:], tag + 'D2 旧链接可识别，拼错的路由必须被拒绝')
         bad = []
         for frag in ('#/', '#/songs', '#/requests', '#/live/2025-10-28',
-                     '#/song/%E5%8F%8C%E4%BA%BA%E8%88%B9', '#/insights'):
+                     '#/song/%E5%8F%8C%E4%BA%BA%E8%88%B9', '#/insights',
+                     '#/grooves', '#/radio', '#/review?y=2024'):
             sitelib.goto(page, URL + frag)
             page.wait_for_timeout(400)
-            for href in hash_links(page):
-                frag2 = unquote(href[1:]).lstrip('#')
-                route = frag2.split('?')[0].strip('/').split('/')[0] if frag2 else ''
-                if route and route not in ROUTES_OK:
-                    bad.append(href)
+            bad.extend(unknown_links(hash_links(page), registered))
         rep.ok(not bad, tag + 'D2 站内链接无未知路由', ', '.join(sorted(set(bad))[:6]))
 
         # ── D4 控制台 ─────────────────────────────────────────────────

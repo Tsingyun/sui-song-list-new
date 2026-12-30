@@ -199,6 +199,13 @@ with sync_playwright() as p:
     R.ok(js(pg, "localStorage.getItem('sui-wishlist')") in ('[]', None), 'localStorage 已清空')
 
     # ══════════════════════ C. 播放队列 ══════════════════════
+    # 验证本站实际发给播放器的 BV。隔离第三方播放器内部的网络和统计上报。
+    frames = []
+    def player_frame(route):
+        frames.append(route.request.url)
+        route.fulfill(status=200, content_type='text/html', body='<!doctype html><title>Player</title>')
+
+    pg.route('https://player.bilibili.com/player.html?*', player_frame)
     sitelib.goto(pg, URL + '#/songs?section=list')
     pg.wait_for_timeout(1200)
     pg.click('#songTable [data-play]')
@@ -222,6 +229,9 @@ with sync_playwright() as p:
     pg.click('#playerPrev')
     pg.wait_for_timeout(600)
     R.ok(js(pg, "document.getElementById('playerSongName').textContent") == before, '上一首回到原曲')
+    bvs = js(pg, "SUIQueue.items().slice(0, 2).map(s => s.bili[0].bv)")
+    R.ok(len(frames) == 3 and all('bvid=' + bvs[i] in frame for i, frame in zip([0, 1, 0], frames)),
+         '播放器收到首曲、下一首、首曲的三个对应 BV 请求')
     pg.click('#playerClose')
     pg.wait_for_timeout(500)
 

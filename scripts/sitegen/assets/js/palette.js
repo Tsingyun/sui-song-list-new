@@ -88,7 +88,12 @@
     if (typeof item?.name !== 'string' || typeof item.bv !== 'string') return null;
     const song = D.findSong(item.name);
     const clip = song?.bili?.find(c => c.bv === item.bv);
-    return clip ? { name: song.name, bv: clip.bv, fixed: item.fixed === true } : null;
+    if (!clip) return null;
+    const track = { name: song.name, bv: clip.bv, fixed: item.fixed === true };
+    if (item.reviewYear && item.reviewYear === clip.live?.slice(0, 4)) {
+      track.reviewYear = item.reviewYear;
+    }
+    return track;
   }
   // Backups may overlap. Keep the larger count per song/year on repeated imports.
   function mergeYears(...sources) {
@@ -182,7 +187,9 @@
       log.index = queue.idx;
       log.tracks = queue.items.map(s => ({
         name: s.name, bv: (s.selectedTake || s.bili[0]).bv,
-        fixed: s.bili.length === 1
+        // Older readers restore just the chosen BV instead of all years.
+        fixed: s.bili.length === 1 || !!s.reviewYear,
+        reviewYear: s.reviewYear
       }));
     }
     try { localStorage.setItem(LOG_KEY, playbackJSON(log)); } catch (_) {}
@@ -205,6 +212,9 @@
     const items = log.tracks.map(t => {
       const s = D.findSong(t.name);
       const selectedTake = s.bili.find(c => c.bv === t.bv);
+      if (t.reviewYear) {
+        return { ...s, selectedTake, reviewYear:t.reviewYear, bili:D.clipsInYear(s, t.reviewYear) };
+      }
       return { ...s, selectedTake, bili:t.fixed ? [selectedTake] : s.bili };
     });
     if (items.length) window.SUIQueue.set(items, log.index, log.tracks[log.index].bv);

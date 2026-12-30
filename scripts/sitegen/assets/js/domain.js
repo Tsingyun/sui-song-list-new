@@ -17,6 +17,12 @@
   D.stats = function () { return window.SUI.songs.stats; };
   D.requests = function () { return window.SUI.requests; };
 
+  // Only a matched performance date can place a recording in a year.
+  // Sort a copy: the full archive still uses its original recording order.
+  D.clipsInYear = (song, year) => (song.bili || [])
+    .filter(c => c.live?.startsWith(year + '-'))
+    .sort((a, b) => b.live.localeCompare(a.live));
+
   /* ---------- 查找 ---------- */
   D.findSong = function (name) {
     var songs = D.songs();

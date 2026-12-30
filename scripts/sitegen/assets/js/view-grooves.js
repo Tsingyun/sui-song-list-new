@@ -14,8 +14,7 @@
       for (const date of D.dates()[song.name] || []) {
         const y = date.slice(0,4);
         if (!entries.has(y)) {
-          const clips = (song.bili || []).filter(c => c.live?.startsWith(y + '-'))
-            .sort((a,b) => b.live.localeCompare(a.live));
+          const clips = D.clipsInYear(song, y);
           entries.set(y, {song, clips, date, count:0});
           if (!byYear.has(y)) byYear.set(y, []);
           byYear.get(y).push(entries.get(y));

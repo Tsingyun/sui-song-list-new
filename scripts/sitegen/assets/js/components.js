@@ -102,7 +102,8 @@
     if (window.SUIQueue) {
       const queued = SUIQueue.items();
       if (queued.length && queued[SUIQueue.index()] !== song) {
-        const index = queued.findIndex(s => s.name === song.name &&
+        // Opening the same BV from the song archive must restore all versions.
+        const index = queued.findIndex(s => s.name === song.name && s.reviewYear === song.reviewYear &&
           (s.selectedTake || s.bili[0]).bv === song.bili[clipIdx || 0]?.bv);
         if (index >= 0) return SUIQueue.play(index);
         SUIQueue.clear();
