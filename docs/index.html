@@ -8608,13 +8608,14 @@ body:has(#playerPanel.open) .enqueue { display:block; }
 .air-meta a { border-right:1px solid var(--plate-line); padding-right:1rem; color:var(--plate-ink-2); }
 .air-meta h1 { font-size:1.1rem; margin:0; }
 .air-meta small,.air-presets small { color:var(--gold); font:1rem var(--display); letter-spacing:.12em; }
-.air-banner { position:relative; justify-content:space-between; min-height:clamp(255px,21vw,335px); padding-block:1.65rem; }
+.air-banner { position:relative; display:grid; grid-template-columns:52% 48%; grid-template-rows:1fr .65fr; min-height:clamp(255px,21vw,335px); padding-block:1.65rem; }
+.air-banner>div:first-child { align-self:end; }
 .air-banner h2 { font-size:clamp(3.3rem,5vw,5.6rem); line-height:1.14; font-weight:900; margin:0; }
 .air-banner p { color:var(--plate-ink-2); margin:.85rem 0 1.6rem; }
 #airPlay { background:var(--gold); border:0; color:var(--plate); padding-inline:1.35rem; min-height:44px; font-weight:750; }
 #airPlay:hover { background:var(--plate-ink); }
 #airPlay:disabled { opacity:.65; }
-.air-art { width:clamp(202px,17.5vw,280px); aspect-ratio:1; margin-right:20%; position:relative; isolation:isolate; }
+.air-art { grid-area:1 / 2 / 3; width:clamp(202px,17.5vw,280px); aspect-ratio:1; margin-left:17%; position:relative; isolation:isolate; }
 .air-art::before,.air-art::after { content:''; position:absolute; inset:0; z-index:-1; border-radius:50%; }
 .air-art::before {
   transform:translateX(58%); border:1px solid var(--plate-line);
@@ -8623,7 +8624,20 @@ body:has(#playerPanel.open) .enqueue { display:block; }
     conic-gradient(from -30deg,var(--plate) 5%,var(--navy) 23%,var(--plate) 33% 60%,var(--navy),var(--plate));
 }
 .air-art::after { inset:-16%; transform:translateX(44%); background:repeating-conic-gradient(var(--gold) 0 .35deg,transparent .4deg 3deg); mask:radial-gradient(circle,transparent 59%,currentColor 59.3% 63%,transparent 63.3%); }
-.air-art img,.air-art i { width:100%; height:100%; position:absolute; object-fit:contain; background:var(--plate-2); display:grid; place-items:center; font:3rem var(--display); }
+.air-print { position:absolute; inset:0; overflow:hidden; container-type:inline-size; background:var(--paper-stock); color:var(--print-ink); }
+.air-print svg { display:block; width:100%; }
+.air-print img { position:absolute; top:3%; left:27%; width:68%; height:94%; object-fit:contain; }
+.air-print b,.air-print small { position:absolute; left:8%; font-family:var(--display); line-height:1; }
+.air-print b { top:4%; font-size:20cqw; font-weight:400; }
+.air-print small { top:28%; font-size:4.3cqw; writing-mode:vertical-rl; letter-spacing:.1em; color:var(--print-ink); }
+.air-print::after { content:''; position:absolute; inset:0; pointer-events:none; background:repeating-linear-gradient(0deg,#2119130c 0 1px,transparent 1px 3px); }
+.air-art[data-sleeve="1"] small,.air-art[data-sleeve="4"] small { background:var(--paper-stock); padding-bottom:1cqw; }
+.air-actions { display:flex; align-items:center; gap:1.5rem; align-self:start; }
+#airShare,#airShuffle { color:var(--plate-ink-2); font-size:var(--fs-sm); min-height:44px; }
+#airShare { margin-left:auto; }
+#airShuffle { display:inline-flex; align-items:center; gap:.55rem; }
+#airShuffle:disabled { opacity:.5; cursor:default; }
+#airShare:hover,#airShuffle:enabled:hover { color:var(--gold); }
 .air-presets { border-top:1px solid var(--plate-line); gap:clamp(1.5rem,4vw,4rem); }
 .air-presets button { display:flex; align-items:center; gap:.7rem; padding:1rem 0; font-weight:600; color:var(--plate-ink-2); border-bottom:2px solid transparent; white-space:nowrap; }
 .air-presets button:is([aria-pressed=true],:hover), .air-meta a:hover { color:var(--gold); border-bottom-color:currentColor; }
@@ -8646,28 +8660,36 @@ body:has(#playerPanel.open) .enqueue { display:block; }
 .air-row strong { display:block; font-size:1.1rem; line-height:1.45; }
 .air-tags { width:34%; }
 .air-row button,.air-row>small { width:3rem; min-height:44px; display:grid; place-items:center; }
+.air-row [data-wish] { color:var(--ink-2); font-size:1.35rem; }
+.air-row [data-wish][aria-pressed=true] { color:var(--accent); }
 .air-row:is(:hover,:focus-within) { background:var(--paper-3); }
 .air-row :is(button,a):hover,#airReset:hover { color:var(--accent); }
 #airMore:not([hidden]) { display:flex; margin:1.2rem auto; }
 #airMore[hidden] { display:none; }
 @media (prefers-reduced-motion:no-preference) {
   .air-row { animation:air-in .24s var(--motion-ease) calc(var(--arrival)*22ms) backwards; }
-  .air-art img { animation:sleeve-in .38s var(--motion-ease); }
+  .air-print { animation:sleeve-in .38s var(--motion-ease); }
   .air-row { transition:background-color .2s; }
 }
 @keyframes air-in { from { opacity:0; transform:translateY(6px); } }
 @keyframes sleeve-in { from { opacity:.45; transform:translateX(9%) rotate(3deg); } }
 @media(max-width:960px) {
-  .air-art { margin-right:17%; width:24vw; }
+  .air-art { margin-left:10%; width:24vw; }
   .air-controls { gap:.6rem 1rem; }
   .air-controls label:not(.air-check) { display:grid; gap:.2rem; }
 }
 @media(max-width:700px) {
-  .air-banner { min-height:215px; }
+  .air-banner { min-height:215px; grid-template-rows:1fr auto; padding-block:1.2rem; gap:1.1rem 0; }
+  .air-banner>div:first-child { align-self:center; }
+  .air-actions { grid-column:1 / -1; gap:1.3rem; }
+  .air-banner .air-art { grid-area:1 / 2; width:27vw; margin-left:2%; }
+  #airShare { font-size:.8rem; white-space:nowrap; }
+  .air-meta small { display:none; }
+  .air-print small { display:none; }
   #airPlay { padding-inline:.65rem; font-size:.82rem; }
   .air-banner h2 { font-size:clamp(1.8rem,7vw,2.6rem); }
-  .air-banner p { max-width:47vw; margin:.75rem 0 1.15rem; font-size:.82rem; }
-  .air-art { width:26vw; margin-right:17%; flex-shrink:0; }
+  .air-banner p { max-width:47vw; margin:.75rem 0 0; font-size:.82rem; }
+
   .air-meta { padding-top:1rem; font-size:.85rem; }
   .air-presets { justify-content:space-between; gap:.15rem; }
   .air-presets button { font-size:clamp(.77rem,3.7vw,.94rem); padding-block:.75rem; gap:.35rem; }
@@ -8681,6 +8703,7 @@ body:has(#playerPanel.open) .enqueue { display:block; }
   .air-row a { gap:.6rem; }
   .air-row a>small:first-child { width:1.5rem; font-size:1rem; }
   .air-row strong { font-size:.95rem; }
+  .air-row button { width:44px; }
   .air-row small { font-size:.78rem; }
   .air-row .track-art { width:38px; height:38px; }
   .air-row>small { white-space:nowrap; }
@@ -15680,6 +15703,44 @@ body:has(#playerPanel.open) .enqueue { display:block; }
   const url = s => C.buildHash('song', {}, encodeURIComponent(s.name));
   const pageSize = 24;
 
+  // Sleeve numbers follow the station dial. The illustration stays put as filters change.
+  const sleeves = [
+    ['07','NIGHT MAIL','#243653','#f7d8a2',
+      '<circle cx="169" cy="102" r="64" fill="#f7d8a2"/><path fill="#101b30" d="M0 166h32v-29h19v12h18v-24h24v34h16v-45h18v48h49v-30h27v20h14v-47h14v25h9v110H0Z"/>' +
+      Array.from({length:6},(_,i)=>`<path d="M38 ${173+i*9}h196" stroke="#ffc880" stroke-width="3" stroke-dasharray="${i+2} 6 3 14 3 7 3 20" stroke-dashoffset="${i*17}"/>`).join('')],
+    ['08','SEA BREEZE','#a3d8df','#163d50',
+      '<circle cx="154" cy="112" r="78" fill="#ffb765"/><path fill="#247992" d="M0 132H240V240H0Z"/><path stroke="#fffbde" stroke-width="3" fill="none" d="M0 155q27-11 74 0t82 0t90 0M0 191q34-14 93 0t95 0t70 0M51 90q13-3 17 6q3-13 20-12M191 34q10 0 13 7q4-11 18-10"/>'],
+    ['06','LUNAR ORBIT','#332959','#efdbbc',
+      '<circle cx="165" cy="124" r="64" fill="#7664a8"/><g fill="none" stroke="#ffdfbd" transform="rotate(-28 147 124)"><ellipse cx="147" cy="124" rx="116" ry="32"/><ellipse cx="147" cy="124" rx="128" ry="38"/></g><circle cx="64" cy="148" r="11" fill="#edb0aa"/>'],
+    ['14','HEARTBEAT','#efaeac','#661e36',
+      '<path fill="#ba3f53" d="M143 213C-26 96 92 2 143 82C203 0 297 104 143 213Z"/><path fill="#fff0ce" d="M55 126c-33-19-10-39 0-22c15-17 33 6 0 22M206 46c-20-12-7-23 0-13c8-9 17 3 0 13"/>'],
+    ['21','FREE MIX','#ecdcb6','#272326',
+      '<circle cx="154" cy="119" r="89" fill="#b3332d"/><path d="M0 210L240 112V240H0Z" fill="#223344"/><path fill="none" stroke="#ecdbad" stroke-width="2" d="M50 211L240 133M63 215L240 143M78 219L240 153"/>']
+  ];
+  function sleeve(i) {
+    const [hero, label, paper, ink, scene] = sleeves[i];
+    return `<div class="air-print" style="--paper-stock:${paper};--print-ink:${ink}">
+      <svg viewBox="0 0 240 240" fill="currentColor">${scene}
+        <path d="M207 64l2 9 9 2-9 2-2 9-2-9-9-2 9-2ZM89 27l1 5 5 1-5 1-1 5-1-5-5-1 5-1Z"/>
+        <path d="M10 12V228" stroke="currentColor" stroke-width="2"/>
+      </svg>
+      <b>${pad(i+1)}</b><small>SUI　/　${label}</small>
+      <img alt="" src="assets/hero/hero-${hero}.webp">
+    </div>`;
+  }
+
+  function shuffleQueue(songs) {
+    const batch = songs.slice();
+    for (let i = batch.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [batch[i], batch[j]] = [batch[j], batch[i]];
+    }
+    // Repeated shuffle clicks should start a different track whenever possible.
+    if (batch.length > 1 && batch[0].name === C.currentTake()?.song.name)
+      [batch[0],batch[1]] = [batch[1],batch[0]];
+    window.SUIQueue.set(batch,0);
+  }
+
   function render(params, container) {
     const options = {
       genre:['曲风与分类',window.SUI.songs.tags.map(g => g.tag)],
@@ -15695,9 +15756,10 @@ body:has(#playerPanel.open) .enqueue { display:block; }
         values.map(v => '<option' + (state[key] === v ? ' selected' : '') + '>' + esc(v) + '</option>').join('') + '</select></label>';
     }).join('');
     container.innerHTML = `<header class="air-head"><div class="pg-main">
-      <div class="air-meta"><a href="#/songs">← 歌曲</a><h1>选曲电台</h1><small>SUI RADIO</small></div>
+      <div class="air-meta"><a href="#/songs">← 歌曲</a><h1>选曲电台</h1><small>SUI RADIO</small><button id="airShare" title="复制当前选曲条件的链接">复制选曲链接 ↗</button></div>
       <div class="air-banner"><div><h2 id="airName"></h2><p id="airCaption"></p>
-      <button class="btn" id="airPlay"></button></div><div class="air-art" aria-hidden="true"></div></div>
+      </div><div class="air-actions"><button class="btn" id="airPlay"></button>
+      <button id="airShuffle"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M1 5h3c5 0 6 10 11 10h3m-3-3 3 3-3 3M1 15h3q2 0 4-3m4-4q2-3 4-3h2m-3-3 3 3-3 3"/></svg>随机播放</button></div><div class="air-art" aria-hidden="true"></div></div>
       <div class="air-presets" role="group" aria-label="主题歌单">${presets.map((p,i) =>
         '<button data-station="' + i + '"><small>' + pad(i+1) + '</small>' + p[1] + '</button>').join('')}</div>
       </div></header>
@@ -15712,6 +15774,17 @@ body:has(#playerPanel.open) .enqueue { display:block; }
     const $ = sel => container.querySelector(sel);
     const selectsEl = container.querySelectorAll('[data-filter]');
     let result, visible;
+    $('#airShare').onclick = () => {
+      const hash = C.buildHash('radio', {...state, theme:state.theme || 'free', recorded:state.recorded ? '1' : ''});
+      const link = new URL(hash, location.protocol === 'file:' ? 'https://suijisui.uk/' : location.href);
+      link.search = '';
+      C.copy(link.href, '已复制链接，打开即可还原筛选条件');
+    };
+    function wishButton(song) {
+      const on = window.SUIMe.has(song.name);
+      return `<button data-wish="${esc(song.name)}" aria-pressed="${on}"
+        aria-label="${on ? '从想听清单移除' : '加入想听清单'} ${esc(song.name)}">${on ? '♥' : '♡'}</button>`;
+    }
     function append() {
       const block = result.slice(visible, visible + pageSize);
       $('#airList').insertAdjacentHTML('beforeend', block.map((s,i) =>
@@ -15721,6 +15794,7 @@ body:has(#playerPanel.open) .enqueue { display:block; }
           <span><strong>${esc(s.name)}</strong><small>${esc(s.artist || s.lang)}</small></span>
           <span class="air-tags">${esc([...D.radioLabels(s),...(s.tags || [])].slice(0,4).join(' · '))}</span>
           <small class="air-language">${esc(s.lang)}</small></a>
+          ${wishButton(s)}
           ${D.canPlay(s) ? '<button data-tune="' + (visible+i) + '" aria-label="播放 ' + esc(s.name) + '">▶</button>' : '<small>' + (s.bili?.length ? '已下架' : '无录播') + '</small>'}</div>`).join(''));
       visible += block.length;
       $('#airMore').hidden = visible >= result.length;
@@ -15754,9 +15828,14 @@ body:has(#playerPanel.open) .enqueue { display:block; }
       const name = state.theme && !preset[0] ? state.theme : preset[1];
       $('#airName').textContent = name;
       $('#airCaption').textContent = state.theme && !preset[0] ? '从「' + name + '」联想到的旋律。' : preset[2];
-      const cover = result.find(s => s.art);
+      const station = presets.indexOf(preset);
       const art = $('.air-art');
-      art.innerHTML = cover ? '<img alt="" src="' + esc(cover.art) + '">' : '<i>SUI</i>';
+      if (art.dataset.sleeve !== String(station)) {
+        art.dataset.sleeve = String(station);
+        art.innerHTML = sleeve(station);
+      }
+      $('#airShuffle').disabled = playable.length < 2;
+      $('#airShuffle').onclick = () => shuffleQueue(playable);
       $('#airPlay').disabled = !playable.length;
       $('#airPlay').textContent = playable.length ? '▶　播放这组 · ' + playable.length + ' 首' : '暂无可播录音';
       $('#airPlay').onclick = () => window.SUIQueue.set(playable,0);

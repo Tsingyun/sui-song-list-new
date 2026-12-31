@@ -6,13 +6,14 @@
 .air-meta a { border-right:1px solid var(--plate-line); padding-right:1rem; color:var(--plate-ink-2); }
 .air-meta h1 { font-size:1.1rem; margin:0; }
 .air-meta small,.air-presets small { color:var(--gold); font:1rem var(--display); letter-spacing:.12em; }
-.air-banner { position:relative; justify-content:space-between; min-height:clamp(255px,21vw,335px); padding-block:1.65rem; }
+.air-banner { position:relative; display:grid; grid-template-columns:52% 48%; grid-template-rows:1fr .65fr; min-height:clamp(255px,21vw,335px); padding-block:1.65rem; }
+.air-banner>div:first-child { align-self:end; }
 .air-banner h2 { font-size:clamp(3.3rem,5vw,5.6rem); line-height:1.14; font-weight:900; margin:0; }
 .air-banner p { color:var(--plate-ink-2); margin:.85rem 0 1.6rem; }
 #airPlay { background:var(--gold); border:0; color:var(--plate); padding-inline:1.35rem; min-height:44px; font-weight:750; }
 #airPlay:hover { background:var(--plate-ink); }
 #airPlay:disabled { opacity:.65; }
-.air-art { width:clamp(202px,17.5vw,280px); aspect-ratio:1; margin-right:20%; position:relative; isolation:isolate; }
+.air-art { grid-area:1 / 2 / 3; width:clamp(202px,17.5vw,280px); aspect-ratio:1; margin-left:17%; position:relative; isolation:isolate; }
 .air-art::before,.air-art::after { content:''; position:absolute; inset:0; z-index:-1; border-radius:50%; }
 .air-art::before {
   transform:translateX(58%); border:1px solid var(--plate-line);
@@ -21,7 +22,20 @@
     conic-gradient(from -30deg,var(--plate) 5%,var(--navy) 23%,var(--plate) 33% 60%,var(--navy),var(--plate));
 }
 .air-art::after { inset:-16%; transform:translateX(44%); background:repeating-conic-gradient(var(--gold) 0 .35deg,transparent .4deg 3deg); mask:radial-gradient(circle,transparent 59%,currentColor 59.3% 63%,transparent 63.3%); }
-.air-art img,.air-art i { width:100%; height:100%; position:absolute; object-fit:contain; background:var(--plate-2); display:grid; place-items:center; font:3rem var(--display); }
+.air-print { position:absolute; inset:0; overflow:hidden; container-type:inline-size; background:var(--paper-stock); color:var(--print-ink); }
+.air-print svg { display:block; width:100%; }
+.air-print img { position:absolute; top:3%; left:27%; width:68%; height:94%; object-fit:contain; }
+.air-print b,.air-print small { position:absolute; left:8%; font-family:var(--display); line-height:1; }
+.air-print b { top:4%; font-size:20cqw; font-weight:400; }
+.air-print small { top:28%; font-size:4.3cqw; writing-mode:vertical-rl; letter-spacing:.1em; color:var(--print-ink); }
+.air-print::after { content:''; position:absolute; inset:0; pointer-events:none; background:repeating-linear-gradient(0deg,#2119130c 0 1px,transparent 1px 3px); }
+.air-art[data-sleeve="1"] small,.air-art[data-sleeve="4"] small { background:var(--paper-stock); padding-bottom:1cqw; }
+.air-actions { display:flex; align-items:center; gap:1.5rem; align-self:start; }
+#airShare,#airShuffle { color:var(--plate-ink-2); font-size:var(--fs-sm); min-height:44px; }
+#airShare { margin-left:auto; }
+#airShuffle { display:inline-flex; align-items:center; gap:.55rem; }
+#airShuffle:disabled { opacity:.5; cursor:default; }
+#airShare:hover,#airShuffle:enabled:hover { color:var(--gold); }
 .air-presets { border-top:1px solid var(--plate-line); gap:clamp(1.5rem,4vw,4rem); }
 .air-presets button { display:flex; align-items:center; gap:.7rem; padding:1rem 0; font-weight:600; color:var(--plate-ink-2); border-bottom:2px solid transparent; white-space:nowrap; }
 .air-presets button:is([aria-pressed=true],:hover), .air-meta a:hover { color:var(--gold); border-bottom-color:currentColor; }
@@ -44,28 +58,36 @@
 .air-row strong { display:block; font-size:1.1rem; line-height:1.45; }
 .air-tags { width:34%; }
 .air-row button,.air-row>small { width:3rem; min-height:44px; display:grid; place-items:center; }
+.air-row [data-wish] { color:var(--ink-2); font-size:1.35rem; }
+.air-row [data-wish][aria-pressed=true] { color:var(--accent); }
 .air-row:is(:hover,:focus-within) { background:var(--paper-3); }
 .air-row :is(button,a):hover,#airReset:hover { color:var(--accent); }
 #airMore:not([hidden]) { display:flex; margin:1.2rem auto; }
 #airMore[hidden] { display:none; }
 @media (prefers-reduced-motion:no-preference) {
   .air-row { animation:air-in .24s var(--motion-ease) calc(var(--arrival)*22ms) backwards; }
-  .air-art img { animation:sleeve-in .38s var(--motion-ease); }
+  .air-print { animation:sleeve-in .38s var(--motion-ease); }
   .air-row { transition:background-color .2s; }
 }
 @keyframes air-in { from { opacity:0; transform:translateY(6px); } }
 @keyframes sleeve-in { from { opacity:.45; transform:translateX(9%) rotate(3deg); } }
 @media(max-width:960px) {
-  .air-art { margin-right:17%; width:24vw; }
+  .air-art { margin-left:10%; width:24vw; }
   .air-controls { gap:.6rem 1rem; }
   .air-controls label:not(.air-check) { display:grid; gap:.2rem; }
 }
 @media(max-width:700px) {
-  .air-banner { min-height:215px; }
+  .air-banner { min-height:215px; grid-template-rows:1fr auto; padding-block:1.2rem; gap:1.1rem 0; }
+  .air-banner>div:first-child { align-self:center; }
+  .air-actions { grid-column:1 / -1; gap:1.3rem; }
+  .air-banner .air-art { grid-area:1 / 2; width:27vw; margin-left:2%; }
+  #airShare { font-size:.8rem; white-space:nowrap; }
+  .air-meta small { display:none; }
+  .air-print small { display:none; }
   #airPlay { padding-inline:.65rem; font-size:.82rem; }
   .air-banner h2 { font-size:clamp(1.8rem,7vw,2.6rem); }
-  .air-banner p { max-width:47vw; margin:.75rem 0 1.15rem; font-size:.82rem; }
-  .air-art { width:26vw; margin-right:17%; flex-shrink:0; }
+  .air-banner p { max-width:47vw; margin:.75rem 0 0; font-size:.82rem; }
+
   .air-meta { padding-top:1rem; font-size:.85rem; }
   .air-presets { justify-content:space-between; gap:.15rem; }
   .air-presets button { font-size:clamp(.77rem,3.7vw,.94rem); padding-block:.75rem; gap:.35rem; }
@@ -79,6 +101,7 @@
   .air-row a { gap:.6rem; }
   .air-row a>small:first-child { width:1.5rem; font-size:1rem; }
   .air-row strong { font-size:.95rem; }
+  .air-row button { width:44px; }
   .air-row small { font-size:.78rem; }
   .air-row .track-art { width:38px; height:38px; }
   .air-row>small { white-space:nowrap; }
