@@ -3,43 +3,21 @@
   "results": [
     {
       "viewport": [
-        3840,
-        2160
-      ],
-      "errors": [],
-      "warnings": [],
-      "performance": {
-        "frames": 534,
-        "milliseconds": 4005,
-        "fps": 133.32,
-        "quality": "ultra",
-        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti (0x00002C05) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-        "vendor": "Google Inc. (NVIDIA)",
-        "unmasked": true,
-        "buffer": [
-          3840,
-          2160
-        ],
-        "dpr": 1
-      },
-      "tour": {
-        "fps": 133.17902608386007,
-        "p95ms": 7.800000011920929,
-        "frames": 748,
-        "ms": 5616.5
-      }
-    },
-    {
-      "viewport": [
         1440,
         900
       ],
       "errors": [],
       "warnings": [],
+      "load": {
+        "resourceBytes": 10337757,
+        "maps": 6,
+        "compact": 0,
+        "readyMs": 2630
+      },
       "performance": {
-        "frames": 534,
+        "frames": 533,
         "milliseconds": 4006,
-        "fps": 133.3,
+        "fps": 133.04,
         "quality": "auto",
         "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti (0x00002C05) Direct3D11 vs_5_0 ps_5_0, D3D11)",
         "vendor": "Google Inc. (NVIDIA)",
@@ -80,10 +58,16 @@
       ],
       "errors": [],
       "warnings": [],
+      "load": {
+        "resourceBytes": 6701492,
+        "maps": 6,
+        "compact": 6,
+        "readyMs": 643
+      },
       "performance": {
-        "frames": 534,
-        "milliseconds": 4009,
-        "fps": 133.21,
+        "frames": 536,
+        "milliseconds": 4005,
+        "fps": 133.83,
         "quality": "auto",
         "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti (0x00002C05) Direct3D11 vs_5_0 ps_5_0, D3D11)",
         "vendor": "Google Inc. (NVIDIA)",
@@ -115,6 +99,40 @@
           640,
           1384
         ]
+      }
+    },
+    {
+      "viewport": [
+        3840,
+        2160
+      ],
+      "errors": [],
+      "warnings": [],
+      "load": {
+        "resourceBytes": 10337757,
+        "maps": 6,
+        "compact": 0,
+        "readyMs": 592
+      },
+      "performance": {
+        "frames": 532,
+        "milliseconds": 4005,
+        "fps": 132.83,
+        "quality": "ultra",
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti (0x00002C05) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "vendor": "Google Inc. (NVIDIA)",
+        "unmasked": true,
+        "buffer": [
+          3840,
+          2160
+        ],
+        "dpr": 1
+      },
+      "tour": {
+        "fps": 133.41170603141862,
+        "p95ms": 7.899999976158142,
+        "frames": 749,
+        "ms": 5614.199999988079
       }
     }
   ],

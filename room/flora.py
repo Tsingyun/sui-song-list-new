@@ -9,6 +9,7 @@ from mathutils import Vector as V
 def build():
     rng = Random(904)
     vertices, faces, colors, materials = [], [], [], {}
+    tones = []
     up = V((0, 0, 1))
 
     def pigment(key, rgb, shine=.55):
@@ -34,6 +35,10 @@ def build():
     def save(name, origin):
         me = bpy.data.meshes.new(name)
         me.from_pydata(vertices, [], faces)
+        tint = me.color_attributes.new(name='Veins', type='FLOAT_COLOR', domain='POINT')
+        for pt, rgb in zip(tint.data,tones):
+            pt.color=(*rgb,1)
+        tones.clear()
         chosen = list(dict.fromkeys(colors))
         for key in chosen:
             me.materials.append(materials[key])
@@ -53,6 +58,7 @@ def build():
         for i, row in enumerate(rows):
             offset = len(vertices)
             vertices.extend(row)
+            tones.extend([(1,1,1)]*width)
             if i:
                 for j in range(width if wrap else width-1):
                     a = offset + j
@@ -79,13 +85,27 @@ def build():
         # Raised, asymmetrically folded halves retain the outline from below.
         side = delta.cross(normal).normalized()
         rows, ribs = [], []
-        for t in ([0,.17,.43,.72,1] if small else [0,.12,.26,.45,.65,.82,1]):
-            wave = sin(pi*t)
-            center = o+delta*t+up*arc*wave
-            w = width * max(.014,wave)**(.52 if small else .71) * (1.32-.75*t)
-            rows.append([center+side*w-normal*w*.22,center,center-side*w-normal*w*.35])
+        blade=[]
+        steps=6 if small else 20
+        for i in range(steps+1):
+            t=i/steps
+            wave=sin(pi*t)
+            center=o+delta*t+up*arc*wave
+            w=width*max(.014,wave)**(.52 if small else .7)*(1.32-.75*t)
+            row=[]
+            for f in ([-1,0,1] if small else [-1,-.87,-.48,-.08,-.02,.02,.08,.48,.87,1]):
+                folded=.24*abs(f)+.08*f+.06*f*sin(t*8)+.08*f*f*sin(t*28+f)
+                row.append(center-side*w*f-normal*w*folded)
+                rib=1 if abs(f)<.035 else 0
+                lateral=sin(48*t-4*abs(f))**8
+                tint=(.22+.7*t+.13*abs(f)+.21*lateral)*(1-.43*abs(f)**4)
+                blade.append((tint+.26*rib,tint+.23*rib,tint*.86+.08*rib))
+            rows.append(row)
             ribs.append(center)
-        patch(rows,shade)
+        width=len(rows[0])
+        palette=[shade[int(j>=width//2)] for j in range(width-1)]
+        patch(rows,palette)
+        tones[-len(blade):]=blade
         if not small:
             twig(ribs[:-1],.003,.0006,'leaf',4)
 

@@ -16,7 +16,7 @@ s.world=bpy.data.worlds.new('Apricot')
 s.world.use_nodes=True
 s.world.node_tree.nodes['Background'].inputs[0].default_value=(.22,.33,.69,1)
 s.world.node_tree.nodes['Background'].inputs[1].default_value=.48
-s.cycles.samples=64
+s.cycles.samples=80
 s.cycles.use_denoising=True
 s.cycles.max_bounces=5
 prefs=bpy.context.preferences.addons['cycles'].preferences
@@ -44,14 +44,26 @@ def mat(name,c,metal=0,glow=0,tex=None):
   b.inputs['Emission Strength'].default_value=glow;b.inputs['Emission Color'].default_value=(*c,1)
   if tex:nt.links.new(t.outputs[0],b.inputs['Emission Color'])
  return m
-wood=mat('Oak',(.4,.16,.07),tex=root/'grain.jpg')
+wood=mat('Oak',(.4,.16,.07),tex=root/'wood_table_001_diff_2k.jpg')
+# Poly Haven's scanned wood. A tangent-space normal and independent varnish roughness.
+nt=wood.node_tree
+for signal,socket in [('nor_gl','Normal'),('rough','Roughness')]:
+ t=nt.nodes.new('ShaderNodeTexImage')
+ t.image=bpy.data.images.load(str(root/('wood_table_001_'+signal+'_1k.jpg')))
+ t.image.colorspace_settings.name='Non-Color'
+ if socket=='Normal':
+  normal=nt.nodes.new('ShaderNodeNormalMap')
+  normal.inputs['Strength'].default_value=.45
+  nt.links.new(t.outputs[0],normal.inputs['Color'])
+  t=normal
+ nt.links.new(t.outputs[0],nt.nodes['Principled BSDF'].inputs[socket])
 walnut=mat('Walnut',(.18,.067,.033))
 ink=mat('Lacquer',(.024,.017,.033))
 gold=mat('Aged brass',(.69,.31,.082),.7)
 ivory=mat('Porcelain',(.92,.76,.54))
 wall=mat('Mineral',(.38,.32,.36))
 red=mat('Ruby',(.44,.026,.045))
-linen=mat('Linen',(.97,.76,.62))
+linen=mat('Linen',(.84,.65,.51))
 velvet=mat('Marine',(.035,.106,.135))
 glow=mat('Honey',(1,.39,.082),0,2.2)
 pearl=mat('Fairy',(1,.53,.15),0,6)
@@ -95,7 +107,9 @@ def merge(group,name):
  O.select_all(action='DESELECT')
  for ob in group:ob.select_set(True)
  bpy.context.view_layer.objects.active=group[0]
- O.convert(target='MESH');O.join();ob=bpy.context.object;ob.name=name
+ O.convert(target='MESH')
+ if len(group)>1: O.join()
+ ob=bpy.context.object;ob.name=name
  O.transform_apply(location=False,rotation=False,scale=True)
  return ob
 # studio shell
@@ -110,10 +124,29 @@ for x in [-2.81,-1.72,.29,1.1]:
 for z in [.84,2.82,3.16]:
  box((-.85,1.99,z),(4,.155,.065),walnut,.008)
 box((-.85,1.91,.86),(4.16,.39,.073),wood,.014)
-for x in [-2.85,1.12]:
- for i in range(18):
-  h=2.47+.05*sin(i*.88);xx=x+.026*i*(1 if x<0 else -1)
-  ball((xx,1.79+.052*sin(i*1.6),2.03),(.062,.066,h*.71),linen)
+# Woven curtains, a continuous pleated cloth with a stitched hem.
+def surface(name,verts,faces,m):
+ data=bpy.data.meshes.new(name)
+ data.from_pydata(verts,[],faces)
+ ob=bpy.data.objects.new(name,data)
+ bpy.context.collection.objects.link(ob)
+ ob.data.materials.append(m)
+ for poly in data.polygons:poly.use_smooth=True
+ return ob
+
+for x,side in [(-2.87,1),(1.13,-1)]:
+ verts=[];faces=[]
+ for j in range(26):
+  t=j/25
+  for i in range(101):
+   u=i/100;angle=pi*(10*u+.18*sin(u*25)+.28*t*sin(9*u))
+   hem=.871+.009*cos(3*u)+.013*cos(angle)
+   verts.append((x+side*(u*(.46+.13*t+.085*cos(t*5))+.018*sin(t*8)),1.754+(.052+.033*t)*cos(angle)+.009*sin(angle*2),3.49*(1-t)+hem*t))
+   if i and j:
+    k=len(verts)-1
+    face=(k-102,k-101,k,k-1)
+    faces.append(face if side<0 else face[::-1])
+ cloth=surface('Drape',verts,faces,linen)
 # scalloped string lights
 prev=None
 for i in range(41):
@@ -125,7 +158,11 @@ for i in range(41):
   ball((x,1.48,z-.074),(.027,)*3,pearl)
  prev=p
 # writing desk
-box((-.6,1.045,.81),(3.6,1.21,.1),wood,baked=True)
+desk=box((-.6,1.045,.81),(3.6,1.21,.1),wood,.016,name='Desk')
+for loop in desk.data.loops:
+ v=desk.data.vertices[loop.vertex_index].co
+ desk.data.uv_layers[0].data[loop.index].uv=(v.y/2.29+.49+v.z*.38,v.x/3.62+.5+v.z*.35)
+merge([desk],'Desk')
 box((-.6,.443,.775),(3.57,.025,.022),gold,.004)
 for x in [-2.27,1.07]:
  for y in [.58,1.45]:box((x,y,.39),(.098,.098,.78),walnut,.014)
@@ -137,13 +174,24 @@ for i in range(3):
 for a in [-1,1]:
  box((.05+a*.142,.76,.878),(.28,.335,.028),ivory,.009,(0,-a*.065,0))
  for i in range(11):
-  box((.05+a*.142,.635+.023*i,.894),(.21,.0015,.001),walnut,0,(0,-a*.065,0))
+  box((.05+a*.142,.635+.023*i,.894),(.21,.0006,.0006),walnut,0,(0,-a*.065,0))
 tube((.075,.62,.919),(.231,.832,.93),.009,ink)
 tube((.231,.832,.93),(.242,.849,.93),.01,gold)
 # cup and handle
-cyl((-.288,.977,.87),.113,.018,ivory)
-cyl((-.288,.977,.948),.072,.148,ivory)
-cyl((-.288,.977,1.023),.066,.002,walnut)
+def pottery(profile,m):
+ verts=[];faces=[]
+ for i,(r,z) in enumerate(profile):
+  for k in range(64):
+   a=k*pi/32
+   verts.append((-.288+r*cos(a),.977+r*sin(a),z))
+   if i:
+    h=i*64+k;g=i*64+(k+1)%64
+    faces.append((h-64,g-64,g,h))
+ props.append(surface('Porcelain',verts,faces,m))
+pottery([(.001,.862),(.059,.862),(.071,.863),(.104,.876),(.113,.882),(.114,.885),(.11,.888),(.067,.873),(.001,.872)],ivory)
+pottery([(.001,.873),(.04,.873),(.046,.883),(.059,.897),(.067,.922),(.071,.99),(.073,1.019),(.072,1.022),(.069,1.022),(.067,1.018),(.065,.99)],ivory)
+pottery([(.0732,1.011),(.0734,1.014)],gold)
+cyl((-.288,.977,1.003),.067,.002,mat('Tea',(.046,.009,.003)))
 bpy.ops.mesh.primitive_torus_add(major_radius=.043,minor_radius=.011,major_segments=24,minor_segments=8)
 finish((-.217,.977,.956),ivory,rot=(P,0,0))
 # fluted desk lamp
@@ -152,8 +200,16 @@ cyl((.95,.94,1.16),.021,.57,gold)
 ball((.95,.94,1.23),(.046,.046,.121),walnut)
 for i in range(56):
  a=pi*2*i/56
- box((.95+.197*cos(a),.94+.197*sin(a),1.527),(.014,.028,.30),glow,.003,(0,-.321,a),name='Shade')
-for z,r in [(1.386,.245),(1.67,.15)]:cyl((.95,.94,z),r,.012,gold)
+ box((.95+.197*cos(a),.94+.197*sin(a),1.527),(.015,.029,.30),glow,.002,(0,-.321,a),name='Shade')
+for z,r in [(1.386,.245),(1.67,.15)]:
+ bpy.ops.mesh.primitive_torus_add(major_radius=r,minor_radius=.007,major_segments=96,minor_segments=8)
+ finish((.95,.94,z),gold)
+for r,z,h in [(.135,.91,.01),(.068,.924,.025),(.038,.946,.027)]:
+ cyl((.95,.94,z),r,h,walnut)
+ball((.95,.94,1.69),(.026,.026,.046),gold)
+tube((.95,.94,1.35),(.95,.94,1.69),.009,gold)
+tube((1.035,.916,1.388),(1.035,.916,1.179),.002,gold)
+ball((1.035,.916,1.169),(.012,.012,.021),gold)
 # stool, rug
 for r,m,h in [(1.25,velvet,.011),(1.19,ivory,.015),(1.174,velvet,.018),(1.1,wood,.02),(1.09,velvet,.023)]:
  cyl((.14,-.46,h),r,.01,m,n=96)
@@ -184,11 +240,11 @@ import turntable
 turntable.build()
 for mod in ['library','flora']:
  if (root/(mod+'.py')).exists():__import__(mod).build()
-sky=plane((-1.06,5,1.62),(12,6),mat('Sky',(1,1,1),glow=1.5,tex=web/'coast.jpg'),'Coast')
+sky=plane((-.68,5,1.62),(12,6),mat('Sky',(1,1,1),glow=1.5,tex=root/'vista.png'),'Coast')
 sky.visible_shadow=False
-light('Horizon',(-1,2.57,2.65),(0,.15,.51),92,(1,.56,.34),3.3)
-light('Sun',(-2,5,2.26),(0,0,0),9,(1,.51,.24),.021,'SUN')
-light('Bounce',(1,-2,3),(0,1,.55),58,(.66,.7,1),4)
+light('Horizon',(-1,2.57,2.65),(0,.15,.51),124,(1,.63,.45),3.3)
+light('Sun',(-2.6,5,2.05),(0,0,0),8.3,(1,.47,.22),.045,'SUN')
+light('Bounce',(1,-2,3),(0,1,.55),78,(.61,.73,1),4)
 light('Pool',(.95,.921,1.35),(.95,.92,.8),27,(1,.42,.135),.16,'POINT')
 light('Shelf',(2.06,1.26,2.63),(2,1.84,.55),18,(1,.55,.24),1.12)
 bpy.ops.object.camera_add(location=(1.65,-3.8,2.35))
@@ -200,6 +256,6 @@ s.render.image_settings.file_format='JPEG';s.render.image_settings.quality=94
 s.render.filepath=str(web/'poster.jpg')
 bpy.ops.file.pack_all()
 bpy.ops.wm.save_as_mainfile(filepath=str(out/'Studio.blend'))
-bpy.ops.render.render(write_still=True)
+if not os.getenv('DRAFT'): bpy.ops.render.render(write_still=True)
 
 exec((root/'bake.py').read_text('utf8'))

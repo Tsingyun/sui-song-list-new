@@ -1,3 +1,5 @@
+import {lens} from './lens.js'
+import {finish,reflect} from './finishes.js'
 import {air} from './atmosphere.js'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
@@ -17,6 +19,7 @@ canvas.addEventListener('webglcontextlost',error)
 canvas.addEventListener('webglcontextrestored',()=>location.reload())
 async function start(){
  const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})
+ renderer.toneMapping=T.NeutralToneMapping
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(38,1,.025,30)
  scene.background=new T.Color(0x31223a)
  const controls=new OrbitControls(camera,canvas)
@@ -26,13 +29,15 @@ async function start(){
  controls.minAzimuthAngle=-.53;controls.maxAzimuthAngle=.63
  controls.enablePan=false
  controls.minDistance=1.25;controls.maxDistance=5.6
+ const compact=innerWidth<=720 || renderer.capabilities.maxTextureSize<4096 || navigator.deviceMemory<=4
  const tex=async name=>{
+   if(compact)name='compact-'+name
    const t=await new T.TextureLoader().loadAsync(name+'.jpg')
    t.flipY=false;t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t
  }
- const [{scene:studio},base,moon,lit,nightSky]=await Promise.all([
+ const [{scene:studio},base,moon,lit,dayGI,moonGI,lampGI]=await Promise.all([
    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('studio.glb'),
-   ...['baked','moon','lit','night'].map(tex)])
+   ...['baked','moon','lit','bounce-baked','bounce-moon','bounce-lit'].map(tex)])
  scene.add(studio)
  const obj=n=>studio.getObjectByName(n)
  const rainfall={value:0},lamp={value:1},night={value:0},time={value:0}
@@ -41,12 +46,12 @@ async function start(){
    const mat=new T.MeshBasicMaterial({map})
    mat.customProgramCacheKey=()=>mesh.name
    mat.onBeforeCompile=sh=>{
-     Object.assign(sh.uniforms,{moon:{value:moon},lit:{value:lit},midnight:{value:nightSky},lamp,night,time,rainfall})
+     Object.assign(sh.uniforms,{moon:{value:moon},lit:{value:lit},lamp,night,time,rainfall})
      if(mesh===sky){
        sh.vertexShader='varying vec3 vWorld;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvWorld=(modelMatrix*vec4(position,1.)).xyz;')
        sh.fragmentShader='uniform float rainfall; varying vec3 vWorld;\n'+sh.fragmentShader
      }
-     sh.fragmentShader='uniform sampler2D moon,lit,midnight; uniform float lamp,night,time;\n'+sh.fragmentShader.replace('#include <map_fragment>',chunk).replace('void main() {',(mesh===sky?glass:'')+'void main() {')
+     sh.fragmentShader='uniform sampler2D moon,lit; uniform float lamp,night,time;\n'+sh.fragmentShader.replace('#include <map_fragment>',chunk).replace('void main() {',(mesh===sky?glass:'')+'void main() {')
    }
    mesh.material=mat
  }
@@ -58,7 +63,7 @@ async function start(){
  layered(sky,sky.material.map,coastalView)
  const hemi=new T.HemisphereLight(0xffe8de,0xaf7585,1.45)
  const sun=new T.DirectionalLight(0xffc692,2.5)
- sun.position.set(-3,4,-4)
+ sun.position.set(-2.6,2.05,-5)
  sun.castShadow=true
  Object.assign(sun.shadow.camera,{left:-4,right:4,bottom:-3,top:3,near:.1,far:13})
  sun.shadow.normalBias=.004;sun.shadow.bias=-.00025
@@ -73,8 +78,31 @@ async function start(){
    if(!o.isMesh || o===atlas || o===sky)return
    o.castShadow=o.receiveShadow=true
    if(o.material.name==='Deck.Archive'){o.material.transparent=false;o.material.alphaTest=.45}
-   if(o.material.metalness>.4)o.material.metalness*=.53
+   if(o.material.name==='Deck.Pressed')o.material.roughness=.49
+   if(o.parent===disc){
+     o.material=o.material.clone()
+     o.material.roughness=Math.max(.44,o.material.roughness)
+     o.material.onBeforeCompile=sh=>{
+       sh.fragmentShader=sh.fragmentShader.replace('#include <aomap_fragment>',`
+         reflectedLight.directSpecular*=.31;
+         reflectedLight.directDiffuse*=.7;
+       `)
+     }
+   }
+   if(o.material.metalness>.4)o.material.metalness*=.88
  })
+ shade.material.onBeforeCompile=shader=>{
+   shader.vertexShader='varying vec3 silk;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nsilk=(modelMatrix*vec4(position,1.)).xyz;')
+   shader.fragmentShader='varying vec3 silk;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>',`
+     #include <emissivemap_fragment>
+     vec3 local=silk-vec3(.95,1.53,-.94);
+     float fold=.5+.5*cos(56.*atan(local.z,local.x));
+     float silkThread=.95+.05*sin(local.y*1150.);
+     totalEmissiveRadiance*=silkThread*(.83+.32*fold)*(1.64-smoothstep(.005,.17,abs(local.y)));
+   `)
+ }
+ finish(studio,dayGI,moonGI,lampGI,night,lamp,rainfall)
+ reflect(renderer,scene)
  renderer.shadowMap.type=T.PCFShadowMap
  renderer.shadowMap.autoUpdate=false
  // Soft additive halos, depth-tested against room geometry.
@@ -100,7 +128,7 @@ async function start(){
  scene.add(motes)
  // Camera poses use Three.js coordinates.
  const poses={
-  home:[[1.65,2.35,3.8],[-.15,1.38,-1.2]],
+  home:[[1.65,2.35,3.98],[-.055,1.38,-1.2]],
   deck:[[-.34,1.81,.65],[-1.18,1.1,-1.04]],
   window:[[-.32,1.81,.26],[-1.19,1.76,-1.97]],
   books:[[1.06,1.75,.49],[2.07,1.48,-1.68]]
@@ -117,12 +145,14 @@ async function start(){
    emit({view});if(!instant)cue(view)
  }
  controls.addEventListener('start',()=>travel=null)
+ const frame=lens(renderer,scene,camera)
  function resize(){
    const aspect=innerWidth/innerHeight
    camera.aspect=aspect;camera.fov=clamp(2*Math.atan(.58/aspect)*180/Math.PI,34,58)
    camera.updateProjectionMatrix()
    const px=Math.min(devicePixelRatio,2)*scale
    renderer.setSize(Math.round(innerWidth*px),Math.round(innerHeight*px),false)
+   frame.resize(canvas.width,canvas.height,level)
  }
  function quality(q){
    level=q
@@ -197,16 +227,16 @@ async function start(){
    camera.position.clamp(minEye,maxEye)
    camera.lookAt(controls.target)
    sun.color.copy(sunset).lerp(blue,n)
-   bulb.intensity=1.18*l;pool.material.opacity=l*.42;sunbeam.material.opacity=(1-n)*(1-rainfall.value)*.43
+   bulb.intensity=1.37*l;pool.material.opacity=l*.42;sunbeam.material.opacity=(1-n)*(1-rainfall.value)*.18
    shade.material.emissiveIntensity=.8*l
    hemi.color.copy(warm).lerp(cool,n)
-   hemi.intensity=1.48-.88*n;sun.intensity=(2.35-1.37*n)*(1-.6*rainfall.value);fill.intensity=.62-.52*n
+   scene.environmentIntensity=.58-.31*n;hemi.intensity=1.04-.54*n;sun.intensity=(1.33-.68*n)*(1-.6*rainfall.value);fill.intensity=.62-.39*n
    if(!reduce.matches){
      time.value+=dt
      motes.position.set(.1*Math.sin(time.value*.42),.13*Math.sin(time.value*.56),0)
      if(spin)disc.rotation.y-=dt*3.49
    }
-   renderer.render(scene,camera);api.frames++
+   frame.draw();api.frames++
    if(level==='auto'&&now-stamp>2200){
      const fps=count*1000/(now-stamp)
      const next=clamp(scale+(fps<38?-.15:fps>56?.06:0),.55,1)

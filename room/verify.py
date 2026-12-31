@@ -81,6 +81,15 @@ def exercise(page, width, height, args, result):
     state = page.locator('html').get_attribute('data-state')
     if state != 'ready':
         raise RuntimeError('Room entered fallback')
+    result['load'] = page.evaluate(r'''() => {
+      const entries = performance.getEntriesByType("resource")
+      const maps = entries.filter(e => /(?:baked|moon|lit)\.jpg$/.test(e.name))
+      return {resourceBytes: entries.reduce((a,e)=>a+e.encodedBodySize,0), maps:maps.length,
+              compact:maps.filter(e=>e.name.includes('compact-')).length,
+              readyMs: Math.round(performance.now())}
+    }''')
+    if result['load']['maps'] != 6 or (width==390 and result['load']['compact']!=6):
+        raise RuntimeError('Incorrect room texture set')
     canvas = page.locator('canvas#world')
     expect(canvas).to_be_visible()
     quality = page.locator('#quality')

@@ -43,8 +43,15 @@ export const view=`
    uv+=drop.xy*.006*rainfall;
  }
  vec3 dusk=texture2D(map,uv).rgb;
- vec3 blue=texture2D(midnight,uv).rgb;
- vec3 coast=mix(dusk*1.19,blue,night);
+ float luma=dot(dusk,vec3(.33,.56,.11));
+ vec3 blue=pow(vec3(luma),vec3(1.48,1.3,1.12))*vec3(.23,.39,.82);
+ float moonDisk=1.-smoothstep(.008,.010,length((uv-vec2(.340,.425))*vec2(1.,.5)));
+ blue+=vec3(.82,.91,1.)*moonDisk;
+ vec2 cell=uv*vec2(550.,275.);
+ float spark=step(.984,randomCell(floor(cell)))*(1.-smoothstep(.01,.13,length(fract(cell)-.5)));
+ blue+=spark*(1.-smoothstep(.19,.47,uv.y))*.72;
+
+ vec3 coast=mix(dusk*1.69,blue,night);
  vec3 storm=mix(coast,vec3(dot(coast,vec3(.3,.56,.14)))*vec3(.56,.72,1.),.76)*.76;
  storm+=.085*streak+drop.z*(.034*drop.y-.009)+.55*pow(max(0.,1.-length(drop.xy-vec2(.25,.55))),6.)*drop.z;
  diffuseColor.rgb=mix(coast,storm,rainfall);
