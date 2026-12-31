@@ -23,13 +23,68 @@
   /* ═══════ 想听清单 ═══════ */
   var WISH_KEY = 'sui-wishlist';
   var wishSet = null;
+  let wishRaw, undoNotice;
+
+  // Commit before painting. Never overwrite an unseen edit from another tab.
+  function commitWish(names) {
+    try {
+      if (wishRaw === undefined) {
+        C.toast('无法读取原清单，已停止写入');
+        return false;
+      }
+      if (localStorage.getItem(WISH_KEY) !== wishRaw) {
+        wishSet = null;
+        syncWishUi();
+        C.toast('清单已在其他页面更新，请再试一次');
+        return false;
+      }
+      if (names.length) localStorage.setItem(WISH_KEY, JSON.stringify(names));
+      else localStorage.removeItem(WISH_KEY);
+    } catch (_) {
+      C.toast('未能保存，清单未更改。请检查浏览器存储空间');
+      return false;
+    }
+    wishSet = null;
+    syncWishUi();
+    return true;
+  }
+
+  function offerUndo(names, message, position = 0) {
+    undoNotice?.remove();
+    const notice = C.h('<div class="toast wish-undo"><span>' + esc(message) +
+      '</span><button type="button">撤销</button></div>');
+    undoNotice = notice;
+    const button = notice.querySelector('button');
+    button.onclick = () => {
+      const merged = Object.keys(wish());
+      merged.splice(position, 0, ...names.filter(n => !wish()[n]));
+      if (commitWish(merged)) {
+        notice.remove();
+        C.toast('已恢复到想听清单');
+      }
+    };
+    document.getElementById('toastRoot').append(notice);
+    let timer;
+    const pause = () => clearTimeout(timer);
+    const start = () => {
+      pause();
+      if (!notice.matches(':focus-within,:hover')) timer = setTimeout(() => notice.remove(), 8000);
+    };
+    notice.onmouseenter = pause;
+    notice.onmouseleave = start;
+    notice.addEventListener('focusin',pause);
+    notice.addEventListener('focusout',() => queueMicrotask(start));
+    start();
+  }
 
   function wish() {
     if (wishSet) return wishSet;
     wishSet = Object.create(null);
     try {
+      wishRaw = undefined;
       var raw = localStorage.getItem(WISH_KEY);
-      var arr = raw ? JSON.parse(raw) : null;
+      var arr = raw === null ? [] : JSON.parse(raw);
+      if (Array.isArray(arr) && arr.every(n => typeof n === 'string' && n)) wishRaw = raw;
       if (Object.prototype.toString.call(arr) === '[object Array]') {
         arr.forEach(function (n) { if (typeof n === 'string' && n) wishSet[D.findSong(n)?.name || n] = 1; });
       }
@@ -64,20 +119,16 @@
     },
     toggle: function (n) {
       if (!n) return false;
-      var set = wish();
-      var on;
-      if (set[n]) { delete set[n]; on = false; } else { set[n] = 1; on = true; }
-      try { localStorage.setItem(WISH_KEY, JSON.stringify(Object.keys(set))); }
-      catch (e) { /* 存不进去就只在本次会话有效，不报错打断用户 */ }
-      syncWishUi();
-      C.toast(on ? '已加入想听清单 ♥' : '已从想听清单移除');
-      return on;
+      const names = Object.keys(wish());
+      const adding = !wish()[n];
+      if (!commitWish(adding ? [...names, n] : names.filter(x => x !== n))) return !adding;
+      if (adding) C.toast('已加入想听清单 ♥');
+      else offerUndo([n], '已移除《' + n + '》', names.indexOf(n));
+      return adding;
     },
     clear: function () {
-      var set = wish();
-      Object.keys(set).forEach(function (k) { delete set[k]; });
-      try { localStorage.removeItem(WISH_KEY); } catch (e) { /* 同上 */ }
-      syncWishUi();
+      const names = Object.keys(wish());
+      if (names.length && commitWish([])) offerUndo(names, '已清空 ' + names.length + ' 首想听歌曲');
     }
   };
   window.SUIMe = Me;
@@ -169,7 +220,7 @@
   try { refreshTapes(); } catch (_) {}
   window.addEventListener('storage', e => {
     if (!e.key || e.key === TAPE_KEY) refreshTapes();
-    if (!e.key || e.key === WISH_KEY) { wishSet = null; syncWishUi(); }
+    if (!e.key || e.key === WISH_KEY) { undoNotice?.remove(); wishSet = null; syncWishUi(); }
   });
   function checkTapes(tapes) {
     if (refreshTapes()) throw Error('磁带已在其他标签页更改，请重试');
@@ -198,7 +249,7 @@
       queue.items[queue.idx] = { ...queue.items[queue.idx], selectedTake:clip };
       log.index = queue.idx;
       log.tracks = queue.items.map(s => ({
-        name: s.name, sid:s.sid, bv: (s.selectedTake || s.bili[0]).bv,
+        name: s.name, sid:s.sid, bv: (D.defaultTake(s) || s.bili[0]).bv,
         // Older readers restore just the chosen BV instead of all years.
         fixed: s.bili.length === 1 || !!s.reviewYear,
         reviewYear: s.reviewYear
@@ -336,6 +387,7 @@
       throw Error('合并后档案过大，请先导出并整理本机记录');
     const encoded = checkTapes(next.tapes);
     const old = localStorage.getItem(LOG_KEY);
+    if (wishRaw === undefined) throw Error('原清单无法读取，未覆盖本机数据');
     const oldWishes = localStorage.getItem(WISH_KEY);
     localStorage.setItem(LOG_KEY, playbackJSON(next));
     try {
@@ -398,7 +450,7 @@
       item.type = 'button';
       item.dataset.index = i;
       item.setAttribute('aria-current', String(queue.idx === i));
-      const take = song.selectedTake || song.bili[0];
+      const take = D.defaultTake(song) || song.bili[0];
       const date = take.live || take.dt;
       item.textContent = (i+1) + '　' + song.name + (date ? ' · ' + date : '');
       item.title = item.textContent;
@@ -476,7 +528,7 @@
   function playAt(i, bv) {
     var s = queue.items[i];
     if (!s) return false;
-    bv = bv || s.selectedTake?.bv;
+    bv = bv || D.defaultTake(s)?.bv;
     const index = bv ? s.bili.findIndex(c => c.bv === bv) : 0;
     if (index < 0 || C.unavailable(s,s.bili[index])) return false;
     queue.idx = i;
@@ -489,10 +541,12 @@
     /* songs 里可能有没歌切的歌 —— 队列只收能播的，原下标要重新对齐 */
     set: function (songs, idx, bv) {
       var want = (songs || [])[idx || 0];
-      if (want && C.unavailable(want,bv ? want.bili?.find(c=>c.bv===bv) : want.selectedTake || want.bili?.[0])) return false;
-      queue.items = (songs || []).filter(function (s) { return s && s.bili && s.bili.length; });
+      const nextItems = (songs || []).filter(D.canPlay);
+      if (want && (bv || want.selectedTake || idx || !nextItems.length) && C.unavailable(want,bv ? want.bili?.find(c=>c.bv===bv) : D.defaultTake(want) || want.bili?.[0])) return false;
+      if (!nextItems.length) return false;
+      queue.items = nextItems;
       queue.idx = -1;
-      if (!queue.items.length) { syncQueueUi(); return false; }
+
       var at = queue.items.indexOf(want);
       return playAt(at < 0 ? 0 : at, bv);
     },
@@ -505,7 +559,7 @@
         queue.idx = 0;
       }
       if (queue.items.length >= 5000) { C.toast('队列已满'); return; }
-      if (queue.items.some((item,i) => (i === queue.idx ? active.clip : item.selectedTake || item.bili[0]).bv === clip.bv && item.name === song.name)) {
+      if (queue.items.some((item,i) => (i === queue.idx ? active.clip : D.defaultTake(item) || item.bili[0]).bv === clip.bv && item.name === song.name)) {
         C.toast('该录播已在队列中');
         return;
       }
@@ -678,7 +732,7 @@
         : '<span class="pal-cover pal-disc" aria-hidden="true">♫</span>';
       const meta = [s.artist, s.lang, `${s.count} 次演唱`].filter(Boolean).join(' · ');
       const sub = [s.works?.[0], s.t || s.aliases?.find(alias => alias.toLowerCase() === makeKey(query)), meta].filter(Boolean).join(' · ');
-      const play = s.bili?.length
+      const play = D.canPlay(s)
         ? `<button class="pal-play" type="button" data-pal-play="${s.i}" aria-label="试听 ${esc(s.name)}">▶</button>`
         : `<a class="pal-play" href="https://search.bilibili.com/all?keyword=${encodeURIComponent('岁己SUI ' + s.name + ' 歌切')}" target="_blank" rel="noopener" aria-label="在 B站搜索 ${esc(s.name)}">↗</a>`;
       const saved = window.SUIMe.has(s.name);
@@ -900,7 +954,7 @@
       if (target.dataset.palPlay) {
         const song = songList.get(target.dataset.palPlay);
         close();
-        if (song) C.openPlayer(song, 0);
+        if (song && D.canPlay(song)) C.openPlayer(song, song.bili.indexOf(D.defaultTake(song)));
       }
       // 跨页时由路由钩子收起，保留旧画面供共享元素取样。
       if (target.matches('a[href^="#"]') && target.hash === location.hash) close();
@@ -935,7 +989,7 @@
   };
   let playable;
   function refreshDiscovery() {
-    playable ||= D.songs().filter((song) => song.bili?.length);
+    playable ||= D.songs().filter(D.canPlay);
     discovery = { song: drawFrom(playable, discovery?.song), date: drawFrom(D.dayList(), discovery?.date) };
   }
   function withDiscovery() {

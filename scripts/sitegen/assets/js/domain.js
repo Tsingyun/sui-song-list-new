@@ -19,6 +19,12 @@
 
   // Only a matched performance date can place a recording in a year.
   // Sort a copy: the full archive still uses its original recording order.
+  // Preserve the archive order and explicit version choices.
+  D.defaultTake = song => song?.selectedTake || song?.bili?.find(c => c.check?.state !== 'gone');
+  D.canPlay = song => {
+    const clip = D.defaultTake(song);
+    return !!clip && clip.check?.state !== 'gone';
+  };
   D.clipsInYear = (song, year) => (song.bili || [])
     .filter(c => c.live?.startsWith(year + '-') && c.check?.state !== 'gone')
     .sort((a, b) => b.live.localeCompare(a.live));

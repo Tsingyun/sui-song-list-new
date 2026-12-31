@@ -473,6 +473,18 @@ a.lang-tag:focus-visible, a.tag-tag:focus-visible { outline: 2px solid var(--acc
   animation: toastIn .28s var(--ease);
   transition: opacity .16s var(--ease), transform .16s var(--ease);
 }
+/* Keep the search field usable while a removal can still be undone. */
+.toast-root:has(.wish-undo) { top:calc(var(--head-h) + .75rem); width:min(92vw,30rem); }
+.toast.wish-undo { display:flex; align-items:center; gap:1rem; max-width:100%;
+  font-size:var(--fs-sm); padding:.1rem 1rem; pointer-events:auto; }
+.wish-undo span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.wish-undo button { flex:none; min-height:44px; font-weight:700; color:inherit;
+  text-decoration:underline; text-underline-offset:.3em; }
+@media(max-width:640px) {
+  body:not(:has(#playerPanel.open)) .toast-root:has(.wish-undo) {
+    top:auto; bottom:calc(var(--mobile-dock,0px) + .75rem);
+  }
+}
 .toast.out { opacity: 0; transform: translateY(-8px); }
 @keyframes toastIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
 

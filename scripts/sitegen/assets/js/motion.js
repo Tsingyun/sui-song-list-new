@@ -68,6 +68,7 @@
       key: routeKey(route), sub, index: matches.indexOf(el), y: window.scrollY,
       ...(search && { search, route: { name: route.name, params: route.params, sub: route.sub } }),
       top: el && view.contains(el) ? restingTop(parts(el)[0]) : null,
+      keyboard: el?.contains(document.activeElement) && document.activeElement.matches(':focus-visible'),
       filters: view.querySelector('.song-filters')?.open
     };
   }
@@ -95,6 +96,9 @@
     if (origin.search) {
       window.SUIPalette.restore(origin.search);
       findOrigin(origin)?.focus({ preventScroll: true });
+    } else if (el && origin.keyboard) {
+      const link = el.matches('a') ? el : el.querySelector('a[href^="#/song/"]');
+      link?.focus({ preventScroll: true });
     }
   }
 
@@ -157,7 +161,8 @@
       if (journey.origin) {
         // 搜索链接创建了新的历史条目。直接返回可保留浏览器前进记录。
         const searchEntry = Boolean(fromSearch || (!clickedSong && history.state?.searchEntry));
-        history.replaceState({ ...history.state, songOrigin: journey.origin, searchEntry }, '');
+        const browseEntry = clickedSong ? from.name !== 'song' : history.state?.browseEntry;
+        history.replaceState({ ...history.state, songOrigin: journey.origin, searchEntry, browseEntry }, '');
       }
       if ((source || saved?.search) && !parsed.params.at) kind = 'expand';
     }

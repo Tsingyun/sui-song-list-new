@@ -36,9 +36,9 @@
       </div></header>
       <div class="pg-main air-main">
         <div class="air-controls">${selects}
-          <label class="air-check"><input type="checkbox" id="airRecorded" ${state.recorded ? 'checked' : ''}>只看有录播</label>
+          <label class="air-check"><input type="checkbox" id="airRecorded" ${state.recorded ? 'checked' : ''}>只看可播放</label>
           <button id="airReset">清空筛选</button></div>
-        <div class="air-notes"><h2 id="airCount" aria-live="polite"></h2>
+        <div class="air-notes"><h2 id="airCount" tabindex="-1" aria-live="polite"></h2>
           <span>心情与主题为编辑联想，仅标注部分曲目。</span></div>
         <div id="airList"></div><button class="btn" id="airMore">显示更多 ↓</button>
       </div>`;
@@ -54,22 +54,36 @@
           <span><strong>${esc(s.name)}</strong><small>${esc(s.artist || s.lang)}</small></span>
           <span class="air-tags">${esc([...D.radioLabels(s),...(s.tags || [])].slice(0,4).join(' · '))}</span>
           <small class="air-language">${esc(s.lang)}</small></a>
-          ${s.bili?.length ? '<button data-tune="' + (visible+i) + '" aria-label="播放 ' + esc(s.name) + '">▶</button>' : '<small>无录播</small>'}</div>`).join(''));
+          ${D.canPlay(s) ? '<button data-tune="' + (visible+i) + '" aria-label="播放 ' + esc(s.name) + '">▶</button>' : '<small>' + (s.bili?.length ? '已下架' : '无录播') + '</small>'}</div>`).join(''));
       visible += block.length;
       $('#airMore').hidden = visible >= result.length;
+      $('#airMore').textContent = '再显示 ' + Math.min(pageSize, result.length - visible) + ' 首 · 剩余 ' + (result.length - visible) + ' 首 ↓';
     }
     function saveState() {
       C.replaceQuiet('radio', {...state,theme:state.theme || 'free', recorded:state.recorded ? '1' : '',
         page:String(Math.max(1, Math.ceil(visible/pageSize)))});
     }
+    function matches(filters) {
+      const active = D.radioGroups.filter(g => g.title === filters[g.kind]);
+      const source = active.length ? active[0].songs.map(i => D.songs()[i]) : D.songs();
+      return source.filter(s => (!filters.recorded || D.canPlay(s)) &&
+        (!filters.genre || s.tags?.includes(filters.genre)) && (!filters.lang || s.lang === filters.lang) &&
+        active.every(g => g.ids.has(s.i)));
+    }
+    function alternatives() {
+      const choices = Object.keys(state).filter(key => state[key]).map(key => {
+        const n = matches({...state, [key]:''}).length;
+        const label = key === 'recorded' ? '只看可播放' : state[key];
+        return n ? `<button data-relax="${key}">取消「${esc(label)}」 · ${n} 首</button>` : '';
+      }).join('');
+      return '<div class="air-empty"><strong>没有同时符合这些条件的歌曲</strong>' +
+        (choices ? '<p>保留其他条件，试试以下选择</p>' + choices : '<p>请调整两项或更多条件。</p>') +
+        '<button data-clear>查看全部歌曲</button></div>';
+    }
     function refresh(sync) {
       const preset = presets.find(p => p[0] === state.theme) || presets.at(-1);
-      const active = D.radioGroups.filter(g => g.title === state[g.kind]);
-      const source = active.length ? active[0].songs.map(i => D.songs()[i]) : D.songs();
-      result = source.filter(s => (!state.recorded || s.bili?.length) &&
-        (!state.genre || s.tags?.includes(state.genre)) && (!state.lang || s.lang === state.lang) &&
-        active.every(g => g.ids.has(s.i)));
-      const playable = result.filter(s => s.bili?.length);
+      result = matches(state);
+      const playable = result.filter(D.canPlay);
       const name = state.theme && !preset[0] ? state.theme : preset[1];
       $('#airName').textContent = name;
       $('#airCaption').textContent = state.theme && !preset[0] ? '从「' + name + '」联想到的旋律。' : preset[2];
@@ -84,7 +98,7 @@
       for (const s of selectsEl) s.value = state[s.dataset.filter];
       $('#airRecorded').checked = state.recorded;
       $('#airCount').textContent = '选曲结果 · ' + result.length + ' 首';
-      $('#airList').innerHTML = result.length ? '' : '<p>没有同时满足这些条件的歌。可以取消一项筛选，或 <button data-clear>查看全部歌曲</button>。</p>';
+      $('#airList').innerHTML = result.length ? '' : alternatives();
       visible = 0;
       append();
       if (sync) saveState();
@@ -111,9 +125,22 @@
       refresh(true);
     };
     $('#airReset').onclick = reset;
-    $('#airMore').onclick = () => { append(); saveState(); };
+    $('#airMore').onclick = e => {
+      const start = visible;
+      append();
+      saveState();
+      if (!e.detail) $('#airList').children[start]?.querySelector('a').focus();
+    };
     $('#airList').onclick = e => {
-      if (e.target.closest('[data-clear]')) return reset();
+      const relax = e.target.closest('[data-relax]');
+      if (relax || e.target.closest('[data-clear]')) {
+        if (relax) {
+          state[relax.dataset.relax] = relax.dataset.relax === 'recorded' ? false : '';
+          refresh(true);
+        } else reset();
+        $('#airCount').focus({preventScroll:true});
+        return;
+      }
       const button = e.target.closest('[data-tune]');
       if (button) window.SUIQueue.set(result, Number(button.dataset.tune));
     };
