@@ -38,7 +38,39 @@
 #songTable.records .c-count::after { content:' 次'; color:var(--ink-2); font-size:.8rem; }
 #songTable.records tr[data-song] .c-act { white-space:nowrap; }
 #songTable.records tr[data-song]:hover .track-art { scale:1.015; }
-.pg-head:has(.has-cover) { background:linear-gradient(108deg,var(--plate) 5%,var(--sleeve,var(--plate)) 64%,var(--plate)); }
+.pg-head--track {
+  background:linear-gradient(104deg,var(--plate) 0%,var(--sleeve,#263043) 56%,var(--plate) 95%);
+}
+.pg-head--track .pgh-title .track-title {
+  display:block; text-wrap:balance; word-break:normal; overflow-wrap:anywhere;
+}
+.pg-head--track:not(:has(.has-cover))::before {
+  inset:0 0 0 auto; width:50%; opacity:.75;
+  background:
+    radial-gradient(circle at 60% 50%,var(--plate) 0 1.5%,var(--gold) 1.6% 2%,var(--accent) 2.2% 13%,transparent 13.3%),
+    repeating-radial-gradient(circle at 60% 50%,#bda27555 0 1px,transparent 1px 7px);
+  mask-image:radial-gradient(closest-side at 60% 50%,black 45%,transparent 145%);
+}
+.pg-head--track:not(:has(.has-cover))::after { display:none; }
+@media (max-width:760px) {
+  .pg-head--track .pgh-cover-cap {
+    background:linear-gradient(transparent,rgba(0,0,0,.86) 36%,rgba(0,0,0,.94));
+  }
+}
+.pg-head--track .pgh-bottom { flex-wrap:wrap; }
+.pg-head--track .pg-head-in .pgh-actions { flex:1 1 100%; flex-wrap:wrap; }
+.pg-head--track #heroWish { font:1.45rem/1 var(--sans); min-width:44px; padding:.4rem .75rem; }
+.pg-head--track #heroWish[aria-pressed=true] { color:var(--gold); }
+@media(max-width:900px) {
+  .pg-head--track .has-cover .track-title { font-size:clamp(1.55rem,7vw,3.5rem) !important; }
+  .pg-head--track .has-cover .pgh-artist { overflow-wrap:anywhere; }
+  .pg-head--track:not(:has(.has-cover))::before { opacity:.25; }
+}
+@media(max-width:600px) {
+  .pg-head--track .pg-head-in .pgh-actions:has(#heroCard) { grid-template-columns:1.45fr 1fr 1fr; }
+  .pg-head--track :is(#heroPlay,#heroSearch) { grid-column:span 2; }
+  .pg-head--track .pgh-actions #heroWish { min-width:44px; }
+}
 .clip-years { display:flex; gap:.35rem; flex-wrap:wrap; margin:.7rem 0; }
 .clip-years button { position:relative; border-bottom:2px solid var(--line-strong); font-variant-numeric:tabular-nums; }
 .clip-years button small { margin:0; color:inherit; font-size:.76rem; }

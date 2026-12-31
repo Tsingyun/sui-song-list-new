@@ -18,6 +18,8 @@
 
 [完整歌单](https://suijisui.uk/#/songs?section=list)支持列表和唱片两种视图，可按演唱频率、语言、原唱和标签筛选。列表中的专辑封面与歌名、译名和标签整体居中对齐。
 
+歌曲详情页可直接加入想听清单，播放和快速试听会跳过已确认下架的录播。封面配色随页面离线提供。维护者更新封面后可用安装了 Pillow 的 Python 运行 `python scripts/sample_sleeves.py`，再正常构建。
+
 ![完整歌单的列表视图，展示专辑封面、译名、标签和最近演唱日期](docs/song-list.png)
 
 [按语言浏览](https://suijisui.uk/#/languages) · [按原唱浏览](https://suijisui.uk/#/artists) · [常唱歌曲](https://suijisui.uk/#/frequent) · [点歌记录](https://suijisui.uk/#/requests) · [数据洞察](https://suijisui.uk/#/insights)

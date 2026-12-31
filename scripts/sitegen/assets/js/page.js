@@ -93,7 +93,7 @@
     /* v6：列表型页头（歌曲 / 常唱 / 语言 / 原唱）比叙事型矮一档。
        它们的第一屏任务是「马上看到列表」，620px 的页头会把表格推到折线以下。
        只减空隙，不减内容（档案号 / 标题 / 锚点 / 导语 / 动作一个不少）。 */
-    return '<header class="pg-head' + (o.recordArt ? ' pg-head--record' : '') + (o.compact ? ' pg-head--compact' : '') + '">' +
+    return '<header class="pg-head' + (o.track ? ' pg-head--track' : '') + (o.recordArt ? ' pg-head--record' : '') + (o.compact ? ' pg-head--compact' : '') + '">' +
       '<div class="pg-head-in' + (o.cover ? ' has-cover' : '') + '">' +
       (o.recordArt ? P.recordArt(o.recordArt) : '') +
       '<div class="pgh-top">' +
@@ -103,7 +103,8 @@
       '<span class="pgh-gap"></span>' + stats +
       '</div>' +
       '<h1 class="pgh-title" aria-label="' + esc((o.cn || '') + ' ' + (o.en || '')) + '">' +
-      splitLine(o.cn || '', '', cnSize) +
+      (o.track ? '<span class="t-line track-title" style="font-size:' + cnSize + '">' +
+        esc(o.cn) + '</span>' : splitLine(o.cn || '', '', cnSize)) +
       (o.en ? splitLine(o.en, 't-stroke', enSize) : '') +
       (o.artistLink ? '<a class="t-sub pgh-artist" href="' + esc(o.artistLink) + '">' + esc(o.sub) + ' ↗</a>' : o.sub ? '<span class="t-sub">' + esc(o.sub) + '</span>' : '') +
       (o.portrait ? '<img class="pgh-portrait" alt="" src="assets/home/' + esc(o.portrait) + '.webp">' : '') +

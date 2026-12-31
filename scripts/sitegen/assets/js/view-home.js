@@ -144,7 +144,9 @@
     if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
   }
 
+  let releaseLight;
   function teardown() {
+    releaseLight?.(); releaseLight = null;
     releaseRail?.(); releaseRail = null;
     unbindFigures();
     releaseIntro?.(); releaseIntro = null;
@@ -171,15 +173,54 @@
 
 
   /* ── 00 舞台 ──────────────────────────────────────────────────── */
+  const skies = {auto:'随时间', day:'晴昼', sunset:'晚霞', night:'星夜'};
+  function lightMode() {
+    try {
+      const mode = localStorage.getItem('sui-stage-light');
+      if (Object.hasOwn(skies,mode)) return mode;
+    } catch (_) {}
+    return 'auto';
+  }
+  function lightAt(mode) {
+    const hour = new Date().getHours();
+    return mode !== 'auto' ? mode : hour < 6 || hour >= 21 ? 'night' : hour >= 17 ? 'sunset' : 'day';
+  }
+
+  function skyline() {
+    const stars = Array.from({length:83}, (_,i) => {
+      const x = (i*137)%990, y = (i*i*17+31)%480;
+      return i%9 ? `<circle cx="${x}" cy="${y}" r="${.55+i%3*.43}"/>` :
+        `<path transform="translate(${x} ${y})" d="M0-9L1-1 7 0 1 1 0 9-1 1-7 0-1-1Z"/>`;
+    }).join('');
+    return `<svg class="stage-sky" viewBox="0 0 1000 720" preserveAspectRatio="none">
+      <g class="sky-stars" fill="#fae9c5">${stars}
+        <path d="M62 190l95-72 74 15 48-52 130 19M760 66l60 70 52-19 85 60" fill="none" stroke="currentColor" opacity=".45"/>
+      </g>
+      <g class="sky-clouds" fill="currentColor">
+        <path d="M8 146Q80 142 91 125Q106 113 148 118Q188 79 239 111Q290 112 340 149Z"/>
+        <path d="M655 235Q706 216 732 219Q801 156 869 196Q889 185 917 201L1000 219V237Z"/>
+        <path d="M721 261L980 246 948 256ZM81 164L370 157 186 169Z"/>
+      </g>
+      <g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+        <path d="M178 202q14-4 22 7q3-14 25-18M232 178q9 0 14 6q4-10 14-11M138 221q8-3 13 3q2-8 12-11"/>
+      </g>
+      <g class="sky-hills">
+        <path fill="currentColor" opacity=".35" d="M0 480L96 453L138 468L243 418L328 476L465 440L652 491L777 404L829 431L940 374L1000 395V720H0Z"/>
+        <path fill="#151824" d="M0 507L73 462L201 514L293 492L455 542L587 523L766 466L835 475L1000 432V720H0Z"/>
+        <path fill="currentColor" opacity=".42" d="M0 535H1000V538H0ZM110 545h221v1H110ZM812 552h164v2H812ZM866 560h42v1h-42Z"/>
+      </g>
+    </svg><span class="sky-orb"></span>`;
+  }
+
   function stageSection(S, span, intro) {
     var art = 'assets/home/vocal.webp';
-    const hour = new Date().getHours();
-    const light = hour < 6 || hour >= 21 ? 'night' : hour >= 17 ? 'sunset' : 'day';
+    const mode = lightMode();
+    const light = lightAt(mode);
     return '<section class="stage" data-light="' + light + '" id="homeStage" style="--p:0">' +
       '<div class="stage-pin">' +
       '<canvas class="stage-canvas" aria-hidden="true"></canvas>' +
       '<div class="stage-print" aria-hidden="true">' +
-      '<div class="stage-beam"></div>' +
+      '<div class="stage-beam"></div>' + skyline() +
       '<svg class="stage-feather" viewBox="0 0 96 48" fill="currentColor"><path d="M3 44Q35 33 42 14Q61 -1 94 3Q85 20 70 26L77 19L64 29Q53 35 36 34L46 28L30 34L4 46Z"/><path d="M9 43Q46 30 81 9" stroke="var(--plate)" fill="none"/></svg>' +
       '<img class="stage-portrait" src="' + esc(art) + '" alt="" fetchpriority="high" decoding="async">' +
       '</div>' +
@@ -190,6 +231,9 @@
       '<span class="hud-code">ARCHIVE 01 <em>/ 08</em></span>' +
       '<span class="hud-sep"></span>' +
       '<span class="hud-en">SUI SONG ARCHIVE</span>' +
+      '<label class="stage-light">舞台<select aria-label="舞台光景">' +
+      Object.entries(skies).map(([id,name]) => '<option value="' + id + '"' + (mode === id ? ' selected' : '') + '>' + name + '</option>').join('') +
+      '</select></label>' +
       '<span class="hud-gap"></span>' +
       /* v6：数字与标签拆成两层（<b> 数值 / <i> 标签），才能让数字真正可读 ——
          原来 12px 一行「1,175 首收录」，在 1440 屏上要凑近才看得清，
@@ -838,6 +882,30 @@
       });
     });
     const pin = container.querySelector('.stage-pin');
+    const picker = pin.querySelector('.stage-light select');
+    let timer;
+    function syncLight() {
+      clearTimeout(timer);
+      if (document.hidden) return;
+      pin.parentElement.dataset.light = lightAt(picker.value);
+      if (picker.value !== 'auto') return;
+      const now = new Date();
+      const next = new Date(now);
+      next.setHours([6,17,21,30].find(h => h > now.getHours()),0,0,0);
+      timer = setTimeout(syncLight, next - now + 50);
+    }
+    syncLight();
+    document.addEventListener('visibilitychange', syncLight);
+    releaseLight = () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', syncLight);
+    };
+    picker.onchange = e => {
+      const mode = e.target.value;
+      syncLight();
+      try { localStorage.setItem('sui-stage-light',mode); }
+      catch (_) { C.toast('舞台光景仅本次生效'); }
+    };
     const pointer = matchMedia('(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)');
     pin.addEventListener('pointermove', e => {
       if (!pointer.matches) return;

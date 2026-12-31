@@ -327,14 +327,14 @@
 
     container.innerHTML =
       P.head({
-        no: 'TRACK RECORD',
+        track: true, no: 'TRACK RECORD',
         kicker: 'ARCHIVE · #' + (rank || '—'),
         cn: song.name,
         en: '',
         sub: song.artist || '未知原唱',
         artistLink: song.artist ? C.buildHash('songs', { artist:song.artist }) : '',
         stats: [
-          { v: String(dates.length), k: '个演唱日', jump: 'history', jumpLabel: '历史演出' },
+          ...(dates.length === song.count ? [] : [{ v: String(dates.length), k: '个演唱日', jump: 'history', jumpLabel: '历史演出' }]),
           { v: String(years.length), k: '个年份', jump: 'timeline', jumpLabel: '演出时间轴' }
         ],
         anchor: { v: String(song.count), count: song.count, unit: '次演唱',
@@ -343,9 +343,10 @@
         lede: lede,
         cover: coverHtml,
         actions: [
-          clips.length
+          D.canPlay(song)
             ? { label: '▶ 播放最新录播', id: 'heroPlay', primary: true }
             : { label: '↗ 在B站搜索歌切', id: 'heroSearch', primary: true },
+          { label: '♡', id: 'heroWish' },
           { label: '复制歌曲信息', id: 'heroCopy' },
           { label: '生成卡片', id: 'heroCard' },
           { label: '← 返回', id: 'songBack' }
@@ -462,7 +463,16 @@
       '</div>' +
       '</aside></div>' + discoveries(song, dates, related) + '</div>';
 
-    tintStage(container.querySelector('#albZoom img'));
+    const head = container.querySelector('.pg-head--track');
+    if (song.sleeve) head.style.setProperty('--sleeve', '#' + song.sleeve);
+    else tintStage(head.querySelector('#albZoom img'));
+    const wish = head.querySelector('#heroWish');
+    const saved = window.SUIMe.has(song.name);
+    wish.dataset.wish = song.name;
+    wish.textContent = saved ? '♥' : '♡';
+    wish.setAttribute('aria-pressed', String(saved));
+    wish.setAttribute('aria-label', (saved ? '从想听清单移除 ' : '加入想听清单 ') + song.name);
+    wish.title = '想听清单';
     container.querySelectorAll('[data-group-day]').forEach(btn => {
       btn.onclick = () => {
         const day = btn.dataset.groupDay;
@@ -478,7 +488,7 @@
     function markSelection() {
       const active = C.currentTake();
       const queued = window.SUIQueue.items().filter(s => s.name === song.name);
-      const ids = new Set(queued.map(s => (s.selectedTake || s.bili[0]).bv));
+      const ids = new Set(queued.map(s => (D.defaultTake(s) || s.bili[0]).bv));
       container.querySelectorAll('[data-add-clip]').forEach(btn => {
         const clip = versions[Number(btn.dataset.addClip)];
         const current = active?.song.name === song.name && clip.bv === active.clip.bv;
@@ -500,7 +510,12 @@
     const picks = container.querySelector('.take-picks');
     function drawPicks(year) {
       if (!picks) return;
-      const indices = versions.map((_, i) => i).filter(i => year === '全部' || clipYears[i] === year);
+      const indices = versions.map((_, i) => i).filter(i =>
+        versions[i].check?.state !== 'gone' && (year === '全部' || clipYears[i] === year));
+      if (!indices.length) {
+        picks.textContent = '当前范围内的录播均已下架';
+        return;
+      }
       const date = i => versions[i].live || versions[i].dt || '';
       const dated = indices.filter(date).sort((a,b) => date(a).localeCompare(date(b)));
       const longest = indices.filter(i => versions[i].d > 0).sort((a,b) => versions[b].d - versions[a].d)[0];
@@ -611,7 +626,7 @@
 
     /* 页头的动作按钮 */
     var heroPlay = container.querySelector('#heroPlay');
-    if (heroPlay) heroPlay.addEventListener('click', function () { C.openPlayer(song, 0); });
+    if (heroPlay) heroPlay.addEventListener('click', function () { C.openPlayer(song, song.bili.indexOf(D.defaultTake(song))); });
     var heroSearch = container.querySelector('#heroSearch');
     if (heroSearch) heroSearch.addEventListener('click', function () {
       C.openExternal('https://search.bilibili.com/all?keyword=' +

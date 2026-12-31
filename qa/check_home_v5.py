@@ -53,11 +53,11 @@ def home_info(pg):
           count: e.querySelector('.stack-num').dataset.count,
           label: e.querySelector('.stack-label').textContent.trim(),
         })),
-        stageRows: [...document.querySelectorAll('.stage-row')].map(e => e.getAttribute('href')),
+        stageRows: [...document.querySelectorAll('.stage-row .sr-date')].map(e => e.getAttribute('href')),
         reunionBest: q('.rb-name') ? q('.rb-name').textContent.trim() : null,
         reunionRows: document.querySelectorAll('.reunion-row').length,
         hitRows: document.querySelectorAll('.hit-row').length,
-        hitWithArt: document.querySelectorAll('.hit-row[data-art]').length,
+        hitWithArt: document.querySelectorAll('.hit-row .track-art').length,
         headH: Math.round(q('.site-head').getBoundingClientRect().height),
         pin: r('.stage-pin'),
         hero: r('.stage'),
@@ -118,7 +118,12 @@ with sync_playwright() as p:
     rep.ok(r2 > r1, '画面在持续重绘（封面墙自转）', '%d → %d' % (r1, r2))
 
     # ══════════ B. 滚动驱动镜头 ══════════
-    pg.evaluate('() => window.scrollTo(0, 700)')
+    # Measure inside the pinned interval, before the stage starts leaving the viewport.
+    pg.evaluate('''() => {
+        const range = document.querySelector('#homeStage').offsetHeight -
+                      document.querySelector('.stage-pin').offsetHeight;
+        window.scrollTo({top: range * .82, behavior: 'instant'});
+    }''')
     pg.wait_for_timeout(1200)
     sd2 = stage_dbg(pg)
     rep.ok(sd2['camZ'] < cam0 - 0.3, '滚动让镜头向前推进', '%s → %s' % (cam0, sd2['camZ']))
@@ -142,7 +147,7 @@ with sync_playwright() as p:
     labels = [c['label'] for c in d3['cards']]
     rep.ok(labels == ['演唱次数', '演出场次', '常唱金曲', '偶尔唱唱', '仅唱一次'],
            '数字卡口径与文案一致', str(labels))
-    rep.ok(not any(d3[k] for k in ('stageRows', 'reunionRows', 'hitRows')), '三个歌曲栏目已移出首页')
+    rep.ok(d3['stageRows'] and not d3['reunionRows'] and not d3['hitRows'], '首页保留最近演唱，久别重逢和金曲在歌曲页')
 
     # 数字滚动：滚到第一张卡并等它跑完
     card0 = pg.query_selector('.stack-card')
@@ -182,21 +187,14 @@ with sync_playwright() as p:
     d3 = home_info(pg)
     rep.ok(d3['hitRows'] == 10, '常唱金曲 Top 10', str(d3['hitRows']))
 
-    # 悬停金曲行 → 真实封面滑出
-    row = pg.query_selector('.hit-row[data-art]')
+    # 当前版封面常驻行内，悬停前后都不能消失。
+    row = pg.locator('.hit-row:has(.track-art)').first
     row.scroll_into_view_if_needed()
-    pg.wait_for_timeout(400)
-    box = row.bounding_box()
-    pg.mouse.move(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2)
-    pg.wait_for_timeout(900)
-    art = pg.evaluate("""() => {
-      const r = document.querySelector('.hit-row.is-art');
-      if (!r) return null;
-      const a = r.querySelector('.hr-art');
-      const img = a.querySelector('img');
-      return { op: getComputedStyle(a).opacity, ok: !!(img && img.complete && img.naturalWidth) };
-    }""")
-    rep.ok(art and float(art['op']) > 0.9 and art['ok'], '悬停金曲行亮出真实封面', str(art))
+    cover = row.locator('.track-art')
+    cover.evaluate('img => img.decode()')
+    rep.ok(cover.is_visible(), '金曲行直接展示专辑封面')
+    row.hover()
+    rep.ok(cover.is_visible() and cover.evaluate('img => img.naturalWidth > 0'), '悬停后金曲封面仍可见')
 
     sitelib.goto(pg, URL + '#/')
     # 点击「随机一场演出」
@@ -211,7 +209,7 @@ with sync_playwright() as p:
     pg.goto(URL + '#/songs', wait_until='domcontentloaded')
     sitelib.settle(pg)
     pg.wait_for_timeout(2000)
-    srow = pg.query_selector('.stage-row')
+    srow = pg.locator('.stage-row .sr-date').first
     srow.scroll_into_view_if_needed()
     pg.wait_for_timeout(400)
     srow.click()
@@ -240,7 +238,7 @@ with sync_playwright() as p:
     pg.goto(URL + '#/', wait_until='domcontentloaded')
     sitelib.settle(pg)
     pg.wait_for_timeout(1500)
-    btn = pg.query_selector('#homeBlindbox')
+    btn = pg.locator('#homeBlindbox')
     btn.scroll_into_view_if_needed()
     pg.wait_for_timeout(300)
     btn.click()
@@ -277,8 +275,9 @@ with sync_playwright() as p:
     sitelib.goto(rpg, URL + '#/')
     rpg.wait_for_timeout(3000)
     rd = stage_dbg(rpg)
-    rep.ok(rd is not None and not rd['loopOn'], '减弱动效：三维舞台只画静止帧，不常驻循环',
-           str(rd['loopOn']) if rd else 'no stage')
+    rep.ok(rd is None and rpg.locator('.stage-portrait').evaluate(
+        'img => img.naturalWidth > 0 && getComputedStyle(img).visibility === "visible"'),
+        '减弱动效：跳过三维舞台，显示静态立绘')
     rinfo = home_info(rpg)
     rep.ok(float(rinfo['titleOpacity'] or 0) > 0.95, '减弱动效：标题不被滚动隐藏',
            str(rinfo['titleOpacity']))
