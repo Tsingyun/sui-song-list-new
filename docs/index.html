@@ -1915,6 +1915,18 @@ a.lang-tag:focus-visible, a.tag-tag:focus-visible { outline: 2px solid var(--acc
   animation: toastIn .28s var(--ease);
   transition: opacity .16s var(--ease), transform .16s var(--ease);
 }
+/* Keep the search field usable while a removal can still be undone. */
+.toast-root:has(.wish-undo) { top:calc(var(--head-h) + .75rem); width:min(92vw,30rem); }
+.toast.wish-undo { display:flex; align-items:center; gap:1rem; max-width:100%;
+  font-size:var(--fs-sm); padding:.1rem 1rem; pointer-events:auto; }
+.wish-undo span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.wish-undo button { flex:none; min-height:44px; font-weight:700; color:inherit;
+  text-decoration:underline; text-underline-offset:.3em; }
+@media(max-width:640px) {
+  body:not(:has(#playerPanel.open)) .toast-root:has(.wish-undo) {
+    top:auto; bottom:calc(var(--mobile-dock,0px) + .75rem);
+  }
+}
 .toast.out { opacity: 0; transform: translateY(-8px); }
 @keyframes toastIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
 
@@ -10000,6 +10012,7 @@ body:has(#playerPanel.open) .enqueue { display:block; }
       key: routeKey(route), sub, index: matches.indexOf(el), y: window.scrollY,
       ...(search && { search, route: { name: route.name, params: route.params, sub: route.sub } }),
       top: el && view.contains(el) ? restingTop(parts(el)[0]) : null,
+      keyboard: el?.contains(document.activeElement) && document.activeElement.matches(':focus-visible'),
       filters: view.querySelector('.song-filters')?.open
     };
   }
@@ -10027,6 +10040,9 @@ body:has(#playerPanel.open) .enqueue { display:block; }
     if (origin.search) {
       window.SUIPalette.restore(origin.search);
       findOrigin(origin)?.focus({ preventScroll: true });
+    } else if (el && origin.keyboard) {
+      const link = el.matches('a') ? el : el.querySelector('a[href^="#/song/"]');
+      link?.focus({ preventScroll: true });
     }
   }
 
@@ -10089,7 +10105,8 @@ body:has(#playerPanel.open) .enqueue { display:block; }
       if (journey.origin) {
         // 搜索链接创建了新的历史条目。直接返回可保留浏览器前进记录。
         const searchEntry = Boolean(fromSearch || (!clickedSong && history.state?.searchEntry));
-        history.replaceState({ ...history.state, songOrigin: journey.origin, searchEntry }, '');
+        const browseEntry = clickedSong ? from.name !== 'song' : history.state?.browseEntry;
+        history.replaceState({ ...history.state, songOrigin: journey.origin, searchEntry, browseEntry }, '');
       }
       if ((source || saved?.search) && !parsed.params.at) kind = 'expand';
     }
@@ -10954,13 +10971,68 @@ body:has(#playerPanel.open) .enqueue { display:block; }
   /* ═══════ 想听清单 ═══════ */
   var WISH_KEY = 'sui-wishlist';
   var wishSet = null;
+  let wishRaw, undoNotice;
+
+  // Commit before painting. Never overwrite an unseen edit from another tab.
+  function commitWish(names) {
+    try {
+      if (wishRaw === undefined) {
+        C.toast('无法读取原清单，已停止写入');
+        return false;
+      }
+      if (localStorage.getItem(WISH_KEY) !== wishRaw) {
+        wishSet = null;
+        syncWishUi();
+        C.toast('清单已在其他页面更新，请再试一次');
+        return false;
+      }
+      if (names.length) localStorage.setItem(WISH_KEY, JSON.stringify(names));
+      else localStorage.removeItem(WISH_KEY);
+    } catch (_) {
+      C.toast('未能保存，清单未更改。请检查浏览器存储空间');
+      return false;
+    }
+    wishSet = null;
+    syncWishUi();
+    return true;
+  }
+
+  function offerUndo(names, message, position = 0) {
+    undoNotice?.remove();
+    const notice = C.h('<div class="toast wish-undo"><span>' + esc(message) +
+      '</span><button type="button">撤销</button></div>');
+    undoNotice = notice;
+    const button = notice.querySelector('button');
+    button.onclick = () => {
+      const merged = Object.keys(wish());
+      merged.splice(position, 0, ...names.filter(n => !wish()[n]));
+      if (commitWish(merged)) {
+        notice.remove();
+        C.toast('已恢复到想听清单');
+      }
+    };
+    document.getElementById('toastRoot').append(notice);
+    let timer;
+    const pause = () => clearTimeout(timer);
+    const start = () => {
+      pause();
+      if (!notice.matches(':focus-within,:hover')) timer = setTimeout(() => notice.remove(), 8000);
+    };
+    notice.onmouseenter = pause;
+    notice.onmouseleave = start;
+    notice.addEventListener('focusin',pause);
+    notice.addEventListener('focusout',() => queueMicrotask(start));
+    start();
+  }
 
   function wish() {
     if (wishSet) return wishSet;
     wishSet = Object.create(null);
     try {
+      wishRaw = undefined;
       var raw = localStorage.getItem(WISH_KEY);
-      var arr = raw ? JSON.parse(raw) : null;
+      var arr = raw === null ? [] : JSON.parse(raw);
+      if (Array.isArray(arr) && arr.every(n => typeof n === 'string' && n)) wishRaw = raw;
       if (Object.prototype.toString.call(arr) === '[object Array]') {
         arr.forEach(function (n) { if (typeof n === 'string' && n) wishSet[D.findSong(n)?.name || n] = 1; });
       }
@@ -10995,20 +11067,16 @@ body:has(#playerPanel.open) .enqueue { display:block; }
     },
     toggle: function (n) {
       if (!n) return false;
-      var set = wish();
-      var on;
-      if (set[n]) { delete set[n]; on = false; } else { set[n] = 1; on = true; }
-      try { localStorage.setItem(WISH_KEY, JSON.stringify(Object.keys(set))); }
-      catch (e) { /* 存不进去就只在本次会话有效，不报错打断用户 */ }
-      syncWishUi();
-      C.toast(on ? '已加入想听清单 ♥' : '已从想听清单移除');
-      return on;
+      const names = Object.keys(wish());
+      const adding = !wish()[n];
+      if (!commitWish(adding ? [...names, n] : names.filter(x => x !== n))) return !adding;
+      if (adding) C.toast('已加入想听清单 ♥');
+      else offerUndo([n], '已移除《' + n + '》', names.indexOf(n));
+      return adding;
     },
     clear: function () {
-      var set = wish();
-      Object.keys(set).forEach(function (k) { delete set[k]; });
-      try { localStorage.removeItem(WISH_KEY); } catch (e) { /* 同上 */ }
-      syncWishUi();
+      const names = Object.keys(wish());
+      if (names.length && commitWish([])) offerUndo(names, '已清空 ' + names.length + ' 首想听歌曲');
     }
   };
   window.SUIMe = Me;
@@ -11100,7 +11168,7 @@ body:has(#playerPanel.open) .enqueue { display:block; }
   try { refreshTapes(); } catch (_) {}
   window.addEventListener('storage', e => {
     if (!e.key || e.key === TAPE_KEY) refreshTapes();
-    if (!e.key || e.key === WISH_KEY) { wishSet = null; syncWishUi(); }
+    if (!e.key || e.key === WISH_KEY) { undoNotice?.remove(); wishSet = null; syncWishUi(); }
   });
   function checkTapes(tapes) {
     if (refreshTapes()) throw Error('磁带已在其他标签页更改，请重试');
@@ -11267,6 +11335,7 @@ body:has(#playerPanel.open) .enqueue { display:block; }
       throw Error('合并后档案过大，请先导出并整理本机记录');
     const encoded = checkTapes(next.tapes);
     const old = localStorage.getItem(LOG_KEY);
+    if (wishRaw === undefined) throw Error('原清单无法读取，未覆盖本机数据');
     const oldWishes = localStorage.getItem(WISH_KEY);
     localStorage.setItem(LOG_KEY, playbackJSON(next));
     try {
@@ -12815,7 +12884,7 @@ body:has(#playerPanel.open) .enqueue { display:block; }
          表已经揭示过（搜索/翻页重画）→ 新行直接可见，不重放动画。 */
       if (!table.classList.contains('fx-in')) tr.classList.add('fx-rv');
       var rank = ranks ? ranks[s.name] : null;
-      var bili = s.bili && s.bili.length;
+      var bili = D.canPlay(s);
       /* 标签 / 原唱 / 语言都是「能去哪儿」的入口：
          标签 → 该标签的曲目、原唱 → 该原唱的全部歌、语言 → 该语种的曲目。
          以前它们是纯文本，用户只能自己猜。表格里这三种保留徽标形状
@@ -12828,7 +12897,7 @@ body:has(#playerPanel.open) .enqueue { display:block; }
         : '';
       var sub = [s.t ? '<span class="tr">' + D.highlight(s.t, query) + '</span>' : '', tags]
         .filter(Boolean).join('');
-      if (o.year && bili) sub += '<span class="take-date">录播 ' + esc(s.bili[0].live) + '</span>';
+      if (o.year && bili) sub += '<span class="take-date">录播 ' + esc(D.defaultTake(s).live) + '</span>';
       var w = max > 0 ? (s.count / max).toFixed(3) : 0;
 
       var html = '';
@@ -12903,13 +12972,12 @@ body:has(#playerPanel.open) .enqueue { display:block; }
         e.preventDefault();
         var song = D.findSong(play.dataset.play);
         if (!song) return;
-        if (song.bili && song.bili.length) {
-          /* 一批歌里有第二首能播的，才值得开队列（单首时「下一首」是灰的） */
-          var batch = tbody.__suiSongs || [];
-          var at = batch.findIndex(item => item.name === song.name);
-          if (at >= 0) song = batch[at];
-          if (Queue && batch.length > 1 && Queue.set(batch, at < 0 ? 0 : at)) return;
-          C.openPlayer(song, Math.max(0, song.bili.indexOf(D.defaultTake(song))));
+        var batch = tbody.__suiSongs || [];
+        var at = batch.findIndex(item => item.name === song.name);
+        if (at >= 0) song = batch[at];
+        if (D.canPlay(song)) {
+          if (Queue && batch.length > 1 && at >= 0 && Queue.set(batch, at)) return;
+          C.openPlayer(song, song.bili.indexOf(D.defaultTake(song)));
         } else {
           C.openExternal('https://search.bilibili.com/all?keyword=' +
             encodeURIComponent('岁己SUI ' + song.name + ' 歌切'));
@@ -13045,7 +13113,7 @@ body:has(#playerPanel.open) .enqueue { display:block; }
         (e.shiftKey ? items.at(-1) : items[0]).focus();
       }
     });
-    (stops(body)[0] || overlay.querySelector('.modal-x')).focus({ preventScroll: true });
+    ((!opts.initialClose && stops(body)[0]) || overlay.querySelector('.modal-x')).focus({ preventScroll: true });
     /* 长详情的修复关键：聚焦可能把弹窗内容滚到底部（v3.7.9 前用户打开详情
        直接看到结尾、要往上滚才能找到开头），聚焦后一律回到内容顶部 */
     body.scrollTop = 0;
@@ -16380,7 +16448,7 @@ body:has(#playerPanel.open) .enqueue { display:block; }
        直链打开时退回歌曲列表 */
     function goBack() {
       var origin = C.currentRoute()?.origin;
-      if (origin?.search && history.state?.searchEntry) {
+      if (origin && (history.state?.browseEntry || (origin.search && history.state?.searchEntry))) {
         history.back();
         return;
       }
@@ -20099,7 +20167,7 @@ body:has(#playerPanel.open) .enqueue { display:block; }
     function stats(list) {
       var playable = 0, sings = 0, artists = {};
       list.forEach(function (s) {
-        if (s.bili && s.bili.length) playable++;
+        if (D.canPlay(s)) playable++;
         sings += (s.count || 0);
         var names = (s.artists && s.artists.length) ? s.artists : (s.artist ? [s.artist] : []);
         names.forEach(function (a) { if (a) artists[a] = 1; });
@@ -20117,7 +20185,7 @@ body:has(#playerPanel.open) .enqueue { display:block; }
         en: 'MY ARCHIVE',
         sub: '私人磁带 · 最近听过 · 想听清单',
         stats: [
-          { v: D.fmtInt(st.playable), k: '首有录播' },
+          { v: D.fmtInt(st.playable), k: '首可播放' },
           { v: D.fmtInt(st.artists), k: '位原唱' },
           { v: D.fmtInt(st.sings), k: '次累计演唱' }
         ],
@@ -20125,7 +20193,7 @@ body:has(#playerPanel.open) .enqueue { display:block; }
         lede: '点歌曲表或歌曲详情里的 <b>♡</b>，歌就收进这里。<br>' +
           '档案保存在当前浏览器，换设备前记得导出备份。',
         actions: list.length
-          ? [{ label: '连续播放', id: 'mePlayAll', primary: true }, { label: '清空清单', id: 'meClear' }]
+          ? [{ label: '播放清单', id: 'mePlayAll', primary: true }, { label: '清空清单', id: 'meClear' }]
           : [{ label: '去逛歌曲', href: '#/songs', primary: true }]
       });
     }
@@ -20174,7 +20242,7 @@ body:has(#playerPanel.open) .enqueue { display:block; }
       box.onclick = e => {
         if (e.target.closest('#clearListening')) {
           const panel = C.openModal({
-            title: '清除听歌记录？',
+            title: '清除听歌记录？', initialClose: true,
             body: '<p>将移除年度听歌统计、最近听过的版本与续听位置，保留私人磁带和想听清单。</p>' +
               '<button class="btn btn-primary" id="confirmClearListening">确认清除</button>'
           });
@@ -20276,6 +20344,11 @@ body:has(#playerPanel.open) .enqueue { display:block; }
 
     function paintHead(list) {
       var st = stats(list);
+      const play = container.querySelector('#mePlayAll');
+      if (play) {
+        play.disabled = !st.playable;
+        play.textContent = st.playable ? '播放清单 · ' + st.playable + ' 首' : '暂无可播放录播';
+      }
       var nums = container.querySelectorAll('.pgh-stat b');
       var vals = [D.fmtInt(st.playable), D.fmtInt(st.artists), D.fmtInt(st.sings)];
       for (var i = 0; i < nums.length && i < vals.length; i++) nums[i].textContent = vals[i];
@@ -20302,6 +20375,7 @@ body:has(#playerPanel.open) .enqueue { display:block; }
       bindBackup();
       window.SUITapes.paint();
       paintLog();
+      paintHead(list);
       bindHead();
       bindTable();
       FX.countAll(container);
@@ -20313,8 +20387,8 @@ body:has(#playerPanel.open) .enqueue { display:block; }
       if (playAll) {
         playAll.addEventListener('click', function () {
           var list = sortList(Me.list(), state.sort);
-          if (!list.length) return;
-          if (!Queue.set(list, 0)) C.toast('清单里的歌都没有录播片段');
+          if (Queue.set(list.filter(D.canPlay), 0) && Queue.size() > 1)
+            C.toast('清单已载入，按播放器的「下一首」切歌');
         });
       }
 
@@ -20335,9 +20409,10 @@ body:has(#playerPanel.open) .enqueue { display:block; }
             return;
           }
           clearTimeout(timer);
+          armed = false;
+          clr.classList.remove('btn-primary');
+          clr.textContent = label;
           Me.clear();
-          C.toast('想听清单已清空');
-          repaintAll();
         });
       }
     }

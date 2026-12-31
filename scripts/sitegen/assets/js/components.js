@@ -86,7 +86,7 @@
         (e.shiftKey ? items.at(-1) : items[0]).focus();
       }
     });
-    (stops(body)[0] || overlay.querySelector('.modal-x')).focus({ preventScroll: true });
+    ((!opts.initialClose && stops(body)[0]) || overlay.querySelector('.modal-x')).focus({ preventScroll: true });
     /* 长详情的修复关键：聚焦可能把弹窗内容滚到底部（v3.7.9 前用户打开详情
        直接看到结尾、要往上滚才能找到开头），聚焦后一律回到内容顶部 */
     body.scrollTop = 0;

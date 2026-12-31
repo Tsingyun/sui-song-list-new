@@ -23,13 +23,68 @@
   /* ═══════ 想听清单 ═══════ */
   var WISH_KEY = 'sui-wishlist';
   var wishSet = null;
+  let wishRaw, undoNotice;
+
+  // Commit before painting. Never overwrite an unseen edit from another tab.
+  function commitWish(names) {
+    try {
+      if (wishRaw === undefined) {
+        C.toast('无法读取原清单，已停止写入');
+        return false;
+      }
+      if (localStorage.getItem(WISH_KEY) !== wishRaw) {
+        wishSet = null;
+        syncWishUi();
+        C.toast('清单已在其他页面更新，请再试一次');
+        return false;
+      }
+      if (names.length) localStorage.setItem(WISH_KEY, JSON.stringify(names));
+      else localStorage.removeItem(WISH_KEY);
+    } catch (_) {
+      C.toast('未能保存，清单未更改。请检查浏览器存储空间');
+      return false;
+    }
+    wishSet = null;
+    syncWishUi();
+    return true;
+  }
+
+  function offerUndo(names, message, position = 0) {
+    undoNotice?.remove();
+    const notice = C.h('<div class="toast wish-undo"><span>' + esc(message) +
+      '</span><button type="button">撤销</button></div>');
+    undoNotice = notice;
+    const button = notice.querySelector('button');
+    button.onclick = () => {
+      const merged = Object.keys(wish());
+      merged.splice(position, 0, ...names.filter(n => !wish()[n]));
+      if (commitWish(merged)) {
+        notice.remove();
+        C.toast('已恢复到想听清单');
+      }
+    };
+    document.getElementById('toastRoot').append(notice);
+    let timer;
+    const pause = () => clearTimeout(timer);
+    const start = () => {
+      pause();
+      if (!notice.matches(':focus-within,:hover')) timer = setTimeout(() => notice.remove(), 8000);
+    };
+    notice.onmouseenter = pause;
+    notice.onmouseleave = start;
+    notice.addEventListener('focusin',pause);
+    notice.addEventListener('focusout',() => queueMicrotask(start));
+    start();
+  }
 
   function wish() {
     if (wishSet) return wishSet;
     wishSet = Object.create(null);
     try {
+      wishRaw = undefined;
       var raw = localStorage.getItem(WISH_KEY);
-      var arr = raw ? JSON.parse(raw) : null;
+      var arr = raw === null ? [] : JSON.parse(raw);
+      if (Array.isArray(arr) && arr.every(n => typeof n === 'string' && n)) wishRaw = raw;
       if (Object.prototype.toString.call(arr) === '[object Array]') {
         arr.forEach(function (n) { if (typeof n === 'string' && n) wishSet[D.findSong(n)?.name || n] = 1; });
       }
@@ -64,20 +119,16 @@
     },
     toggle: function (n) {
       if (!n) return false;
-      var set = wish();
-      var on;
-      if (set[n]) { delete set[n]; on = false; } else { set[n] = 1; on = true; }
-      try { localStorage.setItem(WISH_KEY, JSON.stringify(Object.keys(set))); }
-      catch (e) { /* 存不进去就只在本次会话有效，不报错打断用户 */ }
-      syncWishUi();
-      C.toast(on ? '已加入想听清单 ♥' : '已从想听清单移除');
-      return on;
+      const names = Object.keys(wish());
+      const adding = !wish()[n];
+      if (!commitWish(adding ? [...names, n] : names.filter(x => x !== n))) return !adding;
+      if (adding) C.toast('已加入想听清单 ♥');
+      else offerUndo([n], '已移除《' + n + '》', names.indexOf(n));
+      return adding;
     },
     clear: function () {
-      var set = wish();
-      Object.keys(set).forEach(function (k) { delete set[k]; });
-      try { localStorage.removeItem(WISH_KEY); } catch (e) { /* 同上 */ }
-      syncWishUi();
+      const names = Object.keys(wish());
+      if (names.length && commitWish([])) offerUndo(names, '已清空 ' + names.length + ' 首想听歌曲');
     }
   };
   window.SUIMe = Me;
@@ -169,7 +220,7 @@
   try { refreshTapes(); } catch (_) {}
   window.addEventListener('storage', e => {
     if (!e.key || e.key === TAPE_KEY) refreshTapes();
-    if (!e.key || e.key === WISH_KEY) { wishSet = null; syncWishUi(); }
+    if (!e.key || e.key === WISH_KEY) { undoNotice?.remove(); wishSet = null; syncWishUi(); }
   });
   function checkTapes(tapes) {
     if (refreshTapes()) throw Error('磁带已在其他标签页更改，请重试');
@@ -336,6 +387,7 @@
       throw Error('合并后档案过大，请先导出并整理本机记录');
     const encoded = checkTapes(next.tapes);
     const old = localStorage.getItem(LOG_KEY);
+    if (wishRaw === undefined) throw Error('原清单无法读取，未覆盖本机数据');
     const oldWishes = localStorage.getItem(WISH_KEY);
     localStorage.setItem(LOG_KEY, playbackJSON(next));
     try {

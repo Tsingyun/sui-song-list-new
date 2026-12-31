@@ -51,7 +51,7 @@
     function stats(list) {
       var playable = 0, sings = 0, artists = {};
       list.forEach(function (s) {
-        if (s.bili && s.bili.length) playable++;
+        if (D.canPlay(s)) playable++;
         sings += (s.count || 0);
         var names = (s.artists && s.artists.length) ? s.artists : (s.artist ? [s.artist] : []);
         names.forEach(function (a) { if (a) artists[a] = 1; });
@@ -69,7 +69,7 @@
         en: 'MY ARCHIVE',
         sub: '私人磁带 · 最近听过 · 想听清单',
         stats: [
-          { v: D.fmtInt(st.playable), k: '首有录播' },
+          { v: D.fmtInt(st.playable), k: '首可播放' },
           { v: D.fmtInt(st.artists), k: '位原唱' },
           { v: D.fmtInt(st.sings), k: '次累计演唱' }
         ],
@@ -77,7 +77,7 @@
         lede: '点歌曲表或歌曲详情里的 <b>♡</b>，歌就收进这里。<br>' +
           '档案保存在当前浏览器，换设备前记得导出备份。',
         actions: list.length
-          ? [{ label: '连续播放', id: 'mePlayAll', primary: true }, { label: '清空清单', id: 'meClear' }]
+          ? [{ label: '播放清单', id: 'mePlayAll', primary: true }, { label: '清空清单', id: 'meClear' }]
           : [{ label: '去逛歌曲', href: '#/songs', primary: true }]
       });
     }
@@ -126,7 +126,7 @@
       box.onclick = e => {
         if (e.target.closest('#clearListening')) {
           const panel = C.openModal({
-            title: '清除听歌记录？',
+            title: '清除听歌记录？', initialClose: true,
             body: '<p>将移除年度听歌统计、最近听过的版本与续听位置，保留私人磁带和想听清单。</p>' +
               '<button class="btn btn-primary" id="confirmClearListening">确认清除</button>'
           });
@@ -228,6 +228,11 @@
 
     function paintHead(list) {
       var st = stats(list);
+      const play = container.querySelector('#mePlayAll');
+      if (play) {
+        play.disabled = !st.playable;
+        play.textContent = st.playable ? '播放清单 · ' + st.playable + ' 首' : '暂无可播放录播';
+      }
       var nums = container.querySelectorAll('.pgh-stat b');
       var vals = [D.fmtInt(st.playable), D.fmtInt(st.artists), D.fmtInt(st.sings)];
       for (var i = 0; i < nums.length && i < vals.length; i++) nums[i].textContent = vals[i];
@@ -254,6 +259,7 @@
       bindBackup();
       window.SUITapes.paint();
       paintLog();
+      paintHead(list);
       bindHead();
       bindTable();
       FX.countAll(container);
@@ -265,8 +271,8 @@
       if (playAll) {
         playAll.addEventListener('click', function () {
           var list = sortList(Me.list(), state.sort);
-          if (!list.length) return;
-          if (!Queue.set(list, 0)) C.toast('清单里的歌都没有录播片段');
+          if (Queue.set(list.filter(D.canPlay), 0) && Queue.size() > 1)
+            C.toast('清单已载入，按播放器的「下一首」切歌');
         });
       }
 
@@ -287,9 +293,10 @@
             return;
           }
           clearTimeout(timer);
+          armed = false;
+          clr.classList.remove('btn-primary');
+          clr.textContent = label;
           Me.clear();
-          C.toast('想听清单已清空');
-          repaintAll();
         });
       }
     }

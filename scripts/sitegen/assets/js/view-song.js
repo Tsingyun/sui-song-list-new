@@ -630,7 +630,7 @@
        直链打开时退回歌曲列表 */
     function goBack() {
       var origin = C.currentRoute()?.origin;
-      if (origin?.search && history.state?.searchEntry) {
+      if (origin && (history.state?.browseEntry || (origin.search && history.state?.searchEntry))) {
         history.back();
         return;
       }

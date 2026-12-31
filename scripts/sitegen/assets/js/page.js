@@ -214,7 +214,7 @@
          表已经揭示过（搜索/翻页重画）→ 新行直接可见，不重放动画。 */
       if (!table.classList.contains('fx-in')) tr.classList.add('fx-rv');
       var rank = ranks ? ranks[s.name] : null;
-      var bili = s.bili && s.bili.length;
+      var bili = D.canPlay(s);
       /* 标签 / 原唱 / 语言都是「能去哪儿」的入口：
          标签 → 该标签的曲目、原唱 → 该原唱的全部歌、语言 → 该语种的曲目。
          以前它们是纯文本，用户只能自己猜。表格里这三种保留徽标形状
@@ -227,7 +227,7 @@
         : '';
       var sub = [s.t ? '<span class="tr">' + D.highlight(s.t, query) + '</span>' : '', tags]
         .filter(Boolean).join('');
-      if (o.year && bili) sub += '<span class="take-date">录播 ' + esc(s.bili[0].live) + '</span>';
+      if (o.year && bili) sub += '<span class="take-date">录播 ' + esc(D.defaultTake(s).live) + '</span>';
       var w = max > 0 ? (s.count / max).toFixed(3) : 0;
 
       var html = '';
@@ -302,13 +302,12 @@
         e.preventDefault();
         var song = D.findSong(play.dataset.play);
         if (!song) return;
-        if (song.bili && song.bili.length) {
-          /* 一批歌里有第二首能播的，才值得开队列（单首时「下一首」是灰的） */
-          var batch = tbody.__suiSongs || [];
-          var at = batch.findIndex(item => item.name === song.name);
-          if (at >= 0) song = batch[at];
-          if (Queue && batch.length > 1 && Queue.set(batch, at < 0 ? 0 : at)) return;
-          C.openPlayer(song, Math.max(0, song.bili.indexOf(D.defaultTake(song))));
+        var batch = tbody.__suiSongs || [];
+        var at = batch.findIndex(item => item.name === song.name);
+        if (at >= 0) song = batch[at];
+        if (D.canPlay(song)) {
+          if (Queue && batch.length > 1 && at >= 0 && Queue.set(batch, at)) return;
+          C.openPlayer(song, song.bili.indexOf(D.defaultTake(song)));
         } else {
           C.openExternal('https://search.bilibili.com/all?keyword=' +
             encodeURIComponent('岁己SUI ' + song.name + ' 歌切'));
