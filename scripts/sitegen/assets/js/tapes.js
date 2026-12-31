@@ -6,15 +6,43 @@
   const tapes = () => Me.log().tapes;
   const number = i => String(i).padStart(2, '0');
 
+  // Ordered recording IDs are stable across renames and backup restores.
+  const inks = [
+    ['#ac3337','#f2bd82'], ['#244c60','#9ecfc7'], ['#5b4371','#edb7ae'],
+    ['#30564e','#e8cd8f'], ['#a1492a','#f7ce8b'], ['#324377','#efab83']
+  ];
+  function printTape(tracks) {
+    let code = 17;
+    const covers = new Set();
+    for (const t of tracks) {
+      for (const c of t.bv) code = (Math.imul(code,31) + c.charCodeAt(0)) >>> 0;
+      if (covers.size < 3) {
+        const song = D.findSong(t.name);
+        if (song?.wall || song?.art) covers.add(song.wall || song.art);
+      }
+    }
+    const [ink,paper] = inks[code % inks.length];
+    const waves = Array.from({length:9},(_,i) => {
+      const h = (code >>> (i*3)) % 32;
+      return `<path d="M0 ${i*4+10} Q55 ${h-16} 110 ${i*5+8} T260 ${i*4+8}"/>`;
+    }).join('');
+    const scene = `<svg class="tape-print" viewBox="0 0 260 55" preserveAspectRatio="none">
+      <circle cx="${60+code%140}" cy="17" r="14" fill="var(--tint)"/>
+      <g stroke="var(--tint)" fill="none" opacity=".7">${waves}</g></svg>`;
+    const strip = Array.from(covers,src => `<img alt="" loading="lazy" src="${esc(src)}">`).join('');
+    return {scene,strip,ink,paper};
+  }
+
   function cassette(tape) {
+    const print = printTape(tape.tracks);
     const years = tape.tracks.map(t => {
       const clip = D.findSong(t.name).bili.find(c => c.bv === t.bv);
       return (clip.live || clip.dt || '').slice(0,4);
     }).filter(Boolean).sort();
     const year = years[0] === years.at(-1) ? years[0] : years[0] + '–' + years.at(-1);
-    return `<div class="cassette" data-band="${Number(years[0]) % 3}" aria-hidden="true">
-      <div class="tape-label"><span>SUI</span><b>${esc(tape.name)}</b></div>
-      <div class="tape-heads"><i></i><span></span><i></i></div>
+    return `<div class="cassette" style="--tape-ink:${print.ink};--tint:${print.paper}" aria-hidden="true">
+      <div class="tape-label"><span>SUI</span><b>${esc(tape.name)}</b><div class="tape-strip">${print.strip}</div></div>
+      <div class="tape-heads">${print.scene}<i></i><span></span><i></i></div>
       <div class="tape-bottom">${esc(year || 'SUI')}　/　${number(tape.tracks.length)} ${tape.tracks.length === 1 ? 'TRACK' : 'TRACKS'}</div>
     </div>`;
   }
@@ -67,7 +95,7 @@
     const active = C.currentTake();
     const queue = window.SUIQueue.items();
     const tracks = active ? (queue.length ? queue.map(s => ({
-      name:s.name, sid:s.sid, bv:(s.selectedTake || s.bili[0]).bv, fixed:true
+      name:s.name, sid:s.sid, bv:D.defaultTake(s).bv, fixed:true
     })) : [{name:active.song.name, sid:active.song.sid, bv:active.clip.bv, fixed:true}]) :
       Me.log().tracks.map(t => ({...t, fixed:true}));
     if (!tracks.length) return C.toast('先打开一段录播或一份歌单');
@@ -104,7 +132,7 @@
         <div class="tape-tools"><button data-action="show" aria-expanded="false">${t.tracks.length} 段录播 ↓</button>
         <button data-action="rename">改名</button><button data-action="delete">删除</button></div>
         <div class="tape-tracks" hidden></div></article>`).join('') + '</div>' :
-        '<p class="sec-note">打开播放器的「队列」就能保存磁带。<a href="#/grooves?recorded=1">去唱片长廊选歌 ↗</a></p>');
+        '<p class="sec-note">从<a href="#/radio">选曲电台</a>直接保存一组歌，或在播放器的「队列」里保存自己的顺序。<a href="#/grooves?recorded=1">去唱片长廊选歌 ↗</a></p>');
     updateCapture();
     function showTracks(article, tape, open) {
       const tracks = article.querySelector('.tape-tracks');
@@ -143,5 +171,11 @@
     };
   }
 
-  window.SUITapes = {capture,paint};
+  function fromStation(name, songs) {
+    const tracks = songs.filter(D.canPlay).map(s => ({
+      name:s.name, sid:s.sid, bv:D.defaultTake(s).bv, fixed:true
+    }));
+    if (tracks.length) editor({name, tracks});
+  }
+  window.SUITapes = {capture,paint,fromStation};
 })();

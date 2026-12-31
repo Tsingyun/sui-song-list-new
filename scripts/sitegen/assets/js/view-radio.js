@@ -78,7 +78,8 @@
           <label class="air-check"><input type="checkbox" id="airRecorded" ${state.recorded ? 'checked' : ''}>只看可播放</label>
           <button id="airReset">清空筛选</button></div>
         <div class="air-notes"><h2 id="airCount" tabindex="-1" aria-live="polite"></h2>
-          <span>心情与主题为编辑联想，仅标注部分曲目。</span></div>
+          <span>心情与主题为编辑联想，仅标注部分曲目。</span>
+          <button id="airTape" class="btn btn-sm">保存为磁带</button></div>
         <div id="airList"></div><button class="btn" id="airMore">显示更多 ↓</button>
       </div>`;
     const $ = sel => container.querySelector(sel);
@@ -136,6 +137,9 @@
       result = matches(state);
       const playable = result.filter(D.canPlay);
       const name = state.theme && !preset[0] ? state.theme : preset[1];
+      $('#airTape').hidden = !playable.length;
+      $('#airTape').textContent = '＋ 保存为磁带 · ' + playable.length + ' 首';
+      $('#airTape').onclick = () => window.SUITapes.fromStation(name, playable);
       $('#airName').textContent = name;
       $('#airCaption').textContent = state.theme && !preset[0] ? '从「' + name + '」联想到的旋律。' : preset[2];
       const station = presets.indexOf(preset);

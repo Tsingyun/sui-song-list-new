@@ -8231,6 +8231,46 @@ html:has(#playerPanel.open.maximized) { overflow:hidden; }
   color:var(--accent-deep); font-weight:600;
 }
 
+/* Paper scenery behind the singer. Keep the existing ring and scroll mask. */
+#homeStage[data-light=day] { --horizon:#699eaa; --sky:#25465b; --sun:#ffedbc; }
+#homeStage[data-light=sunset] { --horizon:#d5724a; --sky:#472b45; --sun:#ffb460; }
+#homeStage[data-light=night] { --horizon:#485185; --sky:#101b39; --sun:#e4eafa; }
+#homeStage .stage-print {
+  isolation:isolate;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--sky) 88%,transparent),color-mix(in srgb,var(--horizon) 83%,transparent) 65%,var(--plate) 95%);
+}
+#homeStage .stage-print::before { z-index:1; }
+@media(min-width:1100px) {
+  #homeStage .stage-vignette {
+    background:linear-gradient(0deg,var(--plate),transparent 24%),linear-gradient(90deg,var(--plate),transparent 52% 88%,rgba(10,10,12,.6));
+  }
+}
+.stage-sky { position:absolute; inset:0 0 0 auto; width:78%; height:100%; color:var(--sun); mask-image:linear-gradient(90deg,transparent,black 28%); }
+.sky-clouds { opacity:.27; }
+.sky-stars,[data-light=night] .sky-clouds { display:none; }
+[data-light=night] .sky-stars { display:block; }
+.sky-orb { position:absolute; left:81%; top:10%; width:min(7vw,11svh); aspect-ratio:1;
+  background:var(--sun); opacity:.87; border-radius:50%; }
+[data-light=night] .sky-orb { mask:radial-gradient(circle at 70% 29%,transparent 48%,black 49%); }
+[data-light=sunset] .sky-orb { top:50%; left:80%; width:min(12vw,20svh); mask:repeating-linear-gradient(black 0 9px, transparent 9px 11px); }
+.stage-portrait { z-index:2; }
+.sky-hills { opacity:.72; }
+@media(max-aspect-ratio:9/10) {
+  #homeStage .stage-vignette {
+    background:linear-gradient(0deg,var(--plate) 7%,transparent 32%),
+      linear-gradient(160deg,rgba(9,10,13,.8),transparent 42%);
+  }
+}
+.stage-light { display:flex; pointer-events:auto; align-items:center; font:500 .8rem var(--sans); letter-spacing:.06em; color:var(--plate-ink-2); }
+.stage-light select { cursor:pointer; color:var(--plate-ink); background:transparent; border:0; font:inherit; padding:0 .35rem; min-height:44px; }
+.stage-light option { color:var(--ink); background:var(--paper); }
+@media(max-width:820px) {
+  #homeStage .hud-code,#homeStage .hud-en,#homeStage .hud-sep { display:none; }
+  .stage-sky { width:100%; mask-image:linear-gradient(110deg,transparent 20%,black 68%); }
+  .sky-orb { left:71%; top:19%; width:16vw; }
+  [data-light=sunset] .sky-orb { left:71%; top:21%; width:21vw; }
+}
+
 
 /* Listening shortcuts and chronological index share the same section heading. */
 @media(min-width:901px) {
@@ -8550,13 +8590,17 @@ body:has(#playerPanel.open) .enqueue { display:block; }
   position:absolute; inset:9% 8% 61%; display:flex; align-items:center; gap:5%; padding-inline:5%;
   background:var(--plate-ink); color:var(--plate); border-bottom:5px solid var(--accent); text-align:left;
 }
-.cassette[data-band="0"] .tape-label { border-color:var(--gold); }
-.cassette[data-band="1"] .tape-label { border-color:var(--navy); }
+.cassette .tape-label { border-color:var(--tape-ink); padding-inline:3% 1%; gap:3%; }
+.tape-label b { min-width:0; }
+.tape-strip { display:flex; height:78%; max-width:38%; }
+.tape-strip img { min-width:0; height:100%; aspect-ratio:1; object-fit:cover; }
+.tape-print { position:absolute; inset:0; width:100%; height:100%; }
+.tape-heads > :is(i,span) { position:relative; }
 .tape-label span { font:900 .9rem var(--mono); letter-spacing:.06em; }
 .tape-label b { flex:1; font-size:1rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; border-bottom:1px solid var(--plate); }
 .tape-heads {
   display:flex; align-items:center; justify-content:space-evenly; position:absolute; inset:43% 8% 24%;
-  background:repeating-linear-gradient(0deg,var(--plate) 0 3px,var(--plate-line) 3px 4px);
+  background:var(--tape-ink);
 }
 .tape-heads i {
   height:77%; aspect-ratio:1; border-radius:50%; box-shadow:0 0 0 4px var(--plate);
@@ -8571,7 +8615,7 @@ body:has(#playerPanel.open) .enqueue { display:block; }
 }
 .tape-bottom {
   position:absolute; inset:80% 16% 2%; display:grid; place-items:center; background:var(--plate);
-  color:var(--gold); font:600 .7rem var(--mono); letter-spacing:.12em; clip-path:polygon(5% 0,95% 0,100% 100%,0 100%);
+  color:var(--tint); font:600 .7rem var(--mono); letter-spacing:.12em; clip-path:polygon(5% 0,95% 0,100% 100%,0 100%);
 }
 
 @media (max-width:640px) {
@@ -8716,6 +8760,15 @@ body:has(#playerPanel.open) .enqueue { display:block; }
 .air-empty button:hover { text-decoration:underline; text-underline-offset:.35em; }
 .air-empty [data-relax] { color:var(--accent); }
 .air-presets { flex-wrap:wrap; row-gap:0; }
+
+#airTape[hidden] { display:none; }
+#airTape { min-height:42px; }
+.air-notes span { margin-right:auto; }
+@media(max-width:700px) {
+  .air-notes span { order:1; width:100%; }
+  .air-notes h2 { font-size:1rem; }
+  #airTape { padding-inline:.5rem; font-size:.77rem; }
+}
 
 </style>
 </head>
@@ -12179,15 +12232,43 @@ body:has(#playerPanel.open) .enqueue { display:block; }
   const tapes = () => Me.log().tapes;
   const number = i => String(i).padStart(2, '0');
 
+  // Ordered recording IDs are stable across renames and backup restores.
+  const inks = [
+    ['#ac3337','#f2bd82'], ['#244c60','#9ecfc7'], ['#5b4371','#edb7ae'],
+    ['#30564e','#e8cd8f'], ['#a1492a','#f7ce8b'], ['#324377','#efab83']
+  ];
+  function printTape(tracks) {
+    let code = 17;
+    const covers = new Set();
+    for (const t of tracks) {
+      for (const c of t.bv) code = (Math.imul(code,31) + c.charCodeAt(0)) >>> 0;
+      if (covers.size < 3) {
+        const song = D.findSong(t.name);
+        if (song?.wall || song?.art) covers.add(song.wall || song.art);
+      }
+    }
+    const [ink,paper] = inks[code % inks.length];
+    const waves = Array.from({length:9},(_,i) => {
+      const h = (code >>> (i*3)) % 32;
+      return `<path d="M0 ${i*4+10} Q55 ${h-16} 110 ${i*5+8} T260 ${i*4+8}"/>`;
+    }).join('');
+    const scene = `<svg class="tape-print" viewBox="0 0 260 55" preserveAspectRatio="none">
+      <circle cx="${60+code%140}" cy="17" r="14" fill="var(--tint)"/>
+      <g stroke="var(--tint)" fill="none" opacity=".7">${waves}</g></svg>`;
+    const strip = Array.from(covers,src => `<img alt="" loading="lazy" src="${esc(src)}">`).join('');
+    return {scene,strip,ink,paper};
+  }
+
   function cassette(tape) {
+    const print = printTape(tape.tracks);
     const years = tape.tracks.map(t => {
       const clip = D.findSong(t.name).bili.find(c => c.bv === t.bv);
       return (clip.live || clip.dt || '').slice(0,4);
     }).filter(Boolean).sort();
     const year = years[0] === years.at(-1) ? years[0] : years[0] + '–' + years.at(-1);
-    return `<div class="cassette" data-band="${Number(years[0]) % 3}" aria-hidden="true">
-      <div class="tape-label"><span>SUI</span><b>${esc(tape.name)}</b></div>
-      <div class="tape-heads"><i></i><span></span><i></i></div>
+    return `<div class="cassette" style="--tape-ink:${print.ink};--tint:${print.paper}" aria-hidden="true">
+      <div class="tape-label"><span>SUI</span><b>${esc(tape.name)}</b><div class="tape-strip">${print.strip}</div></div>
+      <div class="tape-heads">${print.scene}<i></i><span></span><i></i></div>
       <div class="tape-bottom">${esc(year || 'SUI')}　/　${number(tape.tracks.length)} ${tape.tracks.length === 1 ? 'TRACK' : 'TRACKS'}</div>
     </div>`;
   }
@@ -12240,7 +12321,7 @@ body:has(#playerPanel.open) .enqueue { display:block; }
     const active = C.currentTake();
     const queue = window.SUIQueue.items();
     const tracks = active ? (queue.length ? queue.map(s => ({
-      name:s.name, sid:s.sid, bv:(s.selectedTake || s.bili[0]).bv, fixed:true
+      name:s.name, sid:s.sid, bv:D.defaultTake(s).bv, fixed:true
     })) : [{name:active.song.name, sid:active.song.sid, bv:active.clip.bv, fixed:true}]) :
       Me.log().tracks.map(t => ({...t, fixed:true}));
     if (!tracks.length) return C.toast('先打开一段录播或一份歌单');
@@ -12277,7 +12358,7 @@ body:has(#playerPanel.open) .enqueue { display:block; }
         <div class="tape-tools"><button data-action="show" aria-expanded="false">${t.tracks.length} 段录播 ↓</button>
         <button data-action="rename">改名</button><button data-action="delete">删除</button></div>
         <div class="tape-tracks" hidden></div></article>`).join('') + '</div>' :
-        '<p class="sec-note">打开播放器的「队列」就能保存磁带。<a href="#/grooves?recorded=1">去唱片长廊选歌 ↗</a></p>');
+        '<p class="sec-note">从<a href="#/radio">选曲电台</a>直接保存一组歌，或在播放器的「队列」里保存自己的顺序。<a href="#/grooves?recorded=1">去唱片长廊选歌 ↗</a></p>');
     updateCapture();
     function showTracks(article, tape, open) {
       const tracks = article.querySelector('.tape-tracks');
@@ -12316,7 +12397,13 @@ body:has(#playerPanel.open) .enqueue { display:block; }
     };
   }
 
-  window.SUITapes = {capture,paint};
+  function fromStation(name, songs) {
+    const tracks = songs.filter(D.canPlay).map(s => ({
+      name:s.name, sid:s.sid, bv:D.defaultTake(s).bv, fixed:true
+    }));
+    if (tracks.length) editor({name, tracks});
+  }
+  window.SUITapes = {capture,paint,fromStation};
 })();
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -14059,7 +14146,9 @@ body:has(#playerPanel.open) .enqueue { display:block; }
     if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
   }
 
+  let releaseLight;
   function teardown() {
+    releaseLight?.(); releaseLight = null;
     releaseRail?.(); releaseRail = null;
     unbindFigures();
     releaseIntro?.(); releaseIntro = null;
@@ -14086,15 +14175,54 @@ body:has(#playerPanel.open) .enqueue { display:block; }
 
 
   /* ── 00 舞台 ──────────────────────────────────────────────────── */
+  const skies = {auto:'随时间', day:'晴昼', sunset:'晚霞', night:'星夜'};
+  function lightMode() {
+    try {
+      const mode = localStorage.getItem('sui-stage-light');
+      if (Object.hasOwn(skies,mode)) return mode;
+    } catch (_) {}
+    return 'auto';
+  }
+  function lightAt(mode) {
+    const hour = new Date().getHours();
+    return mode !== 'auto' ? mode : hour < 6 || hour >= 21 ? 'night' : hour >= 17 ? 'sunset' : 'day';
+  }
+
+  function skyline() {
+    const stars = Array.from({length:83}, (_,i) => {
+      const x = (i*137)%990, y = (i*i*17+31)%480;
+      return i%9 ? `<circle cx="${x}" cy="${y}" r="${.55+i%3*.43}"/>` :
+        `<path transform="translate(${x} ${y})" d="M0-9L1-1 7 0 1 1 0 9-1 1-7 0-1-1Z"/>`;
+    }).join('');
+    return `<svg class="stage-sky" viewBox="0 0 1000 720" preserveAspectRatio="none">
+      <g class="sky-stars" fill="#fae9c5">${stars}
+        <path d="M62 190l95-72 74 15 48-52 130 19M760 66l60 70 52-19 85 60" fill="none" stroke="currentColor" opacity=".45"/>
+      </g>
+      <g class="sky-clouds" fill="currentColor">
+        <path d="M8 146Q80 142 91 125Q106 113 148 118Q188 79 239 111Q290 112 340 149Z"/>
+        <path d="M655 235Q706 216 732 219Q801 156 869 196Q889 185 917 201L1000 219V237Z"/>
+        <path d="M721 261L980 246 948 256ZM81 164L370 157 186 169Z"/>
+      </g>
+      <g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+        <path d="M178 202q14-4 22 7q3-14 25-18M232 178q9 0 14 6q4-10 14-11M138 221q8-3 13 3q2-8 12-11"/>
+      </g>
+      <g class="sky-hills">
+        <path fill="currentColor" opacity=".35" d="M0 480L96 453L138 468L243 418L328 476L465 440L652 491L777 404L829 431L940 374L1000 395V720H0Z"/>
+        <path fill="#151824" d="M0 507L73 462L201 514L293 492L455 542L587 523L766 466L835 475L1000 432V720H0Z"/>
+        <path fill="currentColor" opacity=".42" d="M0 535H1000V538H0ZM110 545h221v1H110ZM812 552h164v2H812ZM866 560h42v1h-42Z"/>
+      </g>
+    </svg><span class="sky-orb"></span>`;
+  }
+
   function stageSection(S, span, intro) {
     var art = 'assets/home/vocal.webp';
-    const hour = new Date().getHours();
-    const light = hour < 6 || hour >= 21 ? 'night' : hour >= 17 ? 'sunset' : 'day';
+    const mode = lightMode();
+    const light = lightAt(mode);
     return '<section class="stage" data-light="' + light + '" id="homeStage" style="--p:0">' +
       '<div class="stage-pin">' +
       '<canvas class="stage-canvas" aria-hidden="true"></canvas>' +
       '<div class="stage-print" aria-hidden="true">' +
-      '<div class="stage-beam"></div>' +
+      '<div class="stage-beam"></div>' + skyline() +
       '<svg class="stage-feather" viewBox="0 0 96 48" fill="currentColor"><path d="M3 44Q35 33 42 14Q61 -1 94 3Q85 20 70 26L77 19L64 29Q53 35 36 34L46 28L30 34L4 46Z"/><path d="M9 43Q46 30 81 9" stroke="var(--plate)" fill="none"/></svg>' +
       '<img class="stage-portrait" src="' + esc(art) + '" alt="" fetchpriority="high" decoding="async">' +
       '</div>' +
@@ -14105,6 +14233,9 @@ body:has(#playerPanel.open) .enqueue { display:block; }
       '<span class="hud-code">ARCHIVE 01 <em>/ 08</em></span>' +
       '<span class="hud-sep"></span>' +
       '<span class="hud-en">SUI SONG ARCHIVE</span>' +
+      '<label class="stage-light">舞台<select aria-label="舞台光景">' +
+      Object.entries(skies).map(([id,name]) => '<option value="' + id + '"' + (mode === id ? ' selected' : '') + '>' + name + '</option>').join('') +
+      '</select></label>' +
       '<span class="hud-gap"></span>' +
       /* v6：数字与标签拆成两层（<b> 数值 / <i> 标签），才能让数字真正可读 ——
          原来 12px 一行「1,175 首收录」，在 1440 屏上要凑近才看得清，
@@ -14753,6 +14884,30 @@ body:has(#playerPanel.open) .enqueue { display:block; }
       });
     });
     const pin = container.querySelector('.stage-pin');
+    const picker = pin.querySelector('.stage-light select');
+    let timer;
+    function syncLight() {
+      clearTimeout(timer);
+      if (document.hidden) return;
+      pin.parentElement.dataset.light = lightAt(picker.value);
+      if (picker.value !== 'auto') return;
+      const now = new Date();
+      const next = new Date(now);
+      next.setHours([6,17,21,30].find(h => h > now.getHours()),0,0,0);
+      timer = setTimeout(syncLight, next - now + 50);
+    }
+    syncLight();
+    document.addEventListener('visibilitychange', syncLight);
+    releaseLight = () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', syncLight);
+    };
+    picker.onchange = e => {
+      const mode = e.target.value;
+      syncLight();
+      try { localStorage.setItem('sui-stage-light',mode); }
+      catch (_) { C.toast('舞台光景仅本次生效'); }
+    };
     const pointer = matchMedia('(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)');
     pin.addEventListener('pointermove', e => {
       if (!pointer.matches) return;
@@ -15768,7 +15923,8 @@ body:has(#playerPanel.open) .enqueue { display:block; }
           <label class="air-check"><input type="checkbox" id="airRecorded" ${state.recorded ? 'checked' : ''}>只看可播放</label>
           <button id="airReset">清空筛选</button></div>
         <div class="air-notes"><h2 id="airCount" tabindex="-1" aria-live="polite"></h2>
-          <span>心情与主题为编辑联想，仅标注部分曲目。</span></div>
+          <span>心情与主题为编辑联想，仅标注部分曲目。</span>
+          <button id="airTape" class="btn btn-sm">保存为磁带</button></div>
         <div id="airList"></div><button class="btn" id="airMore">显示更多 ↓</button>
       </div>`;
     const $ = sel => container.querySelector(sel);
@@ -15826,6 +15982,9 @@ body:has(#playerPanel.open) .enqueue { display:block; }
       result = matches(state);
       const playable = result.filter(D.canPlay);
       const name = state.theme && !preset[0] ? state.theme : preset[1];
+      $('#airTape').hidden = !playable.length;
+      $('#airTape').textContent = '＋ 保存为磁带 · ' + playable.length + ' 首';
+      $('#airTape').onclick = () => window.SUITapes.fromStation(name, playable);
       $('#airName').textContent = name;
       $('#airCaption').textContent = state.theme && !preset[0] ? '从「' + name + '」联想到的旋律。' : preset[2];
       const station = presets.indexOf(preset);

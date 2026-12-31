@@ -65,13 +65,17 @@
   position:absolute; inset:9% 8% 61%; display:flex; align-items:center; gap:5%; padding-inline:5%;
   background:var(--plate-ink); color:var(--plate); border-bottom:5px solid var(--accent); text-align:left;
 }
-.cassette[data-band="0"] .tape-label { border-color:var(--gold); }
-.cassette[data-band="1"] .tape-label { border-color:var(--navy); }
+.cassette .tape-label { border-color:var(--tape-ink); padding-inline:3% 1%; gap:3%; }
+.tape-label b { min-width:0; }
+.tape-strip { display:flex; height:78%; max-width:38%; }
+.tape-strip img { min-width:0; height:100%; aspect-ratio:1; object-fit:cover; }
+.tape-print { position:absolute; inset:0; width:100%; height:100%; }
+.tape-heads > :is(i,span) { position:relative; }
 .tape-label span { font:900 .9rem var(--mono); letter-spacing:.06em; }
 .tape-label b { flex:1; font-size:1rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; border-bottom:1px solid var(--plate); }
 .tape-heads {
   display:flex; align-items:center; justify-content:space-evenly; position:absolute; inset:43% 8% 24%;
-  background:repeating-linear-gradient(0deg,var(--plate) 0 3px,var(--plate-line) 3px 4px);
+  background:var(--tape-ink);
 }
 .tape-heads i {
   height:77%; aspect-ratio:1; border-radius:50%; box-shadow:0 0 0 4px var(--plate);
@@ -86,7 +90,7 @@
 }
 .tape-bottom {
   position:absolute; inset:80% 16% 2%; display:grid; place-items:center; background:var(--plate);
-  color:var(--gold); font:600 .7rem var(--mono); letter-spacing:.12em; clip-path:polygon(5% 0,95% 0,100% 100%,0 100%);
+  color:var(--tint); font:600 .7rem var(--mono); letter-spacing:.12em; clip-path:polygon(5% 0,95% 0,100% 100%,0 100%);
 }
 
 @media (max-width:640px) {

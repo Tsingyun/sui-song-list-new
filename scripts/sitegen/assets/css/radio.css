@@ -114,3 +114,12 @@
 .air-empty button:hover { text-decoration:underline; text-underline-offset:.35em; }
 .air-empty [data-relax] { color:var(--accent); }
 .air-presets { flex-wrap:wrap; row-gap:0; }
+
+#airTape[hidden] { display:none; }
+#airTape { min-height:42px; }
+.air-notes span { margin-right:auto; }
+@media(max-width:700px) {
+  .air-notes span { order:1; width:100%; }
+  .air-notes h2 { font-size:1rem; }
+  #airTape { padding-inline:.5rem; font-size:.77rem; }
+}
