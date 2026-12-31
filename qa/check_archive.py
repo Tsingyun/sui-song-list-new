@@ -43,7 +43,10 @@ def verify(b,base):
     p.wait_for_function("document.title.includes('新名')")
     assert p.evaluate("SUIDomain.findSong('旧版本')===null")
     assert p.evaluate("example.bili.slice(0,4).map(SUIDomain.clipStatus)") == ['已下架','核查超时','已恢复','未核验']
-    p.click('#heroPlay')
+    assert p.locator('#heroPlay').count() == 1
+    assert p.evaluate('SUIDomain.defaultTake(example) === example.bili[1]')
+    assert not p.locator('[data-pick="0"]').count()
+    p.click('.clip-item[data-clip="0"]')
     p.wait_for_selector('.modal')
     assert not p.evaluate('SUIMe.log().history.length')
     p.keyboard.press('Escape')

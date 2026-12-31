@@ -185,6 +185,10 @@ def build_song_payload():
             raise ValueError(f'录播核查状态无效 {bv}')
         date.fromisoformat(check['date'])
     artwork = load_artwork_map()
+    try:
+        sleeves = load_json('sleeve_colors.json')
+    except FileNotFoundError:
+        sleeves = {}
     search = load_json('search_aliases.json')
     works = {}
     for labels, names in search.get('works', {}).items():
@@ -287,6 +291,9 @@ def build_song_payload():
         if art:
             # 已确认的原曲封面（相对 docs/ 的路径）+ 它属于哪张专辑
             song['art'] = art['file']
+            color = sleeves.get(art['file'])
+            if color and re.fullmatch('[0-9a-f]{6}', color):
+                song['sleeve'] = color
             # 唱片墙小图（256 方图，scripts/build_wall_assets.py 产出）。
             # 首页那面墙一次要用 132 张不同封面，用 640 原图线上要 5 MB / 5 秒；
             # 小图同批只要 1 MB。没生成就退回原图 —— 缺资源时只是慢，不能空着。
