@@ -1,0 +1,123 @@
+{
+  "method": "Idle frames per elapsed time, headless Chromium. 390 is desktop touch emulation at DPR 2.",
+  "results": [
+    {
+      "viewport": [
+        3840,
+        2160
+      ],
+      "errors": [],
+      "warnings": [],
+      "performance": {
+        "frames": 534,
+        "milliseconds": 4005,
+        "fps": 133.32,
+        "quality": "ultra",
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti (0x00002C05) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "vendor": "Google Inc. (NVIDIA)",
+        "unmasked": true,
+        "buffer": [
+          3840,
+          2160
+        ],
+        "dpr": 1
+      },
+      "tour": {
+        "fps": 133.17902608386007,
+        "p95ms": 7.800000011920929,
+        "frames": 748,
+        "ms": 5616.5
+      }
+    },
+    {
+      "viewport": [
+        1440,
+        900
+      ],
+      "errors": [],
+      "warnings": [],
+      "performance": {
+        "frames": 534,
+        "milliseconds": 4006,
+        "fps": 133.3,
+        "quality": "auto",
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti (0x00002C05) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "vendor": "Google Inc. (NVIDIA)",
+        "unmasked": true,
+        "buffer": [
+          1440,
+          900
+        ],
+        "dpr": 1
+      },
+      "qualityBuffers": {
+        "low": [
+          792,
+          495
+        ],
+        "medium": [
+          1080,
+          675
+        ],
+        "high": [
+          1440,
+          900
+        ],
+        "ultra": [
+          1440,
+          900
+        ],
+        "auto": [
+          1440,
+          900
+        ]
+      }
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "errors": [],
+      "warnings": [],
+      "performance": {
+        "frames": 534,
+        "milliseconds": 4009,
+        "fps": 133.21,
+        "quality": "auto",
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti (0x00002C05) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "vendor": "Google Inc. (NVIDIA)",
+        "unmasked": true,
+        "buffer": [
+          733,
+          1587
+        ],
+        "dpr": 2
+      },
+      "qualityBuffers": {
+        "low": [
+          429,
+          928
+        ],
+        "medium": [
+          585,
+          1266
+        ],
+        "high": [
+          780,
+          1688
+        ],
+        "ultra": [
+          780,
+          1688
+        ],
+        "auto": [
+          640,
+          1384
+        ]
+      }
+    }
+  ],
+  "channel": "chrome",
+  "version": "159.0.8154.113"
+}

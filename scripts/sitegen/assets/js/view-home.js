@@ -230,7 +230,7 @@
       '<div class="hud-row hud-top">' +
       '<span class="hud-code">ARCHIVE 01 <em>/ 08</em></span>' +
       '<span class="hud-sep"></span>' +
-      '<span class="hud-en">SUI SONG ARCHIVE</span>' +
+      '<a class="room-door" href="room/index.html">岁己的房间 ↗</a>' +
       '<label class="stage-light">舞台<select aria-label="舞台光景">' +
       Object.entries(skies).map(([id,name]) => '<option value="' + id + '"' + (mode === id ? ' selected' : '') + '>' + name + '</option>').join('') +
       '</select></label>' +

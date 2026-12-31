@@ -6,6 +6,12 @@
 
 ![岁己SUI 歌单档案首页](docs/screenshot.png)
 
+## 岁己的房间
+
+首页舞台左上可进入房间，转动唱片、翻看书架或在窗前听雨。支持鼠标和触控，声音默认关闭。详见[本地预览、构建与实测](room/README.md)。
+
+![窗边的电台 · Blender 渲染](docs/room/poster.jpg)
+
 ## 从哪里开始听
 
 - **找一首歌**　按 Ctrl / Cmd + K 搜索歌名、译名、作品或原唱。打开 [First Love](https://suijisui.uk/#/song/First%20Love)，可以按演唱日期挑选录播。

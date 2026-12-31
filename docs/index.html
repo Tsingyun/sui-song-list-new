@@ -8303,6 +8303,18 @@ html:has(#playerPanel.open.maximized) { overflow:hidden; }
   [data-light=sunset] .sky-orb { left:71%; top:21%; width:21vw; }
 }
 
+#homeStage .room-door {
+  font:600 .87rem/1.4 var(--sans); color:var(--plate-ink); letter-spacing:.06em;
+  display:inline-flex; align-items:center; min-height:44px; white-space:nowrap;
+  transition:color .2s;
+}
+#homeStage .room-door:hover { color:var(--gold); }
+@media(max-width:540px) {
+  #homeStage .hud-top { gap:.52rem; }
+  #homeStage .room-door { font-size:.78rem; }
+  #homeStage .hud-top .hud-stat:last-child { display:none; }
+}
+
 
 /* Listening shortcuts and chronological index share the same section heading. */
 @media(min-width:901px) {
@@ -14265,7 +14277,7 @@ body:has(#playerPanel.open) .enqueue { display:block; }
       '<div class="hud-row hud-top">' +
       '<span class="hud-code">ARCHIVE 01 <em>/ 08</em></span>' +
       '<span class="hud-sep"></span>' +
-      '<span class="hud-en">SUI SONG ARCHIVE</span>' +
+      '<a class="room-door" href="room/index.html">岁己的房间 ↗</a>' +
       '<label class="stage-light">舞台<select aria-label="舞台光景">' +
       Object.entries(skies).map(([id,name]) => '<option value="' + id + '"' + (mode === id ? ' selected' : '') + '>' + name + '</option>').join('') +
       '</select></label>' +

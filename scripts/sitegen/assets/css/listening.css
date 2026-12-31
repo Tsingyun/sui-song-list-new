@@ -270,3 +270,15 @@ html:has(#playerPanel.open.maximized) { overflow:hidden; }
   .sky-orb { left:71%; top:19%; width:16vw; }
   [data-light=sunset] .sky-orb { left:71%; top:21%; width:21vw; }
 }
+
+#homeStage .room-door {
+  font:600 .87rem/1.4 var(--sans); color:var(--plate-ink); letter-spacing:.06em;
+  display:inline-flex; align-items:center; min-height:44px; white-space:nowrap;
+  transition:color .2s;
+}
+#homeStage .room-door:hover { color:var(--gold); }
+@media(max-width:540px) {
+  #homeStage .hud-top { gap:.52rem; }
+  #homeStage .room-door { font-size:.78rem; }
+  #homeStage .hud-top .hud-stat:last-child { display:none; }
+}
