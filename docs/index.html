@@ -8675,6 +8675,13 @@ body:has(#playerPanel.open) .enqueue { display:block; }
 }
 .book-links .radio-link { color:var(--gold); }
 
+.air-empty { padding:2rem 0; }
+.air-empty p { color:var(--ink-2); margin:.5rem 0; }
+.air-empty button { min-height:44px; margin-right:1.5rem; font-weight:650; }
+.air-empty button:hover { text-decoration:underline; text-underline-offset:.35em; }
+.air-empty [data-relax] { color:var(--accent); }
+.air-presets { flex-wrap:wrap; row-gap:0; }
+
 </style>
 </head>
 <body>
@@ -8800,6 +8807,12 @@ body:has(#playerPanel.open) .enqueue { display:block; }
 
   // Only a matched performance date can place a recording in a year.
   // Sort a copy: the full archive still uses its original recording order.
+  // Preserve the archive order and explicit version choices.
+  D.defaultTake = song => song?.selectedTake || song?.bili?.find(c => c.check?.state !== 'gone');
+  D.canPlay = song => {
+    const clip = D.defaultTake(song);
+    return !!clip && clip.check?.state !== 'gone';
+  };
   D.clipsInYear = (song, year) => (song.bili || [])
     .filter(c => c.live?.startsWith(year + '-') && c.check?.state !== 'gone')
     .sort((a, b) => b.live.localeCompare(a.live));
@@ -11116,7 +11129,7 @@ body:has(#playerPanel.open) .enqueue { display:block; }
       queue.items[queue.idx] = { ...queue.items[queue.idx], selectedTake:clip };
       log.index = queue.idx;
       log.tracks = queue.items.map(s => ({
-        name: s.name, sid:s.sid, bv: (s.selectedTake || s.bili[0]).bv,
+        name: s.name, sid:s.sid, bv: (D.defaultTake(s) || s.bili[0]).bv,
         // Older readers restore just the chosen BV instead of all years.
         fixed: s.bili.length === 1 || !!s.reviewYear,
         reviewYear: s.reviewYear
@@ -11316,7 +11329,7 @@ body:has(#playerPanel.open) .enqueue { display:block; }
       item.type = 'button';
       item.dataset.index = i;
       item.setAttribute('aria-current', String(queue.idx === i));
-      const take = song.selectedTake || song.bili[0];
+      const take = D.defaultTake(song) || song.bili[0];
       const date = take.live || take.dt;
       item.textContent = (i+1) + '　' + song.name + (date ? ' · ' + date : '');
       item.title = item.textContent;
@@ -11394,7 +11407,7 @@ body:has(#playerPanel.open) .enqueue { display:block; }
   function playAt(i, bv) {
     var s = queue.items[i];
     if (!s) return false;
-    bv = bv || s.selectedTake?.bv;
+    bv = bv || D.defaultTake(s)?.bv;
     const index = bv ? s.bili.findIndex(c => c.bv === bv) : 0;
     if (index < 0 || C.unavailable(s,s.bili[index])) return false;
     queue.idx = i;
@@ -11407,10 +11420,12 @@ body:has(#playerPanel.open) .enqueue { display:block; }
     /* songs 里可能有没歌切的歌 —— 队列只收能播的，原下标要重新对齐 */
     set: function (songs, idx, bv) {
       var want = (songs || [])[idx || 0];
-      if (want && C.unavailable(want,bv ? want.bili?.find(c=>c.bv===bv) : want.selectedTake || want.bili?.[0])) return false;
-      queue.items = (songs || []).filter(function (s) { return s && s.bili && s.bili.length; });
+      const nextItems = (songs || []).filter(D.canPlay);
+      if (want && (bv || want.selectedTake || idx || !nextItems.length) && C.unavailable(want,bv ? want.bili?.find(c=>c.bv===bv) : D.defaultTake(want) || want.bili?.[0])) return false;
+      if (!nextItems.length) return false;
+      queue.items = nextItems;
       queue.idx = -1;
-      if (!queue.items.length) { syncQueueUi(); return false; }
+
       var at = queue.items.indexOf(want);
       return playAt(at < 0 ? 0 : at, bv);
     },
@@ -11423,7 +11438,7 @@ body:has(#playerPanel.open) .enqueue { display:block; }
         queue.idx = 0;
       }
       if (queue.items.length >= 5000) { C.toast('队列已满'); return; }
-      if (queue.items.some((item,i) => (i === queue.idx ? active.clip : item.selectedTake || item.bili[0]).bv === clip.bv && item.name === song.name)) {
+      if (queue.items.some((item,i) => (i === queue.idx ? active.clip : D.defaultTake(item) || item.bili[0]).bv === clip.bv && item.name === song.name)) {
         C.toast('该录播已在队列中');
         return;
       }
@@ -11596,7 +11611,7 @@ body:has(#playerPanel.open) .enqueue { display:block; }
         : '<span class="pal-cover pal-disc" aria-hidden="true">♫</span>';
       const meta = [s.artist, s.lang, `${s.count} 次演唱`].filter(Boolean).join(' · ');
       const sub = [s.works?.[0], s.t || s.aliases?.find(alias => alias.toLowerCase() === makeKey(query)), meta].filter(Boolean).join(' · ');
-      const play = s.bili?.length
+      const play = D.canPlay(s)
         ? `<button class="pal-play" type="button" data-pal-play="${s.i}" aria-label="试听 ${esc(s.name)}">▶</button>`
         : `<a class="pal-play" href="https://search.bilibili.com/all?keyword=${encodeURIComponent('岁己SUI ' + s.name + ' 歌切')}" target="_blank" rel="noopener" aria-label="在 B站搜索 ${esc(s.name)}">↗</a>`;
       const saved = window.SUIMe.has(s.name);
@@ -11818,7 +11833,7 @@ body:has(#playerPanel.open) .enqueue { display:block; }
       if (target.dataset.palPlay) {
         const song = songList.get(target.dataset.palPlay);
         close();
-        if (song) C.openPlayer(song, 0);
+        if (song && D.canPlay(song)) C.openPlayer(song, song.bili.indexOf(D.defaultTake(song)));
       }
       // 跨页时由路由钩子收起，保留旧画面供共享元素取样。
       if (target.matches('a[href^="#"]') && target.hash === location.hash) close();
@@ -11853,7 +11868,7 @@ body:has(#playerPanel.open) .enqueue { display:block; }
   };
   let playable;
   function refreshDiscovery() {
-    playable ||= D.songs().filter((song) => song.bili?.length);
+    playable ||= D.songs().filter(D.canPlay);
     discovery = { song: drawFrom(playable, discovery?.song), date: drawFrom(D.dayList(), discovery?.date) };
   }
   function withDiscovery() {
@@ -12894,7 +12909,7 @@ body:has(#playerPanel.open) .enqueue { display:block; }
           var at = batch.findIndex(item => item.name === song.name);
           if (at >= 0) song = batch[at];
           if (Queue && batch.length > 1 && Queue.set(batch, at < 0 ? 0 : at)) return;
-          C.openPlayer(song, 0);
+          C.openPlayer(song, Math.max(0, song.bili.indexOf(D.defaultTake(song))));
         } else {
           C.openExternal('https://search.bilibili.com/all?keyword=' +
             encodeURIComponent('岁己SUI ' + song.name + ' 歌切'));
@@ -12966,6 +12981,7 @@ body:has(#playerPanel.open) .enqueue { display:block; }
       '<div class="modal-body"></div>' +
       '</div></div>'
     );
+    overlay.setAttribute('aria-label', opts.title || opts.kicker || '对话框');
     var body = overlay.querySelector('.modal-body');
     if (typeof opts.body === 'string') body.innerHTML = opts.body;
     else if (opts.body) body.appendChild(opts.body);
@@ -12988,7 +13004,7 @@ body:has(#playerPanel.open) .enqueue { display:block; }
       done = true;
       overlay.remove();
       document.body.style.overflow = modalStack.length ? 'hidden' : '';
-      if (restoreFocus && lastFocus && lastFocus.isConnected) {
+      if (restoreFocus && lastFocus && lastFocus.isConnected && (!modalStack.length || modalStack.at(-1).overlay.contains(lastFocus))) {
         try { lastFocus.focus({ preventScroll: true }); } catch (e) { /* 元素已不可聚焦 */ }
       }
       if (opts.onClose) opts.onClose();
@@ -13015,15 +13031,31 @@ body:has(#playerPanel.open) .enqueue { display:block; }
     modalStack.push(api);
     root.appendChild(overlay);
     document.body.style.overflow = 'hidden';
-    var focusable = body.querySelector('input, select, textarea, button');
-    if (focusable) focusable.focus({ preventScroll: true });
+    function stops(scope) {
+      return Array.from(scope.querySelectorAll('a[href],input,select,textarea,button,summary,[tabindex]'))
+        .filter(el => el.tabIndex >= 0 && !el.matches(':disabled') && !el.closest('[inert]') &&
+          el.getClientRects().length && getComputedStyle(el).visibility === 'visible');
+    }
+    overlay.addEventListener('keydown', function (e) {
+      if (e.key !== 'Tab' || e.defaultPrevented || modalStack.at(-1) !== api) return;
+      const items = stops(overlay);
+      const edge = e.shiftKey ? items[0] : items.at(-1);
+      if (document.activeElement === edge) {
+        e.preventDefault();
+        (e.shiftKey ? items.at(-1) : items[0]).focus();
+      }
+    });
+    (stops(body)[0] || overlay.querySelector('.modal-x')).focus({ preventScroll: true });
     /* 长详情的修复关键：聚焦可能把弹窗内容滚到底部（v3.7.9 前用户打开详情
        直接看到结尾、要往上滚才能找到开头），聚焦后一律回到内容顶部 */
     body.scrollTop = 0;
     return api;
   };
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && modalStack.length) modalStack[modalStack.length - 1].close();
+    if (e.key === 'Escape' && modalStack.length && !e.isComposing && !e.defaultPrevented) {
+      e.preventDefault();
+      modalStack.at(-1).close();
+    }
   });
   C.closeAllModals = function (instant) {
     while (modalStack.length) modalStack[modalStack.length - 1].close(instant);
@@ -13060,7 +13092,7 @@ body:has(#playerPanel.open) .enqueue { display:block; }
       if (queued.length && queued[SUIQueue.index()] !== song) {
         // Opening the same BV from the song archive must restore all versions.
         const index = queued.findIndex(s => s.name === song.name && s.reviewYear === song.reviewYear &&
-          (s.selectedTake || s.bili[0]).bv === song.bili[clipIdx || 0]?.bv);
+          (D.defaultTake(s) || s.bili[0]).bv === song.bili[clipIdx || 0]?.bv);
         if (index >= 0) return SUIQueue.play(index);
         SUIQueue.clear();
       }
@@ -13382,9 +13414,9 @@ body:has(#playerPanel.open) .enqueue { display:block; }
         api.close();
         C.go('song', {}, encodeURIComponent(picked.name));
       });
-      if (picked.bili && picked.bili.length) {
+      if (D.canPlay(picked)) {
         var play = C.h('<button type="button" class="btn btn-primary">▶ 播放这首歌</button>');
-        play.addEventListener('click', function () { api.close(); C.openPlayer(picked, 0); });
+        play.addEventListener('click', function () { api.close(); C.openPlayer(picked, picked.bili.indexOf(D.defaultTake(picked))); });
         actions.appendChild(play);
         actions.appendChild(more);
       } else {
@@ -15603,9 +15635,9 @@ body:has(#playerPanel.open) .enqueue { display:block; }
       </div></header>
       <div class="pg-main air-main">
         <div class="air-controls">${selects}
-          <label class="air-check"><input type="checkbox" id="airRecorded" ${state.recorded ? 'checked' : ''}>只看有录播</label>
+          <label class="air-check"><input type="checkbox" id="airRecorded" ${state.recorded ? 'checked' : ''}>只看可播放</label>
           <button id="airReset">清空筛选</button></div>
-        <div class="air-notes"><h2 id="airCount" aria-live="polite"></h2>
+        <div class="air-notes"><h2 id="airCount" tabindex="-1" aria-live="polite"></h2>
           <span>心情与主题为编辑联想，仅标注部分曲目。</span></div>
         <div id="airList"></div><button class="btn" id="airMore">显示更多 ↓</button>
       </div>`;
@@ -15621,22 +15653,36 @@ body:has(#playerPanel.open) .enqueue { display:block; }
           <span><strong>${esc(s.name)}</strong><small>${esc(s.artist || s.lang)}</small></span>
           <span class="air-tags">${esc([...D.radioLabels(s),...(s.tags || [])].slice(0,4).join(' · '))}</span>
           <small class="air-language">${esc(s.lang)}</small></a>
-          ${s.bili?.length ? '<button data-tune="' + (visible+i) + '" aria-label="播放 ' + esc(s.name) + '">▶</button>' : '<small>无录播</small>'}</div>`).join(''));
+          ${D.canPlay(s) ? '<button data-tune="' + (visible+i) + '" aria-label="播放 ' + esc(s.name) + '">▶</button>' : '<small>' + (s.bili?.length ? '已下架' : '无录播') + '</small>'}</div>`).join(''));
       visible += block.length;
       $('#airMore').hidden = visible >= result.length;
+      $('#airMore').textContent = '再显示 ' + Math.min(pageSize, result.length - visible) + ' 首 · 剩余 ' + (result.length - visible) + ' 首 ↓';
     }
     function saveState() {
       C.replaceQuiet('radio', {...state,theme:state.theme || 'free', recorded:state.recorded ? '1' : '',
         page:String(Math.max(1, Math.ceil(visible/pageSize)))});
     }
+    function matches(filters) {
+      const active = D.radioGroups.filter(g => g.title === filters[g.kind]);
+      const source = active.length ? active[0].songs.map(i => D.songs()[i]) : D.songs();
+      return source.filter(s => (!filters.recorded || D.canPlay(s)) &&
+        (!filters.genre || s.tags?.includes(filters.genre)) && (!filters.lang || s.lang === filters.lang) &&
+        active.every(g => g.ids.has(s.i)));
+    }
+    function alternatives() {
+      const choices = Object.keys(state).filter(key => state[key]).map(key => {
+        const n = matches({...state, [key]:''}).length;
+        const label = key === 'recorded' ? '只看可播放' : state[key];
+        return n ? `<button data-relax="${key}">取消「${esc(label)}」 · ${n} 首</button>` : '';
+      }).join('');
+      return '<div class="air-empty"><strong>没有同时符合这些条件的歌曲</strong>' +
+        (choices ? '<p>保留其他条件，试试以下选择</p>' + choices : '<p>请调整两项或更多条件。</p>') +
+        '<button data-clear>查看全部歌曲</button></div>';
+    }
     function refresh(sync) {
       const preset = presets.find(p => p[0] === state.theme) || presets.at(-1);
-      const active = D.radioGroups.filter(g => g.title === state[g.kind]);
-      const source = active.length ? active[0].songs.map(i => D.songs()[i]) : D.songs();
-      result = source.filter(s => (!state.recorded || s.bili?.length) &&
-        (!state.genre || s.tags?.includes(state.genre)) && (!state.lang || s.lang === state.lang) &&
-        active.every(g => g.ids.has(s.i)));
-      const playable = result.filter(s => s.bili?.length);
+      result = matches(state);
+      const playable = result.filter(D.canPlay);
       const name = state.theme && !preset[0] ? state.theme : preset[1];
       $('#airName').textContent = name;
       $('#airCaption').textContent = state.theme && !preset[0] ? '从「' + name + '」联想到的旋律。' : preset[2];
@@ -15651,7 +15697,7 @@ body:has(#playerPanel.open) .enqueue { display:block; }
       for (const s of selectsEl) s.value = state[s.dataset.filter];
       $('#airRecorded').checked = state.recorded;
       $('#airCount').textContent = '选曲结果 · ' + result.length + ' 首';
-      $('#airList').innerHTML = result.length ? '' : '<p>没有同时满足这些条件的歌。可以取消一项筛选，或 <button data-clear>查看全部歌曲</button>。</p>';
+      $('#airList').innerHTML = result.length ? '' : alternatives();
       visible = 0;
       append();
       if (sync) saveState();
@@ -15678,9 +15724,22 @@ body:has(#playerPanel.open) .enqueue { display:block; }
       refresh(true);
     };
     $('#airReset').onclick = reset;
-    $('#airMore').onclick = () => { append(); saveState(); };
+    $('#airMore').onclick = e => {
+      const start = visible;
+      append();
+      saveState();
+      if (!e.detail) $('#airList').children[start]?.querySelector('a').focus();
+    };
     $('#airList').onclick = e => {
-      if (e.target.closest('[data-clear]')) return reset();
+      const relax = e.target.closest('[data-relax]');
+      if (relax || e.target.closest('[data-clear]')) {
+        if (relax) {
+          state[relax.dataset.relax] = relax.dataset.relax === 'recorded' ? false : '';
+          refresh(true);
+        } else reset();
+        $('#airCount').focus({preventScroll:true});
+        return;
+      }
       const button = e.target.closest('[data-tune]');
       if (button) window.SUIQueue.set(result, Number(button.dataset.tune));
     };

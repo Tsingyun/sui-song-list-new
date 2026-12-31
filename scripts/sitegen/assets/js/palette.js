@@ -198,7 +198,7 @@
       queue.items[queue.idx] = { ...queue.items[queue.idx], selectedTake:clip };
       log.index = queue.idx;
       log.tracks = queue.items.map(s => ({
-        name: s.name, sid:s.sid, bv: (s.selectedTake || s.bili[0]).bv,
+        name: s.name, sid:s.sid, bv: (D.defaultTake(s) || s.bili[0]).bv,
         // Older readers restore just the chosen BV instead of all years.
         fixed: s.bili.length === 1 || !!s.reviewYear,
         reviewYear: s.reviewYear
@@ -398,7 +398,7 @@
       item.type = 'button';
       item.dataset.index = i;
       item.setAttribute('aria-current', String(queue.idx === i));
-      const take = song.selectedTake || song.bili[0];
+      const take = D.defaultTake(song) || song.bili[0];
       const date = take.live || take.dt;
       item.textContent = (i+1) + '　' + song.name + (date ? ' · ' + date : '');
       item.title = item.textContent;
@@ -476,7 +476,7 @@
   function playAt(i, bv) {
     var s = queue.items[i];
     if (!s) return false;
-    bv = bv || s.selectedTake?.bv;
+    bv = bv || D.defaultTake(s)?.bv;
     const index = bv ? s.bili.findIndex(c => c.bv === bv) : 0;
     if (index < 0 || C.unavailable(s,s.bili[index])) return false;
     queue.idx = i;
@@ -489,10 +489,12 @@
     /* songs 里可能有没歌切的歌 —— 队列只收能播的，原下标要重新对齐 */
     set: function (songs, idx, bv) {
       var want = (songs || [])[idx || 0];
-      if (want && C.unavailable(want,bv ? want.bili?.find(c=>c.bv===bv) : want.selectedTake || want.bili?.[0])) return false;
-      queue.items = (songs || []).filter(function (s) { return s && s.bili && s.bili.length; });
+      const nextItems = (songs || []).filter(D.canPlay);
+      if (want && (bv || want.selectedTake || idx || !nextItems.length) && C.unavailable(want,bv ? want.bili?.find(c=>c.bv===bv) : D.defaultTake(want) || want.bili?.[0])) return false;
+      if (!nextItems.length) return false;
+      queue.items = nextItems;
       queue.idx = -1;
-      if (!queue.items.length) { syncQueueUi(); return false; }
+
       var at = queue.items.indexOf(want);
       return playAt(at < 0 ? 0 : at, bv);
     },
@@ -505,7 +507,7 @@
         queue.idx = 0;
       }
       if (queue.items.length >= 5000) { C.toast('队列已满'); return; }
-      if (queue.items.some((item,i) => (i === queue.idx ? active.clip : item.selectedTake || item.bili[0]).bv === clip.bv && item.name === song.name)) {
+      if (queue.items.some((item,i) => (i === queue.idx ? active.clip : D.defaultTake(item) || item.bili[0]).bv === clip.bv && item.name === song.name)) {
         C.toast('该录播已在队列中');
         return;
       }
@@ -678,7 +680,7 @@
         : '<span class="pal-cover pal-disc" aria-hidden="true">♫</span>';
       const meta = [s.artist, s.lang, `${s.count} 次演唱`].filter(Boolean).join(' · ');
       const sub = [s.works?.[0], s.t || s.aliases?.find(alias => alias.toLowerCase() === makeKey(query)), meta].filter(Boolean).join(' · ');
-      const play = s.bili?.length
+      const play = D.canPlay(s)
         ? `<button class="pal-play" type="button" data-pal-play="${s.i}" aria-label="试听 ${esc(s.name)}">▶</button>`
         : `<a class="pal-play" href="https://search.bilibili.com/all?keyword=${encodeURIComponent('岁己SUI ' + s.name + ' 歌切')}" target="_blank" rel="noopener" aria-label="在 B站搜索 ${esc(s.name)}">↗</a>`;
       const saved = window.SUIMe.has(s.name);
@@ -900,7 +902,7 @@
       if (target.dataset.palPlay) {
         const song = songList.get(target.dataset.palPlay);
         close();
-        if (song) C.openPlayer(song, 0);
+        if (song && D.canPlay(song)) C.openPlayer(song, song.bili.indexOf(D.defaultTake(song)));
       }
       // 跨页时由路由钩子收起，保留旧画面供共享元素取样。
       if (target.matches('a[href^="#"]') && target.hash === location.hash) close();
@@ -935,7 +937,7 @@
   };
   let playable;
   function refreshDiscovery() {
-    playable ||= D.songs().filter((song) => song.bili?.length);
+    playable ||= D.songs().filter(D.canPlay);
     discovery = { song: drawFrom(playable, discovery?.song), date: drawFrom(D.dayList(), discovery?.date) };
   }
   function withDiscovery() {

@@ -84,3 +84,10 @@
   .air-row>small { white-space:nowrap; }
 }
 .book-links .radio-link { color:var(--gold); }
+
+.air-empty { padding:2rem 0; }
+.air-empty p { color:var(--ink-2); margin:.5rem 0; }
+.air-empty button { min-height:44px; margin-right:1.5rem; font-weight:650; }
+.air-empty button:hover { text-decoration:underline; text-underline-offset:.35em; }
+.air-empty [data-relax] { color:var(--accent); }
+.air-presets { flex-wrap:wrap; row-gap:0; }

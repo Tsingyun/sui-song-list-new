@@ -308,7 +308,7 @@
           var at = batch.findIndex(item => item.name === song.name);
           if (at >= 0) song = batch[at];
           if (Queue && batch.length > 1 && Queue.set(batch, at < 0 ? 0 : at)) return;
-          C.openPlayer(song, 0);
+          C.openPlayer(song, Math.max(0, song.bili.indexOf(D.defaultTake(song))));
         } else {
           C.openExternal('https://search.bilibili.com/all?keyword=' +
             encodeURIComponent('岁己SUI ' + song.name + ' 歌切'));

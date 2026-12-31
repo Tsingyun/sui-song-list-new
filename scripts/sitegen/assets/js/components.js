@@ -22,6 +22,7 @@
       '<div class="modal-body"></div>' +
       '</div></div>'
     );
+    overlay.setAttribute('aria-label', opts.title || opts.kicker || '对话框');
     var body = overlay.querySelector('.modal-body');
     if (typeof opts.body === 'string') body.innerHTML = opts.body;
     else if (opts.body) body.appendChild(opts.body);
@@ -44,7 +45,7 @@
       done = true;
       overlay.remove();
       document.body.style.overflow = modalStack.length ? 'hidden' : '';
-      if (restoreFocus && lastFocus && lastFocus.isConnected) {
+      if (restoreFocus && lastFocus && lastFocus.isConnected && (!modalStack.length || modalStack.at(-1).overlay.contains(lastFocus))) {
         try { lastFocus.focus({ preventScroll: true }); } catch (e) { /* 元素已不可聚焦 */ }
       }
       if (opts.onClose) opts.onClose();
@@ -71,15 +72,31 @@
     modalStack.push(api);
     root.appendChild(overlay);
     document.body.style.overflow = 'hidden';
-    var focusable = body.querySelector('input, select, textarea, button');
-    if (focusable) focusable.focus({ preventScroll: true });
+    function stops(scope) {
+      return Array.from(scope.querySelectorAll('a[href],input,select,textarea,button,summary,[tabindex]'))
+        .filter(el => el.tabIndex >= 0 && !el.matches(':disabled') && !el.closest('[inert]') &&
+          el.getClientRects().length && getComputedStyle(el).visibility === 'visible');
+    }
+    overlay.addEventListener('keydown', function (e) {
+      if (e.key !== 'Tab' || e.defaultPrevented || modalStack.at(-1) !== api) return;
+      const items = stops(overlay);
+      const edge = e.shiftKey ? items[0] : items.at(-1);
+      if (document.activeElement === edge) {
+        e.preventDefault();
+        (e.shiftKey ? items.at(-1) : items[0]).focus();
+      }
+    });
+    (stops(body)[0] || overlay.querySelector('.modal-x')).focus({ preventScroll: true });
     /* 长详情的修复关键：聚焦可能把弹窗内容滚到底部（v3.7.9 前用户打开详情
        直接看到结尾、要往上滚才能找到开头），聚焦后一律回到内容顶部 */
     body.scrollTop = 0;
     return api;
   };
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && modalStack.length) modalStack[modalStack.length - 1].close();
+    if (e.key === 'Escape' && modalStack.length && !e.isComposing && !e.defaultPrevented) {
+      e.preventDefault();
+      modalStack.at(-1).close();
+    }
   });
   C.closeAllModals = function (instant) {
     while (modalStack.length) modalStack[modalStack.length - 1].close(instant);
@@ -116,7 +133,7 @@
       if (queued.length && queued[SUIQueue.index()] !== song) {
         // Opening the same BV from the song archive must restore all versions.
         const index = queued.findIndex(s => s.name === song.name && s.reviewYear === song.reviewYear &&
-          (s.selectedTake || s.bili[0]).bv === song.bili[clipIdx || 0]?.bv);
+          (D.defaultTake(s) || s.bili[0]).bv === song.bili[clipIdx || 0]?.bv);
         if (index >= 0) return SUIQueue.play(index);
         SUIQueue.clear();
       }
@@ -438,9 +455,9 @@
         api.close();
         C.go('song', {}, encodeURIComponent(picked.name));
       });
-      if (picked.bili && picked.bili.length) {
+      if (D.canPlay(picked)) {
         var play = C.h('<button type="button" class="btn btn-primary">▶ 播放这首歌</button>');
-        play.addEventListener('click', function () { api.close(); C.openPlayer(picked, 0); });
+        play.addEventListener('click', function () { api.close(); C.openPlayer(picked, picked.bili.indexOf(D.defaultTake(picked))); });
         actions.appendChild(play);
         actions.appendChild(more);
       } else {
