@@ -11,6 +11,14 @@ if(!process.argv.includes('--js')){
  const doc=await io.read((process.env.STUDIO_OUT||'D:/SuiRoom')+'/studio.glb')
  // Preserve UV0 and UV1 through pruning. GLB defers the three light states to runtime.
  const root=doc.getRoot()
+ // Blender exports the Veins vertex attribute, but drops the constant
+ // pigment multiplied into it by MixRGB. Restore it before material dedup.
+ const paints={pine:'17514F',jade:'338679',leaf:'73A969',lime:'B5CE6D',umber:'54342A'}
+ for(const [key,hex] of Object.entries(paints)){
+   const m=root.listMaterials().find(m=>m.getName()==='Botanical.'+key)
+   if(!m)throw new Error('Missing botanical pigment '+key)
+   m.setBaseColorFactor([...hex.match(/../g).map(v=>(parseInt(v,16)/255)**2.2),1])
+ }
  const sky=root.listMaterials().find(m=>m.getName()==='Sky').getBaseColorTexture()
  const panorama=await loadImage(Buffer.from(sky.getImage()))
  const rgb=createCanvas(panorama.width,panorama.height)
@@ -53,4 +61,4 @@ if(!process.argv.includes('--js')){
  }
 }
 await build({entryPoints:['world.js'],bundle:true,minify:true,outfile:'../docs/room/bundle.js',target:'es2022'})
-fs.writeFileSync('../docs/room/licenses.txt',['three/LICENSE','meshoptimizer/LICENSE.md'].map(x=>fs.readFileSync('node_modules/'+x,'utf8')).join('\n'))
+fs.writeFileSync('../docs/room/licenses.txt',['three/LICENSE','meshoptimizer/LICENSE.md','n8ao/LICENSE','postprocessing/LICENSE.md'].map(x=>fs.readFileSync('node_modules/'+x,'utf8')).join('\n'))

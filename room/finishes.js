@@ -18,7 +18,12 @@ export function finish(studio,day,moon,lit,night,lamp,weather){
       if(m.map){m.map.anisotropy=8;m.color.setRGB(1.74,1.64,1.6)}
     }
     if(ceramic)m.roughness=.21
-    if(m.metalness>.25)m.roughness=.28
+    // Painted shells carry a broad satin lobe, bare machined edges stay crisp.
+    if(/Enamel|Shell|Vermilion/.test(name))m.roughness=.32
+    if(/Anodised|Graphite/.test(name))m.roughness=.39
+    else if(m.metalness>.25)m.roughness=.275
+    if(/Milled|Titanium|Aluminium/.test(name))m.roughness=.215
+    if(/Edition|Score/.test(name)){m.roughness=.83;m.map.anisotropy=8}
     m.aoMap=day
     m.aoMapIntensity=0
     m.customProgramCacheKey=()=> 'studio-bounce-'+(fabric?'cloth':wood?'wood':'solid')
@@ -39,9 +44,19 @@ export function finish(studio,day,moon,lit,night,lamp,weather){
         vec3 blueHour=texture2D(moonLight,vAoMapUv).rgb;
         vec3 amber=max(vec3(0.),texture2D(lampLight,vAoMapUv).rgb-blueHour);
         vec3 wash=mix(sunlit,blueHour,night)+(1.-night*.2)*lamp*amber;
+        wash*=4.;
         wash=mix(wash,wash*vec3(.57,.73,.94),weather*(1.-night));
-        reflectedLight.indirectDiffuse=material.diffuseContribution*(wash+vec3(.021,.025,.044)+night*vec3(.042,.064,.12));
-        reflectedLight.directDiffuse*=.15;
+        reflectedLight.indirectDiffuse=material.diffuseContribution*(wash+vec3(.023,.04,.075)+night*vec3(.042,.064,.12));
+        // Sky bounce at grazing angles along window-facing silhouettes.
+        vec3 Nw=inverseTransformDirection(normal,viewMatrix);
+        float horizon=max(0.,dot(Nw,normalize(vec3(-.58,.47,-1.))));
+        float grazing=1.-saturate(dot(normal,geometryViewDir));
+        vec3 bounce=mix(vec3(1.,.62,.31),vec3(.23,.5,1.),night);
+        reflectedLight.indirectSpecular+=bounce*grazing*grazing*horizon*min(.42,dot(wash,vec3(.16,.32,.085)));
+        // Soft shoulder on paper and lacquer keeps small ink strokes legible.
+        vec3 baseLight=reflectedLight.indirectDiffuse;
+        reflectedLight.indirectDiffuse=baseLight/(1.+.58*max(vec3(0.),baseLight-.59));
+        reflectedLight.directDiffuse*=.10;
         reflectedLight.directSpecular=min(reflectedLight.directSpecular,vec3(2.3));
         reflectedLight.indirectSpecular*=clamp(.11+2.7*dot(wash,vec3(.32,.55,.13)),.12,1.);
       `)

@@ -8,6 +8,7 @@ from mathutils import Vector as V
 
 def build():
     rng = Random(904)
+    detail = Random(417)
     vertices, faces, colors, materials = [], [], [], {}
     tones = []
     up = V((0, 0, 1))
@@ -21,6 +22,18 @@ def build():
         b.inputs['Roughness'].default_value = shine
         if key == 'brass':
             b.inputs['Metallic'].default_value = .54
+        if key in ('pine','jade','leaf','lime','umber'):
+            tree = m.node_tree
+            veins = tree.nodes.new('ShaderNodeVertexColor')
+            veins.layer_name = 'Veins'
+            veins.location = (-700, 240)
+            multiply = tree.nodes.new('ShaderNodeMixRGB')
+            multiply.location = (-485, 260)
+            multiply.blend_type = 'MULTIPLY'
+            multiply.inputs[0].default_value = 1
+            multiply.inputs[1].default_value = col
+            tree.links.new(veins.outputs[0], multiply.inputs[2])
+            tree.links.new(multiply.outputs[0], b.inputs['Base Color'])
         m.use_backface_culling = False
         materials[key] = m
 
@@ -82,38 +95,94 @@ def build():
                for i,pt in enumerate(points)],color,True)
 
     def leaf(o, delta, width, arc, normal, shade, small=False):
-        # Raised, asymmetrically folded halves retain the outline from below.
-        side = delta.cross(normal).normalized()
+        # Transport a twisting blade along a curved midrib. The side veins
+        # follow the same surface, including the curled, scalloped margin.
+        normal = normal.normalized()
+        twist = detail.uniform(-.54,.54)
+        bend = detail.uniform(-.16,.16)
+        phase = detail.uniform(-pi,pi)
+        across = normal.cross(delta).normalized()
+        def sample(t,f):
+            wave = sin(pi*t)
+            drift = up*arc+across*(width*bend)
+            center = o+delta*t+drift*wave
+            tangent = (delta+drift*(pi*cos(pi*t))).normalized()
+            side = (across-tangent*across.dot(tangent)).normalized()
+            n = tangent.cross(side)
+            roll = twist*(t-.24)+.13*sin(6*t+phase)
+            x = side*cos(roll)+n*sin(roll)
+            z = tangent.cross(x)
+            radius = width*max(.009,wave)**(.56 if small else .73)*(1.32-.73*t)
+            dist = abs(f)
+            ripple = sin(20*t+f*2+phase)
+            h = -.16*dist-.29*f*f+.08*dist**3*ripple+.05*f
+            return center+radius*(x*f*(1+.044*ripple)+z*h),z
         rows, ribs = [], []
         blade=[]
-        steps=6 if small else 20
+        steps=9 if small else 22
+        spans = [-1,-.57,-.04,.04,.57,1] if small else [-1,-.91,-.73,-.41,-.15,-.018,.018,.15,.41,.73,.91,1]
         for i in range(steps+1):
             t=i/steps
-            wave=sin(pi*t)
-            center=o+delta*t+up*arc*wave
-            w=width*max(.014,wave)**(.52 if small else .7)*(1.32-.75*t)
             row=[]
-            for f in ([-1,0,1] if small else [-1,-.87,-.48,-.08,-.02,.02,.08,.48,.87,1]):
-                folded=.24*abs(f)+.08*f+.06*f*sin(t*8)+.08*f*f*sin(t*28+f)
-                row.append(center-side*w*f-normal*w*folded)
-                rib=1 if abs(f)<.035 else 0
-                lateral=sin(48*t-4*abs(f))**8
-                tint=(.22+.7*t+.13*abs(f)+.21*lateral)*(1-.43*abs(f)**4)
-                blade.append((tint+.26*rib,tint+.23*rib,tint*.86+.08*rib))
+            for f in reversed(spans):
+                row.append(sample(t,f)[0])
+                rib = abs(f)<.05
+                lateral = (.5+.5*cos(35*t-6*abs(f)))**4
+                tint=(.39+.49*t+.09*f+.18*lateral)*(1-.31*abs(f)**4)
+                blade.append((tint+.38*rib,tint+.26*rib,tint*.89+.05*rib))
             rows.append(row)
-            ribs.append(center)
-        width=len(rows[0])
-        palette=[shade[int(j>=width//2)] for j in range(width-1)]
-        patch(rows,palette)
+            ribs.append(sample(t,0)[0])
+        # One pigment per blade; a broad tonal roll replaces the abrupt
+        # colour split that made the centre look like folded paper.
+        key = detail.choice(shade)
+        patch(rows,key)
         tones[-len(blade):]=blade
         if not small:
-            twig(ribs[:-1],.003,.0006,'leaf',4)
+            twig(ribs[:-1],.0034,.00045,'leaf',4)
+            for sign in (-1,1):
+                for j in range(5):
+                    root = .095+j*.15+detail.uniform(-.023,.023)
+                    vein = []
+                    for k in range(7):
+                        s = k/6
+                        t = root+.175*s+.042*s*s
+                        _,n = sample(t,sign*s*.87)
+                        dt = .0038*(1-.85*s)
+                        vein.append([sample(t+u*dt,sign*s*.87)[0]+n*.00085 for u in (-sign,sign)])
+                    patch(vein,key)
+                    tones[-14:]=[(1,.95,.71)]*14
+
+    def soil():
+        # Shallow mound, granular peat and scattered pale perlite chips.
+        def level(r):
+            return .358+.016*(1-(r/.21)**2)
+        rings, tone = [], []
+        for i in range(12):
+            r = .205*(1-i/11)+.0003
+            row = []
+            for j in range(36):
+                row.append(radial(2*pi*j/36)*r+up*(level(r)+detail.uniform(-.004,.004)))
+                warm = detail.uniform(.28,.9)
+                tone.append((warm,warm*.91,warm*.82))
+            rings.append(row)
+        patch(rings,'umber',True)
+        tones[-len(tone):]=tone
+        for i in range(105):
+            r = .19*detail.random()**.5
+            center = radial(detail.uniform(0,2*pi))*r+up*level(r)
+            size = detail.uniform(.003,.012)
+            edge = [(radial(j*2*pi/5)*detail.uniform(.73,1.21)) for j in range(5)]
+            rings = [[center+size*(f*v+up*h) for v in edge] for f,h in
+                     ((.65,-.5),(1,.19),(.39,.78),(.015,.81))]
+            patch(rings,'clay' if i%9==0 else 'umber',True)
+            value = detail.uniform(.21,.85)
+            tones[-20:] = [(value,value*.9,value*.75)]*20
 
     # Tall bird-of-paradise leaves, nested turquoise slip bands.
     pot('clay',[(0,.001),(0,.16),(.035,.186),(.36,.221),(.39,.217),(.39,.203),(.32,.196)])
     pot('glaze',[(.044,.19),(.075,.194),(.084,.193)])
     pot('brass',[(.333,.219),(.343,.221)])
-    pot('umber',[(.356,.206),(.356,.001)])
+    soil()
     for i in range(19):
         a = i*2.4
         d = radial(a)

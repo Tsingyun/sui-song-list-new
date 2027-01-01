@@ -9,15 +9,15 @@
       "errors": [],
       "warnings": [],
       "load": {
-        "resourceBytes": 10337757,
+        "resourceBytes": 11762186,
         "maps": 6,
         "compact": 0,
-        "readyMs": 2630
+        "readyMs": 2699
       },
       "performance": {
-        "frames": 533,
-        "milliseconds": 4006,
-        "fps": 133.04,
+        "frames": 534,
+        "milliseconds": 4004,
+        "fps": 133.35,
         "quality": "auto",
         "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti (0x00002C05) Direct3D11 vs_5_0 ps_5_0, D3D11)",
         "vendor": "Google Inc. (NVIDIA)",
@@ -59,15 +59,15 @@
       "errors": [],
       "warnings": [],
       "load": {
-        "resourceBytes": 6701492,
+        "resourceBytes": 8432286,
         "maps": 6,
         "compact": 6,
-        "readyMs": 643
+        "readyMs": 665
       },
       "performance": {
-        "frames": 536,
-        "milliseconds": 4005,
-        "fps": 133.83,
+        "frames": 534,
+        "milliseconds": 4004,
+        "fps": 133.35,
         "quality": "auto",
         "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti (0x00002C05) Direct3D11 vs_5_0 ps_5_0, D3D11)",
         "vendor": "Google Inc. (NVIDIA)",
@@ -109,15 +109,15 @@
       "errors": [],
       "warnings": [],
       "load": {
-        "resourceBytes": 10337757,
+        "resourceBytes": 11762186,
         "maps": 6,
         "compact": 0,
-        "readyMs": 592
+        "readyMs": 631
       },
       "performance": {
-        "frames": 532,
-        "milliseconds": 4005,
-        "fps": 132.83,
+        "frames": 534,
+        "milliseconds": 4004,
+        "fps": 133.35,
         "quality": "ultra",
         "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti (0x00002C05) Direct3D11 vs_5_0 ps_5_0, D3D11)",
         "vendor": "Google Inc. (NVIDIA)",
@@ -129,10 +129,10 @@
         "dpr": 1
       },
       "tour": {
-        "fps": 133.41170603141862,
+        "fps": 133.44929354499317,
         "p95ms": 7.899999976158142,
-        "frames": 749,
-        "ms": 5614.199999988079
+        "frames": 936,
+        "ms": 7013.900000035763
       }
     }
   ],

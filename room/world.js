@@ -32,11 +32,11 @@ async function start(){
  const compact=innerWidth<=720 || renderer.capabilities.maxTextureSize<4096 || navigator.deviceMemory<=4
  const tex=async name=>{
    if(compact)name='compact-'+name
-   const t=await new T.TextureLoader().loadAsync(name+'.jpg')
+   const t=await new T.TextureLoader().loadAsync(name+'.jpg?v=3')
    t.flipY=false;t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t
  }
  const [{scene:studio},base,moon,lit,dayGI,moonGI,lampGI]=await Promise.all([
-   new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('studio.glb'),
+   new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('studio.glb?v=3'),
    ...['baked','moon','lit','bounce-baked','bounce-moon','bounce-lit'].map(tex)])
  scene.add(studio)
  const obj=n=>studio.getObjectByName(n)
@@ -68,15 +68,28 @@ async function start(){
  Object.assign(sun.shadow.camera,{left:-4,right:4,bottom:-3,top:3,near:.1,far:13})
  sun.shadow.normalBias=.004;sun.shadow.bias=-.00025
  const bulb=new T.PointLight(0xffaa49,2.2,3)
- bulb.position.set(.95,1.36,-.94)
+ bulb.position.set(.683,1.42,-.68)
  const shelf=new T.PointLight(0xffb86b,.48,2.45)
  shelf.position.set(2.04,2.56,-1.25)
- const fill=new T.DirectionalLight(0xffe3ca,.72)
+ const fill=new T.DirectionalLight(0xb4d8ff,.72)
  fill.position.set(1,2,3)
  scene.add(hemi,sun,bulb,shelf,fill)
  studio.traverse(o=>{
    if(!o.isMesh || o===atlas || o===sky)return
    o.castShadow=o.receiveShadow=true
+   if(/^Botanical\.(pine|leaf|lime|jade)$/.test(o.material.name)){
+     o.material=o.material.clone()
+     o.material.color.multiplyScalar(.56)
+     o.material.customProgramCacheKey=()=> 'coastal-foliage'
+     o.material.onBeforeCompile=sh=>{
+       sh.uniforms.night=night
+       sh.fragmentShader='uniform float night;\n'+sh.fragmentShader.replace('#include <aomap_fragment>',`
+         vec3 nLeaf=inverseTransformDirection(normal,viewMatrix);
+         float translucent=pow(max(0.,dot(nLeaf,normalize(vec3(.52,-.41,1.)))),1.6);
+         reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.65,.41,.11)*translucent*(1.-night);
+       `)
+     }
+   }
    if(o.material.name==='Deck.Archive'){o.material.transparent=false;o.material.alphaTest=.45}
    if(o.material.name==='Deck.Pressed')o.material.roughness=.49
    if(o.parent===disc){
@@ -91,16 +104,6 @@ async function start(){
    }
    if(o.material.metalness>.4)o.material.metalness*=.88
  })
- shade.material.onBeforeCompile=shader=>{
-   shader.vertexShader='varying vec3 silk;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nsilk=(modelMatrix*vec4(position,1.)).xyz;')
-   shader.fragmentShader='varying vec3 silk;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>',`
-     #include <emissivemap_fragment>
-     vec3 local=silk-vec3(.95,1.53,-.94);
-     float fold=.5+.5*cos(56.*atan(local.z,local.x));
-     float silkThread=.95+.05*sin(local.y*1150.);
-     totalEmissiveRadiance*=silkThread*(.83+.32*fold)*(1.64-smoothstep(.005,.17,abs(local.y)));
-   `)
- }
  finish(studio,dayGI,moonGI,lampGI,night,lamp,rainfall)
  reflect(renderer,scene)
  renderer.shadowMap.type=T.PCFShadowMap
@@ -116,20 +119,19 @@ async function start(){
    const sp=new T.Sprite(new T.SpriteMaterial({map:halo,color,transparent:true,opacity,depthWrite:false,blending:T.AdditiveBlending}))
    sp.position.set(x,y,z);sp.scale.setScalar(w);scene.add(sp);return sp
  }
- const pool=flare(.95,1.53,-.67,1.54,0xff9632,.42)
+ const pool=flare(.70,1.455,-.65,.76,0xff9632,.42)
  const sunbeam=flare(-2.04,2.04,-3.6,4,0xff9154,.39)
  const atmosphere=air(scene,halo)
- const fairy=[]
- for(let i=1;i<41;i+=3)fairy.push(flare(-2.86+3.97*i/40,3.406-.56*Math.sin(i*Math.PI/40),-1.435,.43,0xffac57,.54))
  const particles=new T.BufferGeometry(),dust=[]
  for(let i=0;i<430;i++)dust.push(Math.random()*5-2.5,Math.random()*3,Math.random()*2.8-1.7)
  particles.setAttribute('position',new T.Float32BufferAttribute(dust,3))
- const motes=new T.Points(particles,new T.PointsMaterial({color:0xffdf9b,map:halo,size:.028,opacity:.82,transparent:true,depthWrite:false,blending:T.AdditiveBlending}))
+ const motes=new T.Points(particles,new T.PointsMaterial({color:0xffe5bd,map:halo,size:.019,opacity:.68,transparent:true,depthWrite:false,blending:T.AdditiveBlending}))
  scene.add(motes)
  // Camera poses use Three.js coordinates.
  const poses={
   home:[[1.65,2.35,3.98],[-.055,1.38,-1.2]],
   deck:[[-.34,1.81,.65],[-1.18,1.1,-1.04]],
+  journal:[[.156,1.56,-.105],[.055,.898,-.73]],
   window:[[-.32,1.81,.26],[-1.19,1.76,-1.97]],
   books:[[1.06,1.75,.49],[2.07,1.48,-1.68]]
  }
@@ -139,7 +141,10 @@ async function start(){
    if(view==='deck' && current!=='deck')spin=true
    current=view
    const [p,t]=poses[view].map(v=>V(...v))
+   if(innerWidth<innerHeight && view==='journal')p.set(.15,1.92,.22)
    if(innerWidth<innerHeight && view==='home'){p.set(.52,2.14,3.86);t.set(-.46,1.5,-1)}
+   controls.minPolarAngle=view==='journal'?.25:1.05
+   controls.minDistance=view==='journal'?.53:1.25
    controls.enabled=false
    travel={p,t,eye:camera.position.clone(),at:controls.target.clone(),progress:instant||reduce.matches?1:0}
    emit({view});if(!instant)cue(view)
@@ -174,7 +179,8 @@ async function start(){
    if(!h)return
    let o=h.object
    while(o.parent!==studio)o=o.parent
-   if(o===shade||h.point.distanceTo(bulb.position)<.24)return 'lamp'
+   if(o.name==='StudioJournal')return 'journal'
+   if(o===shade||o.name==='StudioLamp')return 'lamp'
    if(o===sky)return 'window'
    if(o===disc||o.name.startsWith('Deck'))return 'deck'
    if(o.name==='Library')return 'books'
@@ -223,12 +229,11 @@ async function start(){
    rainfall.value+=(+wet-rainfall.value)*speed
    const n=night.value,l=lamp.value
    atmosphere(time.value,n,level==='low')
-   for(const light of fairy)light.material.opacity=.52+n*.44
    camera.position.clamp(minEye,maxEye)
    camera.lookAt(controls.target)
    sun.color.copy(sunset).lerp(blue,n)
-   bulb.intensity=1.37*l;pool.material.opacity=l*.42;sunbeam.material.opacity=(1-n)*(1-rainfall.value)*.18
-   shade.material.emissiveIntensity=.8*l
+   bulb.intensity=.83*l;pool.material.opacity=l*.24;sunbeam.material.opacity=(1-n)*(1-rainfall.value)*.18
+   shade.material.emissiveIntensity=2.4*l
    hemi.color.copy(warm).lerp(cool,n)
    scene.environmentIntensity=.58-.31*n;hemi.intensity=1.04-.54*n;sun.intensity=(1.33-.68*n)*(1-.6*rainfall.value);fill.intensity=.62-.39*n
    if(!reduce.matches){

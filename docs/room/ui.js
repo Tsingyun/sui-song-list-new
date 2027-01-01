@@ -4,7 +4,7 @@
   const state = document.documentElement.dataset;
   const presets = Array.from(document.querySelectorAll('[data-view]'));
   const toggles = ['sound','night','lamp','rain'];
-  const links = {deck:['radio','去选曲电台 ↗'],books:['grooves','去唱片长廊 ↗']};
+  const links = {journal:['me','我的档案 ↗'],deck:['radio','去选曲电台 ↗'],books:['grooves','去唱片长廊 ↗']};
   const pressed = (key, value) => el(key).setAttribute('aria-pressed', String(value));
   const notice = message => { el('notice').textContent = message; };
   function update(data) {

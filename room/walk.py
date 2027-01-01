@@ -20,12 +20,12 @@ with sync_playwright() as pw:
    p.close()
    continue
   p.context.set_offline(True)
-  for x,y,view in [(550,518,'deck'),(1240,360,'books'),(640,290,'window')]:
+  for x,y,view in [(550,518,'deck'),(713,590,'journal'),(1240,360,'books'),(640,290,'window')]:
    p.mouse.click(x,y)
    expect(p.locator('[aria-current=true]')).to_have_attribute('data-view',view)
    p.click('[data-view=home]')
    p.wait_for_timeout(100)
-  p.mouse.click(935,439)
+  p.mouse.click(880,435)
   expect(p.locator('#lamp')).to_have_attribute('aria-pressed','false')
   p.click('#full')
   p.wait_for_function('!!document.fullscreenElement')

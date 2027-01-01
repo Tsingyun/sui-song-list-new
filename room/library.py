@@ -49,6 +49,7 @@ def build():
     leather = mat('Saddle',(.28,.098,.038))
     grooves = mat('Grooves',(.043,.04,.056),.36)
     record = mat('Record',(.008,.008,.014),.19)
+    print_stock = mat('Print', (1,1,1), texture=Path(__file__).with_suffix('.jpg').resolve())
     colors = [red,ink,green,paper,leather,dark,ink,wine]
 
     def face(points, col, uv=None):
@@ -64,6 +65,17 @@ def build():
                      for k in (-1,1) for i,j in ((-1,-1),(1,-1),(1,1),(-1,1)))
         for q in ((3,2,1,0),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)):
             face((a+i for i in q), col, ((0,0),(1,0),(1,1),(0,1)))
+
+    def print_front(x,y,z,w,h,left,top,width,height):
+        a = len(verts)
+        coords = []
+        for u,v in ((0,0),(1,0),(1,1),(0,1)):
+            verts.append((x+(u-.5)*w,y,z+(v-.5)*h))
+            coords.append(((left+u*width)/1024, 1-(top+(1-v)*height)/1024))
+        face(range(a,a+4),print_stock,coords)
+
+    def serial(x,y,z,w,h,num):
+        print_front(x,y,z,w,h,642+(num%8)*48,3+(num//8%4)*160,44,154)
 
     def oval(x,y,z,w,d,h,col,n=16):
         start = len(verts)
@@ -132,11 +144,16 @@ def build():
         oval(x,1.51,.29,.035,.032,.034,gold)
     def books(lo, hi, z, albums=False):
         x = lo
+        serial_id = 0
         while x+.05 < hi:
+            begin = len(verts)
+            serial_id += 1
             w = rng.uniform(.023,.044) if albums else rng.uniform(.042,.083)
             h = rng.uniform(.33,.36) if albums else rng.uniform(.218,.413)
             w = min(w, hi-x)
             y = rng.uniform(1.58,1.64)
+            if serial_id in (4,13,19):
+                y -= .033
             c = rng.choice(colors)
             x += w/2
             # Shallow convex cloth binding with thin foil bands. The same
@@ -161,22 +178,32 @@ def build():
                 for sign in (-1,1):
                     box(x+sign*(w/2-.002),y+.148,z+h/2,.004,.296,h,c)
                 box(x,y+.145,z+h/2,w-.008,.29,h-.009,paper)
-                for f in (.27,.67):
+                stamped = serial_id % 3 == 0
+                for f in ((.27,.67) if stamped else (.27,)):
                     spine(h*f-.014,h*f+.014,c,.001)
                     spine(h*f-.012,h*f-.010,gold,.0016)
                     spine(h*f+.010,h*f+.012,gold,.0016)
                 contrast=gold if c!=paper else wine
-                star(x,y-depth-.002,z+h*.47,w*.21,h*.093,contrast)
-                for f in (.34,.6):
-                    star(x,y-depth-.002,z+h*f,.004,.006,contrast)
+                if stamped:
+                    star(x,y-depth-.002,z+h*.47,w*.21,h*.093,contrast)
+                    for f in (.34,.6):
+                        star(x,y-depth-.002,z+h*f,.004,.006,contrast)
+                else:
+                    serial(x,y-depth-.001,z+h*.62,w*.67,min(.116,h*.45),int(z*11)+serial_id)
                 for off in (.014,.021,h-.02,h-.014):
                     spine(off,off+.002,gold,.0008)
             else:
                 box(x,y+.148,z+h/2,w,.296,h,c)
                 spine(.022,.028,gold,.0008)
                 spine(h-.024,h-.022,gold,.0008)
-                spine(h*.64,h*.86,ink if c==paper else paper,.0008)
-                star(x,y-depth-.002,z+h*.75,.005,.012,red)
+                serial(x,y-depth-.001,z+h*.74,w*.88,.091,serial_id-1)
+            # Lean the outboard book into the free space, pivoting on its foot.
+            if serial_id == 1 and z == 1.168:
+                angle = .19
+                for i in range(begin,len(verts)):
+                    a,b,d = verts[i]
+                    dx,dz = a-x+w/2,d-z
+                    verts[i]=(x-w/2+dx*cos(angle)-dz*sin(angle),b,z+dx*sin(angle)+dz*cos(angle))
             x += w/2+.005
     books(1.29,2.31,.668,True)
     books(2.76,2.98,.668)
@@ -184,7 +211,9 @@ def build():
     books(1.30,1.65,1.688)
     books(1.29,2.14,2.208)
     # Red and gold label on a lacquer disc displayed in a square jacket.
-    for x,z in ((2.53,.668),(2.68,1.688)):
+    box(2.68,1.71,1.877,.372,.065,.378,ink)
+    print_front(2.68,1.676,1.877,.369,.375,2,2,635,635)
+    for x,z in ((2.53,.668),):
         box(x,1.71,z+.189,.372,.065,.378,trim)
         box(x,1.673,z+.189,.345,.01,.351,bone)
         for i,(r,c) in enumerate(((.162,record),(.054,wine),(.009,gold),(.005,ink))):
@@ -204,7 +233,18 @@ def build():
         for i,c in enumerate((red,green,ink)):
             box(x+i*.013,1.76,z+.024+i*.048,.52-i*.043,.26,.046,c)
             box(x+i*.013,1.627,z+.024+i*.048,.484-i*.043,.011,.034,paper)
+            print_front(x+i*.013,1.620,z+.024+i*.048,.484-i*.043,.034,4,648+i*113,1016,92)
         z+=.144
+        if z>2:
+            # Metal archive case with reinforced corners and a recessed pull.
+            box(x,1.77,z+.103,.40,.294,.206,green)
+            box(x,1.77,z+.190,.414,.307,.035,ink)
+            box(x,1.618,z+.099,.166,.018,.076,gold)
+            box(x,1.608,z+.099,.148,.007,.06,ink)
+            box(x,1.597,z+.099,.106,.018,.012,gold)
+            for sign in (-1,1):
+                box(x+sign*.18,1.619,z+.024,.035,.018,.04,gold)
+            continue
         # Tiny porcelain white finch with a red scarf.
         oval(x,1.75,z+.09,.133,.103,.098,bone,28)
         oval(x-.043,1.719,z+.174,.094,.09,.094,bone,28)

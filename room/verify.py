@@ -83,7 +83,7 @@ def exercise(page, width, height, args, result):
         raise RuntimeError('Room entered fallback')
     result['load'] = page.evaluate(r'''() => {
       const entries = performance.getEntriesByType("resource")
-      const maps = entries.filter(e => /(?:baked|moon|lit)\.jpg$/.test(e.name))
+      const maps = entries.filter(e => /(?:baked|moon|lit)\.jpg$/.test(new URL(e.name).pathname))
       return {resourceBytes: entries.reduce((a,e)=>a+e.encodedBodySize,0), maps:maps.length,
               compact:maps.filter(e=>e.name.includes('compact-')).length,
               readyMs: Math.round(performance.now())}
@@ -106,7 +106,7 @@ def exercise(page, width, height, args, result):
           window.room.rain(true); window.room.night(true)
           const intervals=[],start=performance.now(),f0=room.frames
           let prev=start
-          for(const v of ['deck','books','window','home']){
+          for(const v of ['deck','journal','books','window','home']){
             room.go(v)
             const begin=performance.now()
             while(performance.now()-begin<1400){
@@ -144,14 +144,14 @@ def exercise(page, width, height, args, result):
         result['errors'].extend(problems)
 
     layout()
-    for view in ['deck','window','books','home']:
+    for view in ['deck','journal','window','books','home']:
         btn = page.locator(f'[data-view="{view}"]')
         btn.tap() if width == 390 else btn.click()
         expect(btn).to_have_attribute('aria-current','true')
         page.wait_for_timeout(args.settle)
-        if view in ('deck','books'):
+        if view in ('deck','books','journal'):
             expect(page.locator('#open')).to_be_visible()
-            route = 'radio' if view == 'deck' else 'grooves'
+            route = dict(deck='radio',journal='me',books='grooves')[view]
             expect(page.locator('#open')).to_have_attribute('href','../#/'+route)
         layout()
         if view != 'home':

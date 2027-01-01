@@ -45,7 +45,7 @@ export function air(scene, halo){
    for(const s of shafts)s.material.uniforms.opacity.value=low?0:.079*(1-n)
    steam.forEach((p,i)=>{
      let u=(i/steam.length+t*.31)%1
-     p.position.set(-.288+u*.031*Math.sin(8*u+t),1.035+u*.29,-.977+.018*Math.cos(8*u+t))
+     p.position.set(-.298+u*.031*Math.sin(8*u+t),1.035+u*.29,-1.067+.018*Math.cos(8*u+t))
      p.scale.setScalar(.054+.15*u);p.material.opacity=low?0:.062*Math.sin(u*Math.PI)
    })
  }
